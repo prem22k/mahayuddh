@@ -86,7 +86,7 @@ export async function getSquadDailyInputs(
 
   const { data: memberData, error: memberError } = await supabase
     .from("squad_members")
-    .select("user_id, joined_at, active")
+    .select("user_id, joined_at")
     .eq("squad_id", squadId);
   if (memberError) {
     throw new DataError("daily-battle", "Couldn't load your squad for today's battle. Retry.", {
@@ -94,9 +94,7 @@ export async function getSquadDailyInputs(
     });
   }
 
-  const current = (
-    (memberData ?? []) as { user_id: string; joined_at: string | null; active: boolean | null }[]
-  ).filter((m) => m.active !== false);
+  const current = (memberData ?? []) as { user_id: string; joined_at: string | null }[];
   const sinceMs = Date.parse(since);
   const joinedBeforeToday = current.filter((m) => {
     if (!m.joined_at) return false;
