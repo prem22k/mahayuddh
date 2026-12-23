@@ -96,8 +96,8 @@ function placeCard(
 /**
  * Pages the tour may open on. Not the setup, auth or public pages, and not a
  * page the visitor arrived at to finish one task: a squad invite, a
- * challenge, a shared proof or approach, a profile link, or a problem they
- * are solving. The tour picks up on the next page they open.
+ * challenge, a shared proof or approach, a profile link, a lesson, or a
+ * problem they are solving. The tour picks up on the next page they open.
  */
 export function tourCanStartOn(path: string): boolean {
   if (!isAppPage(path)) return false;
@@ -110,6 +110,7 @@ export function tourCanStartOn(path: string): boolean {
     path === "/terms" ||
     path === "/offline" ||
     path.startsWith("/squad/join/") ||
+    /^\/(learn|primers)(\/|$)/.test(path) ||
     /^\/(c|b|a|u)\//.test(path) ||
     /^\/practice\/[^/]+/.test(path)
   );

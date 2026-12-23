@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { chapterLink } from "@/components/learn/Chapters";
+import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { ROADMAP, ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { chapterId, PATTERNS, saveCourse } from "@/lib/learnProgress";
@@ -408,7 +409,14 @@ export default function PrimerPage() {
               aria-labelledby={`level-${level}`}
               className="flex flex-col gap-12 rounded-b-lg border border-hairline-strong bg-surface px-4 py-8 shadow-lifted sm:px-8 md:rounded-tr-lg md:gap-14 md:px-12 md:py-12"
             >
-              <p className="text-[17px] leading-[27px] text-text-secondary">{lesson.intro}</p>
+              <div className="flex flex-col gap-3">
+                <p className="text-[17px] leading-[27px] text-text-secondary">{lesson.intro}</p>
+                {level === "beginner" && (
+                  <p className="text-[15px] leading-6 text-text-secondary empty:hidden">
+                    <BeforeThis pattern={slug} />
+                  </p>
+                )}
+              </div>
               {/* Keyed so a figure or question starts fresh when the level changes. */}
               <LessonBlocks key={level} lesson={lesson} />
               {practice}

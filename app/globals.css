@@ -682,73 +682,6 @@
 
 
   /* The landing page keeps the dark stage (components/landing/cinematic). */
-  [data-theme='night'] {
-    color-scheme: dark;
-    --font-display: var(--font-brand-face), "Space Grotesk", sans-serif;
-    --font-sans: var(--font-landing-face), "Geist", sans-serif;
-    font-family: var(--font-sans);
-    --color-surface-hover: #272830;
-    --surface-hover: #272830;
-    --primary-ink: #f5b83d;
-    --text-color-primary: #f5b83d;
-    --text-color-primary-hover: #ffc95e;
-    --color-canvas: #0a0b0e;
-    --canvas: #0a0b0e;
-    --color-well: #0e0f12;
-    --well: #0e0f12;
-    --color-surface: #141518;
-    --surface: #141518;
-    --color-surface-raised: #191a1e;
-    --surface-raised: #191a1e;
-    --color-surface-overlay: #202127;
-    --surface-overlay: #202127;
-    --color-hairline: rgba(255, 255, 255, 0.08);
-    --hairline: rgba(255, 255, 255, 0.08);
-    --color-hairline-strong: rgba(255, 255, 255, 0.14);
-    --hairline-strong: rgba(255, 255, 255, 0.14);
-    --color-edge-highlight: rgba(255, 255, 255, 0.04);
-    --edge-highlight: rgba(255, 255, 255, 0.04);
-    --color-text-primary: #ededef;
-    --text-primary: #ededef;
-    --color-text-secondary: #a1a3ab;
-    --text-secondary: #a1a3ab;
-    --color-text-tertiary: #84868f;
-    --text-tertiary: #84868f;
-    --color-text-disabled: #55575e;
-    --text-disabled: #55575e;
-    --color-on-primary: #1a1406;
-    --on-primary: #1a1406;
-    --color-primary: #f5b83d;
-    --primary: #f5b83d;
-    --color-primary-hover: #ffc95e;
-    --primary-hover: #ffc95e;
-    --color-primary-pressed: #e0a32b;
-    --primary-pressed: #e0a32b;
-    --color-primary-tint: #2a251c;
-    --primary-tint: #2a251c;
-    --color-secondary: #a1a3ab;
-    --color-tertiary: #8b91f7;
-    --color-neutral: #141518;
-    --color-verified: #3ddc97;
-    --verified: #3ddc97;
-    --color-verified-tint: #182925;
-    --verified-tint: #182925;
-    --color-pattern: #8b91f7;
-    --pattern: #8b91f7;
-    --color-pattern-tint: #222433;
-    --pattern-tint: #222433;
-    --color-error: #f26d78;
-    --error: #f26d78;
-    --color-error-tint: #2a1e22;
-    --error-tint: #2a1e22;
-    --color-code-keyword: #c4a7e7;
-    --color-code-string: #9ccfd8;
-    --color-code-number: #ebbcba;
-    --color-code-type: #a4b9ef;
-    --color-code-comment: #84868f;
-    --focus-ring: rgba(237, 237, 239, 0.72);
-    --scrim: rgba(5, 6, 8, 0.72);
-  }
   * {
     border-color: var(--hairline);
   }
@@ -910,5 +843,20 @@
   }
   .pattern-map ul ul > li:last-child::after {
     bottom: 50%;
+  }
+}
+
+/* The highlighter stroke in the landing headline, drawn once on load. */
+.highlighted {
+  background: linear-gradient(color-mix(in srgb, var(--color-primary) 55%, transparent) 0 0) no-repeat 0 78% / 100% 0.42em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .highlighted {
+    animation: highlight-stroke 700ms cubic-bezier(0.16, 1, 0.3, 1) 300ms backwards;
+  }
+}
+@keyframes highlight-stroke {
+  from {
+    background-size: 0 0.42em;
   }
 }

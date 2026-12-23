@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PatternsTab } from "@/components/practice/PatternsTab";
+import { outlines } from "@/lib/learn";
 import { patternEntries } from "@/lib/practice";
 
 export const metadata: Metadata = {
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default async function PracticePage() {
-  return <PatternsTab parts={await patternEntries()} />;
+  return <PatternsTab parts={await patternEntries()} basics={outlines().find((t) => t.slug === "basics")!} />;
 }

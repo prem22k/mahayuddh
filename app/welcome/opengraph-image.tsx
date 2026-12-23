@@ -1,112 +1,69 @@
 import { ImageResponse } from "next/og";
+import { LOGO_PATH } from "@/components/landing/Brand";
+import { siteHost } from "@/lib/siteUrl";
 
-export const alt = "Mahayuddh — practice DSA with your people";
+export const alt = "Mahayuddh: learn DSA from zero, with your friends";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/**
- * Welcome OG card: the LinkedIn unfurl.
- *
- * A founder post lives or dies on this rectangle. It carries the promise in
- * the product's own voice and visual language (rose accent, glass card, mono
- * metrics) — never a generic gradient with a logo. Anyone who has never heard
- * of Mahayuddh should understand the offer from this image alone.
- */
-export default async function WelcomeOpengraphImage() {
+const DAYS = [2, 1, 5, 1, 3, 2];
+
+/** The link preview for the site: the headline, and the sliding window from the landing page's lesson. */
+export default function WelcomeOpengraphImage() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0a0a0a 0%, #141414 55%, #1a150d 100%)",
-          padding: 72,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 24, maxWidth: 640 }}>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
-            DEVELOPER SQUAD ARENA
-          </div>
-          <div style={{ fontSize: 76, fontWeight: 800, color: "#ffffff", lineHeight: 1.02 }}>
-            Practice DSA with your people.
-          </div>
-          <div style={{ fontSize: 30, color: "rgba(255,255,255,0.66)", lineHeight: 1.35 }}>
-            Battle one problem. See how your squad thinks. Challenge them.
-          </div>
-          <div style={{ display: "flex", gap: 16, marginTop: 8 }}>
-            <div
-              style={{
-                fontSize: 26,
-                fontWeight: 800,
-                color: "#1A1406",
-                background: "#F5B83D",
-                borderRadius: 9999,
-                paddingLeft: 36,
-                paddingRight: 36,
-                paddingTop: 16,
-                paddingBottom: 16,
-              }}
-            >
-              Start solo
-            </div>
-            <div
-              style={{
-                fontSize: 26,
-                fontWeight: 800,
-                color: "rgba(255,255,255,0.85)",
-                border: "2px solid rgba(255,255,255,0.25)",
-                borderRadius: 9999,
-                paddingLeft: 36,
-                paddingRight: 36,
-                paddingTop: 16,
-                paddingBottom: 16,
-              }}
-            >
-              Explore demo squad
-            </div>
-          </div>
-        </div>
-
+      <div style={{ width: "100%", height: "100%", display: "flex", padding: 48, background: "#eceae4", fontFamily: "sans-serif", color: "#1f2533" }}>
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 12,
-            width: 380,
-            background: "rgba(28,28,30,0.85)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 28,
-            padding: 36,
+            justifyContent: "space-between",
+            width: "100%",
+            padding: "44px 56px",
+            background: "#fbfaf7",
+            border: "2px solid #cbc9c5",
+            borderRadius: 16,
           }}
         >
-          <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: 3, color: "#F5B83D" }}>
-            TODAY&apos;S BATTLE
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 28 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
+              <svg width="40" height="40" viewBox="0 0 64 64">
+                <path d={LOGO_PATH} fill="#f3b52f" />
+              </svg>
+              Mahayuddh
+            </div>
+            <div style={{ color: "#474e5e" }}>{siteHost()}</div>
           </div>
-          <div style={{ fontSize: 44, fontWeight: 800, color: "#ffffff" }}>Two Sum</div>
-          <div style={{ fontSize: 24, color: "rgba(255,255,255,0.6)" }}>Easy · Arrays</div>
-          <div style={{ display: "flex", gap: 24, marginTop: 12 }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: "#ffffff", fontFamily: "monospace" }}>
-                10:40
-              </div>
-              <div style={{ fontSize: 20, color: "rgba(255,255,255,0.5)" }}>solved</div>
+
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 84, fontWeight: 700, lineHeight: 1.12, letterSpacing: -2 }}>
+            <div style={{ display: "flex", gap: 22 }}>
+              Learn DSA
+              <div style={{ display: "flex", padding: "0 10px", background: "#f8d88f", borderRadius: 6 }}>from zero,</div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: "#ffffff", fontFamily: "monospace" }}>
-                12d
-              </div>
-              <div style={{ fontSize: 20, color: "rgba(255,255,255,0.5)" }}>streak</div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: "#ffffff", fontFamily: "monospace" }}>
-                3
-              </div>
-              <div style={{ fontSize: 20, color: "rgba(255,255,255,0.5)" }}>battling</div>
+            <div>with your friends.</div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", fontSize: 30, lineHeight: 1.35, color: "#474e5e", width: 500 }}>Your first line of code, 23 patterns and SQL, in plain words.</div>
+            <div style={{ display: "flex", position: "relative" }}>
+              {DAYS.map((n, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: 76,
+                    height: 76,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 34,
+                    border: "1px solid #cbc9c5",
+                    background: i >= 2 && i <= 4 ? "#fbeecb" : "#fbfaf7",
+                  }}
+                >
+                  {n}
+                </div>
+              ))}
+              <div style={{ position: "absolute", left: 148, top: -4, width: 236, height: 84, border: "5px solid #2b4bb8", borderRadius: 8 }} />
             </div>
           </div>
         </div>

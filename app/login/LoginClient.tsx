@@ -30,7 +30,7 @@ import {
 import type { OAuthProviderId } from "@/lib/auth/providers";
 import { SocialSignIn, providerLabel } from "@/components/auth/SocialSignIn";
 import { cn } from "@/lib/utils";
-import { OBJECTIVES, type Objective } from "@/lib/objectives";
+import { SwitchTabs } from "@/components/ui/Paper";
 
 /**
  * Suspense wrapper: LoginForm reads ?next= via useSearchParams, which opts the
@@ -72,10 +72,6 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
-  const [leetcodeUsername, setLeetcodeUsername] = useState("");
-  const [objective, setObjective] = useState<Objective | "">("");
-  // Squad choice at signup is one tap, never a wizard step. "" = continue solo.
-  const [squadName, setSquadName] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -204,6 +200,10 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // First-run setup asks for the rest (starting point, LeetCode, squad). Someone
+  // joining by invite already has a squad to land in, so they skip it.
+  const choices = { inviteCode, answeredJoinForm: Boolean(inviteCode) };
+
   // Where this visit came from, if a shared artifact sent it (§56 Loop B).
   // Peeked for display, consumed at signup so one visit is credited once.
   const source = useMemo(() => peekSource(), []);
@@ -303,13 +303,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     setOauthBusy(provider);
     if (mode === "signup") {
       savePendingSignup({
-        choices: {
-          leetcodeHandle: leetcodeUsername.trim() || null,
-          squadName: inviteCode ? null : squadName.trim() || null,
-          objective: objective || null,
-          inviteCode,
-          answeredJoinForm: true,
-        },
+        choices,
         nextPath,
         provider,
       });
@@ -356,7 +350,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
           const wait = BACKOFF_SEC[Math.min(readLock().fails, BACKOFF_SEC.length - 1)];
           setErrorMsg(
             /invalid/i.test(error.message)
-              ? `That email and password don't match an account. Check for typos, or join the squad to create one.${wait > 0 ? ` Try again in ${wait} seconds.` : ""}`
+              ? `That email and password don't match an account. Check for typos, or create an account.${wait > 0 ? ` Try again in ${wait} seconds.` : ""}`
               : "Sign in failed. Check your connection and try again."
           );
           setLoading(false);
@@ -375,17 +369,11 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
           return;
         }
       } else {
-        // Sign Up — hoist field values so edits mid-flight can't swap handles.
-        // LeetCode handle is OPTIONAL (Bible §43): the app must work without it.
-        // NOTE: squadName state (the "Start a squad" field) is the squad name.
-        // It must never be derived from username — that shadowing bug named
-        // every new squad after the person's handle.
+        // Hoist field values so edits mid-flight can't swap them.
         const handle = username.trim();
-        const newSquadName = squadName.trim();
-        const lcHandle = leetcodeUsername.trim();
         const emailAddr = email.trim();
         if (!handle) {
-          setErrorMsg("Please provide a squad username.");
+          setErrorMsg("Enter your name.");
           setLoading(false);
           return;
         }
@@ -395,7 +383,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
         // saved first, exactly as for a social signup. With a session, they
         // are applied right here and the saved copy is discarded.
         savePendingSignup({
-          choices: { leetcodeHandle: lcHandle, squadName: newSquadName, objective, inviteCode, answeredJoinForm: true },
+          choices,
           nextPath,
           provider: "email",
         });
@@ -404,10 +392,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
           email: emailAddr,
           password,
           options: {
-            data: {
-              username: handle,
-              leetcode_username: lcHandle,
-            },
+            data: { username: handle },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
           },
         });
@@ -437,22 +422,15 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
           // Profile row is created server-side via /api/auth/profile (service role),
           // so this browser flow never touches LeetCode GraphQL (CORS-blocked)
           // or writes to profiles with the anon key (RLS 401).
-          // ponytail: no pre-signup LeetCode handle validation; add server-side
-          // handle check when instant-handle-feedback matters.
           if (authData.session) {
             takePendingSignup();
-            const done = await finishSignup(
-              authData.session.access_token,
-              { leetcodeHandle: lcHandle, squadName: newSquadName, objective, inviteCode, answeredJoinForm: true },
-              nextPath
-            );
+            const done = await finishSignup(authData.session.access_token, choices, nextPath);
             if (!done.ok) {
               setErrorMsg("Account created but profile setup failed. Please sign in to retry.");
               setLoading(false);
               return;
             }
-            trackSignupFromChallenge(done.squadCreated ? "password_signup_squad" : "password_signup");
-            // Plan Step 3: land on the first battle, never on a profile wall.
+            trackSignupFromChallenge("password_signup");
             window.location.replace(done.landing);
             return;
           } else {
@@ -482,7 +460,6 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
   }
 
   const joining = mode === "signup";
-  const trimmedSquad = squadName.trim();
   const primaryLabel =
     mode === "signin"
       ? "Sign in"
@@ -490,13 +467,12 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
         ? invite
           ? `Join ${invite.name}`
           : "Join squad"
-        : trimmedSquad
-          ? `Start ${trimmedSquad}`
-          : "Start practising";
+        : "Create account";
 
   const clearForMode = (next: "signin" | "signup") => {
     setMode(next);
     setConfirmEmail(null);
+    setErrorMsg(null);
   };
 
   const linkCls = "inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline";
@@ -521,25 +497,41 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     </div>
   );
 
+  const tabbed = authView === "form" && !confirmEmail;
+
   const heading =
     authView === "reset"
       ? "Reset your password"
       : confirmEmail
         ? "Check your inbox"
         : mode === "signin"
-          ? "Sign in"
+          ? "Welcome back"
           : "Create your account";
 
   return (
     <AuthFrame
       intro={
         <>
-          <p className="mt-1 text-[15px] leading-6 text-text-secondary">Practise DSA with your people.</p>
+          <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
           {source && <p className="text-sm text-text-tertiary">You arrived from {source}</p>}
         </>
       }
     >
-      <AuthCard>
+      {tabbed && (
+        <SwitchTabs
+          label="Account"
+          tabs={[
+            { value: "signin", label: "Sign in" },
+            { value: "signup", label: "Create account" },
+          ]}
+          value={mode}
+          onChange={clearForMode}
+        />
+      )}
+      <AuthCard
+        className={cn(tabbed && "max-md:rounded-t-none")}
+        {...(tabbed && { role: "tabpanel", id: `panel-${mode}`, "aria-labelledby": `tab-${mode}` })}
+      >
         <h1 className={authHeadingCls}>{heading}</h1>
 
         {authView === "reset" ? (
@@ -607,7 +599,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
                     {invite && `${invite.memberCount} member${invite.memberCount === 1 ? "" : "s"}, `}
                     code <span className="font-mono">{inviteCode}</span>
                   </p>
-                  <p className="text-sm text-text-secondary">Create your account and you land straight on the invite, ready to join.</p>
+                  <p className="text-sm text-text-secondary">Create your account and you&apos;re in.</p>
                 </div>
               </div>
             )}
@@ -615,88 +607,6 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               {joining && (
                 <>
-                  <fieldset className="border-0 p-0">
-                    <legend className={cn(authLabelCls, "p-0")}>What are you practising for?</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {OBJECTIVES.map((o) => (
-                        <button
-                          key={o.value}
-                          type="button"
-                          onClick={() => setObjective(objective === o.value ? "" : o.value)}
-                          aria-pressed={objective === o.value}
-                          className={cn(
-                            "inline-flex min-h-[44px] cursor-pointer items-center rounded-md border px-3 text-sm transition-colors md:min-h-[36px]",
-                            objective === o.value
-                              ? "border-text-primary bg-primary-tint font-semibold text-text-primary"
-                              : "border-hairline-strong text-text-secondary hover:bg-surface-raised hover:text-text-primary"
-                          )}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <div>
-                    {inviteCode ? (
-                      <>
-                        <p className={authLabelCls}>Squad</p>
-                        <div className="flex min-h-[44px] items-center justify-between gap-3 border-y border-hairline">
-                          <span className="min-w-0 truncate text-[15px] text-text-primary">
-                            Joining{" "}
-                            {invite ? (
-                              <span className="font-semibold">{invite.name}</span>
-                            ) : (
-                              <>
-                                with code <span className="font-mono">{inviteCode}</span>
-                              </>
-                            )}
-                          </span>
-                          <Link href="/login" className={cn(linkCls, "text-sm")}>
-                            Change
-                          </Link>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <label htmlFor="squadName" className={authLabelCls}>
-                          Start a squad <span className="font-normal text-text-secondary">(optional)</span>
-                        </label>
-                        <input
-                          id="squadName"
-                          name="squadName"
-                          type="text"
-                          value={squadName}
-                          onChange={(e) => setSquadName(e.target.value)}
-                          placeholder="e.g. Night Owls"
-                          className={authInputCls}
-                        />
-                        <p className="mt-1 text-sm leading-5 text-text-secondary">
-                          Skip it to practise on your own. You can start or join one later.
-                        </p>
-                      </>
-                    )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="leetcodeUsername" className={authLabelCls}>
-                      LeetCode username <span className="font-normal text-text-secondary">(optional)</span>
-                    </label>
-                    <input
-                      id="leetcodeUsername"
-                      name="leetcodeUsername"
-                      autoComplete="off"
-                      type="text"
-                      value={leetcodeUsername}
-                      onChange={(e) => setLeetcodeUsername(e.target.value)}
-                      placeholder="meera_codes"
-                      className={authInputCls}
-                    />
-                    <p className="mt-1 text-sm leading-5 text-text-secondary">
-                      Everything works without it. Connecting lets us check your solves.
-                    </p>
-                  </div>
-
                   <div>
                     <label htmlFor="username" className={authLabelCls}>
                       Your name
@@ -761,7 +671,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 8 characters"
+                    placeholder={joining ? "At least 8 characters" : undefined}
                     className={cn(authInputCls, "pr-11")}
                     required
                     minLength={8}
@@ -794,20 +704,9 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
             </form>
           </>
         )}
-
-        {authView !== "reset" && (
-          <p className="-mx-4 -mb-4 mt-5 border-t border-hairline-strong px-4 pt-2 text-[15px] text-text-secondary sm:-mx-8 sm:px-8">
-            {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
-            <button type="button" onClick={() => clearForMode(mode === "signin" ? "signup" : "signin")} className={linkCls}>
-              {mode === "signin" ? "Join" : "Sign in"}
-            </button>
-          </p>
-        )}
       </AuthCard>
 
-      <p className="mt-4 text-center text-sm leading-5 text-text-secondary">
-        No LeetCode password stored. Works without LeetCode.
-      </p>
+      {joining && !confirmEmail && <p className="mt-4 text-center text-sm leading-5 text-text-secondary">It&apos;s free. You don&apos;t need a LeetCode account.</p>}
     </AuthFrame>
   );
 }

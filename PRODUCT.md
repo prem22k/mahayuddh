@@ -76,8 +76,8 @@
 - Visual world: a textbook a student owns. Warm paper, Literata for headings and
   lesson text, Source Sans for the interface, gold as a highlighter and for
   action, pen blue for links and figures, green for verified proof, one paper
-  sheet per page with ruled rows and folder tabs as the signature. The landing
-  page stays dark. Chosen by the owner on 2026-12-23, replacing the dark
+  sheet per page with ruled rows and folder tabs as the signature, on the
+  landing page too. Chosen by the owner on 2026-12-23, replacing the dark
   interface of 2026-10-12. DESIGN.md owns the tokens and rules.
 - Wordmark, "Developer Arena" descriptor, taglines, and brand copy **may
   evolve with design passes** (confirmed 2026-10-05).

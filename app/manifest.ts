@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Mahayuddh - Developer Squad DSA Arena",
+    name: "Mahayuddh",
     short_name: "Mahayuddh",
-    description: "Practice DSA with your people. Battle, prove, explain, challenge.",
+    description: "Learn DSA from zero, with your friends.",
     // Home is the canonical route since the IA change (plan Step 4).
     id: "/home",
     start_url: "/home",

@@ -14,6 +14,8 @@ import { ROADMAP } from "../../content/primers/roadmap.ts";
 import { SQL_PRACTICE } from "../../content/learn/sql/practice.ts";
 import { sql } from "../../content/learn/sql/index.ts";
 import { chapterId } from "../../lib/learnProgress.ts";
+import { basics } from "../../content/learn/basics/index.ts";
+import { NEED_NAMES, NEEDS } from "../../content/primers/needs.ts";
 import { practicePlaces } from "../../scripts/practice-places.mjs";
 import { checkBlock } from "./blocks.mjs";
 
@@ -28,6 +30,17 @@ const BANNED = /—|\b(simply|just use|trick question|obviously|powerful|master 
 it("every question knows which practice page has its hints", async () => {
   const places = JSON.parse(readFileSync(`${DIR}practice/places.json`, "utf8"));
   assert.deepEqual(places, await practicePlaces(), "run scripts/practice-places.mjs");
+});
+
+it("every pattern names the basics it needs, in the order the course teaches them", () => {
+  const order = basics.parts.flatMap((p) => p.lessons.map((l) => l.slug));
+  assert.deepEqual(Object.keys(NEEDS).sort(), ROADMAP.map((p) => p.slug).sort());
+  for (const [pattern, needs] of Object.entries(NEEDS)) {
+    const at = needs.map((s) => order.indexOf(s));
+    assert.ok(needs.length && !at.includes(-1), `${pattern}: every need is a lesson`);
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), `${pattern}: course order`);
+    for (const s of needs) assert.ok(NEED_NAMES[s], `${s} has a name`);
+  }
 });
 
 function checkGuide(guide, slugs) {

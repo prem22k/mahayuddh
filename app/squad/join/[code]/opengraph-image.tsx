@@ -71,7 +71,7 @@ export default async function InviteOpengraphImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0a0a0a 0%, #141414 55%, #1a150d 100%)",
+          background: "#fbfaf7",
           padding: 64,
           fontFamily: "sans-serif",
         }}
@@ -83,7 +83,7 @@ export default async function InviteOpengraphImage({
             alignItems: "center",
           }}
         >
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
             SQUAD INVITE
           </div>
           <div
@@ -92,11 +92,11 @@ export default async function InviteOpengraphImage({
               alignItems: "baseline",
               fontSize: 26,
               fontWeight: 700,
-              color: "rgba(255,255,255,0.5)",
+              color: "#474e5e",
             }}
           >
             <span>Mahayuddh</span>
-            <span style={{ color: "#F5B83D" }}>.</span>
+            <span style={{ color: "#855600" }}>.</span>
           </div>
         </div>
 
@@ -105,7 +105,7 @@ export default async function InviteOpengraphImage({
             style={{
               fontSize: 72,
               fontWeight: 800,
-              color: "#ffffff",
+              color: "#1f2533",
               lineHeight: 1.05,
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -115,10 +115,10 @@ export default async function InviteOpengraphImage({
           >
             {name ?? "Join a squad"}
           </div>
-          <div style={{ fontSize: 34, color: "rgba(255,255,255,0.66)", lineHeight: 1.3 }}>
+          <div style={{ fontSize: 34, color: "#474e5e", lineHeight: 1.3 }}>
             {name
-              ? `${memberCount} ${memberCount === 1 ? "member battles" : "members battle"} the same problems and compare approaches.`
-              : "Battle the same problems your people battle. Compare approaches."}
+              ? `${memberCount} ${memberCount === 1 ? "member" : "members"}. Solve the same questions and compare how you did it.`
+              : "Solve the same questions as your friends, and compare how you did it."}
           </div>
           {initials.length > 0 && (
             <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
@@ -134,9 +134,9 @@ export default async function InviteOpengraphImage({
                     justifyContent: "center",
                     fontSize: 28,
                     fontWeight: 800,
-                    color: "#ffffff",
-                    background: "rgba(245,184,61,0.18)",
-                    border: "2px solid rgba(245,184,61,0.45)",
+                    color: "#1f2533",
+                    background: "#fbeecb",
+                    border: "2px solid #f3b52f",
                   }}
                 >
                   {ch}
@@ -146,7 +146,7 @@ export default async function InviteOpengraphImage({
           )}
         </div>
 
-        <div style={{ fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.5)" }}>
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
           {siteHost()}
         </div>
       </div>
