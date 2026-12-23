@@ -10,6 +10,13 @@ export const START_POINTS = [
 export type StartPoint = (typeof START_POINTS)[number]["value"];
 
 const KEY = "mahayuddh_start";
+const listeners = new Set<() => void>();
+
+/** For useSyncExternalStore: tells open pages when the answer changes. */
+export function onStartPoint(changed: () => void) {
+  listeners.add(changed);
+  return () => void listeners.delete(changed);
+}
 
 /** Kept on this device only: it picks a first page and a lesson level, nothing the server needs. */
 export function saveStartPoint(start: StartPoint) {
@@ -19,6 +26,7 @@ export function saveStartPoint(start: StartPoint) {
   } catch {
     // Not remembered; the first page still opens.
   }
+  listeners.forEach((f) => f());
 }
 
 export function readStartPoint(): string | null {

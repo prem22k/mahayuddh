@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Chapters } from "@/components/learn/Chapters";
-import { useLearnProgress } from "@/components/learn/useLearnProgress";
+import { useNewCoder } from "@/components/learn/useNewCoder";
 import { PatternMap } from "@/components/practice/PatternMap";
 import { introAction, SheetIntro } from "@/components/practice/PracticeTabs";
 import { PracticeRow } from "@/components/practice/SqlTab";
@@ -17,7 +17,6 @@ import type { LearnOutline } from "@/lib/learn";
 import { chapterId } from "@/lib/learnProgress";
 import type { patternEntries } from "@/lib/practice";
 import { masteryOf, revisionNeed, type RoadmapEntry } from "@/lib/primerMastery";
-import { readStartPoint } from "@/lib/startPoint";
 
 const never = () => () => {};
 
@@ -32,10 +31,8 @@ export function PatternsTab({ parts, basics }: { parts: Awaited<ReturnType<typeo
 
   // Patterns assume code. Until someone solves a question, or says they can
   // already code, the page opens on what comes before them.
-  const { isDone } = useLearnProgress();
-  const start = useSyncExternalStore(never, readStartPoint, () => null);
-  const basicsRead = basics.parts.flatMap((p) => p.lessons).filter((l) => isDone(basics.slug, l.slug)).length;
-  const fromZero = (!user || ready) && !started && start !== "coder" && start !== "solver" && !isDone(basics.slug, "first-ten");
+  const { answer, lessonsRead: basicsRead } = useNewCoder();
+  const fromZero = !started && (answer === "yes" || answer === "unsure");
 
   const { data: snap } = useCachedQuery(user ? ["snapshot"] : null, () => getSnapshot());
   const { data: progress } = useCachedQuery(user ? ["primer-progress"] : null, () => getMyPrimerProgress());

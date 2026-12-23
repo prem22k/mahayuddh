@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { LearnNext } from "@/components/learn/LearnNext";
+import { NextLesson, StartQuestion } from "@/components/learn/StartHere";
+import { useNewCoder } from "@/components/learn/useNewCoder";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   getSquadMembers,
@@ -87,6 +89,7 @@ const NO_GRID: Record<string, boolean[]> = {};
 export default function ArenaPage() {
   const router = useRouter();
   const { profile, user, refreshProfile, loading: authLoading } = useAuth();
+  const newCoder = useNewCoder();
   const { activeProblem, startSolving } = useSolving();
   const { seconds } = useSolvingTimer();
   void refreshProfile;
@@ -590,46 +593,61 @@ export default function ArenaPage() {
     </>
   );
 
+  const board = (
+    <div className="overflow-hidden rounded-lg border border-hairline-strong bg-surface shadow-lifted">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_336px]">
+        <section aria-label="Today's question" data-tour="today" className="flex flex-col justify-center gap-6 px-4 py-7 sm:px-8 lg:px-10 lg:py-11">
+          {today}
+        </section>
+        {waiting}
+      </div>
+      <div className="grid gap-x-12 gap-y-9 border-t border-hairline-strong px-4 py-7 sm:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-10 lg:py-9">
+        <UpNext
+          slug={upNextSlug}
+          title={upNextTitle}
+          difficulty={upNextDifficulty}
+          pattern={taught(upNextSlug)?.title ?? upNextPattern}
+          revenge={revenge}
+          canSkip={upNextList.length > 1}
+          onStart={() =>
+            startSolving({
+              id: upNext?.order_index ?? 1,
+              title: upNextTitle,
+              slug: upNextSlug,
+              difficulty: upNextDifficulty,
+              category: upNextPattern,
+            })
+          }
+          onSkip={() => setUpNextIndex((i) => i + 1)}
+        />
+        <SquadFeed events={feed.slice(0, 3)} />
+      </div>
+    </div>
+  );
+
   return (
     <div className="mx-auto flex max-w-[1040px] flex-col gap-5">
       {/* The top bar already says Arena. */}
       <h1 className="sr-only">Arena</h1>
 
-      <LearnNext />
+      {newCoder.answer === "unsure" && <StartQuestion />}
+      {newCoder.answer === "yes" && <NextLesson lessonsRead={newCoder.lessonsRead} />}
 
       {/* With no question the page itself carries the error; otherwise a later
           step of the load failed and the banner stays. */}
       {loadError && computed && <ErrorCard message={loadError} onRetry={handleRetryLoad} />}
 
-      <div className="overflow-hidden rounded-lg border border-hairline-strong bg-surface shadow-lifted">
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_336px]">
-          <section aria-label="Today's question" data-tour="today" className="flex flex-col justify-center gap-6 px-4 py-7 sm:px-8 lg:px-10 lg:py-11">
-            {today}
-          </section>
-          {waiting}
-        </div>
-        <div className="grid gap-x-12 gap-y-9 border-t border-hairline-strong px-4 py-7 sm:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-10 lg:py-9">
-          <UpNext
-            slug={upNextSlug}
-            title={upNextTitle}
-            difficulty={upNextDifficulty}
-            pattern={taught(upNextSlug)?.title ?? upNextPattern}
-            revenge={revenge}
-            canSkip={upNextList.length > 1}
-            onStart={() =>
-              startSolving({
-                id: upNext?.order_index ?? 1,
-                title: upNextTitle,
-                slug: upNextSlug,
-                difficulty: upNextDifficulty,
-                category: upNextPattern,
-              })
-            }
-            onSkip={() => setUpNextIndex((i) => i + 1)}
-          />
-          <SquadFeed events={feed.slice(0, 3)} />
-        </div>
-      </div>
+      {newCoder.answer === "yes" ? (
+        <details className="group/today">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[15px] font-semibold leading-6 text-pattern [&::-webkit-details-marker]:hidden">
+            Today&apos;s question and your squad
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open/today:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden />
+          </summary>
+          <div className="mt-2">{board}</div>
+        </details>
+      ) : (
+        board
+      )}
     </div>
   );
 }
