@@ -14,6 +14,7 @@ export function useMyStatuses() {
     user,
     ready: !!data,
     solved,
+    solvedAny: Object.values(data ?? {}).includes("solved"),
     countSolved: (questions: { slug: string }[]) => questions.filter((q) => solved(q.slug)).length,
     glyph: (slug: string): ProblemStatus => (solved(slug) ? "self-reported" : data?.[slug] === "attempted" ? "attempted" : "none"),
   };

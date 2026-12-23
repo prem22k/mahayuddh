@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Chapters, chapterLink } from "@/components/learn/Chapters";
 import { useLearnProgress } from "@/components/learn/useLearnProgress";
+import { useNewCoder } from "@/components/learn/useNewCoder";
 import { folderTab } from "@/components/primers/LevelTabs";
 import type { LearnOutline } from "@/lib/learn";
 import { lessonHref, PATTERNS, readCourse, saveCourse } from "@/lib/learnProgress";
@@ -16,7 +17,10 @@ const never = () => () => {};
 export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: string }) {
   const { user, isDone } = useLearnProgress();
   const last = useSyncExternalStore(never, readCourse, () => null);
-  const course = courses.find((c) => c.slug === (slug ?? last)) ?? courses[0];
+  const { answer } = useNewCoder();
+  // A look at one pattern shouldn't make Learn open past the beginning.
+  const kept = last === PATTERNS && answer !== "no" ? null : last;
+  const course = courses.find((c) => c.slug === (slug ?? kept)) ?? courses[0];
   const after = courses[courses.indexOf(course) + 1];
 
   useEffect(() => {

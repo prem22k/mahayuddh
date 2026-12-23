@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
+import { useNewCoder } from "@/components/learn/useNewCoder";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { isAppPage } from "@/lib/appRoutes";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,8 @@ import styles from "./tour.module.css";
  * the visitor to, once `onboarded_at` is set and `tour_completed_at` is not,
  * so it never stacks on top of onboarding. Pages where they came to do one
  * thing (joining a squad, a challenge or share link, solving a problem) are
- * left alone; the tour waits for the next ordinary page. Finishing
+ * left alone; the tour waits for the next ordinary page. It also waits while
+ * someone is still learning to code: timers and squads mean little to them yet. Finishing
  * or skipping stamps `tour_completed_at`; a session flag keeps it closed even
  * if that save fails. Profile's "Replay the tour" calls `replayTour()`.
  *
@@ -139,6 +141,8 @@ export function FirstRunTour() {
   const [index, setIndex] = useState<number | null>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [closedNow, setClosedNow] = useState(false);
+  const [replaying, setReplaying] = useState(false);
+  const { answer } = useNewCoder();
   const direction = useRef<1 | -1>(1);
   const cardRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -153,6 +157,7 @@ export function FirstRunTour() {
 
   const eligible =
     !!user &&
+    (replaying || answer === "no") &&
     tourCanStartOn(pathname ?? "") &&
     !!profile?.onboarded_at &&
     !profile?.tour_completed_at &&
@@ -332,6 +337,7 @@ export function FirstRunTour() {
     const onReplay = (e: Event) => {
       e.preventDefault();
       setClosedNow(false);
+      setReplaying(true);
       setIndex(null);
       setFrame(null);
       void refreshRef.current().then(() => router.push("/home"));
