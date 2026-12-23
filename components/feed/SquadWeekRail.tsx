@@ -2,12 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, ChartSpline, ChevronRight, Users } from "lucide-react";
 import { getMemberWeekGrid, getSquadName, getSquadStreak } from "@/lib/data/squadActivity";
 import { getActiveGoalPattern, getSquadMemberIds } from "@/lib/data/squads";
 import { getRecaps } from "@/lib/data/recap";
 import { recapRecency, type WeekCounts } from "@/lib/recap";
 import { useCachedQuery } from "@/lib/cache/query";
+import { Progress, ruled } from "@/components/ui/Paper";
 
 /** Counts for the rail: the squad's activity this (recap) week; see countWeekFeedRows. */
 export type WeekStats = WeekCounts;
@@ -98,17 +98,17 @@ function shortDate(iso: string): string {
 }
 
 /** Copy for the recap link. "Last week's" only when the recap really is for last week. */
-function recapCopy(r: SquadPulse["latestRecap"]): { title: string; sub: string | null; short: string } {
-  if (r === undefined) return { title: "Weekly recaps", sub: null, short: "Recaps" };
-  if (r === null) return { title: "Weekly recap", sub: "Not generated yet", short: "Recaps" };
+function recapCopy(r: SquadPulse["latestRecap"]): { title: string; sub: string | null } {
+  if (r === undefined) return { title: "Weekly recaps", sub: null };
+  if (r === null) return { title: "Weekly recap", sub: "Not made yet" };
   const sub = `Week of ${shortDate(r.weekStart)}`;
   switch (recapRecency(r.weekStart)) {
     case "current":
-      return { title: "This week's recap", sub, short: "This week's recap" };
+      return { title: "This week's recap", sub };
     case "last":
-      return { title: "Last week's recap is ready", sub, short: "Last week's recap" };
+      return { title: "Last week's recap is ready", sub };
     default:
-      return { title: "Latest recap", sub, short: "Latest recap" };
+      return { title: "Latest recap", sub };
   }
 }
 
@@ -116,7 +116,10 @@ function squadLabel(name: string | null) {
   return name ?? "your squad";
 }
 
-/** Desktop rail (lg and up). */
+const railLink =
+  "inline-flex min-h-[44px] items-center text-sm font-semibold leading-5 text-pattern underline-offset-[3px] hover:underline";
+
+/** The feed sheet's side page: the squad's week as a ruled table. Sits under the posts below lg. */
 export function SquadWeekRail({
   squadId,
   pulse,
@@ -127,15 +130,11 @@ export function SquadWeekRail({
   stats: WeekStats;
 }) {
   const recap = recapCopy(pulse.latestRecap);
-  const rows: { label: string; value: string; small?: boolean }[] = [
+  const rows: { label: string; value: string }[] = [
     { label: "Solves", value: String(stats.solves) },
-    {
-      label: "Challenges",
-      value: `${stats.challengesSent} sent, ${stats.challengesDone} done`,
-      small: true,
-    },
+    { label: "Challenges", value: `${stats.challengesSent} sent, ${stats.challengesDone} done` },
     { label: "Approaches", value: String(stats.approaches) },
-    { label: "Stuck asks", value: String(stats.stuck) },
+    { label: "Asked for help", value: String(stats.stuck) },
   ];
   const consistency =
     pulse.week && pulse.week.length > 0
@@ -144,163 +143,71 @@ export function SquadWeekRail({
   const members = pulse.memberCount ?? 0;
 
   return (
-    <aside aria-label="Squad weekly summary" className="hidden flex-col gap-4 lg:flex">
-      <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-surface p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-sm font-semibold tracking-tight text-text-primary">
-            This week in {squadLabel(pulse.name)}
-          </h2>
-          <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
-        </div>
-        <dl className="flex flex-col divide-y divide-hairline">
-          {rows.map((r) => (
-            <div key={r.label} className="flex items-center justify-between gap-3 py-2.5">
-              <dt className="text-xs font-medium text-text-secondary">{r.label}</dt>
-              <dd
-                className={
-                  r.small
-                    ? "whitespace-nowrap font-mono text-xs font-medium text-text-primary tnum"
-                    : "font-mono text-sm font-semibold text-text-primary tnum"
-                }
-              >
-                {r.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {pulse.week && consistency != null && (
-          <div className="flex flex-col gap-1.5 rounded-md border border-hairline bg-well p-2.5">
-            <div className="flex items-center justify-between font-mono text-[10px] font-medium tracking-[0.06em] text-text-tertiary">
-              <span>SQUAD CONSISTENCY</span>
-              <span className="text-verified tnum">{consistency}%</span>
-            </div>
-            <div className="grid grid-cols-7 gap-1">
-              {pulse.week.map((share, i) => {
-                const daysAgo = 6 - i;
-                const solved = Math.round(share * members);
-                return (
-                  <div
-                    key={i}
-                    title={`${daysAgo === 0 ? "Today" : daysAgo === 1 ? "Yesterday" : `${daysAgo} days ago`}: ${solved} of ${members} solved`}
-                    className={share > 0 ? "h-3 rounded-[2px] bg-verified" : "h-3 rounded-[2px] bg-surface-overlay"}
-                    style={share > 0 ? { opacity: 0.35 + 0.65 * share } : undefined}
-                  />
-                );
-              })}
-            </div>
+    <aside
+      aria-label="Squad weekly summary"
+      className="border-t border-hairline-strong bg-surface-raised px-4 py-6 max-lg:rounded-b-lg sm:px-8 lg:rounded-r-lg lg:border-l lg:border-t-0 lg:px-6 lg:py-8"
+    >
+      <h2 className="type-title text-text-primary [overflow-wrap:anywhere]">This week in {squadLabel(pulse.name)}</h2>
+      <dl className={`mt-3 ${ruled}`}>
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-baseline justify-between gap-3 py-2.5">
+            <dt className="text-sm text-text-secondary">{r.label}</dt>
+            <dd className="text-[15px] font-semibold leading-6 text-text-primary tnum">{r.value}</dd>
           </div>
-        )}
-      </section>
+        ))}
+      </dl>
 
-      {squadId && (
-        <Link
-          href={`/squad/${squadId}/recaps`}
-          className="group flex items-center justify-between gap-3 rounded-lg border border-hairline bg-surface p-4 transition-colors hover:border-hairline-strong"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-surface-raised text-text-secondary transition-colors group-hover:text-text-primary">
-              <ChartSpline className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-xs font-medium text-text-primary transition-colors group-hover:text-primary">
-                {recap.title}
-              </span>
-              {recap.sub && <span className="truncate text-[11px] text-text-tertiary">{recap.sub}</span>}
-            </span>
-          </span>
-          <ChevronRight
-            className="h-[18px] w-[18px] shrink-0 text-text-tertiary transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary"
-            strokeWidth={1.5}
-            aria-hidden
-          />
-        </Link>
+      {pulse.week && consistency != null && (
+        <div className="mt-4">
+          <p className="flex items-baseline justify-between text-sm text-text-secondary">
+            <span>Days solved, last 7</span>
+            <span className="font-semibold text-text-primary tnum">{consistency}%</span>
+          </p>
+          <div className="mt-2 grid grid-cols-7 gap-1">
+            {pulse.week.map((share, i) => {
+              const daysAgo = 6 - i;
+              const solved = Math.round(share * members);
+              return (
+                <div
+                  key={i}
+                  title={`${daysAgo === 0 ? "Today" : daysAgo === 1 ? "Yesterday" : `${daysAgo} days ago`}: ${solved} of ${members} solved`}
+                  className={share > 0 ? "h-3 rounded-[2px] bg-verified" : "h-3 rounded-[2px] bg-surface-overlay"}
+                  style={share > 0 ? { opacity: 0.35 + 0.65 * share } : undefined}
+                />
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {squadId && members > 0 && pulse.solvedToday != null && (
-        <section className="flex flex-col gap-2.5 rounded-lg border border-hairline bg-surface p-4">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-text-primary">Today&apos;s focus</span>
-            {pulse.streakDays != null && pulse.streakDays > 0 ? (
-              <span className="font-mono font-medium tracking-[0.06em] text-primary tnum">
-                Day {pulse.streakDays}
-              </span>
-            ) : (
-              <span className="font-mono font-medium tracking-[0.06em] text-text-tertiary">No streak yet</span>
-            )}
-          </div>
-          <p className="text-xs leading-5 text-text-secondary">
-            Every member solves one problem today to{" "}
-            {pulse.streakDays ? "keep" : "start"} the squad streak.
+        <div className="mt-6">
+          <h3 className="text-[15px] font-semibold leading-6 text-text-primary">
+            {pulse.streakDays != null && pulse.streakDays > 0 ? `${pulse.streakDays}-day squad streak` : "No streak yet"}
+          </h3>
+          <p className="mt-0.5 text-sm leading-5 text-text-secondary">
+            Every member solves one question today to {pulse.streakDays ? "keep" : "start"} the squad streak.
             {pulse.goalPattern && (
               <>
-                {" "}Squad goal: <span className="font-medium text-text-primary">{pulse.goalPattern}</span>.
+                {" "}Squad goal: <span className="font-semibold text-text-primary">{pulse.goalPattern}</span>.
               </>
             )}
           </p>
-          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full border border-hairline bg-well">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${Math.round((pulse.solvedToday / members) * 100)}%` }}
-            />
-          </div>
-          <div className="flex justify-between font-mono text-[11px] font-medium tracking-[0.06em] text-text-tertiary tnum">
-            <span>
-              {pulse.solvedToday} of {members} solved
-            </span>
-            <span>{Math.round((pulse.solvedToday / members) * 100)}%</span>
-          </div>
-        </section>
-      )}
-    </aside>
-  );
-}
-
-/** Compact summary above the stream below lg (the Stitch mobile banner). */
-export function SquadWeekBanner({
-  squadId,
-  pulse,
-  stats,
-}: {
-  squadId: string | null;
-  pulse: SquadPulse;
-  stats: WeekStats;
-}) {
-  const recap = recapCopy(pulse.latestRecap);
-  return (
-    <section
-      aria-label="Squad weekly summary"
-      className="flex flex-col gap-2 rounded-lg border border-hairline bg-surface p-3 lg:hidden"
-    >
-      <div className="flex items-center gap-2">
-        <Users className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
-        <h2 className="truncate text-sm font-medium text-text-primary">
-          This week in {squadLabel(pulse.name)}
-        </h2>
-      </div>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-medium tracking-[0.06em] text-text-secondary tnum">
-        <span className="text-text-primary">
-          {stats.solves} {stats.solves === 1 ? "solve" : "solves"}
-        </span>
-        <span className="text-text-disabled" aria-hidden>·</span>
-        <span>
-          {stats.challengesSent} {stats.challengesSent === 1 ? "challenge" : "challenges"}
-        </span>
-        <span className="text-text-disabled" aria-hidden>·</span>
-        <span>
-          {stats.approaches} {stats.approaches === 1 ? "approach" : "approaches"}
-        </span>
-      </p>
-      {squadId && (
-        <div className="flex justify-end border-t border-hairline pt-1">
-          <Link
-            href={`/squad/${squadId}/recaps`}
-            className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover md:min-h-0 md:py-1"
-          >
-            {recap.short}
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-          </Link>
+          <Progress value={pulse.solvedToday} total={members} label="Members who solved today" className="mt-2" />
+          <p className="mt-1 text-sm text-text-secondary tnum">
+            {pulse.solvedToday} of {members} solved
+          </p>
         </div>
       )}
-    </section>
+
+      {squadId && (
+        <div className="mt-4 border-t border-hairline pt-1">
+          <Link href={`/squad/${squadId}/recaps`} className={railLink}>
+            {recap.title}
+          </Link>
+          {recap.sub && <p className="text-[13px] leading-5 text-text-secondary">{recap.sub}</p>}
+        </div>
+      )}
+    </aside>
   );
 }

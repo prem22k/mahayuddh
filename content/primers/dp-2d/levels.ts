@@ -76,6 +76,22 @@ Each corner is answered once and then only read. This is called **dynamic progra
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The walk to school is one question. Others are solved the same way. Three steps never change, and you choose three things.",
+        same: [
+          "Say in words what the number on one corner means.",
+          "Write the edge corners, the top row and the left column.",
+          "Fill the rest row by row, using the corner above and the corner to the left.",
+        ],
+        decide: ["A corner holds", "How to fill it", "Edge corners"],
+        rows: [
+          { question: "How many routes lead to school?", picks: ["the routes that reach it", "above plus left", "all 1"] },
+          { question: "Some corners are closed for road works. How many routes now?", picks: ["the routes that reach it", "above plus left, but a closed corner gets 0", "1 until the first closed corner, then 0"] },
+          { question: "Every corner charges a toll. What is the cheapest walk?", picks: ["the cheapest total to get there", "its toll plus the smaller of above and left", "add up the tolls along the edge"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "How much faster is it?",
         body: `For 10 rows of 10 corners, the table needs 81 additions. Tracing means following 48,620 routes of 18 streets each.`,
@@ -103,18 +119,32 @@ Each corner is answered once and then only read. This is called **dynamic progra
 
   intermediate: {
     intro:
-      "The same table idea on two words, where each row and column stands for one more letter.",
+      "The steps that every table question shares, the four things you choose, and two tables worked with real numbers.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Use a table when one number cannot say which small question you are on. `dp[i][j]` is the box in row `i`, column `j`. Filling tables like this is called dynamic programming, or DP.",
+        same: [
+          "**Say** what the row, the column and the box mean, in words.",
+          "**Edges:** fill the boxes that need no rule, often row 0 and column 0.",
+          "**Fill** so that every box you read is ready, usually row by row. Try every last choice.",
+          "**Read** the answer from the right box.",
+        ],
+        decide: ["dp[i][j] means", "Last choice", "Edges", "Answer"],
+        rows: [
+          { question: "Cheapest path through a grid, moving right or down", picks: ["the cheapest cost to reach cell i, j", "came from above or left: the smaller, plus this cell", "running totals along the first row and column", "bottom right box"] },
+          { question: "Longest letters two words share, in order", picks: ["the answer for the first i and first j letters", "last letters match: diagonal plus 1, else larger of above and left", "all 0", "bottom right box"] },
+          { question: "Fewest edits to turn one word into another", picks: ["edits for the first i letters into the first j", "match: copy the diagonal, else 1 plus the smallest of three neighbours", "i down the side, j along the top", "bottom right box"] },
+          { question: "Can some of the numbers add up to a total?", picks: ["whether the first i numbers can make total j", "leave number i, or take it and look at total j minus it", "total 0 is yes, the rest of row 0 is no", "bottom right box"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Longest common subsequence",
-        body: `Take the words \`stone\` and \`tons\`. A **subsequence** is letters picked in their original order, gaps allowed. **What is the longest one that both words share?**
+        heading: "Fill in the second row",
+        body: `Take the words \`stone\` and \`tons\`. A **subsequence** is letters picked in their original order, gaps allowed. **What is the longest one both words share?**
 
-**State:** \`dp[i][j]\` is the answer for the first \`i\` letters of \`stone\` and the first \`j\` letters of \`tons\`.
-
-**Rule:** if those last letters match, use them: the box diagonally up and left, plus 1. If they differ, at least one of them is not used, so take the larger of above and left.
-
-**Start:** with no letters on one side, nothing is shared, so row 0 and column 0 are 0.`,
+Here \`dp[i][j]\` is the answer for the first \`i\` letters of \`stone\` and the first \`j\` letters of \`tons\`. If those last letters match, use them: the box diagonally up and left, plus 1. If they differ, at least one is not used, so take the larger of above and left. With no letters on one side, nothing is shared.`,
       },
       {
         kind: "cells",
@@ -141,7 +171,7 @@ Each corner is answered once and then only read. This is called **dynamic progra
       },
       {
         kind: "code",
-        heading: "The template",
+        heading: "The two word table in code",
         code: "lcs",
         notes: [
           { part: "m + 1 by n + 1", text: "leaves room for the empty row and column." },
@@ -158,19 +188,22 @@ Each corner is answered once and then only read. This is called **dynamic progra
       },
       {
         kind: "text",
-        heading: "Reading the letters back",
-        body: `The last box gives the length, 3. To get the letters, start there and walk back. If the two letters of the box match, keep that letter and step diagonally. If not, step to whichever of above or left holds the same larger number. You collect n, then o, then t, so reverse them to get \`ton\`.
+        heading: "Now change the choices",
+        body: `**What is the cheapest way from the top left to the bottom right, moving right or down?** The grid has rows 1 3 1, then 1 5 1, then 4 2 1.
 
-This walk needs the whole table. If the question only asks for the length, one row is enough.`,
+A box holds the cheapest cost to stand on that cell. The top row can only be entered from the left, so it is the running total 1, 4, 5. In the second row the boxes are 2, then 5 + the smaller of 4 and 2, which is 7, then 6. The last row is 6, 8, 7. The answer is 7.`,
       },
       {
         kind: "list",
-        heading: "Same table, different rule",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Edit distance.** Match: copy the diagonal. Differ: 1 plus the smallest of the three neighbours.",
-          "**Cheapest path through a grid.** The box's cost plus the smaller of above and left.",
-          "**Split numbers into two equal halves.** Rows are items, columns are totals, boxes say yes or no.",
-          "**Largest square of ones.** In a box that holds a one, 1 plus the smallest of the three neighbours.",
+          "Which two numbers name a smaller question? A cell in a grid, a length of each word, or an item and a total.",
+          "Say what the box holds, in one sentence.",
+          "List every possible last choice, and the box each one leaves.",
+          "Combine them: add for ways, smallest or largest for best, any yes for yes or no.",
+          "Fill the edges by asking what the answer is when one side is empty.",
+          "Choose an order where each box you read is already filled.",
         ],
       },
       {
@@ -187,19 +220,59 @@ This walk needs the whole table. If the question only asks for the length, one r
 
   advanced: {
     intro:
-      "Why each box is right, how to shrink the table to one row, and the loop direction that quietly gives wrong answers.",
+      "Harder tables: counting ways, filling by length or with no fixed order, stars in a pattern, and shrinking to one row.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "Harder questions, same choices",
+        same: ["Say what a box means.", "Fill the edges.", "Fill in an order where each box read is ready, trying every last choice.", "Read the answer."],
+        decide: ["A box means", "Last choice", "Edges", "Answer"],
+        rows: [
+          { question: "Longest palindrome hidden in a word", picks: ["the best inside letters i to j", "ends match: the inside plus 2, else drop one end", "one letter is 1", "the box for the whole word"] },
+          { question: "Ways one word hides in another", picks: ["ways to find the first j target letters in the first i letters", "skip letter i, or on a match also use it: add", "empty target is 1 way", "bottom right box"] },
+          { question: "Longest rising walk in a grid", picks: ["the longest walk starting at this cell", "which larger neighbour comes next", "a cell with no larger neighbour is 1", "the largest box"] },
+          { question: "Does a pattern with dots and stars match a whole text?", picks: ["whether i letters match j pattern symbols", "one symbol for one letter, or what the star does", "empty matches empty, and pairs like a*", "bottom right box"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Why it is correct",
-        body: `In a best common subsequence of two prefixes, look at the two last letters. If they are equal, some best answer ends by pairing them, because pairing them later never hurts. If they differ, the answer cannot use both, so dropping one of them loses nothing. Every case points to a smaller box.
+        heading: "Counting ways",
+        body: `To count, **add** the choices that never describe the same way twice. Find \`bb\` inside \`bbb\`. At the last \`b\` you may leave it, which keeps 1 way, or use it for the last target letter, which adds the 2 ways of finding \`b\` earlier. Total 3.`,
+      },
+      {
+        kind: "text",
+        heading: "Choosing the order",
+        body: `A **palindrome** reads the same both ways. Its box for letters \`i\` to \`j\` reads shorter pieces inside it. So fill \`i\` from the end of the word backwards, and \`j\` forwards from \`i\`.
 
-For any table, check two things: the rule covers every possible last move, and every box it reads is filled earlier.`,
+In the rising walk, a cell may need a neighbour in any direction, so no row order works. Ask for a cell's answer with a function that calls itself on each larger neighbour, and **save** each answer the first time. This is **memoisation**. It cannot go in circles, because values only rise. In the grid 9 9 4, 6 6 8, 2 1 1, the walk 1, 2, 6, 9 gives 4.`,
+      },
+      {
+        kind: "text",
+        heading: "A star in the pattern",
+        body: `In these patterns a dot matches any letter, and \`x*\` means zero or more copies of \`x\`. So a star is never read alone. When pattern symbol \`j\` is a star, there are two choices: drop the pair, and look two columns left; or, if \`x\` matches letter \`i\`, use up that letter and stay in the same column, one row up. Either yes is enough.
+
+The row and column marked - mean no letters and no symbols. Matching nothing with nothing is yes.`,
+      },
+      {
+        kind: "cells",
+        caption: "Text aab down the side, pattern c*a*b on top",
+        cols: 7,
+        cells: ["", "-", "c", "*", "a", "*", "b", "-", "", "", "", "", "", "", "a", "", "", "", "", "", "", "a", "", "", "", "", "", "", "b", "", "", "", "", "", ""],
+        readouts: ["Letter", "Whole pattern"],
+        steps: [
+          { cells: ["", "-", "c", "*", "a", "*", "b", "-", "yes", "no", "yes", "no", "yes", "no", "a", "", "", "", "", "", "", "a", "", "", "", "", "", "", "b", "", "", "", "", "", ""], values: ["none", "no"], note: "No letters. c* and a* can each vanish: copy the box two left." },
+          { cells: ["", "-", "c", "*", "a", "*", "b", "-", "yes", "no", "yes", "no", "yes", "no", "a", "no", "no", "no", "", "", "", "a", "", "", "", "", "", "", "b", "", "", "", "", "", ""], lit: [16, 17], values: ["a", "no"], note: "c is not a. Dropping c* copies a no." },
+          { cells: ["", "-", "c", "*", "a", "*", "b", "-", "yes", "no", "yes", "no", "yes", "no", "a", "no", "no", "no", "yes", "yes", "no", "a", "", "", "", "", "", "", "b", "", "", "", "", "", ""], lit: [18, 19], values: ["a", "no"], note: "a matches: diagonal yes. a* takes it: above is yes." },
+          { cells: ["", "-", "c", "*", "a", "*", "b", "-", "yes", "no", "yes", "no", "yes", "no", "a", "no", "no", "no", "yes", "yes", "no", "a", "no", "no", "no", "no", "yes", "no", "b", "", "", "", "", "", ""], lit: [26], values: ["a", "no"], note: "a* takes a second a, because the box above is yes." },
+          { cells: ["", "-", "c", "*", "a", "*", "b", "-", "yes", "no", "yes", "no", "yes", "no", "a", "no", "no", "no", "yes", "yes", "no", "a", "no", "no", "no", "no", "yes", "no", "b", "no", "no", "no", "no", "no", "yes"], lit: [34], values: ["b", "yes"], note: "b matches b and the diagonal is yes. The text matches." },
+        ],
       },
       {
         kind: "text",
         heading: "Keeping one row",
-        body: `If a row reads only the row above, keep a single row and overwrite it. In a grid, before you write \`dp[c]\` it still holds the box above, and \`dp[c-1]\` already holds the box to the left. If you also need the diagonal, save it in a variable first. You lose the ability to trace back which letters were chosen.`,
+        body: `If a row reads only the row above, overwrite a single row. Before you write \`dp[c]\` it still holds the box above, and \`dp[c-1]\` holds the box to the left. Save the diagonal in a variable if you need it.
+
+The code below asks whether numbers split into two equal halves, which means some add up to half. Each is taken once or not at all, called **0/1 knapsack**.`,
       },
       {
         kind: "code",
@@ -212,13 +285,8 @@ For any table, check two things: the rule covers every possible last move, and e
         ],
       },
       {
-        kind: "text",
-        heading: "The wrong direction",
-        body: `Take \`[2,6]\`. The half is 4, and no choice makes 4, so the answer is false. Watch item 2 handled in both directions.`,
-      },
-      {
         kind: "cells",
-        caption: "Totals 0 to 4, using the number 2 once",
+        caption: "Numbers 2 and 6, half is 4: why the loop runs high to low",
         cells: ["yes", "no", "no", "no", "no"],
         cellLabels: ["0", "1", "2", "3", "4"],
         readouts: ["Direction", "can[4]"],
@@ -250,8 +318,7 @@ For any table, check two things: the rule covers every possible last move, and e
         kind: "list",
         heading: "Looks like a table, but needs something else",
         items: [
-          "**Moves in any direction with costs.** There is no safe filling order. Use Dijkstra, or breadth first search when every move costs the same.",
-          "**No fixed order but no cycles,** such as longest increasing path in a grid. Use depth first search and save each answer.",
+          "**Moves in any direction with costs.** Values can go round in circles. Use Dijkstra, or breadth first search when every move costs the same.",
           "**Every arrangement must be listed.** Use backtracking.",
         ],
       },

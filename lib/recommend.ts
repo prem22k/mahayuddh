@@ -186,7 +186,7 @@ export function recommendNextBattle(
     if (sig && sig.solved === 0 && sig.attempted < 3) {
       signals.push({
         id: "low_exposure",
-        bullet: `${patternLabel(cand)} low — ${sig.attempted} logged so far.`,
+        bullet: `You've only tried ${sig.attempted} on ${patternLabel(cand)} so far.`,
         weight: 3,
       });
     }
@@ -194,7 +194,7 @@ export function recommendNextBattle(
     if (sig && sig.failed > 0 && sig.solved === 0) {
       signals.push({
         id: "high_failure",
-        bullet: `${sig.failed} failed ${sig.failed === 1 ? "attempt" : "attempts"} here.`,
+        bullet: `${sig.failed} ${sig.failed === 1 ? "try" : "tries"} here didn't work out.`,
         weight: 3,
       });
     }
@@ -204,7 +204,7 @@ export function recommendNextBattle(
       if (days >= opts.gapDays) {
         signals.push({
           id: "long_gap",
-          bullet: `${days} days since you touched ${patternLabel(cand)}.`,
+          bullet: `It's ${days} days since you practised ${patternLabel(cand)}.`,
           weight: 2,
         });
       }
@@ -217,14 +217,14 @@ export function recommendNextBattle(
     if (verdict && verdict.met.length > 0) {
       signals.push({
         id: "prereq_ready",
-        bullet: `prereq met: ${verdict.met.join(", ")}.`,
+        bullet: `You've practised what it builds on: ${verdict.met.join(", ")}.`,
         weight: 3,
       });
     }
     if (verdict && verdict.unmet.length > 0) {
       signals.push({
         id: "prereq_missing",
-        bullet: `prereq not met: ${verdict.unmet.join(", ")}.`,
+        bullet: `It builds on something you haven't practised yet: ${verdict.unmet.join(", ")}.`,
         weight: -4,
       });
     }
@@ -236,7 +236,7 @@ export function recommendNextBattle(
         id: "plateau",
         bullet:
           last >= first
-            ? `${prob!.attempts} attempts, best ${formatDuration(Math.min(...prob!.durations))}, last ${formatDuration(last)} — not getting faster.`
+            ? `${prob!.attempts} attempts, best ${formatDuration(Math.min(...prob!.durations))}, last ${formatDuration(last)}. Not getting faster yet.`
             : `${prob!.attempts} attempts on this one.`,
         weight: 4,
       });
@@ -245,7 +245,7 @@ export function recommendNextBattle(
     if (input.squadAttempted?.has(slug) && !prob?.solves) {
       signals.push({
         id: "squad_activity",
-        bullet: "your squad has already started this one.",
+        bullet: "Your squad has already started this one.",
         weight: 2,
       });
     }
@@ -256,7 +256,7 @@ export function recommendNextBattle(
     ) {
       signals.push({
         id: "goal",
-        bullet: `matches your goal: ${input.goalPattern}.`,
+        bullet: `It fits your goal: ${input.goalPattern}.`,
         weight: 2,
       });
     }
@@ -304,11 +304,11 @@ function hash01(s: string): number {
 
 /**
  * Headline string, matching §24's shape:
- * "Next battle: Number of Islands — Why: Graph low, 12 days gap, prerequisite done".
+ * "Next question: Number of Islands. It's 12 days since you practised Graphs."
  */
 export function recommendationHeadline(rec: Recommendation): string {
-  const why = rec.why.length > 0 ? rec.why.join(" · ") : "no recorded reason";
-  return `Next battle: ${rec.problem.title} — Why: ${why}`;
+  const why = rec.why.length > 0 ? rec.why.join(" ") : "No recorded reason.";
+  return `Next question: ${rec.problem.title}. ${why}`;
 }
 
 /**

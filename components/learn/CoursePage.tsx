@@ -100,7 +100,7 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
             ),
           }))}
           extra={
-            extra && (user || !extra.signedIn) ? (
+            extra ? (
               <Link href={extra.href} className="inline-flex min-h-[44px] items-center text-sm font-semibold leading-5 text-pattern underline-offset-[3px] hover:underline md:min-h-0">
                 {extra.label}
               </Link>
@@ -120,8 +120,8 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
   );
 }
 
-const EXTRA: Record<string, { label: string; href: string; signedIn?: boolean }> = {
+const EXTRA: Record<string, { label: string; href: string }> = {
   basics: { label: "Compare C++, Java and Python", href: "/learn/start" },
-  [PATTERNS]: { label: "See which pattern leads to which", href: "/practice#pattern-map", signedIn: true },
-  sql: { label: "SQL practice questions", href: "/learn/sql/practice" },
+  [PATTERNS]: { label: "See which pattern leads to which", href: "/practice#pattern-map" },
+  sql: { label: "SQL practice questions", href: "/practice/sql" },
 };

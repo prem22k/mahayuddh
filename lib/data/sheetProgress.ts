@@ -2,9 +2,9 @@ import { getListWithProblems, getUserStatusesBySlugs } from "@/lib/data/sheets";
 
 /** The three pinned sheets the shell and the Practice hub show. */
 export const PINNED_SHEETS = [
-  { slug: "neetcode-150", title: "NeetCode 150" },
-  { slug: "blind-75", title: "Blind 75" },
-  { slug: "striver-sde", title: "Striver SDE" },
+  { slug: "neetcode-150", title: "NeetCode 150", about: "150 questions across every common pattern. A good main list." },
+  { slug: "blind-75", title: "Blind 75", about: "The 75 asked most often. Pick this one if you're short on time." },
+  { slug: "striver-sde", title: "Striver SDE", about: "Popular for placements in India, from arrays to dynamic programming." },
 ] as const;
 
 export type SheetProgress = { total: number; solved: number };

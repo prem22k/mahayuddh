@@ -69,6 +69,18 @@ So is Meera from Pune? You can't say yes, and you can't say no. SQL answers the 
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps every time",
+      intro: "When a column can be empty, stop and ask what the empty rows should do.",
+      same: ["Check whether the column you use can be empty.", "Decide whether empty rows belong in the answer.", "Use `IS NULL` to keep them, or `COALESCE` to show something in their place."],
+      decide: ["Do empty rows belong?", "What to write"],
+      rows: [
+        { question: "Who is not from Pune? We count unknown as not from Pune.", picks: ["yes", "add `OR city IS NULL`"] },
+        { question: "Whose city do we still need to ask for?", picks: ["only they belong", "`city IS NULL`"] },
+        { question: "Print every name with a city", picks: ["yes, with a word for the gap", "`COALESCE` around `city`"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Everyone outside Hyderabad",
       task: "Show the **name** of every student who isn't recorded as being from Hyderabad. Include the student whose city is missing.",

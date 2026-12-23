@@ -73,6 +73,47 @@ So the one score you care about is the **lowest on the board**, because it is ne
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The score board is one question. Many others are solved the same way. Three steps never change, and you choose three things.",
+        same: [
+          "Push each new item into the heap.",
+          "Pop the top item when it has to leave or be used.",
+          "Read the answer from the top, or from what you took out.",
+        ],
+        decide: [
+          "On top",
+          "Pop when",
+          "Answer",
+        ],
+        rows: [
+          {
+            question: "Which 3 scores are highest?",
+            picks: [
+              "the lowest score kept",
+              "there are more than 3",
+              "what stays on the board",
+            ],
+          },
+          {
+            question: "Which 5 shops are nearest?",
+            picks: [
+              "the farthest shop kept",
+              "there are more than 5",
+              "the shops still kept",
+            ],
+          },
+          {
+            question: "In what order should a clinic see patients, most urgent first?",
+            picks: [
+              "the most urgent patient",
+              "the doctor is free",
+              "each patient as they are taken out",
+            ],
+          },
+        ],
+      },
+      {
         kind: "text",
         heading: "How much faster is it?",
         body: `With 1,000,000 scores and a board of 3, you remember at most 4 scores instead of a million. Each new score costs a few small steps inside that tiny board. Arranging the whole million would cost many times more work, and far more space.`,
@@ -103,8 +144,62 @@ So the one score you care about is the **lowest on the board**, because it is ne
       "The score board becomes a tool called a min-heap of size k. You will use it for the kth largest number, and then for ranking by something you count first.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **heap** is a collection that can always hand you its top item: the smallest in a **min-heap**, the largest in a **max-heap**. Three steps stay the same, and four things change.",
+        same: [
+          "**Push** items as they become available.",
+          "**Pop** the top when it has to leave or be used, and push whatever comes after it.",
+          "**Read** the answer from the top, or from what you popped.",
+        ],
+        decide: [
+          "In the heap",
+          "On top",
+          "Pop when",
+          "Answer",
+        ],
+        rows: [
+          {
+            question: "kth largest number",
+            picks: [
+              "numbers",
+              "smallest",
+              "more than k",
+              "the top",
+            ],
+          },
+          {
+            question: "k most frequent values",
+            picks: [
+              "(count, value)",
+              "smallest count",
+              "more than k",
+              "what is left",
+            ],
+          },
+          {
+            question: "Smash the two heaviest stones until one is left",
+            picks: [
+              "weights",
+              "heaviest",
+              "two at a time, push the difference",
+              "the last weight",
+            ],
+          },
+          {
+            question: "k points nearest the centre",
+            picks: [
+              "(distance, point)",
+              "farthest",
+              "more than k",
+              "what is left",
+            ],
+          },
+        ],
+      },
+      {
         kind: "text",
-        heading: "The kth largest number",
+        heading: "Fill in the first row",
         body: `You get \`[7,2,9,4,8,5]\` and \`k = 3\`. **What is the 3rd largest number?**
 
 Sorting all of them works and costs **O(n log n)**, a bit more than one step per item.
@@ -130,7 +225,7 @@ After every step the heap holds the k largest numbers seen so far. The root is t
       },
       {
         kind: "code",
-        heading: "The template",
+        heading: "The heap in code",
         code: "kth-largest",
         notes: [
           { part: "Push then pop", text: "keeps the code short: you never compare with the root yourself." },
@@ -151,19 +246,36 @@ After every step the heap holds the k largest numbers seen so far. The root is t
         why: "The one to throw out is the worst of those kept, which here is the largest. It must be at the root, so use a max-heap. A min-heap would evict your best answer.",
       },
       {
-        kind: "text",
-        heading: "What it costs",
-        body: `A push or pop on a heap of k items costs **O(log k)**: doubling k adds only about one step. So the whole pass is **O(n log k)** time and **O(k)** memory. For a million numbers and k = 100, that is roughly 7 million steps against 20 million for sorting, and the numbers never need to be stored all at once.`,
-      },
-      {
         kind: "code",
-        heading: "Ranking by a count",
-        intro: "**Which k values appear most often?** First count each value. Then run the same template on pairs of (count, value), so the heap compares counts.",
+        heading: "A second row",
+        intro: "**Which 2 values appear most often in 7, 7, 7, 4, 4, 9?** Count first: 7 appears 3 times, 4 twice, 9 once. Push pairs of (count, value), so the heap compares counts. When the third pair goes in, the pair for 9 is popped, leaving 7 and 4.",
         code: "top-k-frequent",
         notes: [
           { part: "count", text: "is a **hash map**: it looks up a value and gives back how many times you have seen it." },
           { part: "Pairs", text: "are compared by their first part, the count." },
         ],
+      },
+      {
+        kind: "text",
+        heading: "Two rules at once",
+        body: "A question may need two rules, such as higher count first, then the word earlier in the alphabet.\n\n[python] Push `(-count, word)`. The min-heap compares `-count`, and only on a tie the word.\n\n[cpp] Push `{-count, word}` with `greater`. It compares `-count`, and only on a tie the word.\n\n[java] Give the heap a rule for `(a, b)` that is negative when `a` comes out first: `Integer.compare(countB, countA)`, and if that is 0, `wordA.compareTo(wordB)`.",
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Do you keep needing the biggest or smallest while items change? Then think of a heap.",
+          "Keeping only the best k: the top must be the worst of those kept. So k largest uses a min-heap, k smallest a max-heap.",
+          "Using items best first, such as stones or letters: the top is the best. Pop until you have enough.",
+          "What is compared first? Put it first in the pair, and settle ties on purpose.",
+          "Does popping one item bring in another, such as the next one from the same sorted list? Push it straight away.",
+        ],
+      },
+      {
+        kind: "text",
+        heading: "What it costs",
+        body: `A push or pop on a heap of k items costs **O(log k)**: doubling k adds only about one step. So the whole pass is **O(n log k)** time and **O(k)** memory. For a million numbers and k = 100, that is roughly 7 million steps against 20 million for sorting, and the numbers never need to be stored all at once.`,
       },
       {
         kind: "list",
@@ -172,6 +284,7 @@ After every step the heap holds the k largest numbers seen so far. The root is t
           "Using a max-heap for the k largest. The root is then the biggest, and popping it throws away the answer.",
           "Pushing all n items and popping at the end. Correct, but the heap grows to n and you lose the saving.",
           "[python] Before version 3.14, `heapq` is min only. For a max-heap, push the negative of each value and flip it back when you read it.",
+          "[java] Forgetting that `PriorityQueue` is min first. For a max-heap of numbers, write `new PriorityQueue<>(Collections.reverseOrder())`.",
         ],
       },
     ],
@@ -238,6 +351,56 @@ Ties do not matter for values: equal numbers are interchangeable. They do matter
 If k is close to n, the saving disappears. Sorting is then as cheap and easier to read. For the k largest where k is nearly n, you can also keep the n − k + 1 smallest instead.`,
       },
       {
+        kind: "recipe",
+        heading: "Harder questions, same choices",
+        intro: "The harder ones use two heaps, or refill one heap from a sorted source.",
+        same: [
+          "Push what has become available.",
+          "Pop the top when it is used or in the wrong place.",
+          "Read the answer from the tops or the pops.",
+        ],
+        decide: [
+          "In the heap",
+          "On top",
+          "Pop when",
+          "Answer",
+        ],
+        rows: [
+          {
+            question: "Merge k sorted lists",
+            picks: [
+              "front node of each list",
+              "smallest",
+              "use it, push its next",
+              "the popped order",
+            ],
+          },
+          {
+            question: "Middle value of a stream",
+            picks: [
+              "two halves",
+              "largest of low, smallest of high",
+              "a number sits on the wrong side",
+              "the tops",
+            ],
+          },
+          {
+            question: "Most money from k projects",
+            picks: [
+              "locked by cost, open by profit",
+              "cheapest, then richest",
+              "affordable, then chosen",
+              "money at the end",
+            ],
+          },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Two heaps together",
+        body: "**What is the middle value as 5, 2, 8 arrive?** Keep the smaller half in a max-heap, `low`, and the larger half in a min-heap, `high`. Each number goes into `low`, then the top of `low` moves to `high`. If `high` now holds more, its top moves back.\n\nAfter 5 the median is 5. After 2 it is (2 + 5) / 2 = 3.5. After 8 it is 5.\n\nTwo heaps also handle **gates**. Projects with (cost, profit) of (0, 2), (1, 3), (3, 6), with 1 coin and 2 turns: both of the first two are affordable, so move them to the profit heap and take 3. Now you have 4 coins, the third opens, and you take 6, ending with 10.",
+      },
+      {
         kind: "list",
         heading: "When a heap is the wrong tool",
         items: [
@@ -245,7 +408,6 @@ If k is close to n, the saving disappears. Sorting is then as cheap and easier t
           "**Counts bounded by n.** Put values into buckets by count and read from the top: O(n).",
           "**Biggest value in a sliding window.** A deque does it in O(n). See sliding window.",
           "**Removing arbitrary items or asking for a range.** A heap can't find them cheaply. Use a sorted set or a balanced tree.",
-          "**A running median** needs two heaps, a max-heap for the lower half and a min-heap for the upper half, with sizes kept within one of each other.",
         ],
       },
     ],

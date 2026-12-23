@@ -2,21 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
-  ChevronRight,
-  Code,
-  CornerDownLeft,
-  LayoutGrid,
-  NotebookPen,
-  Search,
-  Settings,
-  Swords,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, CornerDownLeft, Search } from "lucide-react";
 import { getAllProblems } from "@/lib/data/sheets";
 import { getCatalogBySlugs, searchCatalogProblems } from "@/lib/data/problems";
 import { listPrimers, primerReadMinutes } from "@/lib/data/primers";
@@ -26,6 +12,7 @@ import { StatusGlyph } from "@/components/ui/ProblemRow";
 import { ProblemLink } from "@/components/ui/ProblemLink";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Avatar } from "@/components/ui/Avatar";
+import { ruled } from "@/components/ui/Paper";
 import { ListProblem, Primer, Problem } from "@/types/database";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { useCachedQuery } from "@/lib/cache/query";
@@ -68,27 +55,26 @@ interface PaletteAction {
   label: string;
   hint: string;
   href: string;
-  Icon: typeof Search;
   keywords: string;
 }
 
 /** Plain navigation: every target is a real route, nothing is promised. */
 const ACTIONS: PaletteAction[] = [
-  { label: "Open the Arena", hint: "Today's battle", href: "/home", Icon: Swords, keywords: "arena home today battle daily" },
-  { label: "Practice", hint: "Sheets and patterns", href: "/practice", Icon: Code, keywords: "practice sheets problems" },
-  { label: "Your squad", hint: "Goals, streak, wall", href: "/squad", Icon: Users, keywords: "squad team invite join" },
-  { label: "Challenges", hint: "Send or answer a 1v1", href: "/challenges", Icon: Trophy, keywords: "challenge 1v1 duel send" },
-  { label: "Leaderboard", hint: "Squad and global", href: "/leaderboard", Icon: Trophy, keywords: "leaderboard rank" },
-  { label: "Notebook", hint: "Your notes", href: "/notebook", Icon: NotebookPen, keywords: "notebook notes vault" },
-  { label: "Pattern hub", hint: "Every topic", href: "/patterns", Icon: LayoutGrid, keywords: "patterns topics hub" },
-  { label: "Settings", hint: "Profile, LeetCode, notifications", href: "/profile", Icon: Settings, keywords: "settings profile account leetcode notifications" },
+  { label: "Open the Arena", hint: "Today's question", href: "/home", keywords: "arena home today battle daily" },
+  { label: "Practice", hint: "Sheets and patterns", href: "/practice", keywords: "practice sheets problems questions" },
+  { label: "Your squad", hint: "Goals, streak, wall", href: "/squad", keywords: "squad team invite join" },
+  { label: "Challenges", hint: "Send or answer a 1v1", href: "/challenges", keywords: "challenge 1v1 duel send" },
+  { label: "Leaderboard", hint: "Squad and global", href: "/leaderboard", keywords: "leaderboard rank" },
+  { label: "Notebook", hint: "Your notes", href: "/notebook", keywords: "notebook notes vault" },
+  { label: "SQL practice", hint: "94 questions with hints", href: "/practice/sql", keywords: "sql database queries practice" },
+  { label: "Settings", hint: "Profile, LeetCode, notifications", href: "/profile", keywords: "settings profile account leetcode notifications" },
 ];
 
 const GROUP_LABEL: Record<GroupId, string> = {
-  problems: "Problems",
-  patterns: "Patterns & lessons",
+  problems: "Questions",
+  patterns: "Patterns and lessons",
   people: "People",
-  actions: "Actions",
+  actions: "Go to",
 };
 
 /** Marks the first match. Neutral weight + underline: gold is reserved. */
@@ -374,7 +360,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const total = counts.problems + counts.patterns + counts.people;
   const filters: { id: Filter; label: string; count: number }[] = [
     { id: "all", label: "All", count: total },
-    { id: "problems", label: "Problems", count: counts.problems },
+    { id: "problems", label: "Questions", count: counts.problems },
     { id: "patterns", label: "Patterns", count: counts.patterns },
     { id: "people", label: "Squad", count: counts.people },
   ];
@@ -382,11 +368,11 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const optionId = (i: number) => `palette-opt-${i}`;
   const rowCls = (active: boolean) =>
     cn(
-      "group flex min-h-[44px] cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 transition-colors",
-      active ? "bg-surface-overlay" : "hover:bg-surface-raised"
+      "group flex min-h-[52px] cursor-pointer items-center gap-3 px-4 py-2.5",
+      active && "bg-primary-tint"
     );
-  const tileCls =
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-hairline bg-surface text-text-secondary";
+  const titleCls = "block truncate text-[15px] font-semibold text-text-primary";
+  const detailCls = "block truncate text-sm text-text-secondary";
   const enterHint = (active: boolean) =>
     active ? (
       <kbd className="kbd hidden md:inline-flex" aria-hidden>
@@ -398,14 +384,14 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   return (
     <ModalShell
-      label="Search problems, patterns, people, actions"
+      label="Search questions, patterns, people and pages"
       onClose={onClose}
       zIndexClass="z-300"
       maxWidthClass="max-w-[640px]"
       alignTop
       panelClassName="overflow-hidden rounded-lg p-0 max-md:rounded-xl"
     >
-      <div className="flex h-14 items-center gap-3 border-b border-hairline px-4">
+      <div className="flex h-14 items-center gap-3 border-b border-hairline-strong px-4">
         <Search className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={1.5} aria-hidden />
         <input
           ref={inputRef}
@@ -413,7 +399,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search problems, patterns, lessons, people…"
+          placeholder="Search questions, lessons, people…"
           className="h-full w-full bg-transparent text-[15px] text-text-primary placeholder:text-text-tertiary focus:outline-hidden"
           aria-label="Search"
           role="combobox"
@@ -428,43 +414,33 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
       </div>
 
       {q && (
-        <div className="flex items-center gap-3 border-b border-hairline px-4 py-2">
-          <div
-            role="group"
-            aria-label="Filter results"
-            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-none"
-          >
-            <span className="hidden shrink-0 text-xs text-text-tertiary md:inline">Filter:</span>
-            {filters.map((f) => {
-              const on = filter === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setFilter(f.id);
-                    inputRef.current?.focus();
-                  }}
-                  className={cn(
-                    "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors md:h-7 md:px-2.5",
-                    on
-                      ? "border-hairline-strong bg-surface-overlay text-text-primary"
-                      : "border-transparent text-text-secondary hover:text-text-primary max-md:border-hairline"
-                  )}
-                >
-                  {f.label}
-                  <span className="font-mono text-[11px] text-text-tertiary tnum">
-                    <span className="md:hidden">{f.count}</span>
-                    <span className="hidden md:inline">({f.count})</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <span className="hidden shrink-0 font-mono text-xs text-text-tertiary tnum md:inline">
-            {flat.length} {flat.length === 1 ? "match" : "matches"}
-          </span>
+        <div
+          role="group"
+          aria-label="Filter results"
+          className="flex items-center gap-4 overflow-x-auto border-b border-hairline-strong px-4 scrollbar-none"
+        >
+          {filters.map((f) => {
+            const on = filter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  setFilter(f.id);
+                  inputRef.current?.focus();
+                }}
+                className={cn(
+                  "h-11 shrink-0 cursor-pointer border-b-2 text-sm md:h-10",
+                  on
+                    ? "border-text-primary font-semibold text-text-primary"
+                    : "border-transparent text-text-secondary hover:text-text-primary"
+                )}
+              >
+                {f.label} <span className="text-text-tertiary tnum">{f.count}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -473,27 +449,28 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         id="palette-results"
         role="listbox"
         aria-label="Results"
-        className="max-h-[max(240px,min(60vh,calc(100dvh-20vw-13rem)))] overflow-y-auto p-2"
+        className="max-h-[max(240px,min(60vh,calc(100dvh-20vw-13rem)))] overflow-y-auto"
       >
         {visibleGroups.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm leading-6 text-text-secondary">
-            Nothing matches &lsquo;{query}&rsquo;. Search covers problems, patterns,
-            primers, and people in your squad.
-          </div>
+          <p className="px-4 py-8 text-[15px] leading-6 text-text-secondary">
+            Nothing matches &lsquo;{query}&rsquo;. Search covers questions, patterns,
+            lessons and people in your squad.
+          </p>
         ) : (
           visibleGroups.map((g) => (
-            <div key={g.id} role="group" aria-label={GROUP_LABEL[g.id]} className="pb-1">
-              <div className="px-3 pb-1.5 pt-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
+            <div key={g.id} role="group" aria-label={GROUP_LABEL[g.id]} className="border-t border-hairline-strong first:border-t-0">
+              <div className="bg-surface-raised px-4 py-2 text-sm font-semibold text-text-secondary">
                 {GROUP_LABEL[g.id]}
               </div>
               {g.id === "problems" && loading ? (
-                <div className="space-y-2 px-1 pb-1">
+                <div className="space-y-2 px-4 py-2">
                   {[0, 1, 2].map((i) => (
                     <div key={i} className="skeleton h-11 w-full" />
                   ))}
                 </div>
               ) : (
-                g.items.map((item) => {
+                <div className={ruled}>
+                {g.items.map((item) => {
                   index += 1;
                   const i = index;
                   const active = i === activeIndex;
@@ -513,12 +490,12 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       <div key={item.key} {...common}>
                         <StatusGlyph status="none" />
                         <div className="min-w-0 flex-1 md:flex md:items-center md:gap-3">
-                          <span className="block truncate text-sm font-medium text-text-primary md:min-w-0 md:flex-1">
+                          <span className={cn(titleCls, "md:min-w-0 md:flex-1")}>
                             <Highlight text={p.title} query={q} />
                           </span>
                           <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:mt-0 md:shrink-0 md:flex-nowrap">
                             {p.number && (
-                              <span className="shrink-0 font-mono text-xs text-text-tertiary tnum">
+                              <span className="shrink-0 text-sm text-text-tertiary tnum">
                                 No. {p.number}
                               </span>
                             )}
@@ -530,60 +507,9 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                           {enterHint(active)}
                           <ProblemLink
                             slug={p.title_slug}
-                            className="inline-flex h-11 w-8 items-center justify-center rounded-md text-text-tertiary hover:text-text-primary md:h-7 md:w-7"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-text-tertiary hover:text-text-primary md:h-8 md:w-8"
                           />
                         </div>
-                      </div>
-                    );
-                  }
-
-                  if (item.kind === "primer") {
-                    const pr = item.primer;
-                    const starters = pr.starter_slugs?.length ?? 0;
-                    return (
-                      <div key={item.key} {...common}>
-                        <span className={cn(tileCls, "text-pattern")} aria-hidden>
-                          <BookOpen className="h-4 w-4" strokeWidth={1.5} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-text-primary">
-                            <Highlight text={pr.title} query={q} />
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-text-tertiary">
-                            Lesson · {pr.pattern}
-                            {starters > 0 && ` · ${starters} starter ${starters === 1 ? "problem" : "problems"}`}
-                          </p>
-                        </div>
-                        <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-text-tertiary tnum">
-                          <span className="hidden md:inline" title="Estimated from length">
-                            ~{primerReadMinutes(pr)}m read
-                          </span>
-                          {enterHint(active) ?? <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />}
-                        </span>
-                      </div>
-                    );
-                  }
-
-                  if (item.kind === "pattern") {
-                    return (
-                      <div key={item.key} {...common}>
-                        <span className={tileCls} aria-hidden>
-                          <LayoutGrid className="h-4 w-4" strokeWidth={1.5} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-text-primary">
-                            <Highlight text={item.topic} query={q} />
-                          </p>
-                          <p className="mt-0.5 text-xs text-text-tertiary">Pattern hub</p>
-                        </div>
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          <span className="hidden h-6 items-center rounded-full border border-hairline px-2 font-mono text-[11px] text-text-tertiary md:inline-flex">
-                            Hub
-                          </span>
-                          {enterHint(active) ?? (
-                            <ChevronRight className="h-4 w-4 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-                          )}
-                        </span>
                       </div>
                     );
                   }
@@ -592,12 +518,12 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     const m = item.person;
                     return (
                       <div key={item.key} {...common}>
-                        <Avatar name={m.username} size="md" className="h-9 w-9" />
+                        <Avatar name={m.username} size="md" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-text-primary">
+                          <span className={titleCls}>
                             <Highlight text={m.username} query={q} />
-                          </p>
-                          <p className="mt-0.5 truncate font-mono text-xs text-text-tertiary">@{m.username}</p>
+                          </span>
+                          <span className={detailCls}>@{m.username}</span>
                         </div>
                         <span className="flex shrink-0 items-center gap-1.5">
                           {enterHint(active)}
@@ -608,7 +534,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                               e.stopPropagation();
                               go(`/challenges?to=${m.id}`);
                             }}
-                            className="inline-flex h-11 items-center rounded-md border border-hairline px-3 text-xs font-medium text-text-secondary transition-colors hover:border-hairline-strong hover:text-text-primary md:h-8"
+                            className="inline-flex h-11 items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline md:h-8"
                           >
                             Challenge
                           </a>
@@ -617,31 +543,43 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     );
                   }
 
-                  const a = item.action;
+                  let title: string;
+                  let detail: string;
+                  if (item.kind === "primer") {
+                    const pr = item.primer;
+                    const starters = pr.starter_slugs?.length ?? 0;
+                    title = pr.title;
+                    detail = `Lesson on ${pr.pattern}, about ${primerReadMinutes(pr)} min to read${
+                      starters > 0 ? `, ${starters} starter ${starters === 1 ? "question" : "questions"}` : ""
+                    }`;
+                  } else if (item.kind === "pattern") {
+                    title = item.topic;
+                    detail = "Pattern page";
+                  } else {
+                    title = item.action.label;
+                    detail = item.action.hint;
+                  }
+
                   return (
                     <div key={item.key} {...common}>
-                      <span className={tileCls} aria-hidden>
-                        <a.Icon className="h-4 w-4" strokeWidth={1.5} />
-                      </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">
-                          <Highlight text={a.label} query={q} />
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-text-tertiary">{a.hint}</p>
+                        <span className={titleCls}>
+                          <Highlight text={title} query={q} />
+                        </span>
+                        <span className={detailCls}>{detail}</span>
                       </div>
-                      {enterHint(active) ?? (
-                        <ChevronRight className="h-4 w-4 shrink-0 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-                      )}
+                      {enterHint(active)}
                     </div>
                   );
-                })
+                })}
+                </div>
               )}
             </div>
           ))
         )}
       </div>
 
-      <div className="flex items-center gap-3 border-t border-hairline px-4 py-3 text-xs text-text-tertiary md:gap-4">
+      <div className="flex items-center gap-3 border-t border-hairline-strong bg-surface-raised px-4 py-3 text-[13px] text-text-tertiary md:gap-4">
         <span className="flex items-center gap-1.5">
           <kbd className="kbd" aria-hidden>
             <ArrowUp className="h-3 w-3" strokeWidth={1.5} />

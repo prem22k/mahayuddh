@@ -3,17 +3,22 @@
 import { profileHref } from "@/lib/profiles/username";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { LogoMark } from "@/components/landing/Brand";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, CalendarDays, Copy, Check, Users } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { copyText } from "@/lib/clipboard";
 import { safeNext } from "@/lib/safeNext";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { ErrorScreen } from "@/components/errors/ErrorScreen";
 import { Avatar } from "@/components/ui/Avatar";
-import { InviteCardSkeleton, InviteLinesSkeleton } from "@/components/skeletons/SquadJoinSkeleton";
+import { ruled, SheetHeading } from "@/components/ui/Paper";
+import {
+  INVITE_MAIN,
+  INVITE_SHEET,
+  INVITE_SIDE,
+  InviteCardSkeleton,
+  JoinFrame,
+} from "@/components/skeletons/SquadJoinSkeleton";
 import { getMySquads, joinSquad, switchActiveSquad } from "@/lib/data/squads";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
@@ -31,9 +36,9 @@ interface Preview {
 const SQUAD_CAP = 30;
 
 const MEMBERSHIP_LINES = [
-  { dot: "bg-primary", text: "Today’s problem, picked for your squad." },
-  { dot: "bg-verified", text: "See who solved it, how fast, and how they thought." },
-  { dot: "bg-pattern", text: "Friendly 1v1 challenges, no wagers." },
+  "A new question every day, picked for the squad.",
+  "See who solved it, how fast, and how they thought about it.",
+  "Friendly one-on-one challenges, with nothing at stake.",
 ];
 
 export default function SquadJoinPage() {
@@ -172,284 +177,117 @@ export default function SquadJoinPage() {
       ]}
     />
   ) : preview ? (
-    <InviteCard>
-      <PassHeader
-        code={code}
-        status={full ? { label: "Squad full", tone: "error" } : { label: "Open invite", tone: "verified" }}
-      />
-
-      {/* Who is already in. The person who sent the link is ringed in gold. */}
-      <div className="mb-5 flex items-center justify-center sm:mb-6">
-        <span className="inline-flex items-center -space-x-3 p-1">
-          {preview.sample_members.slice(0, 5).map((m, i) => {
-            const isInviter = preview.invited_by != null && m.profile.username === preview.invited_by;
-            return (
-              <Avatar
-                key={`${m.profile.username}-${i}`}
-                name={m.profile.username}
-                src={m.profile.avatar_url}
-                size="lg"
-                className={cn(
-                  "border-2 border-surface text-text-primary",
-                  isInviter && "z-10 border-primary/70 bg-primary-tint font-semibold text-primary ring-2 ring-primary/20"
-                )}
-              />
-            );
-          })}
-          {extraMembers > 0 && (
-            <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-surface bg-surface-overlay font-mono text-xs text-text-secondary tnum">
-              +{extraMembers}
-            </span>
-          )}
-        </span>
-      </div>
-
-      <div className="mb-4 text-center">
-        <p className="mb-1 text-sm leading-6 text-text-secondary">
+    <div className={INVITE_SHEET}>
+      <div className={INVITE_MAIN}>
+        <h1 className="break-words font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] md:text-[34px] md:leading-10">
           {preview.invited_by ? (
             <>
               <Link
                 href={profileHref(preview.invited_by)}
-                className="font-medium text-text-primary underline decoration-hairline-strong underline-offset-4 hover:decoration-text-primary"
+                className="text-pattern underline-offset-4 hover:underline"
               >
                 @{preview.invited_by}
               </Link>{" "}
-              invited you to join
+              invited you to {preview.squad.name}
             </>
           ) : (
-            "You were invited to join"
+            <>You&apos;re invited to {preview.squad.name}</>
           )}
-        </p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
-          {preview.squad.name}
         </h1>
-      </div>
+        <p className="mt-3 max-w-[520px] break-words text-[15px] leading-6 text-text-secondary">
+          A squad is a small group that practises coding questions together on Mahayuddh.
+          {preview.squad.description ? ` About this one: ${preview.squad.description}` : ""}
+        </p>
 
-      <p className="mx-auto mb-5 max-w-[440px] text-center text-[15px] leading-relaxed text-text-secondary sm:mb-6">
-        {preview.squad.description ? `${preview.squad.description} ` : ""}One problem a day.
-      </p>
-
-      {/* Squad facts: only what the public preview actually returns. */}
-      <div
-        className={cn(
-          "mb-6 grid gap-2 rounded-lg border border-hairline bg-well p-2 sm:mb-7 sm:gap-2.5 sm:border-0 sm:bg-transparent sm:p-0",
-          since ? "grid-cols-2" : "grid-cols-1"
-        )}
-      >
-        <Fact
-          icon={<Users className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />}
-          value={String(preview.member_count)}
-          caption={preview.member_count === 1 ? "member" : "members"}
-        />
-        {since && (
-          <Fact
-            icon={<CalendarDays className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />}
-            value={since}
-            caption="squad since"
-          />
-        )}
-      </div>
-
-      <div className="mb-5 flex flex-col gap-2">
-        {error && (
-          <p
-            role="alert"
-            className="rounded-md border border-error/30 bg-error-tint px-3 py-2 text-center text-xs leading-5 text-error"
-          >
-            {error}
-          </p>
-        )}
-        {alreadyMember ? (
-          <>
-            <div className="rounded-md border border-hairline bg-surface-raised p-3 text-center text-sm text-text-secondary">
-              You&apos;re already in <span className="font-medium text-text-primary">{preview.squad.name}</span>.
-            </div>
-            <Button
-              variant="secondary"
-              className="h-11 w-full min-h-[44px] border border-hairline"
-              loading={joining}
-              onClick={handleOpen}
-            >
-              Open squad
-            </Button>
-          </>
-        ) : full ? (
-          <>
-            <div className="rounded-md border border-error/30 bg-error-tint p-3 text-center text-sm text-error">
-              {preview.squad.name} is full ({SQUAD_CAP} members max).
-            </div>
-            <Button
-              variant="secondary"
-              className="h-11 w-full min-h-[44px] border border-hairline"
-              onClick={() => router.push("/welcome")}
-            >
-              Start your own squad
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="primary"
-            size="lg"
-            className="group w-full text-[15px]"
-            loading={joining}
-            onClick={handleJoin}
-          >
-            {!joining && (
-              <>
-                {user
-                  ? `Join ${preview.squad.name}`
-                  : preview.invited_by
-                    ? `Join ${preview.squad.name}`
-                    : "Create an account to join"}
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
-              </>
-            )}
-          </Button>
-        )}
-      </div>
-
-      {/* Perforation: dashed with notches on phones, a plain rule on desktop. */}
-      <div className="relative -mx-6 mb-4 border-t border-dashed border-hairline-strong sm:mx-0 sm:border-solid sm:border-hairline">
-        <span aria-hidden className="absolute -left-2 -top-2 h-4 w-4 rounded-full border border-hairline bg-canvas sm:hidden" />
-        <span aria-hidden className="absolute -right-2 -top-2 h-4 w-4 rounded-full border border-hairline bg-canvas sm:hidden" />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-text-tertiary sm:font-sans sm:text-xs sm:normal-case sm:tracking-normal">
-            Invite code:
-          </span>
-          <code className="rounded-xs border border-hairline bg-well px-2 py-1 font-mono text-xs font-semibold tracking-wider text-text-primary tnum">
-            {code}
-          </code>
-        </div>
-        <button
-          onClick={() => void handleCopy()}
-          aria-label="Copy invite code"
-          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-hairline px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary sm:min-h-0 sm:border-transparent sm:py-1 sm:hover:border-hairline"
-        >
-          {copied ? (
-            <Check className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} />
-          ) : (
-            <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+        <div className="mt-6 flex flex-col items-start gap-3">
+          {error && (
+            <p role="alert" className="text-sm text-error">
+              {error}
+            </p>
           )}
-          <span>
-            {copied ? "Copied" : (
-              <>
-                Copy<span className="hidden sm:inline"> code</span>
-              </>
-            )}
-          </span>
-        </button>
+          {alreadyMember ? (
+            <p className="text-[15px] font-semibold">You&apos;re already in this squad.</p>
+          ) : full ? (
+            <p className="text-[15px] font-semibold text-error">This squad is full ({SQUAD_CAP} members at most).</p>
+          ) : null}
+          <Button
+            size="lg"
+            className="w-full sm:w-auto sm:min-w-48"
+            loading={joining}
+            onClick={alreadyMember ? handleOpen : full ? () => router.push("/welcome") : handleJoin}
+          >
+            {alreadyMember
+              ? "Open squad"
+              : full
+                ? "Start your own squad"
+                : user || preview.invited_by
+                  ? "Join this squad"
+                  : "Create an account to join"}
+          </Button>
+        </div>
+
+        <ul aria-label="What you get in a squad" className={`${ruled} mt-8 text-[15px] leading-6`}>
+          {MEMBERSHIP_LINES.map((line) => (
+            <li key={line} className="py-3">
+              {line}
+            </li>
+          ))}
+        </ul>
       </div>
-    </InviteCard>
+
+      <div className={INVITE_SIDE}>
+        <SheetHeading
+          id="invite-members"
+          title="Who's in it"
+          note={`${preview.member_count} ${preview.member_count === 1 ? "member" : "members"}${since ? `, together since ${since}` : ""}`}
+        />
+        <ul aria-labelledby="invite-members" className={`${ruled} mt-3`}>
+          {preview.sample_members.map((m, i) => (
+            <li key={`${m.profile.username}-${i}`} className="flex min-w-0 items-center gap-3 py-3">
+              <Avatar name={m.profile.username} src={m.profile.avatar_url} />
+              <span className="min-w-0 truncate text-[15px] font-semibold">{m.profile.username}</span>
+              {m.profile.username === preview.invited_by && (
+                <span className="ml-auto shrink-0 bg-primary-tint px-1 text-sm">invited you</span>
+              )}
+            </li>
+          ))}
+          {extraMembers > 0 && <li className="py-3 text-sm text-text-secondary tnum">and {extraMembers} more</li>}
+        </ul>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3">
+          <p className="text-sm text-text-secondary">
+            Invite code <code className="font-semibold text-text-primary tnum">{code}</code>
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            aria-label="Copy invite code"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 text-sm font-semibold text-pattern underline-offset-[3px] hover:underline"
+          >
+            {copied ? (
+              <Check className="h-4 w-4 text-verified" strokeWidth={1.5} aria-hidden />
+            ) : (
+              <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+            )}
+            {copied ? "Copied" : "Copy code"}
+          </button>
+        </div>
+      </div>
+    </div>
   ) : null;
 
-  const lines = (
-    <section className="mx-auto mt-8 w-full max-w-[500px] px-3 sm:mt-10 sm:px-0" aria-label="What squad membership means">
-      <h2 className="mb-3 font-mono text-[11px] uppercase tracking-wider text-text-tertiary">
-        What squad membership means
-      </h2>
-      <ul className="space-y-2.5 text-sm text-text-secondary">
-        {MEMBERSHIP_LINES.map((l) => (
-          <li key={l.text} className="flex items-start gap-3">
-            <span aria-hidden className={cn("mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full", l.dot)} />
-            <span>{l.text}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-
-  // Signed in, the app shell already draws the chrome around this page.
-  if (user) {
-    return (
-      <div className="mx-auto w-full max-w-[560px] pb-8 pt-2 md:pt-6">
-        {card}
-        {pending ? <InviteLinesSkeleton /> : preview && lines}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-text-primary">
-      <header className="mx-auto flex h-14 w-full max-w-content items-center justify-between border-b border-hairline px-4 sm:px-8">
-        <Link href="/welcome" className="flex items-center gap-2.5">
-          <LogoMark className="h-[22px] w-[22px]" />
-          <span className="font-display text-base font-semibold tracking-tight">Mahayuddh</span>
-        </Link>
+    <JoinFrame
+      aside={
         <Link
           href={`/login?next=${encodeURIComponent(inviteTarget)}`}
-          className="inline-flex min-h-[44px] items-center rounded-sm border border-hairline px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary sm:min-h-0 sm:border-transparent sm:py-1.5"
+          className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
         >
           Sign in
         </Link>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-content flex-1 flex-col items-center px-4 pb-16 pt-6 sm:justify-center sm:py-12">
-        <div className="w-full max-w-[560px]">{card}</div>
-        {pending ? <InviteLinesSkeleton /> : preview && lines}
-      </main>
-
-      <footer className="mx-auto flex w-full max-w-content items-center justify-between gap-3 border-t border-hairline px-4 py-6 text-xs text-text-tertiary sm:px-8">
-        <span>
-          Mahayuddh <span aria-hidden>·</span> Practice with your own people
-        </span>
-      </footer>
-    </div>
-  );
-}
-
-function InviteCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative w-full overflow-hidden rounded-xl border border-hairline bg-surface p-6 sm:p-8">
-      <div aria-hidden className="absolute inset-x-4 top-0 h-px bg-edge-highlight" />
-      {children}
-    </div>
-  );
-}
-
-function PassHeader({
-  code,
-  status,
-}: {
-  code: string;
-  status: { label: string; tone: "verified" | "error" };
-}) {
-  return (
-    <div className="mb-5 flex items-center justify-between gap-3 border-b border-hairline pb-4 sm:mb-6">
-      <div className="flex min-w-0 items-center gap-2 font-mono text-[11px]">
-        <span className="uppercase tracking-wider text-text-tertiary">Invite pass</span>
-        <span aria-hidden className="text-text-disabled">
-          ·
-        </span>
-        <span className="truncate text-text-secondary tnum">#{code}</span>
-      </div>
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 rounded-xs border px-2 py-0.5 font-mono text-[11px] uppercase",
-          status.tone === "verified"
-            ? "border-verified/30 bg-verified-tint text-verified sm:border-hairline sm:bg-well sm:text-text-secondary"
-            : "border-error/30 bg-error-tint text-error"
-        )}
-      >
-        <span
-          aria-hidden
-          className={cn("h-1.5 w-1.5 rounded-full", status.tone === "verified" ? "bg-verified" : "bg-error")}
-        />
-        {status.label}
-      </span>
-    </div>
-  );
-}
-
-function Fact({ icon, value, caption }: { icon: React.ReactNode; value: string; caption: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-1 rounded-md border border-hairline bg-surface-raised px-2.5 py-3 text-center">
-      <span className="flex items-center gap-1.5">
-        {icon}
-        <span className="font-display text-base font-semibold text-text-primary tnum">{value}</span>
-      </span>
-      <span className="text-xs text-text-tertiary">{caption}</span>
-    </div>
+      }
+    >
+      {card}
+    </JoinFrame>
   );
 }

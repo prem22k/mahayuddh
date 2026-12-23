@@ -4,21 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { LogoMark } from "@/components/landing/Brand";
 import { usePathname } from "next/navigation";
-import {
-  X,
-  Trophy,
-  ChartColumn,
-  BookOpen,
-  LifeBuoy,
-  Shield,
-  ChevronDown,
-  Settings,
-  LogOut,
-} from "lucide-react";
+import { X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Avatar } from "@/components/ui/Avatar";
+import { ruled } from "@/components/ui/Paper";
 import { useShellCounts } from "./useShellCounts";
+import { openQuestionPicker } from "@/lib/questionPicker";
 import { isNavActive } from "./Sidebar";
 
 /**
@@ -35,16 +27,18 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
   const displayName = profile?.username || user?.email?.split("@")[0] || "Squad Member";
 
   const items = [
-    { name: "Challenges", href: "/challenges", icon: Trophy, count: incomingChallenges },
-    { name: "Leaderboard", href: "/leaderboard", icon: ChartColumn },
-    { name: "Notebook", href: "/notebook", icon: BookOpen },
-    { name: "Stuck requests", href: "/stuck", icon: LifeBuoy },
+    { name: "Challenges", href: "/challenges", count: incomingChallenges },
+    { name: "Leaderboard", href: "/leaderboard" },
+    { name: "Notebook", href: "/notebook" },
+    { name: "Stuck requests", href: "/stuck" },
   ];
+
+  const row = "flex min-h-[48px] items-center justify-between gap-3 px-4 text-[15px] font-semibold text-text-primary hover:bg-surface-raised";
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 pb-4 pt-5">
-        <Link href="/home" className="flex items-center gap-2.5" onClick={onClose}>
+      <div className="flex items-center justify-between border-b border-hairline-strong py-3 pl-4 pr-2">
+        <Link href="/home" className="flex min-h-[44px] items-center gap-2.5" onClick={onClose}>
           <LogoMark className="h-[22px] w-[22px]" />
           <span className="font-brand text-lg font-semibold tracking-tight text-text-primary">
             Mahayuddh
@@ -60,40 +54,42 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <div className="border-b border-hairline px-4 pb-4">
-        <Link href="/profile" onClick={onClose} className="mb-3 flex items-center gap-3">
-          <Avatar name={displayName} src={profile?.avatar_url} size="lg" className="border border-hairline" />
-          <span className="min-w-0">
-            <span className="block truncate text-base font-semibold text-text-primary">{displayName}</span>
-            <span className="block truncate font-mono text-xs text-text-tertiary">
-              @{profile?.username ?? displayName}
+      <div className="flex-1 overflow-y-auto">
+        <div className={cn(ruled, "border-b border-hairline-strong")}>
+          <Link href="/profile" onClick={onClose} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-raised">
+            <Avatar name={displayName} src={profile?.avatar_url} size="lg" />
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-semibold text-text-primary">{displayName}</span>
+              <span className="block truncate text-sm text-text-secondary">
+                @{profile?.username ?? displayName}
+              </span>
             </span>
-          </span>
-        </Link>
-        {squadName && (
-          <Link
-            href="/squad"
-            onClick={onClose}
-            className="flex min-h-[44px] items-center justify-between gap-2 rounded-md border border-hairline px-3 text-sm transition-colors hover:border-hairline-strong"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <Shield className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} />
-              <span className="truncate font-medium text-text-primary">{squadName}</span>
+          </Link>
+          {squadName && (
+            <Link href="/squad" onClick={onClose} className="block px-4 py-3 hover:bg-surface-raised">
+              <span className="block truncate text-[15px] font-semibold text-text-primary">{squadName}</span>
               {squadMemberCount !== null && (
-                <span className="shrink-0 text-text-tertiary">
-                  · {squadMemberCount} {squadMemberCount === 1 ? "member" : "members"}
+                <span className="block text-sm text-text-secondary tnum">
+                  {squadMemberCount} {squadMemberCount === 1 ? "member" : "members"}
                 </span>
               )}
-            </span>
-            <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-text-tertiary" strokeWidth={1.5} />
-          </Link>
-        )}
-      </div>
+            </Link>
+          )}
+        </div>
 
-      <div className="flex-1 overflow-y-auto px-2 py-3">
-        <nav className="flex flex-col gap-0.5" aria-label="More">
+        <nav className={cn(ruled, "border-b border-hairline-strong")} aria-label="More">
+          {/* The header's button is hidden on phones; this is the way in from any page. */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openQuestionPicker();
+            }}
+            className={cn(row, "w-full")}
+          >
+            Choose a question
+          </button>
           {items.map((item) => {
-            const Icon = item.icon;
             const active = isNavActive(pathname, item.href);
             return (
               <Link
@@ -101,82 +97,55 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
                 href={item.href}
                 onClick={onClose}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-[48px] items-center gap-3 rounded-md px-3 text-[15px] font-medium transition-colors",
-                  active
-                    ? "bg-surface-raised text-text-primary"
-                    : "text-text-secondary hover:bg-surface-raised hover:text-text-primary"
-                )}
+                className={cn(row, active && "bg-primary-tint hover:bg-primary-tint")}
               >
-                <Icon
-                  className={cn("h-[18px] w-[18px] shrink-0", active ? "text-primary" : "text-text-tertiary")}
-                  strokeWidth={1.5}
-                />
-                <span className="flex-1">{item.name}</span>
-                {item.count ? (
-                  <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full border border-primary/30 bg-primary-tint px-1.5 font-mono text-xs font-medium text-primary tnum">
-                    {item.count}
-                  </span>
-                ) : null}
+                <span>{item.name}</span>
+                {item.count ? <span className="rounded-xs bg-primary-tint px-1 text-sm tnum">{item.count} new</span> : null}
               </Link>
             );
           })}
         </nav>
 
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={() => setSheetsOpen((v) => !v)}
-            aria-expanded={sheetsOpen}
-            className="flex min-h-[44px] w-full items-center justify-between px-3 font-mono text-xs font-medium uppercase tracking-widest text-text-tertiary"
-          >
-            Sheets
-            <ChevronDown
-              className={cn("h-4 w-4 transition-transform", !sheetsOpen && "-rotate-90")}
-              strokeWidth={1.5}
-            />
-          </button>
-          {sheetsOpen && (
-            <nav className="flex flex-col" aria-label="Sheets">
-              {sheets.map((s) => {
-                const pct =
-                  s.progress && s.progress.total > 0
-                    ? Math.round((s.progress.solved / s.progress.total) * 100)
-                    : null;
-                return (
-                  <Link
-                    key={s.slug}
-                    href={`/sheets/${s.slug}`}
-                    onClick={onClose}
-                    className="flex min-h-[44px] items-center justify-between rounded-md pl-6 pr-3 text-sm text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary"
-                  >
-                    <span className="truncate">{s.title}</span>
-                    {pct !== null && (
-                      <span className="font-mono text-xs text-text-tertiary tnum">{pct}%</span>
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-        </div>
-      </div>
-
-      <div className="border-t border-hairline px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
-        <Link
-          href="/profile"
-          onClick={onClose}
-          className="flex min-h-[44px] items-center gap-3 rounded-md px-3 text-[15px] font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary"
-        >
-          <Settings className="h-[18px] w-[18px] text-text-tertiary" strokeWidth={1.5} />
-          Settings
-        </Link>
         <button
           type="button"
-          onClick={() => signOut()}
-          className="flex min-h-[44px] w-full items-center gap-3 rounded-md px-3 text-[15px] font-medium text-error transition-colors hover:bg-error-tint"
+          onClick={() => setSheetsOpen((v) => !v)}
+          aria-expanded={sheetsOpen}
+          className={cn(row, "w-full")}
         >
-          <LogOut className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          Sheets
+          <ChevronDown
+            className={cn("h-4 w-4 text-text-tertiary transition-transform", !sheetsOpen && "-rotate-90")}
+            strokeWidth={1.5}
+          />
+        </button>
+        {sheetsOpen && (
+          <nav className={cn(ruled, "border-t border-hairline")} aria-label="Sheets">
+            {sheets.map((s) => {
+              const pct =
+                s.progress && s.progress.total > 0
+                  ? Math.round((s.progress.solved / s.progress.total) * 100)
+                  : null;
+              return (
+                <Link
+                  key={s.slug}
+                  href={`/sheets/${s.slug}`}
+                  onClick={onClose}
+                  className="flex min-h-[44px] items-center justify-between gap-3 pl-8 pr-4 text-sm text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                >
+                  <span className="truncate">{s.title}</span>
+                  {pct !== null && <span className="text-sm text-text-tertiary tnum">{pct}%</span>}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+      </div>
+
+      <div className={cn(ruled, "border-t border-hairline-strong pb-[env(safe-area-inset-bottom)]")}>
+        <Link href="/profile" onClick={onClose} className={row}>
+          Settings
+        </Link>
+        <button type="button" onClick={() => signOut()} className={cn(row, "w-full")}>
           Sign out
         </button>
       </div>

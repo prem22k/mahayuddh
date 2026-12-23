@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { WifiOff, RefreshCw, ArrowLeft, Server, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Wordmark } from "@/components/landing/Brand";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -64,92 +63,53 @@ export default function OfflinePage() {
 
   const showBackup = attempts >= 2 && !!backupUrl;
 
+  const linkCls = "inline-flex min-h-[44px] items-center justify-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline";
+
   return (
-    <div className={cn("flex flex-col bg-canvas text-text-primary", user ? "min-h-[70vh]" : "min-h-screen")}>
-      {!user && (
-        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-hairline bg-canvas/80 px-4 backdrop-blur-xs sm:px-8">
-          <Wordmark />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 font-mono text-xs font-medium text-text-tertiary">
-            <span
-              aria-hidden
-              className={cn("h-1.5 w-1.5 rounded-full", primaryBack ? "bg-verified" : "bg-text-disabled")}
-            />
-            {primaryBack ? "Server back" : "Offline"}
-          </span>
-        </header>
-      )}
-      <div className="flex flex-1 items-center justify-center px-4 py-12 sm:py-20">
-        <div className="mx-auto flex w-full max-w-[420px] flex-col items-center text-center">
-          <div className="relative mb-6">
-            <span className="flex h-16 w-16 items-center justify-center rounded-lg border border-hairline bg-surface text-text-secondary shadow-[inset_0_1px_0_var(--edge-highlight)]">
-              <WifiOff className="h-7 w-7" strokeWidth={1.5} aria-hidden />
-            </span>
-            <span aria-hidden className="absolute -right-1 -top-1 flex h-3 w-3">
-              {!primaryBack && (
-                <span className="absolute inline-flex h-full w-full rounded-full bg-error opacity-40 motion-safe:animate-ping" />
-              )}
-              <span
-                className={cn(
-                  "relative inline-flex h-3 w-3 rounded-full border-2 border-canvas",
-                  primaryBack ? "bg-verified" : "bg-error"
-                )}
-              />
-            </span>
-          </div>
-          <h1 className="mb-3 font-display text-2xl font-semibold leading-tight tracking-[-0.015em] text-text-primary sm:text-[26px]">
-            You&apos;re offline
-          </h1>
-          {primaryBack ? (
-            <p className="mb-8 max-w-[360px] text-[15px] leading-6 text-text-secondary">
-              The primary server is back. Reload to continue where you left off.
-            </p>
-          ) : (
-            <p className="mb-8 max-w-[360px] text-[15px] leading-6 text-text-secondary">
-              This page needs a connection. A battle timer that&apos;s already running keeps
-              counting on this device.
-            </p>
+    <div className={cn("flex flex-col items-center justify-center bg-canvas px-4 py-12 text-text-primary", user ? "min-h-[70vh]" : "min-h-screen")}>
+      {!user && <Wordmark size="lg" className="mb-5 min-h-[44px]" textClassName="text-2xl" />}
+      <div className="w-full max-w-[520px] rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8 md:py-8">
+        <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em]">You&apos;re offline</h1>
+        <p className="mt-2 text-[15px] leading-6 text-text-secondary">
+          {primaryBack
+            ? "The primary server is back. Reload to continue where you left off."
+            : "This page needs a connection. A question timer that's already running keeps counting on this device."}
+        </p>
+
+        <div className="mt-6 flex flex-col items-stretch gap-x-5 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Button variant="primary" size="lg" className="h-11" onClick={() => window.location.reload()}>
+            {primaryBack ? "Back to the primary server" : "Try again"}
+          </Button>
+          {showBackup && (
+            <a href={backupUrl} className={linkCls}>
+              Open backup server
+            </a>
           )}
-          <div className="flex w-full flex-col items-stretch gap-3">
-            <Button variant="primary" size="lg" className="h-11 w-full" onClick={() => window.location.reload()}>
-              <RefreshCw className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              {primaryBack ? "Back to the primary server" : "Try again"}
-            </Button>
-            {showBackup && (
-              <div className="flex flex-col gap-1.5">
-                <a
-                  href={backupUrl}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
-                >
-                  <Server className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                  Open backup server
-                </a>
-                <p className="text-xs leading-5 text-text-tertiary">
-                  The backup needs about a minute to wake up, and you will need to sign in again.
-                </p>
-              </div>
-            )}
-            <Link
-              href="/home"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              Back to Arena
-            </Link>
-          </div>
-          <p className="mt-10 flex w-full items-center justify-center gap-2 border-t border-hairline pt-6 font-mono text-xs text-text-tertiary tnum">
-            {primaryBack ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} aria-hidden />
-                Primary server is reachable
-              </>
-            ) : (
-              <>
-                <Server className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
-                Retrying the primary server in {countdown}s · attempt {attempts + 1}
-              </>
-            )}
-          </p>
+          <Link href="/home" className={linkCls}>
+            Back to Arena
+          </Link>
         </div>
+        {showBackup && (
+          <p className="mt-2 text-sm leading-5 text-text-secondary">
+            The backup needs about a minute to wake up, and you will need to sign in again.
+          </p>
+        )}
+
+        <p
+          role={primaryBack ? "status" : undefined}
+          className={cn(
+            "-mx-4 mt-6 border-t border-hairline px-4 pt-3 text-sm tnum sm:-mx-8 sm:px-8",
+            primaryBack ? "text-verified" : "text-text-tertiary"
+          )}
+        >
+          {primaryBack ? (
+            "Primary server is reachable"
+          ) : (
+            <>
+              Retrying the primary server in {countdown}s · attempt {attempts + 1}
+            </>
+          )}
+        </p>
       </div>
     </div>
   );

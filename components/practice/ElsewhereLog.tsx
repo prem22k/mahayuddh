@@ -77,16 +77,16 @@ export function ElsewhereLog() {
   return (
     <section id="other-sites" aria-labelledby="other-sites-heading" className="scroll-mt-20 space-y-4">
       <div>
-        <h2 id="other-sites-heading" className="text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
+        <h2 id="other-sites-heading" className="type-title text-text-primary">
           Solved on another site
         </h2>
-        <p className="mt-0.5 max-w-[68ch] text-sm leading-[22px] text-text-secondary">
+        <p className="mt-1 max-w-[62ch] text-[15px] leading-6 text-text-secondary">
           Practising on GeeksforGeeks, Codeforces or HackerRank too? Add it here. It counts for your streak. It doesn&apos;t count on leaderboards, because we
           can&apos;t check it, and only you can see it.
         </p>
       </div>
 
-      <div className="grid gap-6 rounded-lg border border-hairline-strong bg-surface p-4 shadow-lifted md:p-6 lg:grid-cols-2 lg:gap-10">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <div>
             <label htmlFor="ext-link" className={authLabelCls}>

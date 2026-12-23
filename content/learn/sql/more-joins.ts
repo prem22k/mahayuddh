@@ -79,6 +79,22 @@ The city rule alone goes wrong twice. Ravi matches Ravi, because a student share
       ],
     },
     {
+      kind: "recipe",
+      heading: "The pattern",
+      intro: "Every question with more than one lookup is built the same way.",
+      same: [
+        "Start from one table and give it a short name.",
+        "Add one `JOIN` for each other row you need, each with its own `ON`.",
+        "Say which copy every column comes from.",
+      ],
+      decide: ["Tables used", "Rule in ON"],
+      rows: [
+        { question: "Who ordered what?", picks: ["orders, students, items", "each id in the order finds its row"] },
+        { question: "Which students share a city?", picks: ["students twice", "same city, and `a.id < b.id`"] },
+        { question: "Which items cost more than another of the same kind?", picks: ["items twice", "same kind, and `a.price > b.price`"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "For every order of a meal, show the **student's name** and then the **item's name**. Any row order is fine.",

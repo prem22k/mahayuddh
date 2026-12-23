@@ -5,6 +5,8 @@ import Link from "next/link";
 import { LogoMark } from "@/components/landing/Brand";
 import { usePathname } from "next/navigation";
 import { RefreshCw, Menu, Search } from "lucide-react";
+import { useSolving } from "@/components/providers/SolvingProvider";
+import { openQuestionPicker } from "@/lib/questionPicker";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { syncUserProfileStats } from "@/lib/data/profiles";
@@ -27,8 +29,8 @@ const SECTION_NAMES: Record<string, string> = {
   leaderboard: "Leaderboard",
   notebook: "Notebook",
   vault: "Notebook",
-  sheets: "Sheets",
-  patterns: "Patterns",
+  sheets: "Practice",
+  patterns: "Practice",
   primers: "Learn",
   learn: "Learn",
   stuck: "Stuck requests",
@@ -43,7 +45,7 @@ const SECTION_NAMES: Record<string, string> = {
   auth: "Account",
   // Short public routes: /u profile, /b proof, /c challenge, /a approach.
   u: "Profile",
-  b: "Proof",
+  b: "Result",
   c: "Challenge",
   a: "Approach",
 };
@@ -71,6 +73,7 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
   const pathname = usePathname();
   const { profile, user, refreshProfile } = useAuth();
   const { streak } = useShellCounts();
+  const { activeProblem } = useSolving();
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSync = async () => {
@@ -99,7 +102,7 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
 
       <nav
         aria-label="Breadcrumb"
-        className="hidden min-w-0 truncate text-sm font-medium text-text-primary md:block"
+        className="type-title hidden min-w-0 truncate text-text-primary md:block"
       >
         {breadcrumbFor(pathname)}
       </nav>
@@ -126,7 +129,7 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
           type="button"
           onClick={handleSync}
           disabled={isSyncing}
-          className="hidden h-8 items-center gap-2 rounded-md border border-hairline px-2.5 text-xs font-medium text-text-secondary transition-colors hover:border-hairline-strong hover:bg-surface-raised hover:text-text-primary disabled:opacity-50 md:flex"
+          className="hidden h-9 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary disabled:opacity-60 md:flex"
           title="Sync LeetCode submissions"
         >
           <RefreshCw
@@ -135,6 +138,16 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
           />
           <span>{isSyncing ? "Syncing…" : syncLabel(profile?.last_synced_at ?? null)}</span>
         </button>
+        {/* One question at a time: while the timer runs, the solve bar has the controls. */}
+        {!activeProblem && (
+          <button
+            type="button"
+            onClick={openQuestionPicker}
+            className="hidden h-9 items-center rounded-md border border-hairline-strong bg-surface px-3.5 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-raised md:flex"
+          >
+            Choose a question
+          </button>
+        )}
         <NotificationBell />
         <button
           type="button"

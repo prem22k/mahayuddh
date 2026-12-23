@@ -25,8 +25,8 @@ export const RITUALS: Ritual[] = [
   },
   {
     day: "Tue",
-    label: "Battle",
-    intent: "Today's Battle, no exceptions.",
+    label: "Race the clock",
+    intent: "Solve today's question with the timer on.",
     href: "/home",
   },
   {
@@ -38,19 +38,19 @@ export const RITUALS: Ritual[] = [
   {
     day: "Thu",
     label: "Teach",
-    intent: "Write down what worked — core idea is enough.",
+    intent: "Write down what worked. The main idea is enough.",
     href: "/practice",
   },
   {
     day: "Fri",
     label: "Revisit",
-    intent: "Clear the review queue, take one revenge.",
+    intent: "Go back to a question that beat you.",
     href: "/practice",
   },
   {
     day: "Sat",
     label: "Contest",
-    intent: "Compete. Rating is a side effect, not the point.",
+    intent: "Enter a contest. Learning matters more than the rating.",
     href: "/leaderboard",
   },
   {

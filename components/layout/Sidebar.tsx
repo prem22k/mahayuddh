@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { LogoMark } from "@/components/landing/Brand";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Search,
   Swords,
@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { CreateListModal } from "@/components/modals/CreateListModal";
 import { UserStatsDossierModal } from "@/components/profile/UserStatsDossierModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { StreakChip } from "@/components/ui/Badge";
@@ -48,10 +47,8 @@ export function isNavActive(pathname: string | null, href: string, aliases: stri
 
 export function Sidebar({ onSearchOpen }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { profile, user, signOut } = useAuth();
   const { incomingChallenges, squadName, sheets, streak } = useShellCounts();
-  const [isCreateListOpen, setIsCreateListOpen] = useState(false);
   const [isDossierOpen, setIsDossierOpen] = useState(false);
 
   const displayName =
@@ -78,7 +75,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
           <button
             type="button"
             onClick={onSearchOpen}
-            className="group mb-4 flex h-9 w-full items-center justify-between rounded-md border border-hairline bg-well px-3 text-text-secondary transition-colors hover:border-hairline-strong hover:text-text-primary"
+            className="group mb-4 flex h-9 w-full items-center justify-between rounded-md border border-hairline-strong bg-surface px-3 text-text-secondary transition-colors hover:text-text-primary"
             aria-label="Search"
             data-tour="search-sidebar"
           >
@@ -89,7 +86,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
               />
               <span className="sidebar-search-text text-sm font-medium leading-none">Search</span>
             </span>
-            <kbd className="sidebar-search-text flex h-5 items-center rounded-xs border border-hairline bg-surface-overlay px-1.5 font-mono text-[11px] font-medium leading-none text-text-tertiary">
+            <kbd className="sidebar-search-text flex h-5 items-center rounded-xs border border-hairline bg-surface-overlay px-1.5 tnum text-[11px] font-medium leading-none text-text-tertiary">
               ⌘K
             </kbd>
           </button>
@@ -106,7 +103,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
                   aria-current={isActive ? "page" : undefined}
                   title={item.name}
                   data-tour={`nav-${item.name.toLowerCase()}`}
-                  className={cn("nav-item group", isActive && "active")}
+                  className="nav-item index-tab group h-10 pl-3 pr-4 text-[15px] font-medium leading-5"
                 >
                   <Icon
                     className={cn(
@@ -118,7 +115,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
                   <span className="sidebar-label">{item.name}</span>
                   {count > 0 && (
                     <span
-                      className="sidebar-label ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full border border-hairline bg-surface-overlay px-1.5 font-mono text-[11px] font-medium text-text-primary tnum"
+                      className="sidebar-label ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full border border-hairline bg-surface-overlay px-1.5 text-[11px] font-medium text-text-primary tnum"
                       aria-label={`${count} open for you`}
                     >
                       {count}
@@ -130,7 +127,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
           </nav>
 
           <div className="sidebar-sheets pb-3">
-            <div className="mb-2 mt-6 px-3 text-xs font-medium uppercase text-text-tertiary">
+            <div className="mb-2 mt-6 px-3 text-xs font-medium text-text-tertiary">
               Sheets
             </div>
             <nav className="flex flex-col gap-0.5" aria-label="Sheets">
@@ -147,15 +144,12 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
                     href={href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-8 items-center justify-between rounded-md px-3 text-sm leading-none transition-colors",
-                      isActive
-                        ? "bg-surface-raised text-text-primary"
-                        : "text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                      "index-tab h-9 justify-between pl-3 pr-4 text-sm leading-5"
                     )}
                   >
                     <span className="truncate">{s.title}</span>
                     {pct !== null && (
-                      <span className="font-mono text-[11px] text-text-tertiary tnum">{pct}%</span>
+                      <span className="text-[11px] text-text-tertiary tnum">{pct}%</span>
                     )}
                   </Link>
                 );
@@ -164,11 +158,11 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
           </div>
         </div>
 
-        <div className="border-t border-hairline bg-surface p-3">
+        <div className="border-t border-hairline-strong p-3">
           <button
             type="button"
             onClick={() => setIsDossierOpen(true)}
-            className="group w-full rounded-lg border border-transparent bg-surface p-2.5 text-left transition-colors hover:border-hairline hover:bg-surface-raised"
+            className="group w-full rounded-md p-2 text-left transition-colors hover:bg-surface-overlay"
             title="Open your dossier"
             data-tour="you-card"
           >
@@ -221,13 +215,6 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
         </div>
       </div>
 
-      <CreateListModal
-        isOpen={isCreateListOpen}
-        onClose={() => setIsCreateListOpen(false)}
-        onListCreated={(slug) => {
-          router.push(`/sheets/${slug}`);
-        }}
-      />
       <UserStatsDossierModal
         isOpen={isDossierOpen}
         onClose={() => setIsDossierOpen(false)}

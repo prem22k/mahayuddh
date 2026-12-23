@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { LogoMark } from "@/components/landing/Brand";
+import { Wordmark } from "@/components/landing/Brand";
 import { cn } from "@/lib/utils";
 
 export interface ErrorAction {
@@ -22,73 +22,38 @@ export interface ErrorScreenProps {
   children?: React.ReactNode;
 }
 
-export function ErrorScreen({
-  code,
-  title,
-  body,
-  actions,
-  detail,
-  variant,
-  children,
-}: ErrorScreenProps) {
-  const containerClasses =
-    variant === "page"
-      ? "min-h-screen w-full flex flex-col items-center justify-center px-4 py-12 sm:py-20 bg-canvas text-text-primary"
-      : "w-full min-h-[50vh] flex flex-col items-center justify-center px-4 py-12 sm:py-16 text-center text-text-primary";
+/** One sheet: what happened, then the ways on. */
+export function ErrorScreen({ code, title, body, actions, detail, variant, children }: ErrorScreenProps) {
+  const note = [code && `Error ${code}`, detail].filter(Boolean).join(" · ");
 
   return (
     <div
-      className={containerClasses}
+      className={cn(
+        "flex w-full flex-col items-center px-4 text-text-primary",
+        variant === "page" ? "min-h-screen justify-center bg-canvas py-12" : "py-8 md:py-16"
+      )}
       role={code === "404" ? undefined : "alert"}
     >
-      <div className="mx-auto flex w-full max-w-[440px] flex-col items-center text-center">
-        <div className="mb-4 flex items-center justify-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-hairline bg-surface text-text-secondary shadow-[inset_0_1px_0_var(--edge-highlight)]">
-            <LogoMark className="h-7 w-7" />
-          </span>
-        </div>
-
-        {code && (
-          <p className="mb-2 font-mono text-4xl font-light tracking-tight text-text-tertiary select-none sm:text-5xl">
-            {code}
-          </p>
-        )}
-
-        <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.015em] text-text-primary sm:text-[28px]">
-          {title}
-        </h1>
-
-        <p className="mt-2 max-w-sm text-[15px] leading-6 text-text-secondary">
-          {body}
-        </p>
-
-        {detail && (
-          <p className="mt-2 font-mono text-xs text-text-tertiary">{detail}</p>
-        )}
+      {variant === "page" && <Wordmark size="lg" className="mb-5 min-h-[44px]" textClassName="text-2xl" />}
+      <div className="w-full max-w-[520px] rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8 md:py-8">
+        <h1 className="break-words font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em]">{title}</h1>
+        <p className="mt-2 text-[15px] leading-6 text-text-secondary">{body}</p>
 
         {actions && actions.length > 0 && (
-          <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+          <div className="mt-6 flex flex-col items-stretch gap-x-5 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
             {actions.map((action) => {
-              const isPrimary = Boolean(action.primary);
               const btnClass = cn(
-                "inline-flex min-h-[44px] items-center justify-center px-4 py-2.5 rounded-md text-sm font-medium transition-colors select-none text-center cursor-pointer",
-                isPrimary
-                  ? "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed"
-                  : "border border-hairline bg-surface-overlay text-text-primary hover:bg-surface-raised active:bg-surface"
+                "inline-flex min-h-[44px] cursor-pointer items-center justify-center text-center",
+                action.primary
+                  ? "rounded-md bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed"
+                  : "text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
               );
 
               if (action.href) {
-                const isExternal =
-                  action.href.startsWith("http://") ||
-                  action.href.startsWith("https://");
+                const isExternal = action.href.startsWith("http://") || action.href.startsWith("https://");
                 if (isExternal) {
                   return (
-                    <a
-                      key={action.label}
-                      href={action.href}
-                      className={btnClass}
-                      rel="noopener noreferrer"
-                    >
+                    <a key={action.label} href={action.href} className={btnClass} rel="noopener noreferrer">
                       {action.label}
                     </a>
                   );
@@ -101,12 +66,7 @@ export function ErrorScreen({
               }
 
               return (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={action.onClick}
-                  className={btnClass}
-                >
+                <button key={action.label} type="button" onClick={action.onClick} className={btnClass}>
                   {action.label}
                 </button>
               );
@@ -115,6 +75,10 @@ export function ErrorScreen({
         )}
 
         {children && <div className="mt-4 w-full">{children}</div>}
+
+        {note && (
+          <p className="-mx-4 mt-6 break-words border-t border-hairline px-4 pt-3 text-sm text-text-tertiary tnum sm:-mx-8 sm:px-8">{note}</p>
+        )}
       </div>
     </div>
   );

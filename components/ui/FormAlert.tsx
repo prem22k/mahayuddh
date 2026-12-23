@@ -7,21 +7,16 @@ interface FormAlertProps {
   children: React.ReactNode;
 }
 
-/** Single-line form feedback banner (modal + page forms). */
+/** One line of form feedback (modal + page forms). */
 export function FormAlert({ tone, children }: FormAlertProps) {
   const isError = tone === "error";
   return (
-    <div
+    <p
       role={isError ? "alert" : "status"}
-      className={cn(
-        "text-xs font-medium p-3 rounded-xl border flex items-center gap-1.5",
-        isError
-          ? "text-error bg-error-tint border-error/20"
-          : "text-verified bg-verified-tint border-verified/20"
-      )}
+      className={cn("flex items-start gap-1.5 text-sm leading-5", isError ? "text-error" : "text-verified")}
     >
-      {!isError && <Check className="w-3.5 h-3.5 shrink-0" />}
+      {!isError && <Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />}
       <span>{children}</span>
-    </div>
+    </p>
   );
 }

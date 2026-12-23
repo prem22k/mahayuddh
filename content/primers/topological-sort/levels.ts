@@ -140,6 +140,22 @@ In the picture, an arrow from A to B means A goes first. The number under a circ
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Dressing is one question. Three steps never change, and you choose two things.",
+        same: [
+          "Count, for each item, how many things it is still waiting for.",
+          "Do any item with 0.",
+          "Take 1 off every item that was waiting for it, and repeat.",
+        ],
+        decide: ["An arrow means", "What you want"],
+        rows: [
+          { question: "In what order can Arjun get dressed?", picks: ["this goes on first", "an order"] },
+          { question: "Can every school subject be taken, if some need others first?", picks: ["this subject comes first", "yes or no"] },
+          { question: "Which dishes can be cooked, if some sauces must be made first?", picks: ["this is needed for that", "the dishes that reach 0"] },
+        ],
+      },
+      {
         kind: "check",
         question: "Add one rule: the coat goes before the shirt. What happens?",
         options: [
@@ -176,20 +192,29 @@ In the picture, an arrow from A to B means A goes first. The number under a circ
       "The course schedule question: given pairs of courses and what each needs first, return an order to take them in. The counting idea stays the same, with a queue and a list of followers for each course.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `There are 6 courses, numbered 0 to 5. A pair \`[a, b]\` means you must take b before a. The pairs are [1,0], [2,0], [3,1], [3,2], [4,3], [4,5].
-
-**Return an order that lets you take every course, or an empty list if there is none.**`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every question here has \"before\" rules. Draw each rule as an arrow, giving a **directed graph**. A node's **indegree** is the number of arrows coming into it. A **queue** is a waiting line served from the front.",
+        same: [
+          "Build the arrows and count each node's indegree.",
+          "Queue every node with indegree 0.",
+          "Take one out. Pass on what you carry to each node it points to, and lower that node's indegree.",
+          "Queue a node when its indegree reaches 0. If some never do, there is a loop.",
+        ],
+        decide: ["Arrow", "Carry along", "Answer"],
+        rows: [
+          { question: "Give an order to take all courses", picks: ["needed course to later course", "nothing", "the order, or empty"] },
+          { question: "Can all courses be finished?", picks: ["needed course to later course", "nothing", "were all taken out?"] },
+          { question: "Which recipes can you make?", picks: ["ingredient to recipe", "nothing", "recipes that reach 0"] },
+          { question: "Shortest time when jobs run side by side", picks: ["earlier job to later job", "the finish time", "the largest finish"] },
+        ],
       },
       {
         kind: "text",
-        heading: "The method",
-        body: `Draw an arrow from b to a: a **directed graph**. A course's **indegree** is the number of arrows coming into it, which is how many courses it still needs.
+        heading: "Fill in the first row",
+        body: `There are 6 courses, numbered 0 to 5. A pair \`[a, b]\` means take b before a. The pairs are [1,0], [2,0], [3,1], [3,2], [4,3], [4,5]. **Return an order that lets you take every course, or an empty list if there is none.**
 
-Put every course with indegree 0 in a **queue**, a waiting line served from the front. Take one, write it down, and lower the indegree of each course it points to. Any course that reaches 0 joins the queue.
-
-This is called **Kahn's algorithm**. For each course keep a list of the courses that follow it, so you never search through all the pairs.`,
+The arrow runs from b to a. For each course keep a list of the courses that follow it, so you never search through all the pairs. This way of working is called **Kahn's algorithm**.`,
       },
       {
         kind: "graph",
@@ -277,12 +302,24 @@ This is called **Kahn's algorithm**. For each course keep a list of the courses 
 More than one order can be correct. Here 5 could have gone first.`,
       },
       {
+        kind: "text",
+        heading: "Now change one row",
+        body: `**Which recipes can you make?** You have flour and water. Bread needs flour and water. A sandwich needs bread and ham.
+
+Arrows run from ingredient to recipe. Bread waits for 2, the sandwich for 2. Start the queue with your supplies, not with every name that waits for nothing: ham has no arrow in, but you do not have it.
+
+Taking flour and water drops bread to 0, so bread joins. Taking bread drops the sandwich to 1. Nothing else arrives. The answer is bread only.`,
+      },
+      {
         kind: "list",
-        heading: "When the question changes",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Only yes or no.** Count the courses placed and compare with the total.",
-          "**Names in place of numbers**, like recipes and ingredients. Use a map from name to list. Start the queue with what you already have.",
-          "**Which nodes can never get stuck in a cycle?** Turn all the arrows round and start from the nodes that had no arrows out.",
+          "What is a node, and what are the \"before\" rules?",
+          "Which way does each arrow point? From the thing that must happen first.",
+          "What starts in the queue: every node with indegree 0, or only what you are given?",
+          "What must a node know from those before it? Carry that along the arrows.",
+          "What does a node that never reaches 0 mean for the answer?",
         ],
       },
       {
@@ -301,6 +338,23 @@ More than one order can be correct. Here 5 could have gone first.`,
     intro:
       "Why the counting method catches every cycle, why a single visited mark fails when you search depth first, and how to carry finish times along the order.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "The queue stays the same. What changes is which way the arrows point and what travels along them.",
+        same: [
+          "Count the arrows into each node.",
+          "Queue the nodes at 0.",
+          "Take one, pass values on, lower counts, queue new zeros.",
+        ],
+        decide: ["Arrow", "Carry along", "Answer"],
+        rows: [
+          { question: "Which nodes can never walk into a loop?", picks: ["turned round", "nothing", "every node taken out"] },
+          { question: "Must course u come before course v?", picks: ["earlier to later", "the set of earlier courses", "look in v's set"] },
+          { question: "Most repeats of one colour on any path", picks: ["as given", "26 colour counts", "the largest count, or -1"] },
+          { question: "Which tree nodes are nearest the middle?", picks: ["lines, both ways", "nothing", "the last 2 or fewer left"] },
+        ],
+      },
       {
         kind: "text",
         heading: "Why it is correct",
@@ -383,6 +437,15 @@ A course starts when its slowest earlier course ends. Kahn's order settles every
         ],
       },
       {
+        kind: "text",
+        heading: "Other loads, and other directions",
+        body: `**What travels** can be a set or a list of counts. A node joins the queue after every arrow into it has been used, so its value is complete. For colour counts, a node adds its own colour, and each follower keeps the larger count, colour by colour.
+
+**Turn the arrows round** when a node's answer depends on where it points. With arrows 0 to 1, 1 to 2, 2 to 1 and 0 to 3, only node 3 is safe. Start at dead ends and work backwards.
+
+**Lines without arrows** in a tree can be peeled from the outside. In the line 0, 1, 2, 3, 4, remove 0 and 4, then 1 and 3. Node 2 is the middle.`,
+      },
+      {
         kind: "check",
         question: "You must return the valid order that is smallest when compared number by number. What changes?",
         options: [
@@ -397,7 +460,7 @@ A course starts when its slowest earlier course ends. Kahn's order settles every
         kind: "list",
         heading: "Looks like this, but isn't",
         items: [
-          "**Lines without arrows.** There is no before or after. Use graph search or union-find.",
+          "**Grouping things joined by two-way lines.** There is no before or after. Use graph search or union-find.",
           "**Cheapest route through loops.** Use a shortest path method.",
           "**Only whether two things are linked.** Use union-find.",
         ],

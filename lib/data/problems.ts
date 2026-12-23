@@ -67,75 +67,7 @@ export async function searchCatalogProblems(query: string, limit = 50): Promise<
   return data as Problem[];
 }
 
-export interface CatalogTopicSummary {
-  topic: string;
-  count: number;
-  solved: number;
-  attempted: number;
-}
-
 import { CURATED_SHEETS } from "@/lib/data/curatedSheetsData";
-
-// Fetches slug + topics so the client can aggregate both catalog counts and
-// per-topic correctness against a user status map. Paginated: the catalog is
-// ~3.4k rows, well past PostgREST's default 1000-row select cap.
-export async function getCatalogSlugTopics(): Promise<{ title_slug: string; topics: string[] }[]> {
-  const supabase = createClient();
-  const rows: { title_slug: string; topics: string[] }[] = [];
-  for (let from = 0; from < MAX_CATALOG_ROWS; from += CATALOG_PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("problems")
-      .select("title_slug, topics")
-      .range(from, from + CATALOG_PAGE_SIZE - 1);
-    if (error || !data || data.length === 0) break;
-    rows.push(...(data as { title_slug: string; topics: string[] }[]));
-    if (data.length < CATALOG_PAGE_SIZE) break;
-  }
-
-  if (rows.length > 0) {
-    return rows;
-  }
-
-  // Fallback: derive topics from curated sheets if catalog sync hasn't run yet
-  const slugToTopics = new Map<string, Set<string>>();
-  for (const sheet of CURATED_SHEETS) {
-    for (const p of sheet.problems) {
-      if (!slugToTopics.has(p.title_slug)) {
-        slugToTopics.set(p.title_slug, new Set());
-      }
-      if (p.category) {
-        slugToTopics.get(p.title_slug)!.add(p.category);
-      }
-    }
-  }
-
-  return Array.from(slugToTopics.entries()).map(([title_slug, topicsSet]) => ({
-    title_slug,
-    topics: Array.from(topicsSet),
-  }));
-}
-
-export async function getCatalogTopicsSummary(
-  statusMap?: Record<string, TriState>
-): Promise<CatalogTopicSummary[]> {
-  const rows = await getCatalogSlugTopics();
-  const counts = new Map<string, { count: number; solved: number; attempted: number }>();
-
-  for (const row of rows) {
-    const st = statusMap?.[row.title_slug];
-    for (const t of row.topics || []) {
-      const agg = counts.get(t) ?? { count: 0, solved: 0, attempted: 0 };
-      agg.count += 1;
-      if (st === "solved") agg.solved += 1;
-      else if (st === "attempted") agg.attempted += 1;
-      counts.set(t, agg);
-    }
-  }
-
-  return Array.from(counts.entries())
-    .map(([topic, c]) => ({ topic, count: c.count, solved: c.solved, attempted: c.attempted }))
-    .sort((a, b) => b.count - a.count);
-}
 
 export async function getCatalogCount(): Promise<number> {
   const supabase = createClient();

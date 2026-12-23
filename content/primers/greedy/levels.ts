@@ -38,7 +38,7 @@ This habit of taking the best-looking choice right now, and not undoing it, is c
         readouts: ["Free from", "Films watched"],
         steps: [
           { lit: [0], values: ["4", "1"], note: "2 to 4 ends first. Watch it. You are free from hour 4." },
-          { lit: [1], done: [0], values: ["6", "2"], note: "4 to 6 starts at 4, just as you are free. Watch it." },
+          { lit: [1], done: [0], values: ["6", "2"], note: "4 to 6 starts at 4, exactly when you are free. Watch it." },
           { lit: [2], done: [0, 1], values: ["6", "2"], note: "5 to 7 starts at 5, while you are still watching. Skip it." },
           { lit: [3], done: [0, 1, 2], values: ["6", "2"], note: "1 to 8 started long ago. Skip it." },
           { lit: [4], done: [0, 1, 2, 3], values: ["8", "3"], note: "7 to 8 starts after 6. Watch it. Three films, and no group does better." },
@@ -82,6 +82,22 @@ This habit of taking the best-looking choice right now, and not undoing it, is c
 So before trusting a rule, try to break it with two or three shows. For "ends first" there is a real reason: whatever film someone else would pick first, swapping it for the earliest ending one never leaves less time afterwards.`,
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The festival is one question. Many others are solved the same way. Three steps stay, and you choose two things.",
+        same: [
+          "Put things in a helpful order, or take them as they come.",
+          "Make one choice at a time by a fixed rule.",
+          "Never go back on a choice.",
+        ],
+        decide: ["What order", "The rule"],
+        rows: [
+          { question: "The most films to watch", picks: ["earliest ending first", "watch it if you are free"] },
+          { question: "The most toys to buy with your pocket money", picks: ["cheapest first", "buy it if you can still pay"] },
+          { question: "The fewest bags for tins packed in the order they arrive, 5 kg a bag", picks: ["as the tins arrive", "keep filling the bag, and open a new one when the next tin will not fit"] },
+        ],
+      },
+      {
         kind: "list",
         heading: "How to spot this kind of question",
         items: [
@@ -104,12 +120,29 @@ So before trusting a rule, try to break it with two or three shows. For "ends fi
 
   intermediate: {
     intro:
-      "Greedy with no sorting: keep one or two running numbers and commit as you go. The example is the fewest jumps to reach the end of a row.",
+      "The steps every greedy question shares, one worked with jumps and one with arrows, and how to start on a new one.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every greedy question has the same three steps. What differs is the order, the numbers you keep, and the rule.",
+        same: [
+          "**Order.** Sort the items so one choice is clearly safe, or keep the order given.",
+          "**Choose.** Go through once and follow the rule. Never undo it.",
+          "**Update.** Change the few numbers that describe what you chose.",
+        ],
+        decide: ["Order", "Keep", "Rule"],
+        rows: [
+          { question: "Fewest jumps to the end of a row", picks: ["as given", "the farthest reach, the current edge, the jumps", "at the edge, count a jump and move the edge out"] },
+          { question: "Fewest arrows to burst every balloon", picks: ["by right edge", "the last arrow's place", "shoot at the right edge if the balloon starts after the last arrow"] },
+          { question: "Can you give everyone change at a stall?", picks: ["as they queue", "how many 5s and 10s you hold", "for a 20, give a 10 and a 5 first, else three 5s"] },
+          { question: "Most pieces of a text, each letter in one piece only", picks: ["as given", "the last place the current piece must reach", "cut when you stand on that place"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Fewest jumps",
-        body: `You stand on the first box of \`[2,4,1,1,3,1,1]\`. Each number says how far you may jump forward from that box, at most. **What is the fewest jumps to reach the last box?**
+        heading: "Fill in the first row",
+        body: `Take the first question in that table. You stand on the first box of \`[2,4,1,1,3,1,1]\`. Each number says how far you may jump forward from that box, at most. **What is the fewest jumps to reach the last box?**
 
 Jumping as far as you can each time can land you on a poor box. Think about reach instead. With 1 jump you can reach any box up to some edge. From all of those boxes together, a second jump reaches some farther edge. You never need to decide which box you landed on.
 
@@ -150,16 +183,23 @@ So walk along the row and keep \`farthest\`, the best reach seen. When you step 
       {
         kind: "text",
         heading: "Why it is safe",
-        body: `After k jumps, every box up to the edge can be reached, and nothing beyond it can. A new jump is counted only when those k jumps cannot take you any further. So no method could have used fewer.`,
+        body: "After k jumps, every box up to the edge can be reached, and nothing beyond it can. A new jump is counted only when those k jumps cannot take you any further. So no method could have used fewer.",
+      },
+      {
+        kind: "text",
+        heading: "Now change one row",
+        body: "**Balloons cover 10 to 16, 2 to 8, 1 to 6 and 7 to 12. What is the fewest arrows to burst them all?**\n\nSort by right edge: 1 to 6, 2 to 8, 7 to 12, 10 to 16. Keep one number, the place of the last arrow. Shoot at 6. The balloon 2 to 8 starts before 6, so it has burst. The balloon 7 to 12 starts after 6, so shoot at 12. The balloon 10 to 16 starts before 12, so it has burst. The answer is 2.",
       },
       {
         kind: "list",
-        heading: "Same shape, different rule",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Can you reach the end at all?** Keep only `farthest`. If you stand beyond it, the answer is no.",
-          "**Keep the most intervals with no overlap.** Sort by end, keep one number: the last kept end. The answer to \"how many to remove\" is total minus kept.",
-          "**Split a word into as many parts as you can, with each letter in only one part.** Stretch the current part to the last place any of its letters appears.",
-          "**Boats for two people with a weight limit.** Sort. The heaviest goes now, with the lightest beside them if they fit.",
+          "Say what is largest or smallest, and what one choice looks like.",
+          "Guess a rule, then an order that makes the rule easy to follow.",
+          "Try to break the rule with two or three items. If it breaks, try another rule or another pattern.",
+          "Ask which few numbers the rule needs to look at. Keep only those.",
+          "Check the edges: things that only touch, equal values, an empty list.",
         ],
       },
       {
@@ -176,8 +216,25 @@ So walk along the row and keep \`farthest\`, the best reach seen. When you step 
 
   advanced: {
     intro:
-      "How to prove a greedy rule with an exchange argument, how to find where one fails, and two questions where the rule is not obvious.",
+      "How to prove a greedy rule with an exchange argument, how to find where one fails, and questions where the rule is not obvious.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "These need more thought about what to keep, not new machinery.",
+        same: [
+          "Pick the order.",
+          "Follow one safe rule, once per item.",
+          "Keep only what the rule reads.",
+        ],
+        decide: ["Order", "Keep", "Rule"],
+        rows: [
+          { question: "Which station to start a round trip from", picks: ["as the road goes", "tank, start and total", "below zero, restart at the next station"] },
+          { question: "Fewest sweets for rated children", picks: ["left to right, then back", "sweets for each child", "beat the lower neighbour by one"] },
+          { question: "Fewest taps to water a garden", picks: ["left to right", "farthest reach, edge and taps", "at the edge, open one more tap"] },
+          { question: "Fewest numbers to add so every total up to n exists", picks: ["smallest first", "the largest total with no gap below it", "if the next number leaves a gap, add the first missing total"] },
+        ],
+      },
       {
         kind: "text",
         heading: "The exchange argument",
@@ -211,7 +268,7 @@ Below, each box is gas minus cost for gas \`[1,2,3,4,5]\` and cost \`[3,4,5,1,2]
           { lit: [1], done: [0], values: ["−2", "2", "−4"], note: "Below zero again. Start moves to box 2." },
           { lit: [2], done: [0, 1], values: ["−2", "3", "−6"], note: "Again. Start moves to box 3." },
           { lit: [3], done: [0, 1, 2], values: ["3", "3", "−3"], note: "The tank is positive. Keep this start." },
-          { lit: [4], done: [0, 1, 2, 3], values: ["6", "3", "0"], note: "Total is 0, so the gas is just enough. The answer is station 3." },
+          { lit: [4], done: [0, 1, 2, 3], values: ["6", "3", "0"], note: "Total is 0, so the gas is exactly enough. The answer is station 3." },
         ],
       },
       {
@@ -238,6 +295,16 @@ Below, each box is gas minus cost for gas \`[1,2,3,4,5]\` and cost \`[3,4,5,1,2]
         options: ["[1,5], [4,6], [5,10]", "[1,2], [3,4], [5,6]", "[1,10], [2,3], [4,5]"],
         answer: 0,
         why: "[4,6] is shortest and clashes with both others, giving 1. Keeping [1,5] and [5,10] gives 2. In the third input, shortest first happens to work.",
+      },
+      {
+        kind: "text",
+        heading: "Two passes, and spans as jumps",
+        body: "**Sweets in a line.** A child rated higher than a neighbour must get more than that neighbour. Ratings 1, 3, 2, 1 show why one pass is not enough. Going right gives 1, 2, 1, 1. Going left, raise each child above a lower rated right neighbour, and never lower a number: 1, 3, 2, 1. The total is 7.\n\n**Taps.** A tap waters from some left end to some right end. For each left end, note the farthest right end. Now it is the fewest jumps question. If you stand on the edge and nothing reaches farther, the garden cannot be watered.",
+      },
+      {
+        kind: "text",
+        heading: "Stretching what you can make",
+        body: "**Add as few numbers as possible to 1, 5, 10 so that every total from 1 to 20 can be made.** Keep `reach`: every total from 1 to `reach` can be made. It starts at 0. A number no bigger than `reach + 1` stretches it by that number with no gap. A bigger one leaves `reach + 1` missing, so add `reach + 1` yourself.\n\nUse 1, reach is 1. Add 2, reach is 3. Add 4, reach is 7. Use 5, reach is 12. Use 10, reach is 22. Two numbers added.",
       },
       {
         kind: "list",

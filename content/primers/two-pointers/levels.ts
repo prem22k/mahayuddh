@@ -76,6 +76,22 @@ So every try throws away a whole book, not only one pair. Press Next and watch.`
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The book shop is one question. Two fingers answer others too. Three steps never change, and you choose three things.",
+        same: [
+          "Put your fingers at their starting places.",
+          "Look at what is under them.",
+          "Move a finger past what you are finished with.",
+        ],
+        decide: ["Where you start", "What you look at", "Which finger moves"],
+        rows: [
+          { question: "Which two books cost exactly 10?", picks: ["cheapest and costliest", "the two prices added", "too small: left one. Too big: right one"] },
+          { question: "Does a word read the same both ways, like level?", picks: ["first and last letter", "are the two letters the same?", "both, inward"] },
+          { question: "Two lines of children, each shortest first, must join into one line.", picks: ["the front of each line", "who is shorter", "only the line that gave a child"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "How much faster is it?",
         body: `Each try removes one book. With 1,000 books you need at most 999 tries. The slow way may need 499,500.
@@ -105,11 +121,28 @@ The answer is the same. You stopped checking pairs that could never work.`,
 
   intermediate: {
     intro:
-      "The same two fingers on a question with no target total. You still need a reason to give up on one side, and finding that reason is the real work.",
+      "The steps that never change with two pointers, and the choices you make for each question. The real work is finding a reason to move.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **pointer** is a variable holding the position of a box. Two of them move through the row in a planned way, so you never try every pair.",
+        same: [
+          "Put the two pointers at their starting places.",
+          "Look at the items under them.",
+          "Move past whatever can't matter any more, until the pointers meet or run out.",
+        ],
+        decide: ["Start", "Look at", "Move"],
+        rows: [
+          { question: "Which two sorted numbers add up to a target?", picks: ["both ends", "their sum", "small: left up. Big: right down"] },
+          { question: "Which two walls hold the most water?", picks: ["both ends", "shorter height × distance", "the shorter wall"] },
+          { question: "Does a text read the same both ways?", picks: ["both ends", "are the letters equal?", "both inward, skipping punctuation"] },
+          { question: "Keep one of each value, in place", picks: ["both at the front", "is this different from the last kept?", "reader always, writer after a write"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "The tank that holds the most",
+        heading: "One row in full: two ends moving inward",
         body: `You get wall heights: 1, 8, 6, 2, 5, 4, 8, 3, 7. The walls stand one step apart. Pick two walls and fill the space between them with water. **What is the most water you can hold?**
 
 Water spills over the shorter wall. So the amount is the shorter height times the distance between the walls.
@@ -146,6 +179,33 @@ Give up the shorter one. Any other partner for it is closer, so the width shrink
         ],
       },
       {
+        kind: "code",
+        heading: "A second row: both going the same way",
+        intro: "**Keep one of each value in 1, 1, 2, 2, 3, in place.** Both pointers start at the front. `read` sees 1 and it is kept. The next 1 matches the last kept value, so only `read` moves. 2 is new and is written into box 1. The second 2 is skipped. 3 is written into box 2. The front is 1, 2, 3 and the count is 3.",
+        code: "remove-duplicates",
+        notes: [
+          { part: "nums[write - 1]", text: "is the last value you kept. In a sorted array a repeat always matches it." },
+          { part: "return write", text: "says how much of the front is the answer. Whatever sits after it doesn't matter." },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Why it's quick",
+        body: `Each step moves a pointer forward and none goes back, so with n items there are about n steps. This is **O(n)**, said "order n": twice the items, about twice the work. Trying every pair is **O(n²)**, about four times the work for twice the items. You need only a few variables, which is called O(1) extra space.`,
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Is the row sorted, or may I sort it? If I must report original positions, sorting loses them.",
+          "Am I fitting two items together, or tidying the row? That picks both ends, or both at the front. Joining two sorted rows takes one pointer on each.",
+          "What do I check at the two pointers?",
+          "For each result, which item can never help again? Move past that one.",
+          "If you can't say why it can never help, don't move it: use another pattern.",
+        ],
+      },
+      {
         kind: "check",
         question: "The left wall is 3 and the right wall is 9. Which pointer moves, and why?",
         options: [
@@ -155,34 +215,6 @@ Give up the shorter one. Any other partner for it is closer, so the width shrink
         ],
         answer: 1,
         why: "The shorter wall is the limit. Moving the taller one only makes the tank narrower while the 3 still caps it. Moving both can jump over the best pair.",
-      },
-      {
-        kind: "text",
-        heading: "Why it's quick",
-        body: `Every step moves one pointer one place closer to the other. With n walls there are at most n − 1 steps.
-
-This is written **O(n)**, said "order n": twice as many walls means about twice the work. Trying every pair is **O(n²)**, "order n squared", where twice the walls means about four times the work.
-
-You also need only a few variables, whatever the size of the input. That is called O(1) extra space.`,
-      },
-      {
-        kind: "list",
-        heading: "Other shapes of the same idea",
-        items: [
-          "**Pair with a target in a sorted array.** Sum too small: move `left`. Too big: move `right`.",
-          "**Reverse or check a word.** Compare or swap the two ends, then step both inward.",
-          "**Remove repeats from a sorted array, in place.** Both pointers go the same way. `read` looks at every box. `write` marks where the next kept value goes, and moves only when you keep one.",
-        ],
-      },
-      {
-        kind: "code",
-        heading: "Read and write, going the same way",
-        intro: "For 1, 1, 2, 2, 3 this leaves 1, 2, 3 at the front and returns 3, the number of values kept.",
-        code: "remove-duplicates",
-        notes: [
-          { part: "nums[write - 1]", text: "is the last value you kept. In a sorted array a repeat always matches it." },
-          { part: "return write", text: "says how much of the front is the answer. Whatever sits after it doesn't matter." },
-        ],
       },
       {
         kind: "list",
@@ -219,8 +251,25 @@ The ends give 5 + 2 = 7, too small, so the 5 is dropped. Then 1 + 2 = 3 and 4 + 
 Dropping the 5 relied on 2 being the largest partner, and it wasn't. Sort first, or if you must report original positions, use a **hash map**: a table that looks up a value and tells you where you saw it.`,
       },
       {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "Some need more pointers, or a memory beside each one. The reason for moving is still that an item is finished.",
+        same: [
+          "Place the pointers.",
+          "Look at the items under them.",
+          "Move only past what is finished.",
+        ],
+        decide: ["Start", "Look at", "Move"],
+        rows: [
+          { question: "Which different triples add to zero?", picks: ["fix one, then both ends of the rest", "the sum of three", "small: left up. Big: right down"] },
+          { question: "Which different groups of four add to a target?", picks: ["fix two, then both ends of the rest", "the sum of four", "the same, skipping repeats"] },
+          { question: "Sort 0s, 1s and 2s in one walk", picks: ["two at the front, one at the back", "the middle pointer's value", "send it to its group"] },
+          { question: "How much rain do these bars hold?", picks: ["both ends", "the lower bar and the tallest on its side", "the lower side"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Three values that add to zero",
+        heading: "Three values: fix one",
         body: `Take −1, 0, 1, 2, −1, −4 and find every different triple with sum 0.
 
 Sort it: −4, −1, −1, 0, 1, 2. Fix one value, and you're back to a pair question on everything to its right, with a target equal to minus the fixed value. That is n rounds of an O(n) scan, so O(n²).
@@ -249,6 +298,22 @@ Repeats need care. Skip a fixed value equal to the previous one. After a hit, mo
           { part: "lo and hi", text: "are the same two pointers as before, searching only after `i`, so each triple comes up once." },
           { part: "Four values", text: "means two fixed loops and then the pair scan. With large numbers, use a 64-bit sum so it doesn't overflow." },
         ],
+      },
+      {
+        kind: "text",
+        heading: "Three pointers, and filling from the back",
+        body: `**Sort 2, 0, 2, 1, 1, 0 in one walk.** Keep \`low\` for where the next 0 goes, \`high\` for where the next 2 goes, and \`mid\` for the item you are looking at. Swap a 0 to \`low\` and move both. Step over a 1. Swap a 2 to \`high\` and move \`high\` back, but not \`mid\`: what arrived has not been checked. The result is 0, 0, 1, 1, 2, 2.
+
+To merge sorted 1, 4 and 2, 3 into a row with room, fill from the back. Write 4, then 3, then 2. The 1 is already in place. Filling from the front would cover the 4 before you moved it.`,
+      },
+      {
+        kind: "text",
+        heading: "A memory beside each pointer",
+        body: `**How much rain stays on bars 3, 0, 2, 0, 4?** Above one bar, water reaches the lower of two heights: the tallest bar to its left and the tallest to its right.
+
+Start at both ends and remember the tallest seen from each. Work on the side whose current bar is lower. The other side already has something at least that high, so this side's tallest sets the level.
+
+The 3 is the lower end, so the left side works. The bars 0, 2, 0 get 3 − 0, 3 − 2 and 3 − 0: that is 3 + 1 + 3 = 7.`,
       },
       {
         kind: "check",

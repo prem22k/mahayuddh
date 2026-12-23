@@ -52,7 +52,7 @@ export function GraphFigure({ block: b }: { block: Extract<LessonBlockDoc, { kin
                     y={(a.y + z.y) / 2}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    className="fill-text-primary stroke-well font-mono font-semibold"
+                    className="fill-text-primary stroke-well tnum font-semibold"
                     style={{ fontSize: 4.2, strokeWidth: 2.4, paintOrder: "stroke" }}
                   >
                     {label}
@@ -87,7 +87,7 @@ export function GraphFigure({ block: b }: { block: Extract<LessonBlockDoc, { kin
                   y={n.y}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  className="fill-text-primary font-mono font-medium"
+                  className="fill-text-primary tnum font-medium"
                   style={{ fontSize: text.length > 5 ? 2.8 : text.length > 3 ? 3.3 : 4.6 }}
                 >
                   {text}

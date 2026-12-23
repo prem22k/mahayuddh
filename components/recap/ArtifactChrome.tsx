@@ -3,8 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { LogoMark } from "@/components/landing/Brand";
-import { ArrowRight, Users } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { sheetCls, sheetPad } from "@/components/ui/Paper";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,7 +36,7 @@ export function ArtifactFrame({
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2 font-display text-lg font-semibold tracking-[-0.01em] text-text-primary"
+              className="flex shrink-0 items-center gap-2 font-brand text-lg font-semibold tracking-[-0.01em] text-text-primary"
             >
               <LogoMark className="h-5 w-5" />
               Mahayuddh
@@ -46,7 +46,7 @@ export function ArtifactFrame({
                 <span aria-hidden className="text-text-disabled">
                   /
                 </span>
-                <span className="truncate font-mono text-xs font-medium uppercase tracking-[0.06em] text-text-tertiary tnum">
+                <span className="truncate text-xs font-medium text-text-tertiary tnum">
                   {crumb}
                 </span>
               </>
@@ -54,7 +54,7 @@ export function ArtifactFrame({
           </div>
           <Link
             href={signInHref}
-            className="inline-flex min-h-[44px] shrink-0 items-center rounded-md px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary"
+            className="inline-flex min-h-[44px] shrink-0 items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
           >
             Sign in
           </Link>
@@ -86,25 +86,14 @@ export function MemberOnly({ children }: { children: React.ReactNode }) {
 export function VisitorCta({ href, body }: { href: string; body: string }) {
   return (
     <VisitorOnly>
-      <section className="relative overflow-hidden rounded-xl border border-hairline-strong bg-surface-raised p-5 md:p-10 md:text-center">
-        <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-secondary md:hidden">
-          <Users className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-          Squads
-        </span>
-        <span
-          aria-hidden
-          className="mx-auto mb-5 hidden h-12 w-12 items-center justify-center rounded-full border border-hairline bg-surface text-text-secondary md:flex"
-        >
-          <Users className="h-6 w-6" strokeWidth={1.5} />
-        </span>
-        <h2 className="mt-3 type-title text-text-primary md:mt-0">Practice with your own people.</h2>
-        <p className="mt-2 text-[15px] leading-6 text-text-secondary md:mx-auto md:max-w-md">{body}</p>
+      <section className={cn(sheetCls, sheetPad)}>
+        <h2 className="type-title text-text-primary">Practise with your own people.</h2>
+        <p className="mt-2 text-[15px] leading-6 text-text-secondary">{body}</p>
         <Link
           href={href}
-          className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-6 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed md:h-11 md:w-auto"
+          className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-[15px] font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed sm:w-auto"
         >
           Start your squad
-          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </Link>
       </section>
     </VisitorOnly>

@@ -5,10 +5,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { MailCheck } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthSkeleton } from "@/components/skeletons/AuthSkeleton";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Button } from "@/components/ui/Button";
 import { AvatarStack } from "@/components/ui/Avatar";
 import {
@@ -16,6 +14,7 @@ import {
   AuthCard,
   AuthFrame,
   PasswordToggle,
+  authHeadingCls,
   authInputCls,
   authLabelCls,
 } from "@/components/auth/AuthChrome";
@@ -192,7 +191,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     const err = searchParams.get("error");
     const notice = searchParams.get("notice");
     if (err === "auth_callback_failed") {
-      setErrorMsg("That link didn't work — it may have expired. Ask for a fresh one.");
+      setErrorMsg("That link didn't work. It may have expired. Ask for a fresh one.");
     } else if (err === "oauth_cancelled") {
       setErrorMsg("Sign-in was cancelled. Pick an account again, or use email.");
     } else if (err === "oauth_failed") {
@@ -200,7 +199,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     } else if (notice === "account_deleted") {
       setSuccessMsg("Your account is deleted. Thanks for practising with us.");
     } else if (notice === "password_updated") {
-      setSuccessMsg("Password set. Every other device was logged out — sign in again.");
+      setSuccessMsg("Password set. Every other device was logged out, so sign in again.");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -477,7 +476,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
         <Spinner size="xl" />
-        <span className="text-xs font-medium text-text-secondary">Entering Arena...</span>
+        <span className="text-[15px] text-text-secondary">Opening your Arena…</span>
       </div>
     );
   }
@@ -493,423 +492,321 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
           : "Join squad"
         : trimmedSquad
           ? `Start ${trimmedSquad}`
-          : "Start practicing";
+          : "Start practising";
 
   const clearForMode = (next: "signin" | "signup") => {
     setMode(next);
     setConfirmEmail(null);
   };
 
+  const linkCls = "inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline";
+
+  // Stays mounted in every view so screen readers hear new messages.
+  const alerts = (
+    <div aria-live="polite" aria-atomic="true" className="empty:hidden">
+      {errorMsg && (
+        <AuthAlert tone="error">
+          {errorMsg}
+          {/already|sign in/i.test(errorMsg) && mode === "signup" && authView === "form" && (
+            <>
+              {" "}
+              <button type="button" onClick={() => clearForMode("signin")} className="font-semibold underline underline-offset-2">
+                Sign in instead
+              </button>
+            </>
+          )}
+        </AuthAlert>
+      )}
+      {successMsg && <AuthAlert tone="success">{successMsg}</AuthAlert>}
+    </div>
+  );
+
+  const heading =
+    authView === "reset"
+      ? "Reset your password"
+      : confirmEmail
+        ? "Check your inbox"
+        : mode === "signin"
+          ? "Sign in"
+          : "Create your account";
+
   return (
     <AuthFrame
       intro={
         <>
-          {/* One heading, two looks: the frame's mobile headline, the desktop tagline. */}
-          <h1 className="font-display text-2xl font-semibold leading-tight tracking-tight text-text-primary md:font-sans md:text-[15px] md:font-normal md:leading-6 md:tracking-normal md:text-text-secondary">
-            Practice DSA with your people.
-          </h1>
-          <p className="mt-1 text-xs leading-5 text-text-secondary md:hidden">
-            One problem a day, timed and verified together.
-          </p>
-          {source && (
-            <p className="mt-2 font-mono text-xs text-text-tertiary">arrived from {source}</p>
-          )}
+          <p className="mt-1 text-[15px] leading-6 text-text-secondary">Practise DSA with your people.</p>
+          {source && <p className="text-sm text-text-tertiary">You arrived from {source}</p>}
         </>
       }
     >
-      {inviteCode && joining && (
-        <div className="mb-4 rounded-lg border border-hairline bg-surface-raised p-3 shadow-[inset_0_1px_0_var(--edge-highlight)] md:p-3.5">
-          <div className="flex items-center gap-3">
-            {invite && invite.members.length > 0 && (
-              <AvatarStack people={invite.members} className="shrink-0" />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-text-primary md:text-[13px]">
-                You were invited to{" "}
-                {invite ? <span className="text-primary">{invite.name}</span> : "join a squad"}
-              </p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] leading-4 text-text-secondary md:text-xs">
-                {invite && (
-                  <>
-                    <span className="tnum">
-                      {invite.memberCount} member{invite.memberCount === 1 ? "" : "s"}
-                    </span>
-                    <span aria-hidden className="text-text-disabled">
-                      ·
-                    </span>
-                  </>
-                )}
-                <span className="font-mono tnum">Code {inviteCode}</span>
-              </p>
+      <AuthCard>
+        <h1 className={authHeadingCls}>{heading}</h1>
+
+        {authView === "reset" ? (
+          <>
+            <p className="mt-1 text-[15px] leading-6 text-text-secondary">One link by email. It expires soon and works once.</p>
+            <div className="mt-5 space-y-4">
+              {!resetSent && (
+                <form onSubmit={handleResetRequest} className="space-y-4">
+                  <div>
+                    <label htmlFor="reset-email" className={authLabelCls}>
+                      Email
+                    </label>
+                    <input
+                      id="reset-email"
+                      name="reset-email"
+                      autoComplete="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className={authInputCls}
+                      required
+                    />
+                  </div>
+                  {alerts}
+                  <Button type="submit" variant="primary" size="full" loading={loading} className="h-11">
+                    {!loading && "Send reset link"}
+                  </Button>
+                </form>
+              )}
+              {resetSent && alerts}
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthView("form");
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                }}
+                className={cn(linkCls, "text-sm")}
+              >
+                Back to sign in
+              </button>
             </div>
+          </>
+        ) : confirmEmail ? (
+          <div role="status" className="mt-3 text-[15px] leading-6 text-text-secondary">
+            <p>Account created. We sent a confirmation link to</p>
+            <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
+            <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+            {alerts}
+            <button type="button" onClick={() => setConfirmEmail(null)} className={cn(linkCls, "mt-3 text-sm")}>
+              Use a different email
+            </button>
           </div>
-          <p className="mt-2 text-xs leading-5 text-text-secondary">
-            Create your account and you land straight on the invite, ready to join.
-          </p>
-        </div>
-      )}
-
-      <div aria-live="polite" aria-atomic="true">
-        {errorMsg && (
-          <AuthAlert tone="error">
-            {errorMsg}
-            {/already|sign in/i.test(errorMsg) && mode === "signup" && authView === "form" && (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  onClick={() => clearForMode("signin")}
-                  className="font-medium underline underline-offset-2 hover:text-text-primary"
-                >
-                  Sign in instead
-                </button>
-              </>
+        ) : (
+          <>
+            {inviteCode && joining && (
+              <div className="-mx-4 mt-4 flex items-center gap-3 border-y border-hairline-strong bg-surface-raised px-4 py-3 sm:-mx-8 sm:px-8">
+                {invite && invite.members.length > 0 && <AvatarStack people={invite.members} className="shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">
+                    You were invited to {invite ? invite.name : "join a squad"}
+                  </p>
+                  <p className="text-sm text-text-secondary tnum">
+                    {invite && `${invite.memberCount} member${invite.memberCount === 1 ? "" : "s"}, `}
+                    code <span className="font-mono">{inviteCode}</span>
+                  </p>
+                  <p className="text-sm text-text-secondary">Create your account and you land straight on the invite, ready to join.</p>
+                </div>
+              </div>
             )}
-          </AuthAlert>
-        )}
-        {successMsg && <AuthAlert tone="success">{successMsg}</AuthAlert>}
-      </div>
 
-      {authView === "reset" ? (
-        <AuthCard>
-          <h2 className="font-display text-xl font-semibold leading-7 tracking-tight">
-            Reset your password
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-text-secondary">
-            One link by email. It expires soon and works once.
-          </p>
-          {!resetSent && (
-            <form onSubmit={handleResetRequest} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {joining && (
+                <>
+                  <fieldset className="border-0 p-0">
+                    <legend className={cn(authLabelCls, "p-0")}>What are you practising for?</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {OBJECTIVES.map((o) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          onClick={() => setObjective(objective === o.value ? "" : o.value)}
+                          aria-pressed={objective === o.value}
+                          className={cn(
+                            "inline-flex min-h-[44px] cursor-pointer items-center rounded-md border px-3 text-sm transition-colors md:min-h-[36px]",
+                            objective === o.value
+                              ? "border-text-primary bg-primary-tint font-semibold text-text-primary"
+                              : "border-hairline-strong text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                          )}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <div>
+                    {inviteCode ? (
+                      <>
+                        <p className={authLabelCls}>Squad</p>
+                        <div className="flex min-h-[44px] items-center justify-between gap-3 border-y border-hairline">
+                          <span className="min-w-0 truncate text-[15px] text-text-primary">
+                            Joining{" "}
+                            {invite ? (
+                              <span className="font-semibold">{invite.name}</span>
+                            ) : (
+                              <>
+                                with code <span className="font-mono">{inviteCode}</span>
+                              </>
+                            )}
+                          </span>
+                          <Link href="/login" className={cn(linkCls, "text-sm")}>
+                            Change
+                          </Link>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <label htmlFor="squadName" className={authLabelCls}>
+                          Start a squad <span className="font-normal text-text-secondary">(optional)</span>
+                        </label>
+                        <input
+                          id="squadName"
+                          name="squadName"
+                          type="text"
+                          value={squadName}
+                          onChange={(e) => setSquadName(e.target.value)}
+                          placeholder="e.g. Night Owls"
+                          className={authInputCls}
+                        />
+                        <p className="mt-1 text-sm leading-5 text-text-secondary">
+                          Skip it to practise on your own. You can start or join one later.
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="leetcodeUsername" className={authLabelCls}>
+                      LeetCode username <span className="font-normal text-text-secondary">(optional)</span>
+                    </label>
+                    <input
+                      id="leetcodeUsername"
+                      name="leetcodeUsername"
+                      autoComplete="off"
+                      type="text"
+                      value={leetcodeUsername}
+                      onChange={(e) => setLeetcodeUsername(e.target.value)}
+                      placeholder="meera_codes"
+                      className={authInputCls}
+                    />
+                    <p className="mt-1 text-sm leading-5 text-text-secondary">
+                      Everything works without it. Connecting lets us check your solves.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="username" className={authLabelCls}>
+                      Your name
+                    </label>
+                    <input
+                      id="username"
+                      name="username"
+                      autoComplete="username"
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="Meera Rao"
+                      className={authInputCls}
+                      required
+                    />
+                  </div>
+                </>
+              )}
+
               <div>
-                <label htmlFor="reset-email" className={authLabelCls}>
+                <label htmlFor="email" className={authLabelCls}>
                   Email
                 </label>
                 <input
-                  id="reset-email"
-                  name="reset-email"
+                  id="email"
+                  name="email"
                   autoComplete="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@squad.dev"
+                  placeholder="you@example.com"
                   className={authInputCls}
                   required
                 />
               </div>
-              <div className="pt-2">
-                <Button type="submit" variant="primary" size="full" loading={loading} className="h-11 md:h-10">
-                  {!loading && "Send reset link"}
-                </Button>
-              </div>
-            </form>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setAuthView("form");
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-            className="mt-4 min-h-[44px] w-full text-center text-xs font-medium text-text-secondary underline underline-offset-4 transition-colors hover:text-text-primary"
-          >
-            Back to sign in
-          </button>
-        </AuthCard>
-      ) : (
-        <>
-          <AuthCard>
-            <div className="mb-4 md:mb-6">
-              <SegmentedControl
-                label="Sign in or join"
-                className="max-md:h-auto"
-                value={mode}
-                onChange={(v) => {
-                  clearForMode(v);
-                  setErrorMsg(null);
-                }}
-                options={[
-                  { value: "signin", label: "Sign in" },
-                  { value: "signup", label: "Join" },
-                ]}
-              />
-            </div>
 
-            {confirmEmail ? (
-              <div role="status" className="space-y-4 py-4 text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-verified/30 bg-verified-tint text-verified">
-                  <MailCheck className="h-6 w-6" strokeWidth={1.5} aria-hidden />
-                </span>
-                <div>
-                  <h2 className="font-display text-xl font-semibold tracking-tight">Check your inbox</h2>
-                  <p className="mt-1 text-sm leading-6 text-text-secondary">
-                    Account created. We sent a confirmation link to
-                  </p>
-                  <p className="mt-0.5 break-all font-mono text-sm font-medium text-primary">
-                    {confirmEmail}
-                  </p>
-                </div>
-                <p className="rounded-md border border-hairline bg-well p-3 text-left text-xs leading-relaxed text-text-tertiary">
-                  Open it to confirm your account. Your squad profile and LeetCode stats sync on
-                  first sign-in.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setConfirmEmail(null)}
-                  className="min-h-[44px] text-xs font-medium text-text-secondary transition-colors hover:text-text-primary hover:underline"
-                >
-                  Use a different email
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {joining && (
-                  <>
-                    <fieldset className="border-0 p-0">
-                      <legend className={cn(authLabelCls, "p-0")}>What are you practicing for?</legend>
-                      <div className="flex flex-wrap gap-1.5">
-                        {OBJECTIVES.map((o) => (
-                          <button
-                            key={o.value}
-                            type="button"
-                            onClick={() => setObjective(objective === o.value ? "" : o.value)}
-                            aria-pressed={objective === o.value}
-                            className={cn(
-                              "inline-flex h-11 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors md:h-8",
-                              objective === o.value
-                                ? "border-hairline-strong bg-surface-overlay text-text-primary"
-                                : "border-hairline bg-transparent text-text-secondary hover:bg-surface-raised hover:text-text-primary"
-                            )}
-                          >
-                            {o.label}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-
-                    <div>
-                      {inviteCode ? (
-                        <>
-                          <p className={authLabelCls}>Squad</p>
-                          <div className="flex h-11 items-center justify-between gap-2 rounded-md border border-hairline bg-well pl-3 md:h-10">
-                            <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-primary">
-                              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-verified" />
-                              <span className="truncate">
-                                Joining{" "}
-                                {invite ? (
-                                  <span className="font-semibold">{invite.name}</span>
-                                ) : (
-                                  <>
-                                    with code <span className="font-mono tnum">{inviteCode}</span>
-                                  </>
-                                )}
-                              </span>
-                            </span>
-                            <Link
-                              href="/login"
-                              className="inline-flex min-h-[44px] items-center px-3 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary hover:underline md:min-h-0"
-                            >
-                              Change
-                            </Link>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <label htmlFor="squadName" className={authLabelCls}>
-                            Start a squad <span className="font-normal text-text-tertiary">(optional)</span>
-                          </label>
-                          <input
-                            id="squadName"
-                            name="squadName"
-                            type="text"
-                            value={squadName}
-                            onChange={(e) => setSquadName(e.target.value)}
-                            placeholder="e.g. Night Owls"
-                            className={authInputCls}
-                          />
-                          <p className="mt-1 text-[11px] leading-4 text-text-tertiary">
-                            Skip it to practice solo. You can start or join one later.
-                          </p>
-                        </>
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <label htmlFor="leetcodeUsername" className="block text-xs font-medium text-text-secondary">
-                          LeetCode username <span className="font-normal text-text-tertiary">(optional)</span>
-                        </label>
-                        <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] text-verified">
-                          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-verified" />
-                          auto-sync
-                        </span>
-                      </div>
-                      <div className="relative">
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 font-mono text-xs text-text-tertiary"
-                        >
-                          @
-                        </span>
-                        <input
-                          id="leetcodeUsername"
-                          name="leetcodeUsername"
-                          autoComplete="off"
-                          type="text"
-                          value={leetcodeUsername}
-                          onChange={(e) => setLeetcodeUsername(e.target.value)}
-                          placeholder="meera_codes"
-                          className={cn(authInputCls, "pl-7 font-mono")}
-                        />
-                      </div>
-                      <p className="mt-1 text-[11px] leading-4 text-text-tertiary">
-                        Everything works without it. Connecting lets us verify your solves.
-                      </p>
-                    </div>
-                  </>
-                )}
-
-                <SocialSignIn
-                  providers={providers}
-                  busy={oauthBusy}
-                  onSelect={startOAuth}
-                  heading={joining ? "Create your account" : undefined}
-                />
-
-                {joining && (
-                    <div>
-                      <label htmlFor="username" className={authLabelCls}>
-                        Your name
-                      </label>
-                      <input
-                        id="username"
-                        name="username"
-                        autoComplete="username"
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder="Meera Rao"
-                        className={authInputCls}
-                        required
-                      />
-                    </div>
-                )}
-
-                <div>
-                  <label htmlFor="email" className={authLabelCls}>
-                    Email
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor="password" className={cn(authLabelCls, "mb-0")}>
+                    Password
                   </label>
-                  <input
-                    id="email"
-                    name="email"
-                    autoComplete="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@squad.dev"
-                    className={authInputCls}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label htmlFor="password" className="block text-xs font-medium text-text-secondary">
-                      Password
-                    </label>
-                    {mode === "signin" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthView("reset");
-                          setErrorMsg(null);
-                          setSuccessMsg(null);
-                          setResetSent(false);
-                        }}
-                        className="-my-3 inline-flex min-h-[44px] items-center text-xs font-medium text-text-secondary transition-colors hover:text-text-primary hover:underline md:my-0 md:min-h-0"
-                      >
-                        Forgot password?
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input
-                      id="password"
-                      name="password"
-                      autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 8 characters"
-                      className={cn(authInputCls, "pr-11")}
-                      required
-                      minLength={8}
-                    />
-                    <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />
-                  </div>
-                </div>
-
-                <div className="pt-2">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="full"
-                    loading={loading}
-                    className="h-11 md:h-10"
-                  >
-                    {!loading && primaryLabel}
-                  </Button>
-                  {mode === "signup" && (
-                    <p className="mt-3 text-center text-[11px] leading-4 text-text-tertiary">
-                      By joining you confirm you&apos;re 18 or over and agree to the{" "}
-                      <Link href="/terms" className="whitespace-nowrap text-text-secondary underline underline-offset-2 hover:text-text-primary">
-                        Terms
-                      </Link>{" "}
-                      and{" "}
-                      <Link href="/privacy" className="whitespace-nowrap text-text-secondary underline underline-offset-2 hover:text-text-primary">
-                        Privacy Policy
-                      </Link>
-                      .
-                    </p>
+                  {mode === "signin" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthView("reset");
+                        setErrorMsg(null);
+                        setSuccessMsg(null);
+                        setResetSent(false);
+                      }}
+                      className={cn(linkCls, "-my-3 text-sm")}
+                    >
+                      Forgot password?
+                    </button>
                   )}
                 </div>
-              </form>
-            )}
-          </AuthCard>
+                <div className="relative">
+                  <input
+                    id="password"
+                    name="password"
+                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    className={cn(authInputCls, "pr-11")}
+                    required
+                    minLength={8}
+                  />
+                  <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />
+                </div>
+              </div>
 
-          <p className="mt-6 text-center text-xs leading-5 text-text-secondary">
-            {mode === "signin" ? (
-              <>
-                New here?{" "}
-                <button
-                  type="button"
-                  onClick={() => clearForMode("signup")}
-                  className="min-h-[44px] font-medium text-text-primary underline underline-offset-4 transition-colors hover:text-primary"
-                >
-                  Join
-                </button>
-              </>
-            ) : (
-              <>
-                Already have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => clearForMode("signin")}
-                  className="min-h-[44px] font-medium text-text-primary underline underline-offset-4 transition-colors hover:text-primary"
-                >
-                  Sign in
-                </button>
-              </>
-            )}
+              {alerts}
+
+              <Button type="submit" variant="primary" size="full" loading={loading} className="h-11">
+                {!loading && primaryLabel}
+              </Button>
+
+              <SocialSignIn providers={providers} busy={oauthBusy} onSelect={startOAuth} />
+
+              {joining && (
+                <p className="text-sm leading-5 text-text-secondary">
+                  By joining you confirm you&apos;re 18 or over and agree to the{" "}
+                  <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                    Terms
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              )}
+            </form>
+          </>
+        )}
+
+        {authView !== "reset" && (
+          <p className="-mx-4 -mb-4 mt-5 border-t border-hairline-strong px-4 pt-2 text-[15px] text-text-secondary sm:-mx-8 sm:px-8">
+            {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
+            <button type="button" onClick={() => clearForMode(mode === "signin" ? "signup" : "signin")} className={linkCls}>
+              {mode === "signin" ? "Join" : "Sign in"}
+            </button>
           </p>
-        </>
-      )}
+        )}
+      </AuthCard>
 
-      <p className="mt-6 text-center font-mono text-[11px] leading-4 text-text-tertiary md:mt-12">
-        <span>No LeetCode password stored</span>
-        <span aria-hidden className="mx-2 hidden sm:inline">
-          ·
-        </span>
-        <span className="block sm:inline">Works without LeetCode</span>
+      <p className="mt-4 text-center text-sm leading-5 text-text-secondary">
+        No LeetCode password stored. Works without LeetCode.
       </p>
     </AuthFrame>
   );

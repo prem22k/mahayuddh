@@ -1,21 +1,20 @@
 "use client";
 
 import React, { useEffect } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Forward, LogIn, Play, SearchX, Swords, Waypoints } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { Button } from "@/components/ui/Button";
 import { ErrorScreen } from "@/components/errors/ErrorScreen";
 import { ChallengeLinkSkeleton } from "@/components/skeletons/ChallengeLinkSkeleton";
 import { ChallengePass, type ProblemMeta } from "@/components/challenges/ChallengePass";
-import { ChainTrack, chainNames } from "@/components/challenges/ChainTrack";
-import { fmtClock, ticketOf } from "@/components/challenges/challengeFormat";
+import { ChainTrack } from "@/components/challenges/ChainTrack";
+import { dueParts, fmtClock } from "@/components/challenges/challengeFormat";
+import { ArtifactFrame } from "@/components/recap/ArtifactChrome";
+import { sheetCls, sheetPad, SheetHeading } from "@/components/ui/Paper";
 import { getSuggestionById, getChallengeChain, acceptSuggestion } from "@/lib/data/suggestions";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { chainState } from "@/lib/chains";
-import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
 import { Suggestion } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
@@ -66,10 +65,6 @@ export default function ChallengeDeepLinkPage() {
     track("invite_opened", { challenge_id: params.id });
   }, [params.id]);
 
-  // Signed out there is no app shell, so the page brings its own gutters and
-  // a quiet brand bar; signed in, the shell's <main> already provides them.
-  const frame = cn("mx-auto w-full max-w-[780px]", !user && "px-4 pb-12 pt-6 md:pt-10");
-
   if (loading) return <ChallengeLinkSkeleton />;
   if (notFound || !item) {
     return (
@@ -77,10 +72,10 @@ export default function ChallengeDeepLinkPage() {
         variant="inline"
         code="404"
         title="Challenge not found"
-        body="This challenge doesn't exist or was withdrawn. Start your own battle instead."
+        body="This link points to no challenge. It may have been withdrawn."
         actions={[
-          { label: "Start a battle", href: "/", primary: true },
-          { label: "Browse problems", href: "/practice" },
+          { label: "Go to Arena", href: "/", primary: true },
+          { label: "Browse questions", href: "/practice" },
         ]}
       />
     );
@@ -132,118 +127,73 @@ export default function ChallengeDeepLinkPage() {
 
   const state = chainState(item);
   const beat = fmtClock(item.sender_time_sec);
-  const hops = chain.length;
+  const due = dueParts(item.deadline_at);
+  const open = item.status !== "completed" && state !== "broken" && state !== "timed_out";
   // Fastest time anyone in the chain set when they sent or passed it on.
   const fastest = chain
     .filter((c) => c.sender_time_sec != null && c.from_profile?.username)
     .sort((a, b) => (a.sender_time_sec ?? 0) - (b.sender_time_sec ?? 0))[0];
 
   return (
-    <div className={cn(frame, "select-none space-y-6")}>
-      {!user && (
-        <div className="flex items-center justify-between gap-3 border-b border-hairline pb-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 font-display text-lg font-semibold tracking-[-0.01em] text-text-primary">
-              <Swords className="h-[18px] w-[18px] text-text-secondary" strokeWidth={1.5} aria-hidden />
-              Mahayuddh
-            </Link>
-            <span aria-hidden className="text-text-disabled">/</span>
-            <span className="truncate font-mono text-xs font-medium uppercase tracking-[0.06em] text-text-tertiary tnum">
-              <span className="hidden sm:inline">Challenge </span>
-              {ticketOf(item.id)}
-            </span>
-          </div>
-          <Link
-            href={`/login?next=${encodeURIComponent(`/c/${item.id}`)}`}
-            className="inline-flex min-h-[44px] shrink-0 items-center rounded-md px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary"
-          >
-            Sign in
-          </Link>
-        </div>
-      )}
-
-      <ChallengePass
-        item={item}
-        viewerId={user?.id}
-        meta={meta}
-        variant="page"
-        headingAs="h1"
-        noteVisible={showNote}
-        lockedCopy="A hint unlocks when you finish."
-        actions={
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-            <Button variant="primary" size="lg" className="w-full text-[15px] md:w-auto" onClick={handleAccept}>
-              {!user ? (
-                <LogIn className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
-              ) : isRecipient ? (
-                <Swords className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
-              ) : (
-                <Play className="h-[18px] w-[18px]" strokeWidth={1.5} fill="currentColor" aria-hidden />
+    // Signed out there is no app shell, so ArtifactFrame brings the brand bar and gutters.
+    <ArtifactFrame signInHref={`/login?next=${encodeURIComponent(`/c/${item.id}`)}`} className="max-w-[1040px]">
+      <div className="select-none space-y-6 md:pt-2">
+        <ChallengePass
+          item={item}
+          viewerId={user?.id}
+          meta={meta}
+          variant="page"
+          headingAs="h1"
+          noteVisible={showNote}
+          lockedCopy="A hint unlocks when you finish."
+          actions={
+            <>
+              {open && (
+                <p className="mb-3 text-[15px] leading-6 tnum">
+                  {due ? `Open until ${due.long}, ${due.time}.` : "No deadline."}
+                  {!user && " Sign in or sign up to accept it."}
+                </p>
               )}
-              {!user ? "Sign in to accept" : isRecipient ? "Accept challenge" : "Solve it too"}
-            </Button>
-            <Button
-              variant="ghost"
-              className="h-11 md:h-12 md:border md:border-hairline md:bg-surface-raised md:px-5 md:text-text-primary md:hover:bg-surface-overlay"
-              onClick={() => router.push(passHref)}
-            >
-              <Forward className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              Pass it on
-            </Button>
-          </div>
-        }
-        after={
-          <>
-            {!user && (
+              <div className="flex flex-col items-stretch gap-x-5 gap-y-2 sm:flex-row sm:items-center">
+                <Button variant="primary" size="lg" className="w-full sm:w-auto sm:min-w-48" onClick={handleAccept}>
+                  {!user ? "Sign in to accept" : isRecipient ? "Accept challenge" : "Solve it too"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => router.push(passHref)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
+                >
+                  Pass it on
+                </button>
+              </div>
+            </>
+          }
+          after={
+            state === "timed_out" && (
               <p className="-mt-2 text-sm leading-6 text-text-secondary">
-                New here? You can join and accept in under a minute.
+                The deadline has passed. You can still solve it, or pass it on.
               </p>
-            )}
-            {state === "timed_out" && (
-              <p className="-mt-2 text-sm leading-6 text-text-secondary">
-                This challenge is past its deadline. Solve it anyway, or pass it on.
-              </p>
-            )}
-          </>
-        }
-      />
+            )
+          }
+        />
 
-      {chain.length > 1 && (
-        <section aria-labelledby="chain-heading" className="space-y-4 rounded-xl border border-hairline bg-surface p-4 md:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="chain-heading" className="flex items-center gap-2 text-sm font-medium leading-5 text-text-secondary">
-              <Waypoints className="h-[18px] w-[18px] text-text-tertiary" strokeWidth={1.5} aria-hidden />
-              Challenge chain
-            </h2>
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-              Started by {chainNames(chain, user?.id)}
-            </span>
-          </div>
-          <ChainTrack chain={chain} viewerId={user?.id} variant="full" className="px-0 md:px-2" />
-          <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3 text-[13px] leading-5 text-text-secondary">
-            <span>
-              {fastest ? (
-                <>
-                  Fastest set so far:{" "}
-                  <span className="font-medium text-text-primary">@{fastest.from_profile?.username}</span>{" "}
-                  <span className="font-mono tnum">{fmtClock(fastest.sender_time_sec)}</span>
-                </>
-              ) : beat ? (
-                <>Time to beat: <span className="font-mono tnum">{beat}</span></>
-              ) : (
-                "No times set in this chain yet"
-              )}
-            </span>
-            <span className="shrink-0 font-mono text-xs text-text-tertiary tnum">
-              {hops} {hops === 1 ? "hop" : "hops"} logged
-            </span>
-          </div>
-        </section>
-      )}
-
-      <footer className="pt-4 text-center text-xs leading-4 text-text-tertiary">
-        Mahayuddh · Practice DSA with your people
-      </footer>
-    </div>
+        {chain.length > 1 && (
+          <section aria-labelledby="chain-heading" className={`${sheetCls} ${sheetPad}`}>
+            <SheetHeading
+              id="chain-heading"
+              title="Who has had this challenge"
+              note={
+                fastest
+                  ? `Fastest time so far: @${fastest.from_profile?.username}, ${fmtClock(fastest.sender_time_sec)}`
+                  : beat
+                    ? `Time to beat: ${beat}`
+                    : "Nobody has set a time yet."
+              }
+            />
+            <ChainTrack chain={chain} viewerId={user?.id} variant="full" className="mt-3" />
+          </section>
+        )}
+      </div>
+    </ArtifactFrame>
   );
 }

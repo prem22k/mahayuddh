@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, BellRing, ChevronRight } from "lucide-react";
+import { Bell } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   getNotifications,
   getUnreadCount,
@@ -18,6 +19,42 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const NO_NOTIFICATIONS: Notification[] = [];
+
+/** One notification, the same ruled row in the bell and on /notifications. Unread: filled dot and bold title. */
+export function NotificationRow({
+  n,
+  href,
+  onOpen,
+  className,
+}: {
+  n: Notification;
+  href: string | null | undefined;
+  onOpen: () => void;
+  className?: string;
+}) {
+  const unread = !n.read_at;
+  const rowCls = cn("flex gap-3 px-4 py-3", className);
+  const content = (
+    <>
+      <span aria-hidden className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", unread && "bg-primary")} />
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <span className={cn("block text-[15px] leading-6", unread ? "font-semibold text-text-primary" : "text-text-secondary")}>
+          {n.title}
+          {unread && <span className="sr-only"> (unread)</span>}
+        </span>
+        {n.body && <span className="block text-sm leading-5 text-text-secondary">{n.body}</span>}
+      </span>
+      <span className="shrink-0 text-[13px] leading-6 text-text-secondary tnum">{shortAgo(n.created_at)}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} onClick={onOpen} className={cn(rowCls, "transition-colors hover:bg-surface-raised")}>
+      {content}
+    </Link>
+  ) : (
+    <div className={rowCls}>{content}</div>
+  );
+}
 
 /**
  * Notification bell (§37).
@@ -190,16 +227,12 @@ export function NotificationBell() {
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-10 cursor-default"
           />
-          <div className="absolute right-0 top-full mt-1 z-20 w-[20rem] max-w-[calc(100vw-2rem)] popover-panel overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-hairline">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-text-tertiary">
-                Notifications
-              </span>
+          {/* Fixed on phones so the panel never hangs off the left edge. */}
+          <div className="popover-panel z-20 overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-14 sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]">
+            <div className="flex items-center justify-between gap-3 border-b border-hairline-strong px-4 py-1.5">
+              <span className="type-title text-text-primary">Notifications</span>
               {items.length > 0 && (
-                <button
-                  onClick={() => void onMarkAll()}
-                  className="text-[10px] font-bold text-text-tertiary hover:text-text-primary cursor-pointer"
-                >
+                <button onClick={() => void onMarkAll()} className={panelLink}>
                   Mark all read
                 </button>
               )}
@@ -210,39 +243,23 @@ export function NotificationBell() {
                 {[0, 1, 2].map((i) => (
                   <li key={i} className="px-4 py-3" aria-hidden>
                     <Skeleton className="h-3 w-2/3 rounded-xs" />
-                    <Skeleton className="mt-1.5 h-3 w-full rounded-xs" />
-                    <Skeleton className="mt-2 h-2.5 w-24 rounded-xs" />
+                    <Skeleton className="mt-2 h-3 w-full rounded-xs" />
                   </li>
                 ))}
               </ul>
             ) : items.length === 0 ? (
-              <p className="px-4 py-6 text-[11px] text-text-tertiary text-center">
+              <p className="px-4 py-6 text-sm leading-5 text-text-secondary">
                 You&apos;re all caught up. Notifications only arrive when there is something to do.
               </p>
             ) : (
-              <div className="max-h-96 overflow-y-auto">
+              <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
                 {groups.map((g) => (
-                  <section key={g.group} aria-label={g.group}>
-                    <h3 className="bg-surface px-4 pb-1 pt-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-                      {g.group}
-                    </h3>
+                  <section key={g.group} aria-label={g.group} className="border-t border-hairline-strong first:border-t-0">
+                    <h3 className="px-4 pt-3 text-sm font-semibold text-text-primary">{g.group}</h3>
                     <ul className="divide-y divide-hairline">
                       {g.items.map((n) => (
                         <li key={n.id}>
-                          <Link
-                            href={n.deep_link ?? "/notifications"}
-                            onClick={() => onItem(n)}
-                            className="block px-4 py-3 hover:bg-surface-overlay transition-colors"
-                          >
-                            <div className="flex items-start gap-2">
-                              <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-                              <div className="min-w-0">
-                                <p className="text-[11px] font-bold text-text-primary">{n.title}</p>
-                                {n.body && <p className="text-[11px] text-text-secondary mt-0.5">{n.body}</p>}
-                                <p className="font-mono text-[10px] text-text-disabled mt-1 tnum">{shortAgo(n.created_at)}</p>
-                              </div>
-                            </div>
-                          </Link>
+                          <NotificationRow n={n} href={n.deep_link ?? "/notifications"} onOpen={() => onItem(n)} />
                         </li>
                       ))}
                     </ul>
@@ -251,37 +268,13 @@ export function NotificationBell() {
               </div>
             )}
 
-            <Link
-              href="/notifications"
-              onClick={() => setOpen(false)}
-              className="flex items-center justify-between border-t border-hairline px-4 py-2.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
-            >
-              Notification history
-              <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-            </Link>
-
-            {/* Push permission, with the bell. One concept, one control. */}
-            <div className="border-t border-hairline px-4 py-2.5 flex items-center justify-between gap-3">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-text-tertiary">
-                Push alerts
-              </span>
-              <button
-                onClick={() => void togglePush()}
-                aria-pressed={pushGranted}
-                className={
-                  pushGranted
-                    ? "flex items-center gap-1.5 text-[10px] font-bold text-primary hover:opacity-80 transition-opacity cursor-pointer"
-                    : "text-[10px] font-bold text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-                }
-              >
-                {pushGranted ? (
-                  <>
-                    <BellRing className="w-3 h-3" />
-                    On
-                  </>
-                ) : (
-                  "Turn on"
-                )}
+            <div className="flex items-center justify-between gap-3 border-t border-hairline-strong px-4 py-1">
+              <Link href="/notifications" onClick={() => setOpen(false)} className={panelLink}>
+                All notifications
+              </Link>
+              {/* Push permission, with the bell. One concept, one control. */}
+              <button onClick={() => void togglePush()} aria-pressed={pushGranted} className={panelLink}>
+                {pushGranted ? "Push alerts are on" : "Turn on push alerts"}
               </button>
             </div>
           </div>
@@ -290,3 +283,6 @@ export function NotificationBell() {
     </div>
   );
 }
+
+const panelLink =
+  "inline-flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline";

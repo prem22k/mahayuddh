@@ -131,7 +131,7 @@ Nobody needs to see the whole family. Each person only talks to their own childr
       },
       {
         kind: "code",
-        heading: "The family question in code",
+        heading: "The pattern in code",
         intro: "You give `generations` one person. It hands back how many generations there are from that person down.",
         code: "generations",
         notes: [
@@ -147,6 +147,28 @@ Nobody needs to see the whole family. Each person only talks to their own childr
           {
             part: "1 + max(left, right)",
             text: "takes the bigger of the two answers (`max` means the bigger one) and counts this person.",
+          },
+        ],
+      },
+      {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The family question is one of many. Three steps never change. You choose two things.",
+        same: [
+          "If nobody is there, give the ready answer.",
+          "Ask both children the same question.",
+          "Put the two answers together with the person in front of you.",
+        ],
+        decide: ["An empty place answers", "A person answers"],
+        rows: [
+          {
+            question: "How many generations are in the family?",
+            picks: ["0", "1 + the bigger of the two answers"],
+          },
+          { question: "How many people are in the family?", picks: ["0", "1 + both answers added"] },
+          {
+            question: "Is anyone here called Femi?",
+            picks: ["no", "yes if this person is Femi, or either child says yes"],
           },
         ],
       },
@@ -185,23 +207,51 @@ Meanwhile the computer remembers who is still waiting. Lata waits for Anil, who 
     ],
   },
   intermediate: {
-    intro: "Sometimes the number a parent needs from its child is not the number the question asks for. Here you learn to send up one and record the other.",
+    intro: "Every question about a branching tree can be answered with the same three steps. This level shows the steps, the four things you choose, and one choice that catches people out.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `A **binary tree** is made of nodes, and each node has up to two children, \`left\` and \`right\`. The node at the top is the **root**.
-
-Take the tree with root 1, children 2 and 3, and 4 and 5 under 2. **How many links are on the longest path between any two nodes?** A path may go up and then down, but never uses a link twice. This is called the **diameter**.`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **binary tree** is made of nodes, and each node has up to two children, `left` and `right`. The node at the top is the **root**. A node with no children is a **leaf**. A function that calls itself on the children is using **recursion**, and finishing one side before the other is **depth-first search**, or DFS.",
+        same: [
+          "**Stop.** An empty place has a ready answer.",
+          "**Ask.** Call the same function on the left child and on the right child.",
+          "**Combine.** Use the node and the two answers to build what this node hands up.",
+        ],
+        decide: ["Pass down", "Empty place", "Send up", "Answer"],
+        rows: [
+          {
+            question: "How many nodes on the longest way down?",
+            picks: ["nothing", "0", "1 + the taller side", "what the root sends up"],
+          },
+          {
+            question: "Does some path from root to leaf add up to a target?",
+            picks: ["the amount still needed", "no", "yes if either side says yes", "what the root sends up"],
+          },
+          {
+            question: "How many links on the longest path between two nodes?",
+            picks: [
+              "nothing",
+              "height 0",
+              "1 + the taller side",
+              "the best left height + right height seen anywhere",
+            ],
+          },
+          {
+            question: "How many nodes have nothing bigger above them?",
+            picks: [
+              "the biggest value above",
+              "0",
+              "both counts, plus 1 if this node counts",
+              "what the root sends up",
+            ],
+          },
+        ],
       },
       {
         kind: "text",
-        heading: "Think about one node",
-        body: `Every path has a highest node, where it bends. Seen from that node, the longest path goes as far down the left side as it can, and as far down the right.
-
-So you need each side's **height**: the number of nodes on the longest way down. An empty side has height 0. The path bending at a node then has left height + right height links.
-
-The parent can't use that sum, because a path coming from above can continue down only one side. So each node does two things: it **records** the sum if it is the best yet, and **returns** 1 + the taller side.`,
+        heading: "One row in full: longest path",
+        body: "Take the tree with root 1, children 2 and 3, and 4 and 5 under 2. **How many links are on the longest path between any two nodes?** A path may go up and then down, but never uses a link twice. This is called the **diameter**.\n\nEvery path has a highest node, where it bends. A side's **height** is the number of nodes on the longest way down it. An empty side has height 0. The path bending at a node has left height + right height links.\n\nThe parent can't use that sum, because a path coming from above can continue down only one side. So each node **records** the sum if it is the best yet, and **returns** 1 + the taller side.",
       },
       {
         kind: "graph",
@@ -280,6 +330,22 @@ The parent can't use that sum, because a path coming from above can continue dow
       },
       {
         kind: "text",
+        heading: "A second row: passing something down",
+        body: "**Is there a path from the root to a leaf that adds up to 8**, in the same tree? Now the node needs something from above, so pass down the amount still needed.\n\nAt 1 you still need 8 − 1 = 7 below. At 2 you need 5. At 4 you need 1 more, but 4 is a leaf, so it says no. At 5 you need 0 and 5 is a leaf: yes. That yes travels up through 2 and 1, and node 3 is never visited.\n\nThe check happens at a leaf, not at an empty place. A node with one child has an empty side, and no path ends there.",
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Pretend both children have already answered. What would you want them to tell you? That is what you send up.",
+          "Does a node need to know anything from above it, such as a total or a biggest value? That is what you pass down.",
+          "What is true of an empty place? Pick the answer that doesn't disturb the combining step.",
+          "Is what the question asks the same as what the parent needs? If not, keep the answer in a variable outside the function.",
+        ],
+      },
+      {
+        kind: "text",
         heading: "How much work is it?",
         body: `Each node is visited once and does a few small actions, so the time is **O(n)**: twice the nodes, about twice the work.
 
@@ -287,26 +353,18 @@ Memory goes on the calls still waiting, one for each node between the root and w
       },
       {
         kind: "list",
-        heading: "Which way does the news travel?",
-        items: [
-          "**Upward.** Children return something and the parent combines it: height, size, total.",
-          "**Downward.** The parent hands something to its children as an extra input, such as the biggest value seen on the way from the root.",
-          "**A search.** Return what you found, or empty. A node that hears something from both sides is where the two meet.",
-        ],
-      },
-      {
-        kind: "list",
         heading: "Easy mistakes",
         items: [
           "Returning the path length to the parent in place of the height.",
           "Mixing up links and nodes. The diameter counts links; the height here counts nodes.",
+          "Treating a node with one child as a leaf. A leaf has no children at all.",
           "Calling a separate height function at every node. It walks the same parts again and again. Do both jobs in one visit.",
         ],
       },
     ],
   },
   advanced: {
-    intro: "Why trusting the smaller calls is sound, a shortcut that gives wrong answers, and two harder shapes: news going down, and news meeting in the middle.",
+    intro: "Why trusting the smaller calls is sound, the harder questions in the same four choices, and the new ideas they need.",
     blocks: [
       {
         kind: "text",
@@ -407,6 +465,60 @@ At the root that gives 3 + 0 = 3. But the path 4, 3, 2, 5, 6 has 4 links and nev
           },
           { part: "Both sides non-empty", text: "means one target is on each side, so this node is where they meet." },
         ],
+      },
+      {
+        kind: "recipe",
+        heading: "Harder questions, same four choices",
+        intro: "The three steps stay. What changes is how much each node sends up.",
+        same: [
+          "Stop at an empty place with a ready answer.",
+          "Ask the left child and the right child.",
+          "Combine, hand up, and record if this node holds the answer.",
+        ],
+        decide: ["Pass down", "Empty place", "Send up", "Answer"],
+        rows: [
+          {
+            question: "Is every node's two sides within 1 of each other?",
+            picks: [
+              "nothing",
+              "height 0",
+              "the height, or −1 for already broken",
+              "yes if the root does not send −1",
+            ],
+          },
+          {
+            question: "Most money from houses in a tree, never a parent with its child",
+            picks: [
+              "nothing",
+              "0 and 0",
+              "two bests: taking this node, and leaving it",
+              "the bigger of the root's two",
+            ],
+          },
+          {
+            question: "Biggest total along any path",
+            picks: [
+              "nothing",
+              "0",
+              "node + the better side, a side below 0 counted as 0",
+              "the best node + both sides seen anywhere",
+            ],
+          },
+          {
+            question: "Fewest cameras so that every node is watched",
+            picks: ["nothing", "watched", "needs one, has one, or watched", "the count of cameras placed"],
+          },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Sending up more than one thing",
+        body: "Sometimes the parent can't decide with one number. In the house question each node is worth money, and you may not take both a node and its child. So each node sends up two numbers. **Taking** it: its value plus what each child makes when left. **Leaving** it: for each child, the better of that child's two. A leaf worth 3 sends 3 and 0.\n\nWith totals, a side can be worse than nothing. If a child's best total is −4, count that side as 0 and leave it out. Start the best answer at a very low number, because every node may be negative.",
+      },
+      {
+        kind: "text",
+        heading: "A state in place of a number",
+        body: "A camera watches its own node, its parent and its children. Each node reports one of three states: **needs** one, **has** one, or is **watched**.\n\nIf a child needs one, put a camera here. Otherwise, if a child has one, this node is watched. Otherwise it needs one. An empty place is watched, so leaves ask their parent. That is right because a camera on the parent watches everything a camera on the leaf would, and more. If the root still needs one, add it at the end. On a chain of three nodes, one camera in the middle is enough.",
       },
       {
         kind: "check",

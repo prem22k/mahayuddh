@@ -229,6 +229,13 @@ export async function createCustomList(
   return { success: true, slug };
 }
 
+/** Deletes one of your own lists and its rows; your solves stay. False when nothing was deleted. */
+export async function deleteCustomList(id: string): Promise<boolean> {
+  const { data, error } = await createClient().from("custom_lists").delete().eq("id", id).select("id");
+  if (error) throw new DataError("deleteCustomList", error.message);
+  return (data ?? []).length > 0;
+}
+
 /**
  * Statuses on these slugs for exactly these users. `user_problem_status` is
  * readable platform-wide, so the member list is required: without it a

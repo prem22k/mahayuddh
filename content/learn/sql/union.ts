@@ -65,6 +65,43 @@ Some students may be on both lists. UNION shows each of them once. **UNION ALL**
       ],
     },
     {
+      "kind": "recipe",
+      "heading": "The pattern behind it",
+      "intro": "It is like writing two shopping lists on one sheet. You decide two things.",
+      "same": [
+        "Write one query for each list.",
+        "Give them the same columns.",
+        "Put UNION or UNION ALL between them."
+      ],
+      "decide": [
+        "The lists",
+        "Repeats"
+      ],
+      "rows": [
+        {
+          "question": "Everyone from Pune or in year 3",
+          "picks": [
+            "Pune students; year 3 students",
+            "remove them: UNION"
+          ]
+        },
+        {
+          "question": "All names of students and items",
+          "picks": [
+            "students; items",
+            "keep them: UNION ALL"
+          ]
+        },
+        {
+          "question": "Orders from two chosen days, one by one",
+          "picks": [
+            "day one; day two",
+            "keep them: UNION ALL"
+          ]
+        }
+      ]
+    },
+    {
       kind: "sqltask",
       heading: "Your turn: who came in",
       task: "Show the **student_id** of everyone who ordered on 3 August 2026 or on 4 August 2026, each id once. Use UNION.",

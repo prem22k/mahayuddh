@@ -10,8 +10,8 @@ export default function SharedProofError({ error, reset }: { error: Error & { di
   return (
     <ErrorScreen
       variant="inline"
-      title="Couldn't load this battle"
-      body="The battle proof couldn't be loaded right now. Try again, or go to the arena."
+      title="Couldn't load this result"
+      body="We couldn't load it just now. Try again, or go to the Arena."
       detail={error.digest ? `Ref ${error.digest}` : undefined}
       actions={[
         { label: "Try again", onClick: reset, primary: true },

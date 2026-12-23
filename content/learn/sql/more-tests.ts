@@ -70,6 +70,18 @@ Put **AND** between two tests to keep a row only when both are true. Put **OR** 
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps every time",
+      intro: "A longer question is several small tests. Write each one, then join them.",
+      same: ["Cut the question into small tests, one column each.", "Join them with `AND` or `OR`.", "Put brackets around the part with `OR` if there is also an `AND`."],
+      decide: ["The small tests", "How to join them"],
+      rows: [
+        { question: "Which meals cost more than 60 rupees?", picks: ["kind is meal; price is over 60", "both: `AND`"] },
+        { question: "Who is from Chennai or Lucknow?", picks: ["city is Chennai; city is Lucknow", "either: `OR`, or a list with `IN`"] },
+        { question: "Which first or second years are from Hyderabad?", picks: ["year is 1 or 2; city is Hyderabad", "the years first, then `AND` the city"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Cheap bites",
       task: "Show the **name** and **price**, in that order, of items that are a drink or a snack **and** cost less than 30 rupees.",

@@ -75,6 +75,22 @@ Press Next and watch the total.`,
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The juice shop is one question. Many others are solved the same way. Three steps never change, and you choose two things.",
+        same: [
+          "Work out the first group.",
+          "Slide one step: put in the item that arrives, and take out the one that leaves.",
+          "Compare with the best group so far.",
+        ],
+        decide: ["What you keep", "What wins"],
+        rows: [
+          { question: "Which 3 days in a row sold the most?", picks: ["the total sold", "the biggest total"] },
+          { question: "Which 7 days in a row were the coldest?", picks: ["the total of the temperatures", "the smallest total"] },
+          { question: "Which 5 letters side by side have the most vowels?", picks: ["how many vowels are inside", "the biggest count"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "How much faster is it?",
         body: `Say Ravi has 1,000 days written down and wants the best 100 days in a row. The slow way does about 90,000 additions. The quick way does about 1,900.
@@ -104,12 +120,29 @@ The answer is the same. The computer just stops redoing work it already did.`,
 
   intermediate: {
     intro:
-      "In the beginner level the window always covered the same number of boxes. Now the question gives you a rule instead of a size, so the window grows and shrinks on its own.",
+      "The beginner level kept the window the same size. Most questions give you a rule instead. This level shows the steps that never change, and the three things you decide for each question.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every sliding window question is solved with the same three steps. What differs is what you remember, what makes the window wrong, and when you record the answer.",
+        same: [
+          "**Grow.** Take in one new item on the right.",
+          "**Shrink.** While the window is wrong, drop items from the left.",
+          "**Record.** Write down the answer when the window is right.",
+        ],
+        decide: ["Remember", "Shrink when", "Record"],
+        rows: [
+          { question: "Longest piece with no letter repeated", picks: ["how many of each letter", "a letter is there twice", "after shrinking: the longer length"] },
+          { question: "Longest stretch with at most k zeros", picks: ["how many zeros", "there are more than k zeros", "after shrinking: the longer length"] },
+          { question: "Shortest stretch that adds up to a target", picks: ["the total", "the total has reached the target", "while shrinking: the shorter length"] },
+          { question: "How many stretches have a product under k", picks: ["the product", "the product is k or more", "after shrinking: add the window's length"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "A rule instead of a size",
-        body: `Look at the text \`pwwkew\`. **What is the longest stretch with no letter repeated?**
+        heading: "Fill in the first row",
+        body: `Take the first question in that table. Look at the text \`pwwkew\`. **What is the longest stretch with no letter repeated?**
 
 Nobody told us how long the window should be. So we let it find out. Take in one new letter on the right. If that breaks the rule, drop letters from the left until the rule holds again. Then check whether this window is the longest one so far.`,
       },
@@ -126,15 +159,6 @@ Nobody told us how long the window should be. So we let it find out. Take in one
           { from: 2, to: 3, note: "Take k. Fine.", value: "2", best: "2" },
           { from: 2, to: 4, note: "Take e. Fine, and this is the longest yet.", value: "3", best: "3" },
           { from: 3, to: 5, note: "Take w. There are two again, so drop the older one. The answer stays 3.", value: "3", best: "3" },
-        ],
-      },
-      {
-        kind: "list",
-        heading: "The same three moves every time",
-        items: [
-          "**Grow.** Take one new item in on the right.",
-          "**Shrink.** While the rule is broken, drop items from the left.",
-          "**Record.** The window is good again, so compare it with the best one so far.",
         ],
       },
       {
@@ -165,12 +189,26 @@ People write this as **O(n)**, said "order n". It means that if the text gets tw
 Checking every start with every end is **O(n²)**, "order n squared". There, twice the text means about four times the work.`,
       },
       {
+        kind: "text",
+        heading: "Now change one row",
+        body: `**What is the shortest stretch of 2, 3, 1, 2, 4, 3 that adds up to at least 7?** Same three steps, new choices.
+
+Remember the total. The window is good once the total is 7 or more, so now you shrink **because it is good**, to see if a shorter one is good too. That means you record inside the shrinking step.
+
+Take 2, 3, 1, 2 and the total is 8: length 4. Drop the 2, and 6 is too small, so grow again. Later 4, 3 gives 7 with length 2, and that is the answer.
+
+This works because all the numbers are above zero. Dropping one always makes the total smaller.`,
+      },
+      {
         kind: "list",
-        heading: "Different rule, same moves",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**At most k zeros in the window.** Remember how many zeros are inside. Shrink when there are more than k.",
-          "**At most k different values.** Keep the same `count` table. Shrink while it holds more than k different keys.",
-          "**Shortest stretch that adds up to at least a target.** This one flips. The window is good while you shrink, so record inside the shrink loop. All the numbers must be above zero.",
+          "Say what it asks in the words \"longest\", \"shortest\" or \"how many stretches where...\". If you can't, it may be another pattern.",
+          "Finish this sentence: \"the window is wrong when...\". That is your shrinking rule.",
+          "Ask what you must remember to check that rule at once, without looking through the window again.",
+          "Longest or how many: record after shrinking. Shortest: record while shrinking.",
+          "For how many, add `right - left + 1`. If the window is fine, every shorter one ending at `right` is fine too, and there are that many.",
         ],
       },
       {
@@ -206,6 +244,18 @@ The word for this is **monotonic**. It means "only moves in one direction".`,
 The window takes 4, sees it's over 3, and drops it for good. It ends with −2, 1, which has length 2. But all three together make 4 − 2 + 1 = 3, so the right answer is 3.
 
 The −2 would have rescued the 4, but the window had already let it go. When numbers can be negative, use prefix sums instead.`,
+      },
+      {
+        kind: "recipe",
+        heading: "Hard questions, same three choices",
+        intro: "The hardest questions still use grow, shrink and record. The work is in choosing what to remember.",
+        same: ["Grow on the right.", "Shrink from the left while the window is wrong, or while it is good if you want the shortest.", "Record when it is right."],
+        decide: ["Remember", "Shrink when", "Record"],
+        rows: [
+          { question: "How many stretches have exactly k different numbers", picks: ["how many of each number", "more than k different, then again with k − 1", "add the window's length, then subtract the two counts"] },
+          { question: "Shortest piece that holds every needed letter", picks: ["what is still missing", "nothing is missing", "while shrinking: the shorter piece"] },
+          { question: "The biggest number in every window of k", picks: ["a waiting line of numbers that can still win", "the front of the line has left the window", "the front of the line, once the window holds k"] },
+        ],
       },
       {
         kind: "code",

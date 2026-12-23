@@ -6,10 +6,10 @@ export default function ChallengeNotFound() {
       variant="inline"
       code="404"
       title="Challenge not found"
-      body="This challenge doesn't exist or was withdrawn. Start your own battle instead."
+      body="This link points to no challenge. It may have been withdrawn."
       actions={[
-        { label: "Start a battle", href: "/", primary: true },
-        { label: "Browse problems", href: "/practice" },
+        { label: "Go to Arena", href: "/", primary: true },
+        { label: "Browse questions", href: "/practice" },
       ]}
     />
   );

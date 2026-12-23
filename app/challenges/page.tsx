@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { Suspense, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Plus, Play, Forward, BellRing } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { copyText } from "@/lib/clipboard";
 import {
   getSuggestions,
@@ -18,26 +18,31 @@ import { orderChainOldestFirst } from "@/lib/chains";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { problemUrl } from "@/components/ui/ProblemLink";
-import { ChallengeHeroSkeleton, ChallengeListSkeleton } from "@/components/skeletons/ChallengesSkeleton";
+import { ChallengeListSkeleton, ChallengesSkeleton } from "@/components/skeletons/ChallengesSkeleton";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
-import { UnderlineTabs } from "@/components/ui/ProblemRow";
+import { cn } from "@/lib/utils";
+import { SwitchTabs, ruled, sheetCls } from "@/components/ui/Paper";
 import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
-import { ChallengePass, type ProblemMeta } from "@/components/challenges/ChallengePass";
+import type { ProblemMeta } from "@/components/challenges/ChallengePass";
 import { ChallengeRow, type RowAction } from "@/components/challenges/ChallengeRow";
 import type { OverflowItem } from "@/components/practice/OverflowMenu";
 import { Suggestion, Profile, Difficulty } from "@/types/database";
 import { track } from "@/lib/analytics";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
-type TabKey = "all" | "for_you" | "sent" | "done";
-const TABS = ["All", "For you", "Sent", "Done"] as const;
-type TabLabel = (typeof TABS)[number];
-const TAB_TO_KEY: Record<TabLabel, TabKey> = {
-  All: "all",
-  "For you": "for_you",
-  Sent: "sent",
-  Done: "done",
+type TabKey = "for_you" | "sent" | "done" | "all";
+const TABS: { value: TabKey; label: string }[] = [
+  { value: "for_you", label: "For you" },
+  { value: "sent", label: "Sent" },
+  { value: "done", label: "Finished" },
+  { value: "all", label: "All" },
+];
+const EMPTY: Record<TabKey, { heading: string; body: string }> = {
+  for_you: { heading: "Nothing waiting for you", body: "When a squad mate challenges you, it shows up here." },
+  sent: { heading: "You haven't sent any yet", body: "Send a question to someone in your squad and see if they can solve it." },
+  done: { heading: "Nothing finished yet", body: "Challenges that have been solved are kept here." },
+  all: { heading: "No challenges yet", body: "Send a question to someone in your squad, or wait for one of theirs." },
 };
 
 // Stable empty values: a fresh [] per render would re-run every memo.
@@ -54,10 +59,20 @@ interface ComposerSeed {
 }
 
 export default function SuggestionsPage() {
+  // useSearchParams (the chosen tab) needs a Suspense boundary.
+  return (
+    <Suspense fallback={<ChallengesSkeleton />}>
+      <Challenges />
+    </Suspense>
+  );
+}
+
+function Challenges() {
+  const router = useRouter();
+  const tabParam = useSearchParams().get("tab");
   const { user, profile } = useAuth();
   const { startSolving } = useSolving();
   const invalidate = useInvalidate();
-  const [activeTab, setActiveTab] = useState<TabKey>("all");
   const [composer, setComposer] = useState<ComposerSeed | null>(null);
   const [remindId, setRemindId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -79,7 +94,7 @@ export default function SuggestionsPage() {
   const loadError =
     (suggestionsQuery.error && suggestionsQuery.data === undefined) ||
     (profilesQuery.error && profilesQuery.data === undefined)
-      ? "Couldn't load challenges. Check your connection and retry."
+      ? "Couldn't load challenges. Check your connection and try again."
       : null;
   const handleRetry = () => {
     void suggestionsQuery.refresh();
@@ -178,7 +193,7 @@ export default function SuggestionsPage() {
     try {
       const res = await remindSuggestion(item.id);
       if (!res.ok && res.reason === "throttled") {
-        setActionNotice("You already nudged about this challenge in the last 24 hours.");
+        setActionNotice("You already sent a reminder in the last 24 hours.");
       } else if (res.ok) {
         setActionNotice("Reminder sent.");
       }
@@ -258,9 +273,9 @@ export default function SuggestionsPage() {
         // ignore
       }
     } else if (res.reason === "not_solved") {
-      setCompleteError("Mark the problem solved first (battle dock or roadmap), then mark complete. LeetCode sync only adds an evidence badge.");
+      setCompleteError("Mark the question as solved first (with the timer or in Practice), then mark the challenge solved. Syncing LeetCode only adds a verified mark.");
     } else {
-      setCompleteError("Only the challenged member can complete this.");
+      setCompleteError("Only the person who was challenged can finish this.");
     }
   };
 
@@ -269,19 +284,16 @@ export default function SuggestionsPage() {
     const isTarget = item.to_user === user?.id;
     const isSender = item.from_user === user?.id;
     const pending = item.status === "pending";
-    const iconCls = "h-3.5 w-3.5";
     const solve: RowAction = {
-      label: isTarget && pending ? "Accept" : "Solve in dock",
-      icon: <Play className={iconCls} strokeWidth={1.5} aria-hidden />,
+      label: isTarget && pending ? "Accept" : "Solve it",
       onClick: () => handleStartSolvingChallenge(item),
-      title: "Load into solve dock",
+      title: "Starts the timer on this question",
     };
     const remindTitle = item.reminded_at
-      ? `Last nudged ${new Date(item.reminded_at).toLocaleDateString()}, one nudge per 24h`
-      : "Nudge them (once per 24h)";
+      ? `Last reminded ${new Date(item.reminded_at).toLocaleDateString()}. One reminder every 24 hours`
+      : "Remind them (once every 24 hours)";
     const remind: RowAction = {
-      label: remindId === item.id ? "…" : "Remind",
-      icon: <BellRing className={iconCls} strokeWidth={1.5} aria-hidden />,
+      label: remindId === item.id ? "Sending…" : "Remind",
       onClick: () => handleRemind(item),
       disabled: remindId === item.id,
       title: remindTitle,
@@ -289,7 +301,7 @@ export default function SuggestionsPage() {
     const action = isSender && pending && !isTarget ? remind : solve;
 
     const menu: OverflowItem[] = [];
-    if (action !== solve) menu.push({ label: "Solve in dock", onSelect: solve.onClick });
+    if (action !== solve) menu.push({ label: "Solve it", onSelect: solve.onClick });
     if (isTarget && pending) {
       menu.push({ label: "Mark solved", onSelect: () => handleMarkCompleted(item) });
       menu.push({ label: "Decline", onSelect: () => handleDecline(item) });
@@ -306,162 +318,92 @@ export default function SuggestionsPage() {
     return { action, menu };
   };
 
-  const filteredList = suggestions.filter((s) => {
-    if (activeTab === "for_you") return s.to_user === user?.id && s.status === "pending";
-    if (activeTab === "sent") return s.from_user === user?.id;
-    if (activeTab === "done") return s.status === "completed";
-    return true;
-  });
-
-  const forYouCount = suggestions.filter((s) => s.to_user === user?.id && s.status === "pending").length;
-  const sentCount = suggestions.filter((s) => s.from_user === user?.id).length;
-  const doneCount = suggestions.filter((s) => s.status === "completed").length;
-  const openForYou =
-    suggestions.find((s) => s.to_user === user?.id && s.status === "pending") ?? null;
-  const tabLabel = (Object.keys(TAB_TO_KEY) as TabLabel[]).find((k) => TAB_TO_KEY[k] === activeTab) ?? "All";
-  const tabCounts: Record<TabLabel, number> = {
-    All: suggestions.length,
-    "For you": forYouCount,
-    Sent: sentCount,
-    Done: doneCount,
+  const lists: Record<TabKey, Suggestion[]> = {
+    for_you: suggestions.filter((s) => s.to_user === user?.id && s.status === "pending"),
+    sent: suggestions.filter((s) => s.from_user === user?.id),
+    done: suggestions.filter((s) => s.status === "completed"),
+    all: suggestions,
   };
+  // With no tab in the address, open on what needs you, else on everything.
+  const activeTab: TabKey =
+    TABS.find((t) => t.value === tabParam)?.value ?? (loading || lists.for_you.length > 0 ? "for_you" : "all");
+  const list = lists[activeTab];
+  // The one gold button: the first challenge waiting for you, else "New challenge".
+  const goldId = list.find((s) => s.to_user === user?.id && s.status === "pending")?.id ?? null;
 
   return (
-    <div className="space-y-8 md:space-y-10">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="type-display-md text-text-primary">Challenges</h1>
-          <p className="mt-1 max-w-[240px] text-[13px] leading-5 text-text-secondary sm:max-w-none md:text-[15px] md:leading-6">
-            Friendly 1v1s. Solve it, beat their time, pass it on.
+    <div className="mx-auto max-w-[1040px]">
+      {/* The top bar already says Challenges. */}
+      <h1 className="sr-only">Challenges</h1>
+      <SwitchTabs
+        label="Challenges"
+        tabs={TABS.map((t) => ({
+          ...t,
+          hint: loading ? undefined : `${lists[t.value].length} ${lists[t.value].length === 1 ? "challenge" : "challenges"}`,
+        }))}
+        value={activeTab}
+        onChange={(v) => router.replace(`/challenges?tab=${v}`, { scroll: false })}
+      />
+      <div className={sheetCls}>
+        <div className="flex flex-col gap-4 border-b border-hairline-strong px-4 py-5 sm:px-8 md:flex-row md:items-center md:justify-between md:gap-10">
+          <p className="max-w-[60ch] text-[15px] leading-6 text-text-secondary">
+            Send a friend a question. They solve it, try to beat your time, and can pass it on.
           </p>
-        </div>
-        <Button
-          variant="secondary"
-          className="h-11 shrink-0 border border-hairline px-3 md:h-10 md:px-4"
-          onClick={() => openComposer()}
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          New challenge
-        </Button>
-      </div>
-
-      {loadError && <ErrorCard message={loadError} onRetry={handleRetry} />}
-
-      {openForYou ? (
-        <ChallengePass
-          item={openForYou}
-          viewerId={user?.id}
-          meta={catalog.get(openForYou.problem_slug)}
-          // The inbox hero is always addressed to the viewer, who may read the note.
-          noteVisible={!(openForYou.spoiler && openForYou.to_user !== user?.id)}
-          lockedCopy="A hint unlocks when you finish."
-          actions={
-            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full font-semibold md:w-auto"
-                onClick={() => handleStartSolvingChallenge(openForYou)}
-              >
-                <Play className="h-4 w-4" strokeWidth={1.5} fill="currentColor" aria-hidden />
-                Accept challenge
-              </Button>
-              <div className="grid grid-cols-2 gap-2 md:contents">
-                <Button
-                  variant="secondary"
-                  className="h-11 border border-hairline bg-transparent max-md:text-[13px] md:h-12 md:bg-surface-overlay md:px-5"
-                  onClick={() => handlePass(openForYou)}
-                >
-                  <Forward className="h-4 w-4 text-text-secondary" strokeWidth={1.5} aria-hidden />
-                  Pass it on
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="h-11 border border-hairline text-text-tertiary max-md:text-[13px] md:ml-auto md:h-12 md:border-transparent"
-                  onClick={() => handleDecline(openForYou)}
-                >
-                  Not now
-                </Button>
-              </div>
-            </div>
-          }
-        />
-      ) : loading ? (
-        <ChallengeHeroSkeleton />
-      ) : (
-        <div className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold leading-[26px] text-text-primary">
-              No open challenges for you
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-text-secondary">
-              Send one to someone in your squad.
-            </p>
-          </div>
-          <Button variant="secondary" onClick={() => openComposer()}>
+          <Button variant={goldId ? "secondary" : "primary"} className="h-11 shrink-0" onClick={() => openComposer()}>
             New challenge
           </Button>
         </div>
-      )}
 
-      <div className="space-y-4">
-        <UnderlineTabs
-          tabs={TABS}
-          counts={tabCounts}
-          value={tabLabel}
-          onChange={(v) => {
-            const base = (Object.keys(TAB_TO_KEY) as TabLabel[]).find((k) => k === v);
-            if (base) setActiveTab(TAB_TO_KEY[base]);
-          }}
-        />
-
-        {completeError && (
-          <div role="alert" className="card border-error/30 bg-error-tint">
-            <p className="text-sm text-error">{completeError}</p>
+        <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`} className="px-4 py-2 sm:px-8">
+          <div className="space-y-3 py-2 empty:hidden">
+            {loadError && <ErrorCard message={loadError} onRetry={handleRetry} />}
+            {completeError && (
+              <p role="alert" className="text-[15px] leading-6 text-error">
+                {completeError}
+              </p>
+            )}
+            {actionNotice && (
+              <p role="status" className="text-[15px] leading-6 text-text-secondary">
+                {actionNotice}
+              </p>
+            )}
           </div>
-        )}
-        {actionNotice && (
-          <div role="status" className="card">
-            <p className="text-sm text-text-secondary">{actionNotice}</p>
-          </div>
-        )}
-        {loading ? (
-          <ChallengeListSkeleton />
-        ) : filteredList.length === 0 ? (
-          <EmptyState
-            heading="Nothing here yet"
-            body={
-              activeTab === "for_you"
-                ? "No challenges waiting for you. Solve a battle and challenge a friend, theirs will land here."
-                : "No challenges yet. Solve a battle and challenge a friend to start your squad loop."
-            }
-            action={
-              <Link
-                href="/home"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover"
-              >
-                Start a battle
-              </Link>
-            }
-          />
-        ) : (
-          <div className="space-y-3 md:space-y-2">
-            {filteredList.map((item) => {
-              const { action, menu } = rowControls(item);
-              return (
-                <ChallengeRow
-                  key={item.id}
-                  item={item}
-                  viewerId={user?.id}
-                  meta={catalog.get(item.problem_slug)}
-                  lineage={item.parent_id ? orderChainOldestFirst(suggestions, item.id) : []}
-                  action={action}
-                  menu={menu}
-                />
-              );
-            })}
-          </div>
-        )}
+          {loading ? (
+            <ChallengeListSkeleton />
+          ) : list.length === 0 ? (
+            !loadError && (
+              <EmptyState
+                {...EMPTY[activeTab]}
+                action={
+                  <Link
+                    href="/home"
+                    className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
+                  >
+                    Solve today&apos;s question
+                  </Link>
+                }
+              />
+            )
+          ) : (
+            <ul className={cn(ruled, "border-t-0")}>
+              {list.map((item) => {
+                const { action, menu } = rowControls(item);
+                return (
+                  <ChallengeRow
+                    key={item.id}
+                    item={item}
+                    viewerId={user?.id}
+                    meta={catalog.get(item.problem_slug)}
+                    lineage={item.parent_id ? orderChainOldestFirst(suggestions, item.id) : []}
+                    action={action}
+                    primary={item.id === goldId}
+                    menu={menu}
+                  />
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
 
       {composer && profilesReady && (

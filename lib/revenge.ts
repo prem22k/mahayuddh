@@ -120,9 +120,9 @@ export function revengeLabel(offer: RevengeOffer): string {
   return `${dur} failed · ${when}`;
 }
 
-/** "Previous failed 41:06 → solved 28:11". */
+/** "This time: 28:11. Last time you stopped at 41:06." A time that wasn't recorded is left out, never guessed. */
 export function revengeResultLabel(result: RevengeResult): string {
-  const prev = formatDuration(result.previousFailedSec) ?? "time not recorded";
-  const now = formatDuration(result.solvedSec) ?? "time not recorded";
-  return `Previous failed ${prev} → solved ${now}`;
+  const prev = formatDuration(result.previousFailedSec);
+  const now = formatDuration(result.solvedSec);
+  return [now && `This time: ${now}.`, prev && `Last time you stopped at ${prev}.`].filter(Boolean).join(" ") || "Last time you didn't finish it.";
 }

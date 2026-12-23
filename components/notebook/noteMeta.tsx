@@ -44,8 +44,8 @@ export function VisibilityTag({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 text-xs leading-4 text-text-tertiary",
-        boxed && "h-6 rounded-xs border border-hairline bg-well px-2 font-mono",
+        "inline-flex shrink-0 items-center gap-1 text-[13px] leading-5 text-text-secondary",
+        boxed && "h-6 rounded-xs border border-hairline bg-well px-2 tnum",
         className
       )}
     >

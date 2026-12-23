@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Spinner } from "@/components/ui/Spinner";
+import { AuthCard, AuthFrame, authHeadingCls } from "@/components/auth/AuthChrome";
 import { track } from "@/lib/analytics";
 import { safeNext } from "@/lib/safeNext";
 import {
@@ -37,10 +38,17 @@ export default function AuthFinishPage() {
 
 function Finishing() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
-      <Spinner size="xl" />
-      <span className="text-xs font-medium text-text-secondary">Setting up your account…</span>
-    </div>
+    <AuthFrame>
+      <AuthCard>
+        <div role="status">
+          <h1 className={authHeadingCls}>Setting up your account…</h1>
+          <p className="mt-2 flex items-center gap-2 text-[15px] leading-6 text-text-secondary">
+            <Spinner size="sm" />
+            This takes a few seconds.
+          </p>
+        </div>
+      </AuthCard>
+    </AuthFrame>
   );
 }
 

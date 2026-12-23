@@ -79,16 +79,16 @@ export function pickDailyBattle(opts: {
     } else if (st === "attempted") {
       // Retry value (+2) plus explicit failure/gap bonuses below.
       score += 2;
-      why.push("You attempted this before — finish it.");
+      why.push("You tried this before and didn't finish it.");
     } else {
       score += 3;
-      why.push("Unsolved in your sheets.");
+      why.push("It's on your lists and you haven't solved it yet.");
     }
 
     // High failure rate: honest only when we actually recorded failures.
     if (st !== "solved" && hist && hist.failures > 0) {
       score += 2;
-      why.push(`${hist.failures} failed ${hist.failures === 1 ? "attempt" : "attempts"} on record.`);
+      why.push(`${hist.failures} ${hist.failures === 1 ? "try" : "tries"} so far didn't work out.`);
     }
 
     // Long gap since last touch.
@@ -96,7 +96,7 @@ export function pickDailyBattle(opts: {
       const days = Math.floor((Date.now() - hist.lastTouchedAt) / 86_400_000);
       if (days >= GAP_DAYS) {
         score += 2;
-        why.push(`Last touched ${days} days ago.`);
+        why.push(`You last practised it ${days} days ago.`);
       }
     }
 
@@ -107,7 +107,7 @@ export function pickDailyBattle(opts: {
 
     if (goalPattern && p.category.toLowerCase().includes(goalPattern)) {
       score += 2;
-      why.push(`Matches your squad goal pattern: ${p.category}.`);
+      why.push(`It fits your squad's goal: ${p.category}.`);
     }
 
     if (score > bestScore) {
@@ -210,7 +210,7 @@ export function pickSquadDailyBattle(opts: {
 
     if (goalPattern && p.category.toLowerCase().includes(goalPattern)) {
       score += 2;
-      why.push(`Matches your squad goal pattern: ${p.category}.`);
+      why.push(`It fits your squad's goal: ${p.category}.`);
     }
 
     const personal = personalReason(myStatus[slug]);

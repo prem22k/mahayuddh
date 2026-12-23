@@ -5,10 +5,10 @@ export default function ProblemNotFound() {
     <ErrorScreen
       variant="inline"
       code="404"
-      title="Problem not found"
-      body="This problem isn't in our catalog, or the link may be mistyped."
+      title="Question not found"
+      body="We don't have this question, or the link has a typo."
       actions={[
-        { label: "Browse problems", href: "/practice", primary: true },
+        { label: "See all questions", href: "/practice", primary: true },
         { label: "Go to Arena", href: "/home" },
       ]}
     />

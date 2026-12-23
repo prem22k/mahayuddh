@@ -67,6 +67,46 @@ There are three ways to number, and they only differ when two rows tie.`,
       ],
     },
     {
+      "kind": "recipe",
+      "heading": "The pattern behind it",
+      "intro": "Every \"best in each group\" question follows these steps. You decide three things.",
+      "same": [
+        "Number the rows in a WITH step.",
+        "Keep the numbers you want outside it."
+      ],
+      "decide": [
+        "Group",
+        "Best first means",
+        "Ties"
+      ],
+      "rows": [
+        {
+          "question": "The dearest item of each kind",
+          "picks": [
+            "each kind",
+            "highest price",
+            "both stay: RANK"
+          ]
+        },
+        {
+          "question": "One newest order for each student",
+          "picks": [
+            "each student",
+            "latest date",
+            "only one: ROW_NUMBER, with id"
+          ]
+        },
+        {
+          "question": "The two highest years among all students",
+          "picks": [
+            "no group",
+            "highest year",
+            "count different values: DENSE_RANK"
+          ]
+        }
+      ]
+    },
+    {
       kind: "sqltask",
       heading: "Your turn: rank the students",
       task: "Show each student's **name**, **year** and their RANK by year, highest year first. List them by year from highest to lowest, and by name within the same year.",

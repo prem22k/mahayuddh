@@ -149,6 +149,7 @@ import {
   revengeResultLabel,
   latestFailure,
 } from "../lib/revenge.ts";
+import { joinTabElection } from "../lib/tabLeader.ts";
 
 // A real-ish LeetCode slug list: these are what must survive a round trip.
 const SLUG_RE = /^[a-z0-9-]{1,80}$/;
@@ -437,7 +438,7 @@ describe("pickDailyBattle (deterministic engine)", () => {
     });
     // Whichever problem wins, no why-bullet may claim stats we don't have.
     for (const line of pick?.why ?? []) {
-      assert.ok(!/failed attempts on record/.test(line) || line.includes("2 failed"));
+      assert.ok(!/didn't work out/.test(line) || line.startsWith("2 tries"));
     }
   });
 
@@ -993,7 +994,7 @@ describe("buildRevengeResult", () => {
     assert.equal(result?.solvedSec, 1691);
     assert.equal(result?.improvementSec, 775);
     assert.equal(result?.improved, true);
-    assert.equal(revengeResultLabel(result), "Previous failed 41:06 → solved 28:11");
+    assert.equal(revengeResultLabel(result), "This time: 28:11. Last time you stopped at 41:06.");
   });
 
   it("does not claim an improvement when it got slower", () => {
@@ -1008,7 +1009,7 @@ describe("buildRevengeResult", () => {
     const result = buildRevengeResult("trapping-rain-water", solved, [untimed, solved], "T");
     assert.equal(result?.improvementSec, null);
     assert.equal(result?.improved, false);
-    assert.equal(revengeResultLabel(result), "Previous failed time not recorded → solved 28:11");
+    assert.equal(revengeResultLabel(result), "This time: 28:11.");
   });
 });
 
@@ -1942,12 +1943,12 @@ describe("reputationDimensions", () => {
     };
     for (const d of reputationDimensions(empty)) assert.equal(d.value, 0);
     const impact = reputationDimensions(empty)[4];
-    assert.match(impact.note, /0 forks, 0 problems improved/);
+    assert.match(impact.note, /0 copies, 0 questions solved faster/);
   });
 
   it("uses singular wording for one, not '1 problems'", () => {
     const one = reputationDimensions({ ...STATS, improvements: 1, note_forks: 0, primer_forks: 0 });
-    assert.match(one[4].note, /1 problem improved/);
+    assert.match(one[4].note, /1 question solved faster/);
     const oneTeaching = reputationDimensions({ ...STATS, approaches: 1, primers: 0 });
     assert.match(oneTeaching[1].note, /^1 approach\./);
   });
@@ -2082,7 +2083,7 @@ describe("recommendNextBattle", () => {
       problems: new Map(),
       now: REC_NOW,
     });
-    assert.ok(rec.why.some((w) => w.includes("prereq met")), rec.why.join(" | "));
+    assert.ok(rec.why.some((w) => w.includes("practised what it builds on")), rec.why.join(" | "));
     assert.ok(rec.why.some((w) => w.includes("Arrays")));
   });
 
@@ -2140,7 +2141,7 @@ describe("recommendNextBattle", () => {
       now: REC_NOW,
     });
     assert.equal(rec.problem.titleSlug, "plateau-problem");
-    assert.ok(rec.why.some((w) => w.includes("not getting faster")), rec.why.join(" | "));
+    assert.ok(rec.why.some((w) => w.includes("Not getting faster")), rec.why.join(" | "));
   });
 
   it("is deterministic — the same inputs give the same answer", () => {
@@ -2171,7 +2172,7 @@ describe("recommendNextBattle", () => {
     assert.ok(rec);
     assert.equal(rec.why.length, 1);
     assert.equal(rec.reasonCount, 1);
-    assert.ok(rec.why[0].includes("not getting faster"));
+    assert.ok(rec.why[0].includes("Not getting faster"));
   });
 });
 
@@ -2189,8 +2190,8 @@ describe("recommendationHeadline", () => {
       now: REC_NOW,
     });
     const h = recommendationHeadline(rec);
-    assert.match(h, /^Next battle: number of islands — Why: /);
-    assert.ok(h.includes("prereq met"));
+    assert.match(h, /^Next question: number of islands\. /);
+    assert.ok(h.includes("practised what it builds on"));
   });
 });
 
@@ -3089,5 +3090,26 @@ describe("masteryOf", async () => {
     assert.deepEqual(g.upNext.map((x) => x.slug), ["c", "d"]);
     assert.deepEqual(g.read.map((x) => x.slug), ["b", "f"]);
     assert.deepEqual(g.mastered.map((x) => x.slug), ["g", "a"]);
+  });
+});
+
+describe("open tabs pick one to save the timer", () => {
+  it("settles on one leader with a handful of messages, and hands over when it closes", async () => {
+    const heard = [];
+    const spy = new BroadcastChannel("tab-test");
+    spy.onmessage = (e) => heard.push(e.data.type);
+    const leader = [];
+    const leave = [0, 1, 2, 3].map((i) => joinTabElection("tab-test", (yes) => (leader[i] = yes)));
+    await new Promise((r) => setTimeout(r, 900));
+    assert.equal(leader.filter(Boolean).length, 1);
+    // 4 hellos, each answered once by the 3 others at most.
+    assert.ok(heard.length <= 16, `${heard.length} messages`);
+    const first = leader.indexOf(true);
+    leave[first]();
+    leader[first] = false;
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(leader.filter(Boolean).length, 1);
+    leave.forEach((stop) => stop());
+    spy.close();
   });
 });

@@ -2,7 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, CircleHelp, Plus, RefreshCw, TriangleAlert, Users, X } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
+import { Crumbs } from "@/components/learn/Crumbs";
+import { SheetHeading, ruled, sheetPad } from "@/components/ui/Paper";
+import { ErrorCard } from "@/components/ui/States";
 import { cn } from "@/lib/utils";
 import {
   ValidationBoardSkeleton,
@@ -43,61 +46,41 @@ import {
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 /**
- * Stitch "Quality gates" (internal). A pass is a neutral check, not emerald:
- * emerald means a LeetCode-verified solve and nothing else. A fail is rose.
- * A gate with nothing to measure says so; it is never drawn as a pass.
+ * Internal page. A pass is plain ink, not green: green means a LeetCode-checked
+ * solve and nothing else. A fail is red. A gate with nothing to measure says
+ * so; it is never drawn as a pass.
  */
-const VERDICT_STYLE: Record<GateVerdict, { cls: string; Icon: typeof Check; word: string }> = {
-  pass: { cls: "border-hairline bg-surface-overlay text-text-primary", Icon: Check, word: "Pass" },
-  fail: { cls: "border-error/20 bg-error-tint text-error", Icon: X, word: "Fail" },
-  unknown: { cls: "border-hairline bg-well text-text-tertiary", Icon: CircleHelp, word: "No data" },
+const VERDICT_STYLE: Record<GateVerdict, { cls: string; word: string }> = {
+  pass: { cls: "font-semibold text-text-primary", word: "Pass" },
+  fail: { cls: "font-semibold text-error", word: "Fail" },
+  unknown: { cls: "text-text-tertiary", word: "No data" },
 };
 
-const cardCls = "rounded-xl border border-hairline bg-surface";
-const sectionLabelCls = "font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary";
 const inputCls =
-  "w-full rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-disabled transition-colors focus:border-hairline-strong focus:outline-hidden";
-const selectCls = cn(inputCls, "h-11 appearance-none pr-9 md:h-10");
+  "w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-disabled focus:border-pattern focus:outline-hidden";
+const selectCls = cn(inputCls, "h-11 appearance-none pr-9");
 const secondaryBtn =
-  "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled md:h-10";
+  "inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-hairline-strong px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-raised disabled:cursor-not-allowed disabled:text-text-disabled";
+const labelCls = "mb-1.5 block text-sm font-semibold text-text-primary";
+const thCls = "py-2 pr-4 text-left text-sm font-semibold text-text-secondary last:pr-0";
+const tdCls = "py-3 pr-4 align-top last:pr-0";
+const tableCls = "mt-4 w-full border-b border-hairline-strong";
 
-function VerdictBadge({ verdict }: { verdict: GateVerdict }) {
+function Verdict({ verdict }: { verdict: GateVerdict }) {
   const style = VERDICT_STYLE[verdict];
-  return (
-    <span
-      className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xs border px-2.5 text-xs font-medium",
-        style.cls
-      )}
-    >
-      <style.Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-      {style.word}
-    </span>
-  );
+  return <span className={cn("whitespace-nowrap text-[15px]", style.cls)}>{style.word}</span>;
 }
 
-function CardHeader({
-  id,
-  title,
-  description,
-  tag,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  tag: string;
-}) {
+/** The page's title on the desk, then its one sheet. */
+function PageShell({ aside, children }: { aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
-      <div className="min-w-0">
-        <h2 id={id} className="font-display text-base font-semibold tracking-tight text-text-primary">
-          {title}
-        </h2>
-        <p className="mt-0.5 text-xs leading-5 text-text-tertiary">{description}</p>
+    <div className="mx-auto max-w-[1040px] pb-12">
+      <Crumbs trail={[["Arena", "/home"]]} />
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-[28px] font-semibold tracking-[-0.015em] text-text-primary md:text-[34px]">Quality gates</h1>
+        {aside}
       </div>
-      <span className="shrink-0 rounded-xs border border-hairline bg-well px-2 py-0.5 font-mono text-[11px] text-text-tertiary">
-        {tag}
-      </span>
+      <div className="rounded-lg border border-hairline-strong bg-surface shadow-lifted">{children}</div>
     </div>
   );
 }
@@ -117,7 +100,7 @@ function SelectField({
 }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-text-secondary">
+      <label htmlFor={id} className={labelCls}>
         {label}
       </label>
       <div className="relative">
@@ -210,16 +193,15 @@ export default function ValidationPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-reading space-y-3 py-6">
-        <h1 className="type-display-md text-text-primary">Quality gates</h1>
-        <p className="text-sm leading-6 text-text-secondary">
+      <PageShell>
+        <p className={cn(sheetPad, "text-[15px] leading-6 text-text-secondary")}>
           Step 27&apos;s gates are read from the database, so this needs an account.{" "}
-          <Link href="/login" className="text-text-primary underline decoration-hairline-strong underline-offset-4 hover:decoration-text-primary">
+          <Link href="/login" className="font-semibold text-pattern underline-offset-[3px] hover:underline">
             Sign in
           </Link>
           .
         </p>
-      </div>
+      </PageShell>
     );
   }
 
@@ -227,32 +209,24 @@ export default function ValidationPage() {
 
   if (adminQuery.error) {
     return (
-      <div className="mx-auto max-w-reading space-y-3 py-6">
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-error/30 bg-error-tint p-3 text-sm text-error"
-        >
-          <span>{dataErrorMessage(adminQuery.error, "Couldn't check your access. Retry.")}</span>
-          <button
-            type="button"
-            onClick={() => void adminQuery.refresh()}
-            className="min-h-[44px] shrink-0 cursor-pointer text-xs font-medium underline underline-offset-2 hover:text-text-primary md:min-h-0"
-          >
-            Retry
-          </button>
+      <PageShell>
+        <div className={sheetPad}>
+          <ErrorCard
+            message={dataErrorMessage(adminQuery.error, "Couldn't check your access.")}
+            onRetry={() => void adminQuery.refresh()}
+          />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   if (adminQuery.data === false) {
     return (
-      <div className="mx-auto max-w-reading space-y-3 py-6">
-        <h1 className="type-display-md text-text-primary">Quality gates</h1>
-        <p className="text-sm leading-6 text-text-secondary">
+      <PageShell>
+        <p className={cn(sheetPad, "text-[15px] leading-6 text-text-secondary")}>
           This page is for the Mahayuddh team. If you&apos;re on the team, ask for access.
         </p>
-      </div>
+      </PageShell>
     );
   }
 
@@ -266,25 +240,12 @@ export default function ValidationPage() {
       : null;
 
   return (
-    <div className="space-y-8 pb-8 md:space-y-10 md:pb-12">
-      <header className="flex flex-col gap-3 border-b border-hairline pb-4 md:flex-row md:items-end md:justify-between md:gap-6">
-        <div className="min-w-0 space-y-1">
-          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-text-primary md:text-[32px]">
-            Quality gates
-          </h1>
-          <p className="text-sm leading-6 text-text-secondary">
-            Live quality gates, observations, triage, and review — read from the database.
-          </p>
-          <p className="text-xs leading-5 text-text-tertiary">
-            These gates do not replace two weeks with real squads. They make the answers that
-            period produces checkable instead of remembered.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 md:pb-1">
+    <PageShell
+      aside={
+        <div className="flex items-center gap-1">
           {readAt && (
-            <span className="font-mono text-xs text-text-tertiary tnum">
-              Read{" "}
-              {readAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+            <span className="text-sm text-text-tertiary tnum">
+              Read {readAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
           <button
@@ -293,35 +254,27 @@ export default function ValidationPage() {
             disabled={firstLoad || isRefreshing}
             aria-label="Read the gates again"
             title="Read the gates again"
-            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface hover:text-text-primary disabled:cursor-wait md:h-8 md:w-8"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface hover:text-text-primary disabled:cursor-wait"
           >
             <RefreshCw className={cn("h-4 w-4", (firstLoad || isRefreshing) && "animate-spin")} strokeWidth={1.5} />
           </button>
         </div>
-      </header>
-
-      <div className="flex flex-col gap-3 md:flex-row md:items-start">
-        <ScopePicker squads={squads} value={squadId} onChange={setSquadId} />
-        <div className="min-w-0 flex-1">
-          {firstLoad ? <ValidationStatusSkeleton /> : <StatusBanner status={status} />}
+      }
+    >
+      <div className={sheetPad}>
+        <p className="max-w-[70ch] text-[15px] leading-6 text-text-secondary">
+          Live quality gates, observations, triage and review, read from the database. These gates do not
+          replace two weeks with real squads. They make the answers that period produces checkable instead
+          of remembered.
+        </p>
+        <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center">
+          <ScopePicker squads={squads} value={squadId} onChange={setSquadId} />
+          <div className="min-w-0 flex-1">
+            {firstLoad ? <ValidationStatusSkeleton /> : <StatusBanner status={status} />}
+          </div>
         </div>
+        {error && <ErrorCard message={error} onRetry={() => void handleRefresh()} />}
       </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-error/30 bg-error-tint p-3 text-sm text-error"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            className="min-h-[44px] shrink-0 cursor-pointer text-xs font-medium underline underline-offset-2 hover:text-text-primary md:min-h-0"
-          >
-            Retry
-          </button>
-        </div>
-      )}
 
       {firstLoad ? (
         <ValidationBoardSkeleton />
@@ -329,7 +282,7 @@ export default function ValidationPage() {
         <>
           <GateSection board={board} />
           <ReviewSection board={board} />
-          <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
+          <div className="grid border-t border-hairline-strong lg:grid-cols-2">
             <ObservationSection
               observations={observations}
               squads={squads}
@@ -340,7 +293,7 @@ export default function ValidationPage() {
           </div>
         </>
       )}
-    </div>
+    </PageShell>
   );
 }
 
@@ -348,19 +301,8 @@ function StatusBanner({ status }: { status: TestStatus | null }) {
   if (!status) return null;
   const rehearsal = !status.started && status.members > 0;
   return (
-    <p
-      role="status"
-      className={cn(
-        "flex items-start gap-2.5 rounded-lg border p-3 text-sm leading-6",
-        rehearsal
-          ? "border-hairline-strong bg-surface-raised text-text-primary"
-          : "border-hairline bg-surface text-text-secondary"
-      )}
-    >
-      {rehearsal && (
-        <TriangleAlert className="mt-1 h-4 w-4 shrink-0 text-text-secondary" strokeWidth={1.5} aria-hidden />
-      )}
-      <span>{status.sentence}</span>
+    <p role="status" className="text-[15px] leading-6 text-text-primary">
+      <span className={cn(rehearsal && "box-decoration-clone rounded-xs bg-primary-tint px-1")}>{status.sentence}</span>
     </p>
   );
 }
@@ -375,28 +317,29 @@ function ReviewSection({ board }: { board: GateBoard | null }) {
   };
 
   return (
-    <section aria-labelledby="review-h" className="max-w-[760px] space-y-3">
-      <h2 id="review-h" className={sectionLabelCls}>
-        §76 — what this iteration has to answer
-      </h2>
-      <ul className={cn(cardCls, "divide-y divide-hairline overflow-hidden")}>
-        {REVIEW_QUESTIONS.map((q) => {
-          const v = verdictFor(q.gate);
-          return (
-            <li key={q.id} className="flex items-start justify-between gap-3 p-4 transition-colors hover:bg-surface-raised">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-text-primary">{q.question}</p>
-                <p className="mt-0.5 text-xs leading-5 text-text-tertiary">{q.note}</p>
-              </div>
-              <VerdictBadge verdict={v} />
-            </li>
-          );
-        })}
-      </ul>
-      <p className="flex items-start gap-2 text-xs leading-5 text-text-tertiary">
-        <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
-        {REVIEW_RULE}
-      </p>
+    <section aria-labelledby="review-h" className={cn(sheetPad, "border-t border-hairline-strong")}>
+      <SheetHeading id="review-h" title="What this iteration has to answer" note={`§76. ${REVIEW_RULE}`} />
+      <table className={tableCls}>
+        <thead>
+          <tr className="border-b border-hairline-strong">
+            <th scope="col" className={thCls}>Question</th>
+            <th scope="col" className={cn(thCls, "text-right")}>Result</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-hairline">
+          {REVIEW_QUESTIONS.map((q) => (
+            <tr key={q.id}>
+              <td className={tdCls}>
+                <p className="text-[15px] font-semibold leading-6 text-text-primary">{q.question}</p>
+                <p className="text-sm leading-5 text-text-secondary">{q.note}</p>
+              </td>
+              <td className={cn(tdCls, "text-right")}>
+                <Verdict verdict={verdictFor(q.gate)} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -409,84 +352,67 @@ function GateSection({ board }: { board: GateBoard | null }) {
   if (!board) return null;
 
   return (
-    <section aria-labelledby="gates-h" className="max-w-[760px] space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="gates-h" className={sectionLabelCls}>
-          §58 — gates
-        </h2>
-        {!board.empty && (
-          <p className="font-mono text-xs text-text-tertiary tnum">
-            {board.passed} pass · {board.failed} fail · {board.unknown} no data
-          </p>
-        )}
-      </div>
-
-      {board.empty && (
-        <div className={cn(cardCls, "flex items-start gap-3 p-4")}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-well text-text-tertiary">
-            <CircleHelp className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          </span>
-          <p className="text-sm leading-6 text-text-secondary">
-            No squad has members yet, so there is nothing to measure. This is the honest
-            &ldquo;not started&rdquo; state — it is deliberately not showing five failures.
-          </p>
-        </div>
-      )}
-
-      <ul className={cn(cardCls, "divide-y divide-hairline overflow-hidden")}>
-        {board.gates.map((g) => (
-          <GateCard key={g.id} gate={g} />
-        ))}
-
-        {/* The qualitative gate, carried explicitly so its absence from the
-            numbers is a decision rather than an oversight. */}
-        <li className="bg-well/40 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-text-primary">{board.qualitative.label}</p>
-              <p className="mt-0.5 text-xs leading-5 text-text-secondary">{board.qualitative.question}</p>
-            </div>
-            <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-xs border border-dashed border-hairline-strong px-2.5 text-xs font-medium text-text-tertiary">
-              Human only
-            </span>
-          </div>
-          <p className="mt-2 text-xs leading-5 text-text-tertiary">{board.qualitative.reason}</p>
-        </li>
-      </ul>
+    <section aria-labelledby="gates-h" className={cn(sheetPad, "border-t border-hairline-strong")}>
+      <SheetHeading
+        id="gates-h"
+        title="Gates"
+        note={
+          board.empty
+            ? "§58. No squad has members yet, so there is nothing to measure. This is the honest “not started” state: it is deliberately not showing five failures."
+            : "§58."
+        }
+        aside={
+          !board.empty && (
+            <p className="text-sm text-text-secondary tnum">
+              {board.passed} pass, {board.failed} fail, {board.unknown} no data
+            </p>
+          )
+        }
+      />
+      <table className={tableCls}>
+        <thead>
+          <tr className="border-b border-hairline-strong">
+            <th scope="col" className={thCls}>Gate</th>
+            <th scope="col" className={cn(thCls, "hidden md:table-cell")}>Measured</th>
+            <th scope="col" className={cn(thCls, "text-right")}>Result</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-hairline">
+          {board.gates.map((g) => (
+            <GateRow key={g.id} gate={g} />
+          ))}
+          {/* The qualitative gate, carried explicitly so its absence from the
+              numbers is a decision rather than an oversight. */}
+          <tr>
+            <td className={tdCls}>
+              <p className="text-[15px] font-semibold leading-6 text-text-primary">{board.qualitative.label}</p>
+              <p className="text-sm leading-5 text-text-secondary">{board.qualitative.question}</p>
+              <p className="mt-1 text-sm leading-5 text-text-tertiary">{board.qualitative.reason}</p>
+            </td>
+            <td className={cn(tdCls, "hidden md:table-cell")} />
+            <td className={cn(tdCls, "whitespace-nowrap text-right text-[15px] text-text-tertiary")}>Human only</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   );
 }
 
-function GateCard({ gate }: { gate: Gate }) {
+function GateRow({ gate }: { gate: Gate }) {
+  const measured = cn("text-[15px] tnum", gate.measured ? "font-semibold text-text-primary" : "text-text-tertiary");
   return (
-    <li className="p-4 transition-colors hover:bg-surface-raised">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-text-primary">{gate.label}</p>
-          <p className="mt-0.5 text-xs leading-5 text-text-secondary">{gate.question}</p>
-        </div>
-        <div className="flex shrink-0 items-start gap-6">
-          <p
-            className={cn(
-              "hidden max-w-[260px] pt-1 text-right font-mono text-sm font-medium md:block",
-              gate.measured ? "text-text-primary" : "text-text-tertiary"
-            )}
-          >
-            {gate.measured ?? "—"}
-          </p>
-          <VerdictBadge verdict={gate.verdict} />
-        </div>
-      </div>
-      <p
-        className={cn(
-          "mt-2 font-mono text-sm font-medium md:hidden",
-          gate.measured ? "text-text-primary" : "text-text-tertiary"
-        )}
-      >
-        {gate.measured ?? "—"}
-      </p>
-      <p className="mt-2 text-xs leading-5 text-text-tertiary">{gate.cannotTell}</p>
-    </li>
+    <tr>
+      <td className={tdCls}>
+        <p className="text-[15px] font-semibold leading-6 text-text-primary">{gate.label}</p>
+        <p className="text-sm leading-5 text-text-secondary">{gate.question}</p>
+        <p className="mt-1 text-sm leading-5 text-text-tertiary">{gate.cannotTell}</p>
+        <p className={cn(measured, "mt-1 md:hidden")}>{gate.measured ?? "Not measured"}</p>
+      </td>
+      <td className={cn(tdCls, "hidden max-w-[260px] md:table-cell", measured)}>{gate.measured ?? "Not measured"}</td>
+      <td className={cn(tdCls, "text-right")}>
+        <Verdict verdict={gate.verdict} />
+      </td>
+    </tr>
   );
 }
 
@@ -536,32 +462,33 @@ function ObservationSection({
   };
 
   return (
-    <section aria-labelledby="obs-h" className={cn(cardCls, "space-y-5 p-4 md:p-6")}>
-      <CardHeader
+    <section aria-labelledby="obs-h" className={cn(sheetPad, "min-w-0 space-y-5")}>
+      <SheetHeading
         id="obs-h"
         title="Log an observation"
-        description="§59 — what the test depends on. Where people stall, what they ignore, what they ask for."
-        tag="§59"
+        note="§59. What the test depends on: where people stall, what they ignore, what they ask for."
       />
 
-      <ul className="grid grid-cols-2 gap-2">
-        {OBSERVATION_DAYS.map((d) => (
-          <li key={d.day} className="rounded-lg border border-hairline bg-well p-2.5">
-            <p className="font-mono text-[11px] font-medium text-text-tertiary">Day {d.day}</p>
-            <p className="mt-0.5 text-xs leading-5 text-text-secondary">{d.question}</p>
-          </li>
-        ))}
-      </ul>
+      <table className="w-full border-b border-hairline">
+        <tbody className="divide-y divide-hairline border-t border-hairline">
+          {OBSERVATION_DAYS.map((d) => (
+            <tr key={d.day}>
+              <th scope="row" className="w-20 py-2 pr-3 text-left align-top text-sm font-semibold text-text-primary tnum">Day {d.day}</th>
+              <td className="py-2 text-sm leading-5 text-text-secondary">{d.question}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <span id="obs-kind" className="mb-1.5 block text-xs font-medium text-text-secondary">
+          <span id="obs-kind" className={labelCls}>
             Kind
           </span>
           <div
             role="radiogroup"
             aria-labelledby="obs-kind"
-            className="grid grid-cols-3 gap-1 rounded-md border border-hairline bg-well p-1"
+            className="flex flex-wrap gap-2"
           >
             {OBSERVATION_CATEGORIES.map((c) => {
               const on = category === c.id;
@@ -573,10 +500,10 @@ function ObservationSection({
                   aria-checked={on}
                   onClick={() => setCategory(c.id)}
                   className={cn(
-                    "min-h-[44px] cursor-pointer rounded-xs px-2 py-1.5 text-xs font-medium transition-colors md:min-h-0",
+                    "min-h-[44px] cursor-pointer rounded-md border px-3 text-sm transition-colors",
                     on
-                      ? "bg-surface-overlay text-text-primary shadow-xs"
-                      : "text-text-secondary hover:text-text-primary"
+                      ? "border-text-primary bg-primary-tint font-semibold text-text-primary"
+                      : "border-hairline-strong text-text-secondary hover:text-text-primary"
                   )}
                 >
                   {c.label}
@@ -584,14 +511,14 @@ function ObservationSection({
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11px] leading-4 text-text-tertiary">
+          <p className="mt-1.5 text-sm leading-5 text-text-tertiary">
             {OBSERVATION_CATEGORIES.find((c) => c.id === category)?.hint}
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField id="obs-day" label="Day" value={day} onChange={setDay}>
-            <option value="">—</option>
+            <option value="">Not set</option>
             {OBSERVATION_DAYS.map((d) => (
               <option key={d.day} value={d.day}>
                 Day {d.day}
@@ -609,7 +536,7 @@ function ObservationSection({
         </div>
 
         <div>
-          <label htmlFor="obs-text" className="mb-1.5 block text-xs font-medium text-text-secondary">
+          <label htmlFor="obs-text" className={labelCls}>
             What happened
           </label>
           <textarea
@@ -624,60 +551,45 @@ function ObservationSection({
         </div>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono text-[11px] text-text-tertiary">Appends to the §59 log</span>
+          <span className="text-sm text-text-tertiary">Appends to the §59 log</span>
           <button type="submit" disabled={saving || text.trim().length === 0} className={secondaryBtn}>
             {saving ? "Saving…" : "Record observation"}
           </button>
         </div>
         {msg && (
-          <p role="status" className="text-xs text-text-secondary">
+          <p role="status" className="text-sm text-text-secondary">
             {msg}
           </p>
         )}
         {err && (
-          <p role="alert" className="text-xs text-error">
+          <p role="alert" className="text-sm text-error">
             {err}
           </p>
         )}
       </form>
 
-      <div className="space-y-2.5 border-t border-hairline pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-text-secondary">Recent observations</span>
-          <span className="font-mono text-[11px] text-text-tertiary tnum">
-            {observations.length} recorded
-          </span>
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-[15px] font-semibold text-text-primary">Recent observations</h3>
+          <span className="text-sm text-text-tertiary tnum">{observations.length} recorded</span>
         </div>
         {observations.length === 0 ? (
-          <p className="rounded-lg border border-hairline bg-well p-3 text-xs leading-5 text-text-tertiary">
+          <p className="mt-2 text-sm leading-5 text-text-secondary">
             Nothing recorded yet. §59 exists because user behaviour outranks founder
             imagination, and nothing has been observed yet.
           </p>
         ) : (
-          <ul className="max-h-[320px] space-y-2 overflow-y-auto pr-1">
+          <ul tabIndex={0} aria-label="Recent observations" className={cn(ruled, "mt-2 max-h-[320px] overflow-y-auto")}>
             {observations.map((o) => {
               const cat = OBSERVATION_CATEGORIES.find((c) => c.id === o.category);
               return (
-                <li key={o.id} className="space-y-1 rounded-lg border border-hairline bg-well p-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-xs border px-1.5 py-0.5 text-[10px] font-medium",
-                        o.category === "blocker"
-                          ? "border-error/20 bg-error-tint text-error"
-                          : "border-hairline bg-surface-overlay text-text-secondary"
-                      )}
-                    >
-                      {cat?.label ?? o.category}
-                    </span>
-                    <span className="flex items-center gap-2 font-mono text-[10px] text-text-tertiary tnum">
-                      {o.day_number && <span>Day {o.day_number}</span>}
-                      <time dateTime={o.created_at}>
-                        {new Date(o.created_at).toLocaleDateString()}
-                      </time>
-                    </span>
-                  </div>
-                  <p className="text-xs leading-5 text-text-secondary">{o.observation}</p>
+                <li key={o.id} className="py-3">
+                  <p className="break-words text-[15px] leading-6 text-text-primary">{o.observation}</p>
+                  <p className="text-sm text-text-tertiary tnum">
+                    <span className={cn(o.category === "blocker" && "font-semibold text-error")}>{cat?.label ?? o.category}</span>
+                    {o.day_number ? `, day ${o.day_number}` : ""},{" "}
+                    <time dateTime={o.created_at}>{new Date(o.created_at).toLocaleDateString()}</time>
+                  </p>
                 </li>
               );
             })}
@@ -717,21 +629,16 @@ function TriageSection({
   };
 
   return (
-    <section aria-labelledby="triage-h" className={cn(cardCls, "space-y-5 p-4 md:p-6")}>
-      <CardHeader
-        id="triage-h"
-        title="Feature triage"
-        description="§60 — every feature gets a label and nine fields."
-        tag="§60"
-      />
+    <section aria-labelledby="triage-h" className={cn(sheetPad, "min-w-0 space-y-5 border-t border-hairline-strong bg-surface-raised lg:border-l lg:border-t-0")}>
+      <SheetHeading id="triage-h" title="Feature triage" note="§60. Every feature gets a label and nine fields." />
       <div className="space-y-2">
-        <p className="text-xs leading-5 text-text-secondary">
+        <p className="text-sm leading-5 text-text-secondary">
           A decision that lives in a wiki gets re-litigated in a meeting instead of being
           read. CORE strengthens the loop · SUPPORT is infrastructure · EXPERIMENT is worth
           testing · FUTURE waits for core validation · KILL adds cost without user value ·
           DUPLICATE is already solved.
         </p>
-        <p className="text-[11px] leading-4 text-text-tertiary">
+        <p className="text-sm leading-5 text-text-tertiary">
           Anyone signed in can propose a feature. Assigning the label and the nine fields is
           admin-only, and the save will tell you so rather than appearing to work — a label is
           a commitment, and it is kept in the database so it cannot be skipped around the app.
@@ -740,7 +647,7 @@ function TriageSection({
 
       <form onSubmit={add} className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
-          <label htmlFor="triage-new" className="mb-1.5 block text-xs font-medium text-text-secondary">
+          <label htmlFor="triage-new" className={labelCls}>
             Add a proposed feature
           </label>
           <input
@@ -748,27 +655,26 @@ function TriageSection({
             value={feature}
             onChange={(e) => setFeature(e.target.value)}
             maxLength={120}
-            className={cn(inputCls, "h-11 md:h-10")}
+            className={cn(inputCls, "h-11")}
           />
         </div>
         <button type="submit" disabled={busy || feature.trim().length === 0} className={secondaryBtn}>
-          <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden />
           {busy ? "Adding…" : "Add"}
         </button>
       </form>
       {err && (
-        <p role="alert" className="text-xs text-error">
+        <p role="alert" className="text-sm text-error">
           {err}
         </p>
       )}
 
       {triage.length === 0 ? (
-        <p className="rounded-lg border border-hairline bg-well p-3 text-xs leading-5 text-text-tertiary">
+        <p className="text-sm leading-5 text-text-secondary">
           The queue is empty. §60 applies to every proposed feature, so an empty queue
           means nothing is currently being argued about.
         </p>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className={ruled}>
           {triage.map((entry) => (
             <TriageRow key={entry.feature} entry={entry} onChanged={onChanged} />
           ))}
@@ -804,11 +710,11 @@ function TriageRow({
   };
 
   return (
-    <li className="space-y-3 rounded-lg border border-hairline bg-well p-3.5 transition-colors hover:border-hairline-strong">
+    <li className="space-y-2 py-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-text-primary">{entry.feature}</p>
-          <p className="mt-0.5 text-xs leading-5 text-text-tertiary">
+          <p className="break-words text-[15px] font-semibold text-text-primary">{entry.feature}</p>
+          <p className="text-sm leading-5 text-text-secondary">
             {draft.label ? TRIAGE_LABELS[draft.label] : "No label yet."}
           </p>
         </div>
@@ -819,7 +725,7 @@ function TriageRow({
             onChange={(e) =>
               setDraft({ ...draft, label: (e.target.value || null) as TriageLabel | null })
             }
-            className="h-11 cursor-pointer appearance-none rounded-md border border-hairline bg-surface-raised pl-2.5 pr-7 text-xs font-medium text-text-primary transition-colors focus:border-hairline-strong focus:outline-hidden md:h-8"
+            className="h-11 cursor-pointer appearance-none rounded-md border border-hairline-strong bg-surface pl-3 pr-8 text-sm font-semibold text-text-primary focus:border-pattern focus:outline-hidden"
           >
             <option value="">undecided</option>
             {(Object.keys(TRIAGE_LABELS) as TriageLabel[]).map((l) => (
@@ -837,20 +743,20 @@ function TriageRow({
       </div>
 
       <details className="group">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary md:min-h-0 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-pattern [&::-webkit-details-marker]:hidden">
           <ChevronDown
             className="h-3.5 w-3.5 -rotate-90 transition-transform group-open:rotate-0"
             strokeWidth={1.5}
             aria-hidden
           />
           Fields
-          <span className={cn("font-mono tnum", completeness.ready ? "text-text-primary" : "text-text-tertiary")}>
+          <span className={cn("tnum", completeness.ready ? "text-text-primary" : "text-text-tertiary")}>
             {completeness.filled}/{completeness.total}
           </span>
         </summary>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {TRIAGE_FIELDS.map((f) => (
-            <label key={f} className="block text-xs">
+            <label key={f} className="block text-sm">
               <span className="text-text-secondary">{f}</span>
               <input
                 value={(draft as unknown as Record<string, string | null>)[fieldKey(f)] ?? ""}
@@ -860,7 +766,7 @@ function TriageRow({
                     [fieldKey(f)]: e.target.value || null,
                   } as unknown as TriageEntry)
                 }
-                className={cn(inputCls, "mt-1 h-11 bg-surface text-xs md:h-8")}
+                className={cn(inputCls, "mt-1 h-11 text-sm")}
               />
             </label>
           ))}
@@ -872,11 +778,11 @@ function TriageRow({
           type="button"
           onClick={save}
           disabled={saving}
-          className="inline-flex h-11 cursor-pointer items-center rounded-md border border-hairline px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary disabled:cursor-wait md:h-8"
+          className={secondaryBtn}
         >
           {saving ? "Saving…" : "Save decision"}
         </button>
-        {err && <span role="alert" className="text-xs text-error">{err}</span>}
+        {err && <span role="alert" className="text-sm text-error">{err}</span>}
       </div>
     </li>
   );
@@ -909,20 +815,10 @@ function ScopePicker({
 }) {
   return (
     <div className="relative shrink-0 md:w-[240px]">
-      <Users
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"
-        strokeWidth={1.5}
-        aria-hidden
-      />
       <label className="sr-only" htmlFor="scope">
         Which squads to read
       </label>
-      <select
-        id="scope"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(selectCls, "pl-9")}
-      >
+      <select id="scope" value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>
         <option value="">All squads</option>
         {squads.map((s) => (
           <option key={s.squad_id} value={s.squad_id}>

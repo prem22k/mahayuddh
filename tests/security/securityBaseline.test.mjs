@@ -1036,7 +1036,7 @@ describe("wave A: timer truth", () => {
     assert.ok(/BroadcastChannel/.test(src), "multi-tab heartbeats need leader election");
     assert.ok(/expired/.test(src), "stale heartbeats must surface expiry");
     assert.ok(
-      /session expired, restart the battle/i.test(src),
+      /session expired\. Start again/i.test(src),
       "an expired session must say so instead of counting silently"
     );
   });

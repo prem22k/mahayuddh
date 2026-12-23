@@ -56,7 +56,7 @@ export function StepFigure<S extends { note: string }>({
           {values.map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs leading-4 text-text-secondary">{label}</dt>
-              <dd className="mt-1 break-words font-mono text-lg font-medium leading-6 text-text-primary tnum">{value}</dd>
+              <dd className="mt-1 break-words text-lg font-medium leading-6 text-text-primary tnum">{value}</dd>
             </div>
           ))}
         </dl>

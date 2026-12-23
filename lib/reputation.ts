@@ -96,9 +96,9 @@ export function reputationDimensions(s: TeacherStats): Dimension[] {
     {
       id: "impact",
       label: "Impact",
-      definition: "Times somebody forked their writing, and problems they got faster at.",
+      definition: "Times somebody copied their writing, and questions they got faster at.",
       value: s.note_forks + s.primer_forks + s.improvements,
-      note: `${s.note_forks + s.primer_forks} forks, ${s.improvements} ${s.improvements === 1 ? "problem" : "problems"} improved on.`,
+      note: `${s.note_forks + s.primer_forks} copies, ${s.improvements} ${s.improvements === 1 ? "question" : "questions"} solved faster.`,
     },
   ];
 }

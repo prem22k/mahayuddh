@@ -69,6 +69,18 @@ On this page every run starts from fresh tables, so break anything you like. A r
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps for any change",
+      intro: "Three very different jobs, one routine.",
+      same: ["Say in words which rows are touched.", "For rows that already exist, SELECT them first with the same WHERE.", "Write the change.", "SELECT again to see what happened."],
+      decide: ["Command", "Which rows", "What changes"],
+      rows: [
+        { question: "Put lassi on the menu", picks: ["INSERT", "a new row", "id, name, kind and price"] },
+        { question: "Tea now costs 12", picks: ["UPDATE", "the row named Tea", "the price"] },
+        { question: "Clear the orders of 3 August", picks: ["DELETE", "orders with that date", "whole rows go"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn: snack prices",
       task: "Raise the price of every item of kind 'snack' by 5 rupees. Leave other items alone.",

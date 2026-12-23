@@ -5,6 +5,11 @@ import { forLang } from "../../lib/lessonCode.ts";
 /** What must hold for any lesson block, in a pattern lesson or a course. codeDir is where its snippets are. */
 export function checkBlock(b, codeDir) {
   if (b.kind === "check") assert.ok(b.options[b.answer], b.question);
+  if (b.kind === "recipe") {
+    assert.ok(b.same.length >= 2 && b.decide.length >= 1 && b.decide.length <= 4, `${b.heading}: 2+ steps, 1 to 4 choices`);
+    for (const r of b.rows) assert.equal(r.picks.length, b.decide.length, r.question);
+    assert.equal(new Set(b.rows.map((r) => r.question)).size, b.rows.length, `${b.heading}: the same question twice`);
+  }
   // A mistyped language tag would print on the page, and an untagged gap would leave a program unexplained.
   const texts = [b.body, b.intro, b.task, b.hint, b.question, b.why, ...(b.items ?? []), ...(b.notes ?? [])].flatMap((t) =>
     typeof t === "string" ? t.split(/\n{2,}/) : t ? [t.text ?? t.meaning] : []

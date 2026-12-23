@@ -15,7 +15,7 @@ export function providerLabel(id: OAuthProviderId): string {
 }
 
 /**
- * Social sign-in buttons followed by the "or with email" rule.
+ * The other ways in: an "or" rule, then quiet outlined buttons.
  *
  * Layout follows the count: one provider gets a full-width "Continue with X";
  * two share a row; three or more sit in a three-column grid of mark + name
@@ -30,20 +30,21 @@ export function SocialSignIn({
   providers,
   busy,
   onSelect,
-  heading,
 }: {
   providers: OAuthProviderId[];
   busy: OAuthProviderId | null;
   onSelect: (id: OAuthProviderId) => void;
-  /** Section label above the buttons (the Join form uses "Create your account"). */
-  heading?: string;
 }) {
   if (providers.length === 0) return null;
   const single = providers.length === 1;
 
   return (
-    <div className={cn(heading && "border-t border-hairline pt-4")}>
-      {heading && <p className="mb-2.5 text-xs font-medium text-text-secondary">{heading}</p>}
+    <div>
+      <div className="mb-4 flex items-center gap-3" aria-hidden>
+        <span className="h-px flex-1 bg-hairline" />
+        <span className="text-sm text-text-secondary">or continue with</span>
+        <span className="h-px flex-1 bg-hairline" />
+      </div>
       <div
         className={cn(
           "grid gap-2",
@@ -62,8 +63,8 @@ export function SocialSignIn({
               aria-label={`Continue with ${LABEL[id]}`}
               aria-busy={isBusy || undefined}
               className={cn(
-                "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-md border border-hairline bg-surface-raised px-2 text-[13px] font-medium text-text-primary transition-colors md:h-10",
-                "hover:border-hairline-strong hover:bg-surface-overlay",
+                "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-md border border-hairline-strong px-2 text-sm font-semibold text-text-primary transition-colors",
+                "hover:bg-surface-raised",
                 "disabled:cursor-not-allowed disabled:opacity-60"
               )}
             >
@@ -76,14 +77,6 @@ export function SocialSignIn({
             </button>
           );
         })}
-      </div>
-
-      <div className="mt-4 flex items-center gap-3" aria-hidden>
-        <span className="h-px flex-1 bg-hairline" />
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-tertiary">
-          or with email
-        </span>
-        <span className="h-px flex-1 bg-hairline" />
       </div>
     </div>
   );

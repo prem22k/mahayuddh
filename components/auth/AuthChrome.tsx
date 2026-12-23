@@ -4,56 +4,42 @@ import { Wordmark } from "@/components/landing/Brand";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared chrome for the logged-out auth surfaces (/login, /auth/update-password),
- * laid out from the Stitch "Sign in & Join" frames.
- *
- * Desktop centres a 440px column under the wordmark. Mobile gets a slim top
- * bar instead and starts the column at the top, so the keyboard never hides
- * the field being typed into. These pages render without the app shell.
+ * Shared chrome for the signed-out account pages (/login, /auth/*): the logo,
+ * then one narrow sheet on the desk. Phones start at the top, so the keyboard
+ * never hides the field being typed into. These pages render without the app shell.
  */
 export function AuthFrame({
   intro,
   children,
 }: {
-  /** Heading block under the wordmark (left-aligned on mobile, centred on desktop). */
+  /** Lines between the logo and the sheet. */
   intro?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen select-none flex-col bg-canvas text-text-primary">
-      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center border-b border-hairline bg-surface/80 px-4 backdrop-blur-sm md:hidden">
-        <Wordmark />
-      </header>
-      <div className="flex flex-1 flex-col items-center px-4 pb-12 pt-5 md:justify-center md:py-16">
-        <div className="w-full max-w-[440px]">
-          <div className="mb-4 md:mb-6 md:text-center">
-            <Wordmark
-              size="lg"
-              className="mb-2 hidden md:inline-flex"
-              textClassName="text-2xl"
-            />
-            {intro}
-          </div>
-          {children}
+    <main className="flex min-h-screen flex-col items-center bg-canvas px-4 pb-12 pt-6 text-text-primary md:justify-center md:py-16">
+      <div className="w-full max-w-[440px]">
+        <div className="mb-5 text-center">
+          <Wordmark size="lg" textClassName="text-2xl" className="min-h-[44px]" />
+          {intro}
         </div>
+        {children}
       </div>
-    </div>
+    </main>
   );
 }
 
-/** The form card: surface, hairline, 12px radius, inner top highlight. */
+/** The sheet the form is written on. */
 export function AuthCard({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <div
-      className={cn(
-        "w-full rounded-lg border border-hairline bg-surface p-4 shadow-[inset_0_1px_0_var(--edge-highlight)] md:p-6",
-        className
-      )}
-    >
+    <div className={cn("w-full rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8", className)}>
       {children}
     </div>
   );
 }
+
+/** The heading at the top of an account sheet. */
+export const authHeadingCls = "font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] text-text-primary";
 
 /** Error / success notice. Render inside a persistent aria-live region. */
 export function AuthAlert({
@@ -67,10 +53,8 @@ export function AuthAlert({
   return (
     <div
       className={cn(
-        "mb-4 flex items-start gap-2.5 rounded-md border p-3 text-xs leading-5",
-        tone === "error"
-          ? "border-error/30 bg-error-tint text-error"
-          : "border-verified/30 bg-verified-tint text-verified"
+        "flex items-start gap-2 text-sm leading-5",
+        tone === "error" ? "text-error" : "text-verified"
       )}
     >
       <Icon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
@@ -95,7 +79,7 @@ export function PasswordToggle({
       aria-pressed={shown}
       aria-label={shown ? "Hide password" : "Show password"}
       title={shown ? "Hide password" : "Show password"}
-      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-text-primary md:w-10"
+      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-text-primary"
     >
       <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden />
     </button>
@@ -103,6 +87,6 @@ export function PasswordToggle({
 }
 
 export const authInputCls =
-  "w-full h-11 md:h-10 rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-disabled transition-colors hover:border-hairline-strong focus:border-pattern focus:shadow-[0_0_0_2px_var(--color-pattern-tint)] focus:outline-hidden";
+  "w-full h-11 rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-disabled focus:border-pattern focus:shadow-[0_0_0_2px_var(--color-pattern-tint)] focus:outline-hidden";
 
-export const authLabelCls = "mb-1.5 block text-xs font-medium text-text-secondary";
+export const authLabelCls = "mb-1.5 block text-sm font-semibold text-text-primary";

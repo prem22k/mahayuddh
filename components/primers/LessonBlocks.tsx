@@ -8,6 +8,7 @@ import { CodeTabs, useCodeLang } from "@/components/primers/CodeTabs";
 import { SqlPlayground, SqlTask, TableBlock } from "@/components/learn/SqlBlocks";
 import { CellsFigure } from "@/components/primers/CellsFigure";
 import { GraphFigure } from "@/components/primers/GraphFigure";
+import { Recipe } from "@/components/primers/Recipe";
 import { WindowFigure } from "@/components/primers/WindowFigure";
 import { InlineText } from "@/components/notebook/RichText";
 import { forLang } from "@/lib/lessonCode";
@@ -94,6 +95,13 @@ function Block({ block: b }: { block: LessonBlockDoc }) {
       return <GraphFigure block={b} />;
     case "check":
       return <CheckQuestion block={b} />;
+    case "recipe":
+      return (
+        <>
+          {b.intro && <Prose text={b.intro} />}
+          <Recipe same={b.same} decide={b.decide} rows={b.rows} />
+        </>
+      );
     case "list":
       return <Bullets items={b.items} ordered={b.ordered} />;
     case "words":
@@ -125,7 +133,7 @@ function Block({ block: b }: { block: LessonBlockDoc }) {
           <SqlTask block={b} />
           {b.hint && <Reveal label="Give me a hint">{<Prose text={b.hint} />}</Reveal>}
           <Reveal label="Show one answer">
-            <pre className="overflow-x-auto font-mono text-[15px] leading-6 text-text-primary">{b.answer}</pre>
+            <pre className="overflow-x-auto tnum text-[15px] leading-6 text-text-primary">{b.answer}</pre>
           </Reveal>
         </>
       );
@@ -136,7 +144,7 @@ function Output({ text, title = "It prints" }: { text: string; title?: string })
   return (
     <div className="rounded-md border border-hairline-strong bg-surface-overlay px-4 py-3">
       <p className="text-xs font-semibold leading-4 text-text-secondary">{title}</p>
-      <pre className="mt-1.5 overflow-x-auto font-mono text-sm leading-[22px] text-text-primary">{text}</pre>
+      <pre className="mt-1.5 overflow-x-auto tnum text-sm leading-[22px] text-text-primary">{text}</pre>
     </div>
   );
 }
@@ -146,7 +154,7 @@ function TryIt({ block: b }: { block: Extract<LessonBlockDoc, { kind: "try" }> }
     <>
       <Prose text={b.task} />
       {b.output && <Output text={b.output} title="It should print" />}
-      {b.output && <CodeBox answer={b.code} output={b.output} />}
+      {b.output && <CodeBox answer={b.code} output={b.output} heading={b.heading} />}
       {b.hint && <Reveal label="Give me a hint">{<Prose text={b.hint} />}</Reveal>}
       <Reveal label="Show one answer">
         <CodeTabs code={b.code} label="one answer" />

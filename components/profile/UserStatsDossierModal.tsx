@@ -2,11 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { X, Check, ChevronRight, ExternalLink, RefreshCw, Share2, Shield, SquareUser, Swords } from "lucide-react";
+import { X } from "lucide-react";
 import { ModalShell } from "@/components/ui/ModalShell";
-import { Avatar } from "@/components/ui/Avatar";
-import { StreakChip } from "@/components/ui/Badge";
-import { StatusGlyph } from "@/components/ui/ProblemRow";
+import { ruled } from "@/components/ui/Paper";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getSquadName } from "@/lib/data/squadActivity";
 import { syncUserProfileStats } from "@/lib/data/profiles";
@@ -24,15 +22,8 @@ interface UserStatsDossierModalProps {
 }
 
 /**
- * Warrior dossier (31): a five-second picture of someone's practice.
- * Stitch "Squad mate dossier": a 560px modal on desktop, a bottom sheet on
- * phones.
- *
- * No power level, tiers, achievements, radar, or rings — the landing page
- * promises "no XP, no badges" and this modal keeps that promise. Only
- * measured numbers appear; anything unknown is said to be unknown. The
- * frame's pattern calibration and timed recent solves have no per-member
- * source yet, so they are not drawn.
+ * Someone's practice on one plain page. Only measured numbers appear; anything
+ * unknown is said to be unknown.
  */
 export function UserStatsDossierModal({
   isOpen,
@@ -107,37 +98,30 @@ export function UserStatsDossierModal({
     }
   };
 
-  const primaryCls =
-    "inline-flex h-11 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-medium transition-colors md:h-10";
-
-  const primaryAction = isSelf ? (
-    <Link
-      href={publicPath}
-      onClick={onClose}
-      className={cn(primaryCls, "border border-hairline bg-surface-overlay text-text-primary hover:bg-surface-hover")}
-    >
-      <span>
-        <span className="md:hidden">View public page</span>
-        <span className="hidden md:inline">Public page</span>
-      </span>
-      <ExternalLink className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-    </Link>
-  ) : (
-    <Link
-      href={`/challenges?to=${profile.id}`}
-      onClick={onClose}
-      className={cn(primaryCls, "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed")}
-    >
-      <Swords className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-      {/* Desktop keeps the button short so the name never truncates; the
-          accessible name always includes who. */}
-      <span className="truncate">
-        Challenge<span className="md:sr-only"> {displayName}</span>
-      </span>
-    </Link>
-  );
-
-  const sectionLabel = "font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary";
+  const linkCls =
+    "inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline";
+  const facts = [
+    squadName,
+    `${streak}-day streak`,
+    linked ? `LeetCode @${profile.leetcode_username}` : "LeetCode not connected",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const rows: { label: string; detail: string; value: string }[] = [
+    {
+      label: "Questions solved",
+      detail: linked ? `${easy} Easy, ${medium} Medium, ${hard} Hard` : "Not available",
+      value: linked ? totalSolved.toLocaleString() : "–",
+    },
+    {
+      label: "Contest rating",
+      detail:
+        rating == null
+          ? "Not available"
+          : `${topPct != null ? `Top ${topPct}%, ` : ""}${contests} ${contests === 1 ? "contest" : "contests"}`,
+      value: rating == null ? "–" : Math.round(rating).toLocaleString(),
+    },
+  ];
 
   return (
     <ModalShell
@@ -148,212 +132,97 @@ export function UserStatsDossierModal({
       maxWidthClass="max-w-[560px]"
       panelClassName="max-h-[92vh] overflow-y-auto rounded-lg p-5 max-md:rounded-t-xl max-md:pt-8 md:p-7"
     >
-      <div className="space-y-5 md:space-y-6">
-        {/* Identity and the one action. */}
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-3 md:gap-4">
-            <div className="flex min-w-0 items-start gap-3.5">
-              <Avatar name={displayName} src={profile.avatar_url} size="lg" className="border border-hairline-strong" />
-              <div className="min-w-0">
-                <div className="flex min-w-0 items-center gap-2">
-                  <h2 className="min-w-0 font-display text-xl font-semibold leading-tight tracking-tight text-text-primary wrap-anywhere md:text-[22px]">
-                    {displayName}
-                    {isSelf && (
-                      <span className="whitespace-nowrap text-base font-normal tracking-normal text-text-tertiary"> (you)</span>
-                    )}
-                  </h2>
-                  <StreakChip count={streak} alive={streak > 0} />
-                </div>
-                <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-text-secondary">
-                  <span className="font-mono text-xs md:text-sm">@{displayName}</span>
-                  {squadName && (
-                    <>
-                      <span aria-hidden className="text-text-tertiary">·</span>
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <Shield className="h-3.5 w-3.5 shrink-0 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-                        <span className="truncate">{squadName}</span>
-                      </span>
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <div className="hidden md:block">{primaryAction}</div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                title="Close (Esc)"
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-hairline text-text-tertiary transition-colors hover:bg-surface-overlay hover:text-text-primary md:h-10 md:w-10 md:rounded-md md:border-0"
-              >
-                <X className="h-5 w-5" strokeWidth={1.5} />
-              </button>
-            </div>
-          </div>
-          <div className="md:hidden [&>a]:w-full">{primaryAction}</div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-[28px]/[34px] font-semibold tracking-[-0.015em] text-text-primary wrap-anywhere">
+            {displayName}
+            {isSelf && " (you)"}
+          </h2>
+          <p className="mt-1 text-sm leading-5 text-text-secondary wrap-anywhere tnum">{facts}</p>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          title="Close (Esc)"
+          className="-mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
+        >
+          <X className="h-5 w-5" strokeWidth={1.5} />
+        </button>
+      </div>
 
-        {/* Practice summary: plain measured figures. */}
-        <div className="space-y-3 rounded-lg border border-hairline bg-well p-4">
-          <div className="grid grid-cols-2 divide-x divide-hairline">
-            <div className="min-w-0 space-y-1 pr-3 md:pr-4">
-              <p className="flex items-baseline gap-1.5">
-                <span
-                  className={cn(
-                    "font-display text-[28px] font-semibold leading-none tracking-[-0.02em] tnum md:text-3xl md:leading-9",
-                    linked ? "text-text-primary" : "text-text-tertiary"
-                  )}
-                >
-                  {linked ? totalSolved.toLocaleString() : "—"}
-                </span>
-                <span className="text-xs font-medium text-text-secondary">solved</span>
-              </p>
-              <p className="font-mono text-xs leading-5 text-text-tertiary tnum">
-                {linked ? (
-                  <>
-                    <span className="text-text-secondary">{easy}</span> Easy{" "}
-                    <span aria-hidden className="text-hairline-strong">·</span>{" "}
-                    <span className="text-text-secondary">{medium}</span> Med{" "}
-                    <span aria-hidden className="text-hairline-strong">·</span>{" "}
-                    <span className="text-text-secondary">{hard}</span> Hard
-                  </>
-                ) : (
-                  "Not available"
-                )}
-              </p>
-            </div>
-            <div className="min-w-0 space-y-1 pl-3 md:pl-4">
-              <p className="flex items-baseline gap-1.5">
-                <span
-                  className={cn(
-                    "font-display text-[28px] font-semibold leading-none tracking-[-0.02em] tnum md:text-3xl md:leading-9",
-                    rating == null ? "text-text-tertiary" : "text-text-primary"
-                  )}
-                >
-                  {rating == null ? "—" : Math.round(rating).toLocaleString()}
-                </span>
-                <span className="text-xs font-medium text-text-secondary">
-                  <span className="md:hidden">rating</span>
-                  <span className="hidden md:inline">contest rating</span>
-                </span>
-              </p>
-              <p className="font-mono text-xs leading-5 text-text-tertiary tnum">
-                {rating == null ? (
-                  "Not available"
-                ) : (
-                  <>
-                    {topPct != null && (
-                      <>
-                        Top <span className="font-medium text-text-secondary">{topPct}%</span>{" "}
-                        <span aria-hidden className="text-hairline-strong">·</span>{" "}
-                      </>
-                    )}
-                    {contests} {contests === 1 ? "contest" : "contests"}
-                  </>
-                )}
-              </p>
-            </div>
+      <dl className={cn("mt-4", ruled)}>
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-center justify-between gap-4 py-3">
+            <dt className="min-w-0">
+              <span className="block text-[15px] font-semibold leading-6 text-text-primary">{r.label}</span>
+              <span className="block text-sm leading-5 text-text-secondary tnum">{r.detail}</span>
+            </dt>
+            <dd className="type-title text-text-primary tnum">{r.value}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-hairline pt-2.5">
-            <p className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] leading-4 text-text-tertiary">
-              <span
-                aria-hidden
-                className={cn("h-1.5 w-1.5 shrink-0 rounded-full", linked ? "bg-text-secondary" : "border border-hairline-strong")}
-              />
-              <span className="truncate">
-                {linked
-                  ? `From LeetCode · ${synced ? `synced ${synced}` : "not synced yet"}${profile.leetcode_verified_at ? "" : " · unverified"}`
-                  : "LeetCode not connected"}
-              </span>
-            </p>
-            {isSelf && linked && (
-              <button
-                type="button"
-                onClick={() => void handleSync()}
-                disabled={syncing}
-                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-text-primary hover:underline disabled:cursor-wait md:min-h-0"
-              >
-                <RefreshCw className={cn("h-3 w-3", syncing && "animate-spin")} strokeWidth={1.5} aria-hidden />
-                {syncing ? "Syncing…" : "Sync now"}
-              </button>
-            )}
-          </div>
-          {syncFailed && (
-            <p role="alert" className="text-[11px] leading-4 text-error">
-              LeetCode didn&apos;t respond. Try again in a minute.
-            </p>
-          )}
-        </div>
+        ))}
+      </dl>
 
-        {/* Recent solves: only what the caller passed in. */}
-        <section aria-labelledby="dossier-recent-h" className="space-y-2">
-          <h3 id="dossier-recent-h" className={sectionLabel}>
-            Recent solves
-          </h3>
-          {recent.length > 0 ? (
-            <ul className="space-y-1.5">
-              {recent.map(({ slug, verified }) => (
-                <li key={slug}>
-                  <Link
-                    href={`/practice/${slug}`}
-                    onClick={onClose}
-                    className="group flex min-h-[44px] items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 transition-colors hover:border-hairline-strong hover:bg-surface-overlay"
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <StatusGlyph status={verified ? "verified" : "self-reported"} />
-                      <span className="truncate text-sm font-medium capitalize text-text-primary">
-                        {slug.replace(/-/g, " ")}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-[11px] text-text-tertiary">
-                      {verified ? "Verified" : "Self-reported"}
-                      <ChevronRight
-                        className="h-3.5 w-3.5 transition-colors group-hover:text-text-primary"
-                        strokeWidth={1.5}
-                        aria-hidden
-                      />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-md border border-hairline bg-surface px-3 py-3 text-sm leading-6 text-text-secondary">
-              No recent solves to show here. The full history lives on{" "}
-              {isSelf ? "your" : "their"} public page.
-            </p>
-          )}
-        </section>
-
-        {/* Footer. */}
-        <div className="flex items-center justify-between gap-2 border-t border-hairline pt-4 md:pt-5">
-          <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-start md:gap-1">
-            <Link
-              href={publicPath}
-              onClick={onClose}
-              className="inline-flex h-11 items-center gap-2 rounded-md border border-hairline px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary md:h-9 md:border-0"
-            >
-              <SquareUser className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              View full profile
-            </Link>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-hairline px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary md:h-9 md:border-0"
-            >
-              {copied ? (
-                <Check className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              ) : (
-                <Share2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              )}
-              {copied ? "Copied" : "Share"}
+      {linked && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
+          <p className="text-sm leading-5 text-text-secondary">
+            From LeetCode, {synced ? `synced ${synced}` : "not synced yet"}
+            {profile.leetcode_verified_at ? "." : ", unverified."}
+          </p>
+          {isSelf && (
+            <button type="button" onClick={() => void handleSync()} disabled={syncing} className={cn(linkCls, "disabled:cursor-wait")}>
+              {syncing ? "Syncing…" : "Sync now"}
             </button>
-          </div>
-          <span className="hidden font-mono text-[11px] tracking-[0.06em] text-text-tertiary md:inline">
-            ESC to dismiss
-          </span>
+          )}
         </div>
+      )}
+      {syncFailed && (
+        <p role="alert" className="text-sm leading-5 text-error">
+          LeetCode didn&apos;t respond. Try again in a minute.
+        </p>
+      )}
+
+      {/* Recent solves: only what the caller passed in. */}
+      <section aria-labelledby="dossier-recent-h" className="mt-5">
+        <h3 id="dossier-recent-h" className="type-title text-text-primary">
+          Recent solves
+        </h3>
+        {recent.length > 0 ? (
+          <ul className={cn("mt-2", ruled)}>
+            {recent.map(({ slug, verified }) => (
+              <li key={slug}>
+                <Link href={`/practice/${slug}`} onClick={onClose} className="flex min-h-[44px] items-center justify-between gap-3 py-2">
+                  <span className="truncate text-[15px] font-semibold capitalize text-text-primary">{slug.replace(/-/g, " ")}</span>
+                  <span className={cn("shrink-0 text-sm", verified ? "text-verified" : "text-text-secondary")}>
+                    {verified ? "Verified" : "Self-reported"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-sm leading-5 text-text-secondary">
+            Nothing to show here. The full history is on {isSelf ? "your" : "their"} public page.
+          </p>
+        )}
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-hairline-strong pt-4">
+        {!isSelf && (
+          <Link
+            href={`/challenges?to=${profile.id}`}
+            onClick={onClose}
+            className="inline-flex h-11 min-w-0 max-w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover max-sm:w-full"
+          >
+            <span className="truncate">Challenge {displayName}</span>
+          </Link>
+        )}
+        <Link href={publicPath} onClick={onClose} className={linkCls}>
+          View full profile
+        </Link>
+        <button type="button" onClick={handleShare} className={linkCls}>
+          {copied ? "Link copied" : "Copy profile link"}
+        </button>
       </div>
     </ModalShell>
   );

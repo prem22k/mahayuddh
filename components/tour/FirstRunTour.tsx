@@ -81,7 +81,7 @@ function placeCard(
     left = side === "right" ? r.right + GAP : r.left - GAP - w;
     top = r.top + r.height / 2 - h / 2;
   } else {
-    // A target taller than the room around it (the Arena Pass on a phone):
+    // A target taller than the room around it (today's question on a phone):
     // pin the card to whichever edge the target leaves free.
     left = (vw - w) / 2;
     top = r.top + r.height / 2 > vh / 2 ? EDGE : vh - bottomEdge - h;
@@ -160,8 +160,8 @@ export function FirstRunTour() {
   const running = eligible && index !== null;
   const step = running ? TOUR_STEPS[index] : null;
 
-  // Start once there is something to point at. On /home that means the Arena
-  // Pass (the page loads behind a skeleton); elsewhere the shell's nav is
+  // Start once there is something to point at. On /home that means today's
+  // question (the page loads behind a skeleton); elsewhere the shell's nav is
   // enough. After ~10s start anyway; a missing stop is skipped.
   const onHome = pathname === "/home";
   useEffect(() => {
@@ -170,7 +170,7 @@ export function FirstRunTour() {
     const id = window.setInterval(() => {
       tries += 1;
       const ready = onHome
-        ? !!document.querySelector("main .pass:not([aria-hidden] .pass)") && !!findTarget(TOUR_STEPS[0])
+        ? !!findTarget(TOUR_STEPS[0])
         : TOUR_STEPS.some((s) => findTarget(s));
       if (ready || tries >= 40) {
         window.clearInterval(id);
@@ -378,40 +378,26 @@ export function FirstRunTour() {
         aria-describedby={bodyId}
         tabIndex={-1}
         className={cn(
-          "fixed w-[min(360px,calc(100vw-32px))] rounded-lg border border-hairline-strong bg-surface-raised p-5 shadow-overlay outline-none",
+          "fixed w-[min(360px,calc(100vw-32px))] rounded-lg border border-hairline-strong bg-surface p-5 shadow-overlay outline-none",
           shown ? styles.cardIn : "invisible"
         )}
         style={shown ? { top: shown.card.top, left: shown.card.left } : { top: 0, left: 0 }}
       >
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-mono text-xs font-medium text-text-tertiary tnum">
-            {at + 1} of {TOUR_STEPS.length}
-          </p>
-          <span className="flex items-center gap-1" aria-hidden>
-            {TOUR_STEPS.map((s, i) => (
-              <span
-                key={s.id}
-                className={cn(
-                  "h-1 rounded-full transition-[width,background-color] duration-200",
-                  i === at ? "w-4 bg-text-primary" : i < at ? "w-1.5 bg-text-secondary" : "w-1.5 bg-hairline-strong"
-                )}
-              />
-            ))}
-          </span>
-        </div>
-
-        <h2 id={titleId} className="mt-3 text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
+        <h2 id={titleId} className="type-title text-text-primary">
           {step.title}
         </h2>
-        <p id={bodyId} className="mt-1.5 text-sm leading-6 text-text-secondary">
+        <p id={bodyId} className="mt-1.5 text-[15px] leading-6 text-text-secondary">
           {shown?.body ?? step.body}
         </p>
 
-        <div className="mt-5 flex items-center justify-between gap-2">
+        <p className="mt-4 border-t border-hairline pt-3 text-sm text-text-tertiary tnum">
+          {at + 1} of {TOUR_STEPS.length}
+        </p>
+        <div className="mt-2 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={close}
-            className="-ml-2 inline-flex h-9 items-center rounded-md px-2 text-sm font-medium text-text-tertiary transition-colors duration-150 hover:bg-surface-overlay hover:text-text-primary"
+            className="inline-flex h-11 items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline md:h-10"
           >
             Skip tour
           </button>
@@ -420,7 +406,7 @@ export function FirstRunTour() {
               <button
                 type="button"
                 onClick={() => go(-1)}
-                className="inline-flex h-9 items-center rounded-md border border-hairline-strong bg-surface-overlay px-3 text-sm font-medium text-text-primary transition-colors duration-150 hover:bg-surface-hover"
+                className="inline-flex h-11 items-center rounded-md border border-hairline-strong px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-raised md:h-10"
               >
                 Back
               </button>
@@ -428,7 +414,7 @@ export function FirstRunTour() {
             <button
               type="button"
               onClick={() => go(1)}
-              className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover active:bg-primary-pressed"
+              className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed md:h-10"
             >
               {isLast ? "Done" : "Next"}
             </button>

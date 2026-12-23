@@ -1,5 +1,6 @@
 import type { LearnTrack } from "../types.ts";
 import { setup } from "./data.ts";
+import { LEVELS } from "./levels/index.ts";
 import { lesson as tables } from "./tables.ts";
 import { lesson as filtering } from "./filtering.ts";
 import { lesson as moreTests } from "./more-tests.ts";
@@ -37,5 +38,5 @@ export const sql: LearnTrack = {
     { title: "Interview level", lessons: [ranking, runningTotals, dates, union] },
     { title: "Changing data", lessons: [changingRows, createTable] },
     { title: "Getting ready", lessons: [howItRuns, interviewQuestions] },
-  ],
+  ].map((p) => ({ ...p, lessons: p.lessons.map((l) => ({ ...l, levels: LEVELS[l.slug] })) })),
 };

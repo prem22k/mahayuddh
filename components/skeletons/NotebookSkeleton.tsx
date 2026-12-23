@@ -1,72 +1,33 @@
 import { Skeleton } from "@/components/ui/States";
-import { LoadingStatus, Repeat, SkeletonLine } from "./parts";
+import { ruled, sheetCls } from "@/components/ui/Paper";
+import { cn } from "@/lib/utils";
+import { LoadingStatus, Repeat, SkeletonLine, SkeletonTabs } from "./parts";
 
-/** A note card in the list column (the closed state of a notebook row). */
-function NoteCardSkeleton({ title }: { title: string }) {
-  return (
-    <div className="rounded-xl border border-hairline bg-surface px-3.5 pb-3 pt-3.5">
-      <SkeletonLine className="h-[22px]" bar="h-3.5" width={title} />
-      <SkeletonLine className="mt-1 h-4" bar="h-2.5" width="w-2/5" />
-      <div className="mt-2.5 flex items-center justify-between gap-2 lg:mt-3 lg:border-t lg:border-hairline lg:pt-2">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-6 w-20 rounded-xs" />
-          <SkeletonLine className="h-4" bar="h-2.5" width="w-12" />
-        </div>
-        <SkeletonLine className="h-4" bar="h-2.5" width="w-8" />
-      </div>
-    </div>
-  );
-}
-
-/**
- * /notebook while notes, shared notes and the vault load: heading row with
- * tabs, search and the New note action, then the two-pane list + reader.
- */
+/** /notebook while loading: tabs, then the open book (list on the left, note on the right). */
 export function NotebookSkeleton() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto max-w-[1040px]">
       <LoadingStatus label="Loading notebook" />
-      <div
-        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-hairline"
-        aria-hidden
-      >
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <SkeletonLine className="h-9" bar="h-7" width="w-40" />
-            <Skeleton className="h-5 w-16 shrink-0 rounded-xs" />
-          </div>
-          <div className="-mx-4 flex gap-6 px-4 [box-shadow:inset_0_-1px_0_var(--color-hairline)] lg:mx-0 lg:px-0 lg:[box-shadow:none]">
+      <SkeletonTabs count={4} />
+      <div className={cn(sheetCls, "lg:grid lg:min-h-[520px] lg:grid-cols-[320px_minmax(0,1fr)]")} aria-hidden>
+        <div className="px-4 py-5 lg:rounded-bl-lg lg:border-r lg:border-hairline-strong lg:bg-surface-raised">
+          <Skeleton className="h-11 w-full rounded-md md:h-10" />
+          <Skeleton className="mt-3 h-11 w-full rounded-md md:h-10" />
+          <div className={cn(ruled, "mt-3")}>
             <Repeat count={4}>
               {(i) => (
-                <div key={i} className="flex h-11 shrink-0 items-center">
-                  <Skeleton className={["h-3.5 w-20 rounded-xs", "h-3.5 w-12 rounded-xs", "h-3.5 w-24 rounded-xs", "h-3.5 w-14 rounded-xs"][i]} />
+                <div key={i} className="py-3">
+                  <SkeletonLine className="h-6" bar="h-4" width={i % 2 ? "w-1/2" : "w-3/4"} />
+                  <SkeletonLine className="h-5" bar="h-3" width="w-2/5" />
                 </div>
               )}
             </Repeat>
           </div>
         </div>
-        <div className="flex items-center gap-2 lg:gap-3 lg:pb-3">
-          <Skeleton className="h-10 min-w-0 flex-1 rounded-md lg:w-72 lg:flex-none" />
-          <Skeleton className="h-11 w-32 shrink-0 rounded-md md:h-10" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]" aria-hidden>
-        <div className="flex flex-col gap-2">
-          <NoteCardSkeleton title="w-3/4" />
-          <NoteCardSkeleton title="w-1/2" />
-          <NoteCardSkeleton title="w-2/3" />
-          <NoteCardSkeleton title="w-3/5" />
-        </div>
-        <div className="hidden overflow-hidden rounded-xl border border-hairline bg-surface lg:block">
-          <div className="flex flex-col gap-3 border-b border-hairline p-6">
-            <SkeletonLine className="h-[29px]" bar="h-5" width="w-2/3" />
-            <div className="flex items-center gap-2 pt-1">
-              <Skeleton className="h-6 w-40 rounded-xs" />
-              <Skeleton className="h-6 w-20 rounded-xs" />
-            </div>
-          </div>
-          <div className="space-y-2 p-6">
+        <div className="hidden px-10 py-8 lg:block">
+          <SkeletonLine className="h-8" bar="h-6" width="w-2/3" />
+          <SkeletonLine className="mt-1 h-5" bar="h-3" width="w-48" />
+          <div className="mt-5 space-y-2 border-t border-hairline pt-5">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-11/12" />
             <Skeleton className="h-32 w-full" />

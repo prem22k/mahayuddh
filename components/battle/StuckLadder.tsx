@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { X, Send, CircleHelp, CircleCheck } from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { taught } from "@/lib/hints";
 import { track } from "@/lib/analytics";
 import { createStuckRequest } from "@/lib/data/stuck";
 import { Button } from "@/components/ui/Button";
@@ -69,22 +70,27 @@ export function StuckLadder({
     }
   }, [problemSlug, level, visibility, battleId, squadId, onClose]);
 
+  const help = taught(problemSlug);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const linkCls =
+    "inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline md:min-h-[32px]";
+
   if (posted) {
     return (
       <div
         role="status"
-        className="fixed bottom-24 left-1/2 z-150 flex w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 items-start gap-3 rounded-lg border border-hairline-strong bg-surface-raised p-4 shadow-overlay"
+        className="fixed bottom-24 left-1/2 z-150 w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-hairline-strong bg-surface p-4 shadow-overlay"
       >
-        <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-pattern" strokeWidth={1.5} aria-hidden />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold leading-5 text-text-primary">
-            Asked for {LEVEL_LABEL[level].toLowerCase()}
-          </p>
-          <p className="mt-0.5 text-xs leading-4 text-text-secondary">
-            Your squad can reply at {level === "full" ? "any" : `${level} or less`}. Keep thinking —
-            that is the point.
-          </p>
-        </div>
+        <p className="text-[15px] font-semibold leading-6 text-text-primary">Asked for a {LEVEL_LABEL[level].toLowerCase()}</p>
+        <p className="mt-0.5 text-sm leading-5 text-text-secondary">
+          Your squad can reply at {level === "full" ? "any step" : `${level} or less`}. Keep thinking, that is the point.
+        </p>
       </div>
     );
   }
@@ -93,33 +99,37 @@ export function StuckLadder({
     <div
       role="dialog"
       aria-label={`Stuck on ${problemTitle}`}
-      className="fixed bottom-24 left-1/2 z-150 flex max-h-[70vh] w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-hairline-strong bg-surface-raised p-4 shadow-overlay"
+      className="fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col rounded-lg border border-hairline-strong bg-surface shadow-overlay"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex shrink-0 items-start justify-between gap-3 p-4">
         <div className="min-w-0">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-            Stuck on
-          </span>
-          <p className="truncate text-[15px] font-semibold leading-6 text-text-primary">{problemTitle}</p>
-          <p className="mt-0.5 text-xs leading-4 text-text-secondary">
-            Least help that unsticks you. Helpers may not give more than you ask for.
+          <p className="type-title truncate text-text-primary">Stuck on {problemTitle}</p>
+          <p className="mt-1 text-sm leading-5 text-text-secondary">
+            Ask for the least help that gets you moving. Nobody may give more than you ask for.
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="-mr-1.5 -mt-1.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-overlay hover:text-text-primary md:h-8 md:w-8"
+          className="-mr-1.5 -mt-1.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
           aria-label="Close"
         >
-          <X className="h-4 w-4" strokeWidth={1.5} />
+          <X className="h-5 w-5" strokeWidth={1.5} />
         </button>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-          How much help
-        </span>
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Help level">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+        {help && (
+          <p className="shrink-0 text-[15px] leading-6 text-text-primary">
+            Try our own hints first. They open one at a time.{" "}
+            <Link href={help.hints} onClick={onClose} className={linkCls}>
+              Get hints
+            </Link>
+          </p>
+        )}
+
+        {/* Numbered steps, smallest help first. */}
+        <div className="shrink-0 divide-y divide-hairline border-y border-hairline" role="group" aria-label="Help level">
           {STUCK_LEVELS.map((l, i) => {
             const selected = level === l;
             return (
@@ -129,126 +139,75 @@ export function StuckLadder({
                 aria-pressed={selected}
                 onClick={() => setLevel(l)}
                 className={cn(
-                  "flex w-full cursor-pointer items-start gap-3 rounded-md border px-3.5 py-2.5 text-left transition-colors",
-                  selected
-                    ? "border-pattern/30 bg-pattern-tint/40"
-                    : "border-hairline bg-surface hover:border-hairline-strong hover:bg-surface-overlay"
+                  "flex w-full cursor-pointer items-start gap-3 px-2 py-3 text-left transition-colors",
+                  selected ? "bg-primary-tint" : "hover:bg-surface-raised"
                 )}
               >
-                <span
-                  className={cn(
-                    "mt-px w-4 shrink-0 font-mono text-sm font-medium tnum",
-                    selected ? "text-pattern" : "text-text-tertiary"
-                  )}
-                >
-                  {i + 1}
-                </span>
+                <span className="w-4 shrink-0 text-[15px] font-semibold leading-6 text-text-primary tnum">{i + 1}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        "text-sm font-semibold leading-5",
-                        selected ? "text-pattern" : "text-text-primary"
-                      )}
-                    >
-                      {LEVEL_LABEL[l]}
-                    </span>
-                    {selected && (
-                      <span className="shrink-0 rounded-xs bg-pattern/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-3 text-pattern">
-                        SELECTED
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-snug text-text-secondary">
-                    {LEVEL_PROMISE[l]}
-                  </span>
-                  <span className="mt-1 block text-xs italic leading-snug text-text-tertiary">
-                    {LEVEL_EXAMPLE[l]}
-                  </span>
+                  <span className="block text-[15px] font-semibold leading-6 text-text-primary">{LEVEL_LABEL[l]}</span>
+                  <span className="block text-sm leading-5 text-text-secondary">{LEVEL_PROMISE[l]}</span>
+                  {selected && <span className="mt-1 block font-display text-sm leading-5 text-text-secondary">{LEVEL_EXAMPLE[l]}</span>}
                 </span>
               </button>
             );
           })}
         </div>
-      </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-          Who can see this
-        </span>
-        <div
-          role="group"
-          aria-label="Who can see this"
-          className="grid grid-cols-3 gap-1 rounded-md border border-hairline bg-well p-1"
-        >
-          {(["squad", "public", "anon"] as StuckVisibility[]).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={visibility === v}
-              onClick={() => setVisibility(v)}
-              title={VISIBILITY_LABEL[v]}
-              className={cn(
-                "flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm px-2 py-1.5 text-xs font-medium leading-4 transition-colors md:min-h-0",
-                visibility === v
-                  ? "bg-surface-overlay text-text-primary shadow-xs"
-                  : "text-text-secondary hover:text-text-primary"
-              )}
-            >
-              {v === "anon" ? "Anonymous" : v === "squad" ? "My squad" : "Public"}
-            </button>
-          ))}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-text-primary">Who can see this</span>
+          <div role="group" aria-label="Who can see this" className="grid grid-cols-3 gap-1">
+            {(["squad", "public", "anon"] as StuckVisibility[]).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={visibility === v}
+                onClick={() => setVisibility(v)}
+                title={VISIBILITY_LABEL[v]}
+                className={cn(
+                  "flex min-h-[44px] cursor-pointer items-center justify-center rounded-md px-2 text-sm font-semibold transition-colors md:min-h-[36px]",
+                  visibility === v ? "bg-primary-tint text-text-primary" : "text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                )}
+              >
+                {v === "anon" ? "Anonymous" : v === "squad" ? "My squad" : "Public"}
+              </button>
+            ))}
+          </div>
+          {visibility !== "squad" && <p className="text-sm leading-5 text-text-secondary">{VISIBILITY_LABEL[visibility]}</p>}
         </div>
-        <p className="px-1 text-xs leading-4 text-text-tertiary">{VISIBILITY_LABEL[visibility]}</p>
+
+        {/* Ways to learn without being handed the answer, and a way to the board. */}
+        <div className="flex flex-wrap items-center gap-x-4 border-t border-hairline pt-2 text-sm">
+          <Link href={`/practice/${problemSlug}`} onClick={onClose} className={linkCls}>
+            Read the question again
+          </Link>
+          <Link href={help?.lesson ?? "/practice"} onClick={onClose} className={linkCls}>
+            {help ? `Learn ${help.title}` : "Browse the patterns"}
+          </Link>
+          <Link href="/stuck" onClick={onClose} className={linkCls}>
+            Squad requests
+          </Link>
+        </div>
+
       </div>
 
-      {/* Escape hatches that teach rather than hand over an answer, plus a way
-          to reach the board — asking is not a dead end. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-hairline pt-3 text-xs leading-4">
-        <Link
-          href={`/practice/${problemSlug}`}
-          onClick={onClose}
-          className="flex min-h-[32px] items-center gap-1.5 text-text-tertiary transition-colors hover:text-text-primary"
+      {/* Outside the scrolling part, so the request can always be sent on a short screen. */}
+      <div className="flex shrink-0 flex-col gap-2 border-t border-hairline p-4">
+        {error && (
+          <p role="alert" className="text-sm leading-5 text-error">
+            {error}
+          </p>
+        )}
+        <Button
+          variant="primary"
+          size="full"
+          onClick={submit}
+          disabled={posting}
+          className="min-h-[44px] font-semibold"
         >
-          <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-          Re-read the problem
-        </Link>
-        <span className="text-text-disabled" aria-hidden>·</span>
-        <Link
-          href="/practice"
-          onClick={onClose}
-          className="flex min-h-[32px] items-center text-text-tertiary transition-colors hover:text-text-primary"
-        >
-          Browse the pattern
-        </Link>
-        <span className="text-text-disabled" aria-hidden>·</span>
-        <Link
-          href="/stuck"
-          className="flex min-h-[32px] items-center text-text-tertiary transition-colors hover:text-text-primary"
-        >
-          Squad requests
-        </Link>
+          {posting ? "Posting…" : `Ask for a ${LEVEL_LABEL[level].toLowerCase()}`}
+        </Button>
       </div>
-
-      {error && (
-        <p role="alert" className="text-xs leading-4 text-error">
-          {error}
-        </p>
-      )}
-
-      <Button
-        variant="primary"
-        size="full"
-        onClick={submit}
-        disabled={posting}
-        // shrink-0: in this max-h, overflow-y-auto column, md:min-h-0 let the
-        // button collapse to 0px once the ladder text overflowed, so the
-        // request could not be sent on a 900px-tall screen. Scroll instead.
-        className="min-h-[44px] shrink-0 font-semibold md:min-h-0"
-      >
-        <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-        {posting ? "Posting…" : `Ask for ${LEVEL_LABEL[level].toLowerCase()}`}
-      </Button>
     </div>
   );
 }

@@ -31,7 +31,7 @@ export function CellsFigure({ block: b }: { block: Extract<LessonBlockDoc, { kin
                 <div key={i} className="min-w-0 text-center">
                   <span
                     className={cn(
-                      "flex h-11 items-center justify-center rounded-sm border font-mono font-medium transition-colors duration-200 tnum md:h-12",
+                      "flex h-11 items-center justify-center rounded-sm border font-medium transition-colors duration-200 tnum md:h-12",
                       long || cols > 8 ? "text-xs md:text-sm" : "text-base md:text-lg",
                       lit
                         ? "border-2 border-pattern bg-primary-tint text-text-primary"

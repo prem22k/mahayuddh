@@ -39,3 +39,6 @@ export function newLine(before: string): string {
   const line = before.slice(before.lastIndexOf("\n") + 1);
   return `\n${/^\s*/.exec(line)![0]}${/[{:]\s*$/.test(line) ? "    " : ""}`;
 }
+
+/** Tells a lesson's code boxes apart when saving: "Your turn" is "", "Your turn: undo" is ":undo". */
+export const boxName = (heading: string) => heading.replace(/^Your turn/, "").replace(/\s+/g, "");

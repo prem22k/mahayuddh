@@ -79,6 +79,18 @@ So you keep each line as one thing with two parts. You met this in the sorting l
       ],
     },
     {
+      kind: "code",
+      heading: "Ties that go the other way",
+      intro: "Cards have a width and a height. Order them by width, smallest first. When two widths are equal, put the **taller** one first. The first part goes up and the tie goes down.",
+      code: "opposite-ties",
+      output: "2 3\n5 4\n6 7\n6 4",
+      notes: [
+        { part: "before", text: "[cpp] Different widths: `<` puts the smaller first. Same width: `>` puts the bigger height first. Each part has its own sign." },
+        { part: "compare", text: "[java] `Integer.compare(a, b)` puts small first. Swapping to `(b, a)`, as for the height, puts big first." },
+        { part: "-height", text: "[python] The sort goes small to big. A minus sign turns the order round for that one part, so `reverse=True` isn't needed. It works for numbers, not for text." },
+      ],
+    },
+    {
       kind: "text",
       heading: "Where else pairs turn up",
       body: `A seat in a hall is a row and a column. A move on a chess board is two such places. A score sheet is a name and a number. Whenever two values only make sense together, keep them together.
@@ -110,6 +122,14 @@ In practice questions, a common move is to remember each value **with its positi
       hint: "Keep the best player so far, not only the best number. Then the name comes along.",
       code: "top-scorer",
       output: "Ravi 71",
+    },
+    {
+      kind: "try",
+      heading: "Your turn: two directions",
+      task: "Students are (year, mark): (9, 60), (8, 75), (9, 88), (8, 91). Print them by year, smallest first, and within a year by mark, highest first. One student on each line.",
+      hint: "Compare years first. Only when they are equal, compare marks the other way round.",
+      code: "class-and-mark",
+      output: "8 91\n8 75\n9 88\n9 60",
     },
   ],
 };

@@ -102,7 +102,7 @@ It breaks when the question isn't one-way. If yes can turn back into no further 
     { slug: "find-first-and-last-position-of-element-in-sorted-array", tier: "core", note: "Values repeat, so search twice to find where the block starts and ends." },
     { slug: "search-a-2d-matrix", tier: "core", note: "Treat a grid as one long sorted row." },
     { slug: "find-minimum-in-rotated-sorted-array", tier: "core", note: "The row was rotated, so compare the middle with the last value." },
-    { slug: "search-in-rotated-sorted-array", tier: "core", note: "First work out which half is still in order, then ask if your number is in it." },
+    { slug: "search-in-rotated-sorted-array", tier: "core", note: "Find the break first, then search only the sorted piece that can hold your number." },
     { slug: "find-peak-element", tier: "core", note: "The row is not sorted, but the slope at the middle shows which side has a peak." },
     { slug: "koko-eating-bananas", tier: "core", note: "Guess an eating speed, test it, and halve the range of speeds." },
     { slug: "capacity-to-ship-packages-within-d-days", tier: "core", note: "Guess the ship's size, and test it by loading packages in order." },

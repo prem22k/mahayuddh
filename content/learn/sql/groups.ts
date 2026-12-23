@@ -72,6 +72,7 @@ PostgreSQL, and MySQL with its usual settings, refuse the query. SQLite, which r
         "Writing GROUP BY before WHERE, or after ORDER BY.",
       ],
     },
+    {"kind": "recipe", "heading": "The pattern", "same": ["Name what each row of the answer stands for.", "Group by that column.", "Count or add inside each group."], "decide": ["Group by", "Work out"], "rows": [{"question": "How many students live in each city?", "picks": ["city", "COUNT(*)"]}, {"question": "How many things has each student bought?", "picks": ["student_id", "SUM(quantity)"]}, {"question": "What is the dearest price of each kind of item?", "picks": ["kind", "MAX(price)"]}], "intro": "The words after \"each\" or \"per\" usually name the group."},
     {
       kind: "sqltask",
       heading: "The menu by kind",

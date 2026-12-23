@@ -159,6 +159,22 @@ To tell them apart, each node can carry a yes or no mark that says **a whole wor
         why: "r, a and m are there already, so you walk through them. Only the final a is new. If you said 4, you gave each name its own separate path.",
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The phone book is one question. Others are solved the same way. Three steps stay, and you choose two things.",
+        same: [
+          "Store the words letter by letter, sharing the same beginnings.",
+          "Walk down one letter at a time.",
+          "Stop when the next letter is missing.",
+        ],
+        decide: ["What you store", "What you ask at the end"],
+        rows: [
+          { question: "Does any contact start with ra?", picks: ["the contact names", "did every letter have a circle?"] },
+          { question: "Is rani a saved name?", picks: ["the names, with a mark where each ends", "is there a mark on the last circle?"] },
+          { question: "How many shop items start with ch?", picks: ["item names, with a count on each circle", "what is the count where you stop?"] },
+        ],
+      },
+      {
         kind: "list",
         heading: "How to spot this kind of question",
         items: [
@@ -179,12 +195,29 @@ To tell them apart, each node can carry a yes or no mark that says **a whole wor
     ],
   },
   intermediate: {
-    intro: "Here you build a structure with three operations: add a word, ask whether a word is stored, and ask whether any word starts a certain way.",
+    intro: "The steps every trie question shares, the trie built in code, and how to start on a new question.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **trie** is a tree of letters, one step down per letter, starting at the top node, the **root**. Every trie question has the same three steps. What differs is what you put in, what you write on a node, and how you walk.",
+        same: [
+          "**Build.** From the root, step down one letter at a time, making missing nodes.",
+          "**Note.** Write what you need on the nodes.",
+          "**Walk.** Follow letters down, and stop when the next node does not exist.",
+        ],
+        decide: ["Store", "Note", "Walk"],
+        rows: [
+          { question: "Add words; ask for a word or a beginning", picks: ["the words", "an end mark", "follow the letters; a word needs the mark"] },
+          { question: "Cut each word to its shortest root", picks: ["the roots", "an end mark", "stop at the first mark"] },
+          { question: "Total of the scores of all names with a beginning", picks: ["the names", "a running total on each node", "read the total where the beginning ends"] },
+          { question: "Does the latest text end with a banned word?", picks: ["the words backwards", "an end mark", "from the newest letter to older ones"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "The question",
-        body: `**Build something that supports \`insert(word)\`, \`search(word)\` and \`startsWith(prefix)\`.**
+        heading: "Fill in the first row",
+        body: `Take the first question in that table. **Build something that supports \`insert(word)\`, \`search(word)\` and \`startsWith(prefix)\`.**
 
 Store "cat" and "car". Then \`search("ca")\` must say false, because ca was never stored, while \`startsWith("ca")\` must say true.
 
@@ -193,9 +226,7 @@ A set of words handles \`search\` well. It can't answer \`startsWith\` without l
       {
         kind: "text",
         heading: "One node for each beginning",
-        body: `A **trie** (said "try") is a tree of letters. The top node, the **root**, stands for the empty beginning. Each step down adds one letter, so every node stands for one **prefix**, and words with the same start share nodes.
-
-Each node holds two things: links to its **children**, one for each possible next letter, and a mark \`is_end\` (\`isEnd\` in C++ and Java) that says a whole word finishes here.`,
+        body: "A **trie** (said \"try\") is a tree of letters. The top node, the **root**, stands for the empty beginning. Each step down adds one letter, so every node stands for one **prefix**, and words with the same start share nodes.\n\nEach node holds links to its **children**, one for each possible next letter, and a mark `is_end` (`isEnd` in C++ and Java) that says a whole word finishes here.",
       },
       {
         kind: "graph",
@@ -284,13 +315,20 @@ Each node holds two things: links to its **children**, one for each possible nex
 The price is memory. In the worst case every stored letter gets its own node, and each node has 26 boxes.`,
       },
       {
+        kind: "text",
+        heading: "Now change one row",
+        body: "**The roots are cat and bat. Shorten \"cattle\" and \"bats\".** Put the roots in a trie with end marks. Walk \"cattle\": c, a, t, and t is marked, so it becomes cat. You never look at the other three letters. \"bats\" becomes bat the same way. A word such as \"cow\" finds no o below c, so it stays as it is.",
+      },
+      {
         kind: "list",
-        heading: "Small changes, other questions",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Shortest root of a word.** Walk down and stop at the first end mark.",
-          "**How many words start this way?** Keep a counter in each node and add 1 on every node you pass while inserting.",
-          "**A dot that matches any letter.** At a dot, try every child.",
-          "**Capitals or symbols.** Use a map from letter to child in place of the 26 boxes.",
+          "Ask which words are asked about again and again. Those go in the trie.",
+          "Ask which end of the word is fixed. If matches are known by their last letter, store words backwards.",
+          "Ask what a node must tell you: a word ends here, which word, how many, or a total.",
+          "Ask how you move: one path, every child, or in step with a grid.",
+          "Decide when to stop early.",
         ],
       },
       {
@@ -307,6 +345,23 @@ The price is memory. In the worst case every stored letter gets its own node, an
   advanced: {
     intro: "Why the walk is enough, what a dot does to the cost, and how a trie cuts short a search through a grid of letters.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "The harder questions store something else in the nodes, or walk in another way.",
+        same: [
+          "Build the tree.",
+          "Note what you need on the nodes.",
+          "Walk, and stop when there is nowhere to go.",
+        ],
+        decide: ["Store", "Note", "Walk"],
+        rows: [
+          { question: "Which words can be traced in a grid?", picks: ["the word list", "the word on its last node", "move through grid and trie together"] },
+          { question: "Add up how many words share each beginning of a word", picks: ["the words", "a count on each node", "add the counts along the word"] },
+          { question: "Does the stream now end with a word?", picks: ["the words backwards", "an end mark", "newest letter first"] },
+          { question: "Largest XOR of two numbers", picks: ["numbers as bits, biggest place first", "nothing", "take the opposite bit when you can"] },
+        ],
+      },
       {
         kind: "text",
         heading: "Why one path settles it",
@@ -410,6 +465,15 @@ A query made of dots can visit every node down to that depth. The cost is no lon
         ],
       },
       {
+        kind: "text",
+        heading: "Walking a grid and a trie together",
+        body: `Write a function that takes a cell and a trie node. If the node has no child for the cell's letter, return. Otherwise step to that child and record its word, if it has one. Cross the cell out, call the function on the neighbours above, below, left and right that are inside the grid, then put the letter back. Start it from every cell, with the root.
+
+Take the rows \`ab\` and \`dc\`, with the words \`abc\` and \`ad\`. Start at a, go right to b, then down to c: \`abc\` is found. Back at a, go down to d: \`ad\` is found. Starting at b, the root has no b, so you stop at once.
+
+To save time, delete a child from the trie once it has no word and no children left.`,
+      },
+      {
         kind: "code",
         heading: "Many words in a grid",
         intro: "**Which words from a list can be traced through cells that share a side, using each cell once per word?** Searching once per word repeats the same walking. Put all words in a trie and move through grid and trie together. Each step into a neighbouring cell is also one step down the trie, and when the trie has no such step, you turn back.",
@@ -426,6 +490,11 @@ A query made of dots can visit every node down to that depth. The cost is no lon
         options: ["ab and abc", "only ab", "only abc"],
         answer: 1,
         why: "The search reaches ab first and returns, so it never steps on to c. A found word can be the beginning of a longer one, so record it and keep going.",
+      },
+      {
+        kind: "text",
+        heading: "Counts, backwards words and bits",
+        body: "**Counts.** Add 1 on every node you pass while inserting. With ab and ac, node a holds 2, b and c hold 1. The word ab scores 2 + 1 = 3.\n\n**Backwards.** With the word cd, store d then c. When d arrives in a stream after c, walk d, c and find the mark.\n\n**Bits.** A number is a string of 0s and 1s. In 3 places, 5 is `101` and 2 is `010`. Store every number this way. For 5, ask for 0, then 1, then 0, taking the other child only when the wanted one is missing. You reach 2, and 5 XOR 2 is 7. A higher place is worth more than all lower ones together, so the earliest choice matters most.",
       },
       {
         kind: "list",

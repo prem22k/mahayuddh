@@ -128,6 +128,31 @@ Nobody is visited twice, and the two lists keep the rounds from mixing. Press Ne
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Many questions are the phone chain in a new coat. Three steps never change. You choose two things.",
+        same: [
+          "Start with the top person as this round.",
+          "Take each person in this round, and put the people they phone in the next round.",
+          "When the round is used up, move to the next one.",
+        ],
+        decide: ["For each person", "When a round ends"],
+        rows: [
+          {
+            question: "Who hears the news in each round?",
+            picks: ["write down the name", "keep the names as one group"],
+          },
+          {
+            question: "How many people are in the busiest round?",
+            picks: ["count 1", "keep the bigger count"],
+          },
+          {
+            question: "In which round is the first person with nobody to phone?",
+            picks: ["ask if their list is empty", "add 1 to the round number; stop at the first yes"],
+          },
+        ],
+      },
+      {
         kind: "check",
         question: "Wen now phones a new person, Yusuf. In which round does Yusuf hear?",
         options: ["Round 3", "Round 4", "Round 5"],
@@ -160,23 +185,41 @@ Nobody is visited twice, and the two lists keep the rounds from mixing. Press Ne
     ],
   },
   intermediate: {
-    intro: "The usual way to write this uses one queue in place of two lists, and one saved number to mark where a level ends.",
+    intro: "One queue and one saved number answer almost any question about the levels of a tree. This level shows the three steps that never change and the four things you choose.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `A **binary tree** is made of nodes. Each holds a value and links to at most two **children**, \`left\` and \`right\`. The top node is the **root**.
-
-The root is 3. Its children are 9 and 20, and 20 has children 15 and 7. **Return the values level by level: [[3], [9, 20], [15, 7]].**`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **binary tree** is made of nodes, each with up to two **children**, `left` and `right`. The top node is the **root**, and a node with no children is a **leaf**. A **level** is all the nodes the same number of steps below the root. A **queue** is a line: you join at the back and leave from the front. Visiting a tree level by level with it is **breadth-first search**, or BFS.",
+        same: [
+          "Put the starting node in the queue.",
+          "**Count the queue.** That many nodes make up one level.",
+          "Take that many from the front, adding each one's children to the back.",
+        ],
+        decide: ["Goes in the queue", "Each node", "After a level", "Stop"],
+        rows: [
+          {
+            question: "List the values level by level",
+            picks: ["the node", "add its value to this level's list", "save the list", "when the queue is empty"],
+          },
+          {
+            question: "The average of each level",
+            picks: ["the node", "add its value to a total", "save total ÷ the count", "when the queue is empty"],
+          },
+          {
+            question: "What you see from the right side",
+            picks: ["the node", "if it is the last of the count, save it", "nothing", "when the queue is empty"],
+          },
+          {
+            question: "How deep is the nearest leaf?",
+            picks: ["the node", "ask if it has no children", "add 1 to the depth, which starts at 1", "at the first leaf"],
+          },
+        ],
       },
       {
         kind: "text",
-        heading: "A queue does the ordering",
-        body: `A **queue** works like a line at a ticket counter. You join at the back and leave from the front. Put the root in. Then keep taking the front node and putting its children at the back.
-
-Children always join behind everyone already waiting, so all of one level leaves before any of the next. This order is called **breadth-first search**, or BFS.
-
-To know where a level ends, **count the queue before you start taking**. At that moment it holds one whole level and nothing else.`,
+        heading: "One row in full: list by level",
+        body: "The root is 3. Its children are 9 and 20, and 20 has children 15 and 7. **Return the values level by level: [[3], [9, 20], [15, 7]].**\n\nPut the root in the queue. Children always join behind everyone already waiting, so all of one level leaves before any of the next.\n\nTo know where a level ends, count the queue **before** you start taking. At that moment it holds one whole level and nothing else.",
       },
       {
         kind: "graph",
@@ -249,20 +292,27 @@ To know where a level ends, **count the queue before you start taking**. At that
       },
       {
         kind: "text",
+        heading: "A second row: the average of each level",
+        body: "Same tree, same three steps. **What is the average of each level?** In place of a list, keep a total that starts at 0 for every level.\n\nThe count is 1 and the total is 3, so the average is 3. Next the count is 2: the total is 9 + 20 = 29, and 29 ÷ 2 = 14.5. Last, 15 + 7 = 22, and 22 ÷ 2 = 11.\n\nThe number you counted does two jobs: it says where the level ends, and it is what you divide by.",
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Is it about levels, or about the nearest of something? If it is about whole branches, such as heights, use recursion.",
+          "Do you need to know anything about a node besides its value, such as its parent or its place? Put that in the queue with it.",
+          "What do you do with each node as you take it?",
+          "What must be fresh at the start of a level, and what do you save at the end?",
+          "Can you stop early?",
+        ],
+      },
+      {
+        kind: "text",
         heading: "How much work is it?",
         body: `Each node joins the queue once and leaves once, so the time is **O(n)**: twice the nodes, about twice the work.
 
 The queue holds about a level or two at a time, so memory is **O(w)**, where w is the widest level. In a full tree the bottom level has about half of all the nodes.`,
-      },
-      {
-        kind: "list",
-        heading: "Same loop, different line in the middle",
-        items: [
-          "**Right side view.** Keep only the last node taken in each level.",
-          "**Average or largest per level.** Keep a running total or a biggest value in place of a list.",
-          "**Zigzag.** Build the level as usual, then turn every second finished level backwards.",
-          "**Nearest leaf.** A leaf has no children. Return the depth as soon as you take one.",
-        ],
       },
       {
         kind: "list",
@@ -276,7 +326,7 @@ The queue holds about a level or two at a time, so memory is **O(w)**, where w i
     ],
   },
   advanced: {
-    intro: "Why the order comes out right, a tempting change that breaks it, and when stopping early is worth it.",
+    intro: "Why the order comes out right, a tempting change that breaks it, and the harder questions that carry more in the queue or spread in every direction.",
     blocks: [
       {
         kind: "text",
@@ -395,6 +445,55 @@ But the level being read was queued one step earlier. Changing how children join
             text: "depends on the shape. A nearby leaf can end the search after a few nodes, even under a very deep branch. A tree that is one chain still costs O(n).",
           },
         ],
+      },
+      {
+        kind: "recipe",
+        heading: "Harder questions, same four choices",
+        intro: "The queue and the count stay. The harder ones change what travels with a node, or which nodes count as next to it.",
+        same: [
+          "Put the starting node or nodes in the queue.",
+          "Count the queue: that is one round.",
+          "Take that many, adding what is next to each and not yet seen.",
+        ],
+        decide: ["Goes in the queue", "Each node", "After a level", "Stop"],
+        rows: [
+          {
+            question: "How wide is the widest level, gaps included?",
+            picks: [
+              "node and position number",
+              "note the first and last position",
+              "keep the biggest last − first + 1",
+              "when the queue is empty",
+            ],
+          },
+          {
+            question: "Read the tree column by column",
+            picks: [
+              "node, row and column",
+              "file (row, value) under its column",
+              "nothing",
+              "when the queue is empty, then sort",
+            ],
+          },
+          {
+            question: "Which nodes are k links from a given node?",
+            picks: ["the node", "add unseen children and parent", "count one more round", "after k rounds"],
+          },
+          {
+            question: "How long until a sickness reaches every node?",
+            picks: ["the node", "add unseen children and parent", "add 1 minute", "when the queue is empty"],
+          },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Carry more with each node",
+        body: "A level can have gaps, and a queue holds only real nodes. So give every node a place number and queue the pair. The root is 0. The children of place p are at 2p and 2p + 1.\n\nIf the root's left child has only a left child, and its right child only a right child, the bottom two get places 0 and 3. The width is 3 − 0 + 1 = 4, although the level holds two nodes.\n\nColumns work the same way: a left child is one column lower, a right child one higher.",
+      },
+      {
+        kind: "text",
+        heading: "Spreading upward too",
+        body: "A sickness, or a distance, can travel from a child to its parent, and the tree has no link that way. So first walk the whole tree and write down each node's parent in a table.\n\nThen start the queue at the given node. Next to it are its left child, right child and parent. Keep a **seen** set and add a node only once, or you bounce straight back where you came from. Each pass of the outer loop is now one link further away.",
       },
       {
         kind: "check",

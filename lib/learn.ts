@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { TRACKS } from "@/content/learn";
 import type { LearnLesson, LearnTrack } from "@/content/learn/types";
+import type { LessonBlock } from "@/content/primers/types";
 import { ROADMAP, ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { visibleCode } from "@/lib/lessonCode";
-import { PATTERNS } from "@/lib/learnProgress";
-import type { LessonBlockDoc, PrimerCode } from "@/types/database";
+import { SQL_PRACTICE } from "@/content/learn/sql/practice";
+import { chapterId, PATTERNS } from "@/lib/learnProgress";
+import type { LessonBlockDoc, LessonDoc, PrimerCode } from "@/types/database";
 
 /** A lesson as the contents lists need it. */
 export interface LearnEntry {
@@ -19,7 +21,12 @@ export interface LearnOutline {
   intro: string;
   parts: { title: string; lessons: LearnEntry[] }[];
 }
-export type LearnLessonDoc = Omit<LearnLesson, "blocks"> & { blocks: LessonBlockDoc[] };
+export type LearnLessonDoc = Omit<LearnLesson, "blocks" | "levels" | "practice"> & {
+  /** `hints`: where the question sits on our own practice pages, when it does. */
+  practice?: { title: string; href: string; note: string; hints?: string }[];
+  blocks: LessonBlockDoc[];
+  levels?: Record<"intermediate" | "advanced", LessonDoc>;
+};
 
 const entry = ({ slug, title, summary }: LearnLesson): LearnEntry => ({ slug, title, summary });
 
@@ -50,14 +57,42 @@ export function readSnippet(track: string, name: string): PrimerCode {
   return { cpp: read("cpp"), java: read("java"), python: read("py") };
 }
 
+const sqlPage = (group: string) => `/practice/sql/${chapterId(group)}`;
+
+function hintsFor(leetcode: string): string | undefined {
+  const slug = leetcode.match(/problems\/([a-z0-9-]+)/)?.[1];
+  const group = SQL_PRACTICE.find((g) => g.questions.some((q) => q.slug === slug));
+  return group && `${sqlPage(group.title)}#${slug}`;
+}
+
 /**
  * A lesson with its snippets read from disk. Build time only: the lesson route
  * is fully static (dynamicParams = false), so no deployed function needs the files.
  */
-export function getLearnLesson(track: string, slug: string): { track: LearnOutline; lesson: LearnLessonDoc; setup?: string } | null {
+export function getLearnLesson(
+  track: string,
+  slug: string
+): { track: LearnOutline; lesson: LearnLessonDoc; setup?: string; practice?: string } | null {
   const t = TRACKS.find((x) => x.slug === track);
   const lesson = t?.parts.flatMap((p) => p.lessons).find((l) => l.slug === slug);
   if (!t || !lesson) return null;
-  const blocks = lesson.blocks.map((b) => ("code" in b ? { ...b, code: readSnippet(t.slug, b.code) } : b)) as LessonBlockDoc[];
-  return { track: outline(t), lesson: { ...lesson, blocks }, setup: t.setup };
+  const withCode = (blocks: LessonBlock[]) => blocks.map((b) => ("code" in b ? { ...b, code: readSnippet(t.slug, b.code) } : b)) as LessonBlockDoc[];
+  const { levels } = lesson;
+  // SQL practice pages are named after the course's parts.
+  const part = t.parts.find((p) => p.lessons.includes(lesson));
+  const group = t.slug === "sql" ? SQL_PRACTICE.find((g) => g.title === part?.title) : undefined;
+  return {
+    track: outline(t),
+    lesson: {
+      ...lesson,
+      practice: lesson.practice?.map((q) => ({ ...q, hints: t.slug === "sql" ? hintsFor(q.href) : undefined })),
+      blocks: withCode(lesson.blocks),
+      levels: levels && {
+        intermediate: { ...levels.intermediate, blocks: withCode(levels.intermediate.blocks) },
+        advanced: { ...levels.advanced, blocks: withCode(levels.advanced.blocks) },
+      },
+    },
+    setup: t.setup,
+    practice: group && sqlPage(group.title),
+  };
 }

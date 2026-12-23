@@ -77,6 +77,22 @@ You may also meet \`RIGHT JOIN\`, which keeps the second table instead. Swapping
       ],
     },
     {
+      kind: "recipe",
+      heading: "The pattern",
+      intro: "When a question says every, even, or never, follow the same steps.",
+      same: [
+        "Write the table whose rows must all stay after `FROM`.",
+        "`LEFT JOIN` the other table, and say in `ON` how the rows match.",
+        "Look at what an empty match shows: `NULL`.",
+      ],
+      decide: ["Keep all of", "With the empty rows"],
+      rows: [
+        { question: "Which students have never ordered?", picks: ["students", "keep only those, with `o.id IS NULL`"] },
+        { question: "How many times was each item ordered, even zero?", picks: ["items", "count `o.id`, so they give 0"] },
+        { question: "Show each student with their orders, if any.", picks: ["students", "leave them in, showing `NULL`"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Show the **name** of every student who has never ordered. One column.",

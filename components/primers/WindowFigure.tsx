@@ -43,7 +43,7 @@ export function WindowFigure({ block }: { block: Extract<LessonBlockDoc, { kind:
               <span
                 key={i}
                 className={cn(
-                  "flex h-12 items-center justify-center border-y border-r border-hairline-strong font-mono text-lg font-medium transition-colors duration-200 tnum first:rounded-l-sm first:border-l last:rounded-r-sm md:h-16 md:text-2xl",
+                  "flex h-12 items-center justify-center border-y border-r border-hairline-strong text-lg font-medium transition-colors duration-200 tnum first:rounded-l-sm first:border-l last:rounded-r-sm md:h-16 md:text-2xl",
                   inside(i, step) ? "bg-primary-tint text-text-primary" : "bg-surface text-text-tertiary"
                 )}
               >

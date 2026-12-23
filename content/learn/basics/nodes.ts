@@ -3,7 +3,7 @@ import type { LearnLesson } from "../types.ts";
 export const lesson: LearnLesson = {
   slug: "nodes",
   title: "Boxes that point to boxes",
-  summary: "Make your own type of box, link boxes into chains and trees, and walk along them.",
+  summary: "Link boxes into chains and trees, and walk along them.",
   blocks: [
     {
       kind: "text",
@@ -12,15 +12,9 @@ export const lesson: LearnLesson = {
 
 Data can be built this way. One box holds a value and also says **which box comes next**. Such a box is called a **node**. A chain of them is a **linked list**.
 
-No ready-made type says "a number and a next box", so you describe your own.
+No ready-made type says "a number and a next box", so you make your own, with a class.
 
-[cpp] You describe it with a \`struct\`: a list of the parts every such box has.
-
-[java] You describe it with a \`class\`: a list of the parts every such box has.
-
-[python] You describe it with a \`class\`: a description of what every such box holds.
-
-Each box made from that description is called an **object**.`,
+[cpp] Here it is written \`struct\`. That is a class whose fields any line may use.`,
     },
     {
       kind: "words",
@@ -68,10 +62,10 @@ Each box made from that description is called an **object**.`,
         { part: "Node a{10, nullptr}", text: "[cpp] Makes one box with `value` 10 and `next` `nullptr`. The values go in the order the parts are listed." },
         { part: "a.next = &b", text: "[cpp] A dot reaches a part of a box. `&b` means \"where `b` is\"." },
         { part: "at->value", text: "[cpp] When you hold a pointer and not the box, use `->` to reach a part." },
-        { part: "static class Node", text: "[java] Says every `Node` has `value` and `next`. The line `Node(int value)` runs when a box is made. `this.value` means this box's own `value`." },
-        { part: "new Node(10)", text: "[java] Makes one box. A dot reaches its parts, as in `a.next`. A `next` not yet set is `null`." },
-        { part: "__init__", text: "[python] Runs when a box is made. `self` is the box being made, and `self.value` is its own value." },
-        { part: "Node(10)", text: "[python] Makes one box. A dot reaches its parts. `is not None` asks whether there is a box." },
+        { part: "static class Node", text: "[java] Says every `Node` has `value` and `next`. In the constructor, `this.value` is the box's field and plain `value` is the number passed in." },
+        { part: "new Node(10)", text: "[java] Makes one box. A `next` not yet set is `null`." },
+        { part: "__init__", text: "[python] The constructor gives each new box its value, and a `next` that leads nowhere yet." },
+        { part: "Node(10)", text: "[python] Makes one box. `is not None` asks whether there is a box." },
         { part: "Cost", text: "Reaching the tenth box means following nine links: O(n). A list jumps straight there. But adding a box at the front of a chain is O(1)." },
       ],
     },

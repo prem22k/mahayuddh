@@ -14,7 +14,11 @@ const nextConfig: NextConfig = {
   },
   /** The old list of pattern lessons is now a course on the Learn page. */
   async redirects() {
-    return [{ source: "/primers", destination: "/learn/patterns", permanent: false }];
+    return [
+      { source: "/primers", destination: "/learn/patterns", permanent: false },
+      { source: "/patterns", destination: "/practice", permanent: false },
+      { source: "/learn/sql/practice", destination: "/practice/sql", permanent: true },
+    ];
   },
   /**
    * Security response headers.

@@ -2,27 +2,12 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  X,
-  Check,
-  ArrowRight,
-  BadgeCheck,
-  GraduationCap,
-  Swords,
-  CircleQuestionMark,
-  BookOpen,
-  MessagesSquare,
-  Shield,
-  Globe,
-  Lock,
-  SquarePen,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { X } from "lucide-react";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { ruled } from "@/components/ui/Paper";
 import { cn } from "@/lib/utils";
 import {
   captionMetadata,
@@ -76,21 +61,21 @@ const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
 
 type Tile = "solve" | "teach" | "challenge" | "stuck" | "resource" | "discuss";
 
-const TILES: { id: Tile; label: string; icon: LucideIcon }[] = [
-  { id: "solve", label: "Share a solve", icon: BadgeCheck },
-  { id: "teach", label: "Teach", icon: GraduationCap },
-  { id: "challenge", label: "Challenge", icon: Swords },
-  { id: "stuck", label: "Ask for help", icon: CircleQuestionMark },
-  { id: "resource", label: "Share a resource", icon: BookOpen },
-  { id: "discuss", label: "Start a discussion", icon: MessagesSquare },
+const TILES: { id: Tile; label: string }[] = [
+  { id: "solve", label: "Share a solve" },
+  { id: "teach", label: "Teach" },
+  { id: "challenge", label: "Challenge" },
+  { id: "stuck", label: "Ask for help" },
+  { id: "resource", label: "Share a resource" },
+  { id: "discuss", label: "Start a discussion" },
 ];
 
 const TILE_BLURB: Record<Exclude<Tile, "discuss">, string> = {
-  solve: "Picks a battle you solved.",
+  solve: "Pick a question you solved.",
   teach: "Puts a public approach or lesson in the feed.",
-  challenge: "Picks a squad-mate and a problem.",
-  stuck: "A level, so nobody answers above it.",
-  resource: "One of your vault items.",
+  challenge: "Pick someone in your squad and a question.",
+  stuck: "Pick a question and how much help you want. Nobody may answer with more.",
+  resource: "Pick something you saved in your vault.",
 };
 
 /** "today" / "yesterday" / "Sat" / "12 Oct" for a battle's start. */
@@ -105,9 +90,10 @@ function dayLabel(iso: string): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-/** Section label: a quiet sans label on desktop, a mono caps caption on phones. */
-const sectionLabelCls =
-  "text-sm font-medium text-text-primary max-md:font-mono max-md:text-xs max-md:uppercase max-md:tracking-[0.06em] max-md:text-text-tertiary";
+const sectionLabelCls = "text-[15px] font-semibold leading-6 text-text-primary";
+
+const fieldCls =
+  "w-full min-h-[44px] rounded-md border border-hairline-strong bg-well px-3 py-2 text-[15px] leading-6 text-text-primary placeholder:text-text-tertiary focus:border-text-tertiary";
 
 export function FeedComposer({
   onClose,
@@ -284,9 +270,9 @@ export function FeedComposer({
       if (!res.ok) {
         setError(
           res.reason === "duplicate"
-            ? "There is already an open challenge on that problem between you two."
+            ? "There is already an open challenge on that question between you two."
             : res.reason === "invalid"
-              ? "That challenge wouldn't be valid — check the problem and your time."
+              ? "That challenge won't work. Check the question and your time."
               : "Couldn't send that challenge. Retry."
         );
         return;
@@ -362,13 +348,10 @@ export function FeedComposer({
   }, [resources, pickedResource, squadId, audience, caption, finish, invalidate]);
 
 
-  const selectCls =
-    "w-full min-h-[44px] rounded-md border border-hairline bg-well px-3 py-2 text-sm text-text-primary focus:border-hairline-strong focus:outline-hidden md:min-h-10";
-
   const picker = useMemo(() => {
     const empty = (msg: string, cta?: { label: string; href: string }) => (
-      <div className="rounded-md border border-hairline bg-well px-3 py-4 text-center">
-        <p className="text-xs leading-5 text-text-secondary">{msg}</p>
+      <div className="border-y border-hairline py-3">
+        <p className="text-sm leading-5 text-text-secondary">{msg}</p>
         {cta && (
           <button
             type="button"
@@ -376,7 +359,7 @@ export function FeedComposer({
               onClose();
               router.push(cta.href);
             }}
-            className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-3 text-xs font-medium text-text-primary underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline"
           >
             {cta.label}
           </button>
@@ -385,11 +368,7 @@ export function FeedComposer({
     );
 
     if (tileLoading) {
-      return (
-        <div className="rounded-md border border-hairline bg-well px-3 py-4 text-center">
-          <p className="text-xs leading-5 text-text-secondary">Loading options…</p>
-        </div>
-      );
+      return <p className="border-y border-hairline py-3 text-sm text-text-secondary">Loading options…</p>;
     }
 
     const radioRow = (
@@ -407,58 +386,31 @@ export function FeedComposer({
         aria-checked={selected}
         onClick={onPick}
         className={cn(
-          "flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-md border p-3 text-left transition-colors max-md:rounded-lg max-md:p-2.5",
-          selected
-            ? "border-hairline-strong bg-surface-overlay max-md:border-primary/60 max-md:bg-well"
-            : "border-hairline bg-surface hover:bg-surface-raised"
+          "flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-2 py-2.5 text-left transition-colors",
+          selected ? "bg-primary-tint" : "hover:bg-surface-raised"
         )}
       >
-        <span
-          className={cn(
-            "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
-            selected ? "border-2 border-primary" : "border border-text-disabled"
-          )}
-        >
-          {selected && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
-        </span>
+        <Dot on={selected} />
         <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center gap-2">
-            <span
-              className={cn(
-                "truncate text-sm text-text-primary",
-                selected ? "font-semibold" : "font-medium"
-              )}
-            >
-              {title}
-            </span>
-            {opts.number && (
-              <span className="hidden shrink-0 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary tnum md:inline">
-                No. {opts.number}
-              </span>
-            )}
-            {opts.badge && <span className="shrink-0 md:hidden">{opts.badge}</span>}
-          </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-tertiary">
-            {opts.badge && <span className="hidden md:inline-flex">{opts.badge}</span>}
+          <span className="block truncate text-[15px] font-semibold leading-6 text-text-primary">{title}</span>
+          <span className="flex flex-wrap items-center gap-x-3 text-sm leading-5 text-text-secondary">
             {meta}
+            {opts.number && <span className="tnum">Number {opts.number}</span>}
+            {opts.badge}
           </span>
         </span>
-        {opts.aside && (
-          <span className="shrink-0 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary max-md:rounded-xs max-md:border max-md:border-hairline max-md:bg-surface max-md:px-1.5 max-md:py-0.5">
-            {opts.aside}
-          </span>
-        )}
+        {opts.aside && <span className="shrink-0 text-sm text-text-secondary tnum">{opts.aside}</span>}
       </button>
     );
 
     if (tile === "solve") {
       if (battles.length === 0)
-        return empty("No finished battles yet. Solve one and share it here.", {
-          label: "Go to today's battle",
+        return empty("Nothing solved yet. Solve a question and share it here.", {
+          label: "Go to today's question",
           href: "/home",
         });
       return (
-        <div className="space-y-1.5" role="radiogroup" aria-label="Pick a battle">
+        <div className={ruled} role="radiogroup" aria-label="Pick a question you solved">
           {battles.slice(0, 5).map((b) => {
             const selected = pickedBattle === b.id;
             const time = b.duration_sec != null ? formatDuration(b.duration_sec) : null;
@@ -467,19 +419,12 @@ export function FeedComposer({
               selected,
               () => setPickedBattle(b.id),
               battleTitle(b.problem_slug),
-              <span
-                className={cn(
-                  "font-mono tnum",
-                  time ? (selected ? "max-md:text-primary" : "max-md:text-text-secondary") : ""
-                )}
-              >
-                {time ?? "Solved"}
-              </span>,
+              <span className="tnum">{time ?? "Solved"}</span>,
               {
                 number: battleMeta.get(b.problem_slug)?.number ?? null,
                 badge:
                   b.evidence === "leetcode" ? (
-                    <VerifiedBadge className="h-5 gap-0.5 border border-verified/30 px-1.5 font-mono text-[11px]" />
+                    <span className="text-verified">Checked</span>
                   ) : undefined,
                 aside: dayLabel(b.started_at),
               }
@@ -494,7 +439,7 @@ export function FeedComposer({
         return empty("No public approaches or lessons yet. Only public ones can be shared.");
       }
       return (
-        <div className="space-y-1.5" role="radiogroup" aria-label="Pick something you wrote">
+        <div className={ruled} role="radiogroup" aria-label="Pick something you wrote">
           {teaching.map((t) =>
             radioRow(
               `${t.kind}:${t.id}`,
@@ -510,17 +455,17 @@ export function FeedComposer({
 
     if (tile === "challenge") {
       if (people.length === 0) return empty("Nobody to challenge. This needs a squad with at least one other member.");
-      if (problems.length === 0) return empty("No solved problems to challenge with.");
+      if (problems.length === 0) return empty("Solve a question first, then challenge someone with it.");
       return (
         <div className="space-y-2">
-          <select value={pickedPerson} onChange={(e) => setPickedPerson(e.target.value)} className={selectCls} aria-label="Pick a squad mate">
-            <option value="">Pick a squad-mate…</option>
+          <select value={pickedPerson} onChange={(e) => setPickedPerson(e.target.value)} className={fieldCls} aria-label="Pick someone in your squad">
+            <option value="">Pick someone in your squad…</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>@{p.username}</option>
             ))}
           </select>
-          <select value={pickedProblem} onChange={(e) => setPickedProblem(e.target.value)} className={selectCls} aria-label="Pick a problem">
-            <option value="">Pick a problem…</option>
+          <select value={pickedProblem} onChange={(e) => setPickedProblem(e.target.value)} className={fieldCls} aria-label="Pick a question">
+            <option value="">Pick a question…</option>
             {problems.map((p) => (
               <option key={p.slug} value={p.slug}>{p.title}</option>
             ))}
@@ -531,30 +476,27 @@ export function FeedComposer({
             inputMode="numeric"
             placeholder="Your time in seconds (optional)"
             aria-label="Your time in seconds (optional)"
-            className={cn(selectCls, "font-mono placeholder:text-text-disabled")}
+            className={cn(fieldCls, "tnum")}
           />
         </div>
       );
     }
 
     if (tile === "stuck") {
-      if (problems.length === 0) return empty("Ask about a problem you have already logged a solve for.");
+      if (problems.length === 0) return empty("You can ask about a question once you have logged a solve for it.");
       return (
         <div className="space-y-2">
-          <select value={pickedProblem} onChange={(e) => setPickedProblem(e.target.value)} className={selectCls} aria-label="Pick a problem">
-            <option value="">Pick a problem…</option>
+          <select value={pickedProblem} onChange={(e) => setPickedProblem(e.target.value)} className={fieldCls} aria-label="Pick a question">
+            <option value="">Pick a question…</option>
             {problems.map((p) => (
               <option key={p.slug} value={p.slug}>{p.title}</option>
             ))}
           </select>
-          <select value={level} onChange={(e) => setLevel(e.target.value)} className={selectCls} aria-label="Help level">
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className={fieldCls} aria-label="Help level">
             {STUCK_LEVELS.map((l) => (
               <option key={l} value={l}>{LEVEL_LABEL[l]}</option>
             ))}
           </select>
-          <p className="text-xs leading-5 text-text-tertiary">
-            The level is a contract: nobody may answer above it.
-          </p>
         </div>
       );
     }
@@ -562,7 +504,7 @@ export function FeedComposer({
     if (tile === "resource") {
       if (resources.length === 0) return empty("No vault items yet.");
       return (
-        <div className="space-y-1.5" role="radiogroup" aria-label="Pick a resource">
+        <div className={ruled} role="radiogroup" aria-label="Pick a resource">
           {resources.map((r) =>
             radioRow(`${r.id}`, pickedResource === r.id, () => setPickedResource(r.id), r.label, r.sublabel)
           )}
@@ -571,7 +513,7 @@ export function FeedComposer({
     }
 
     return null;
-  }, [tile, tileLoading, battles, teaching, people, problems, resources, pickedBattle, pickedTeach, pickedPerson, pickedProblem, pickedResource, myTimeSec, level, selectCls, battleMeta, battleTitle, router, onClose]);
+  }, [tile, tileLoading, battles, teaching, people, problems, resources, pickedBattle, pickedTeach, pickedPerson, pickedProblem, pickedResource, myTimeSec, level, battleMeta, battleTitle, router, onClose]);
 
   const canSubmit =
     (tile === "solve" && pickedBattle !== "") ||
@@ -589,113 +531,66 @@ export function FeedComposer({
   };
 
   const pickedBattleRow = battles.find((b) => b.id === pickedBattle);
-  const activeTile = TILES.find((t) => t.id === tile);
   const audienceNote =
-    audience === "squad" ? `Visible to ${squadName ? `${squadName} squad` : "your squad"}` : "Visible to everyone";
+    audience === "squad" ? `Visible to ${squadName ?? "your squad"}` : "Visible to everyone";
 
   return (
     <ModalShell
-      label="Post to feed"
+      label="Write a post"
       onClose={onClose}
       variant="sheet"
       zIndexClass="z-300"
       maxWidthClass="max-w-[560px]"
       panelClassName="flex max-h-[92dvh] flex-col overflow-hidden p-0 md:max-h-[calc(100dvh-32px)]"
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-4 pb-2.5 pt-6 md:px-6 md:pb-3">
-        <div className="flex min-w-0 items-center gap-2 md:gap-3">
-          <SquarePen className="h-5 w-5 shrink-0 text-primary md:hidden" strokeWidth={1.5} aria-hidden />
-          <h2 className="text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
-            Post to feed
-          </h2>
-          {activeTile && (
-            <span className="hidden h-6 items-center rounded-xs border border-primary/30 bg-primary-tint px-2 font-mono text-xs font-medium tracking-[0.06em] text-primary md:inline-flex">
-              {activeTile.label}
-            </span>
-          )}
-        </div>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline-strong px-4 pb-2.5 pt-6 md:px-6 md:py-3">
+        <h2 className="type-title text-text-primary">Write a post</h2>
         <button
           onClick={onClose}
           aria-label="Close"
-          className="-mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary md:mr-0 md:h-8 md:w-8"
+          className="-mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
         >
           <X className="h-5 w-5" strokeWidth={1.5} />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 md:space-y-6 md:px-6 md:py-4">
-        <section className="space-y-1.5 md:space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-text-tertiary max-md:font-mono max-md:uppercase max-md:tracking-[0.06em]">
-              Select intent
-            </span>
-            {activeTile && (
-              <span className="rounded-xs border border-hairline bg-primary-tint px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-primary md:hidden">
-                {activeTile.label}
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 md:gap-2" role="radiogroup" aria-label="Post type">
-            {TILES.map((t) => {
-              const active = tile === t.id;
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    if (t.id === "discuss") {
-                      onClose();
-                      onDiscuss();
-                      return;
-                    }
-                    setTile(t.id);
-                    setError(null);
-                  }}
-                  className={cn(
-                    "group flex min-h-16 cursor-pointer flex-col items-start justify-between gap-1 rounded-md border p-2 text-left transition-colors md:min-h-0 md:justify-start md:p-2.5",
-                    active
-                      ? "border-primary bg-surface-overlay text-text-primary ring-1 ring-primary/40 max-md:border-primary/50 max-md:bg-primary-tint max-md:ring-0"
-                      : "border-hairline bg-surface text-text-secondary hover:border-hairline-strong hover:bg-surface-overlay hover:text-text-primary"
-                  )}
-                >
-                  <span className="flex w-full items-center justify-between">
-                    <Icon
-                      className={cn(
-                        "h-[18px] w-[18px]",
-                        active ? "text-primary" : "text-text-tertiary group-hover:text-text-primary"
-                      )}
-                      strokeWidth={1.5}
-                      aria-hidden
-                    />
-                    {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
-                  </span>
-                  <span className="text-xs font-medium leading-tight md:text-[13px]">{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 md:px-6">
+        <div className="grid grid-cols-2 gap-x-3 sm:grid-cols-3" role="radiogroup" aria-label="Post type">
+          {TILES.map((t) => {
+            const active = tile === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  if (t.id === "discuss") {
+                    onClose();
+                    onDiscuss();
+                    return;
+                  }
+                  setTile(t.id);
+                  setError(null);
+                }}
+                className={cn(
+                  "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-semibold leading-5 transition-colors",
+                  active ? "bg-primary-tint text-text-primary" : "text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                )}
+              >
+                <Dot on={active} />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
 
         <section className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className={sectionLabelCls}>
-              {tile === "solve" && "Pick a battle"}
-              {tile === "teach" && "Pick something you wrote"}
-              {tile === "challenge" && "Pick a squad mate and a problem"}
-              {tile === "stuck" && "Pick a problem and a level"}
-              {tile === "resource" && "Pick a vault item"}
+          {tile !== "discuss" && <p className={sectionLabelCls}>{TILE_BLURB[tile]}</p>}
+          {tile === "solve" && battles.length > 0 && (
+            <p className="text-sm text-text-secondary tnum">
+              Your {Math.min(battles.length, 5)} latest {Math.min(battles.length, 5) === 1 ? "solve" : "solves"}.
             </p>
-            {tile === "solve" && battles.length > 0 && (
-              <span className="font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary tnum">
-                {Math.min(battles.length, 5)} recent {Math.min(battles.length, 5) === 1 ? "solve" : "solves"}
-              </span>
-            )}
-          </div>
-          {tile !== "solve" && tile !== "discuss" && (
-            <p className="text-xs leading-5 text-text-tertiary">{TILE_BLURB[tile]}</p>
           )}
           {picker}
         </section>
@@ -706,9 +601,7 @@ export function FeedComposer({
               <label htmlFor="composer-caption" className={sectionLabelCls}>
                 Add a line (optional)
               </label>
-              <span className="font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary tnum">
-                {caption.length}/280
-              </span>
+              <span className="text-[13px] text-text-secondary tnum">{caption.length}/280</span>
             </div>
             <textarea
               id="composer-caption"
@@ -716,117 +609,68 @@ export function FeedComposer({
               onChange={(e) => setCaption(e.target.value.slice(0, 280))}
               rows={2}
               placeholder="Finally saw why the loop order matters."
-              className="w-full resize-y rounded-md border border-hairline bg-well px-3 py-2.5 text-[15px] leading-6 text-text-primary placeholder:text-text-disabled focus:border-hairline-strong focus:outline-hidden max-md:rounded-lg max-md:text-sm"
+              className={cn(fieldCls, "resize-y")}
             />
           </section>
         )}
 
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-medium text-text-tertiary max-md:font-mono max-md:uppercase max-md:tracking-[0.06em]">
-              Audience
-            </span>
-            <SegmentedControl
-              label="Who sees this post"
-              value={audience}
-              onChange={setAudience}
-              className="max-md:h-auto [&>button]:whitespace-nowrap"
-              options={[
-                { value: "squad", label: "Squad" },
-                { value: "everyone", label: "Everyone" },
-              ]}
-            />
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className={sectionLabelCls}>Who sees it</span>
+          <SegmentedControl
+            label="Who sees this post"
+            value={audience}
+            onChange={setAudience}
+            className="max-md:h-auto [&>button]:whitespace-nowrap"
+            options={[
+              { value: "squad", label: "Squad" },
+              { value: "everyone", label: "Everyone" },
+            ]}
+          />
+        </div>
 
-          {tile === "solve" && pickedBattleRow && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-text-tertiary">Preview as it will appear</span>
-                <span className="flex items-center gap-1 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary">
-                  {audience === "squad" ? (
-                    <Lock className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} aria-hidden />
-                  ) : (
-                    <Globe className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
+        {tile === "solve" && pickedBattleRow && (
+          <section className="border-t border-hairline pt-3">
+            <p className="text-sm text-text-secondary">Your post will look like this</p>
+            <div className="mt-2 flex gap-3">
+              <Avatar name={profile?.username ?? "You"} src={profile?.avatar_url} size="md" />
+              <div className="min-w-0">
+                <p className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
+                  <span className="font-semibold text-text-primary">{profile?.username ?? "You"}</span> solved{" "}
+                  <span className="font-medium text-text-primary">{battleTitle(pickedBattleRow.problem_slug)}</span>
+                  {pickedBattleRow.duration_sec != null && (
+                    <>
+                      {" "}in <span className="text-text-primary tnum">{formatDuration(pickedBattleRow.duration_sec)}</span>
+                    </>
                   )}
-                  {audience === "squad" ? "Squad-only" : "Everyone"}
-                </span>
-              </div>
-              <div className="space-y-2 rounded-md border border-hairline bg-surface p-3 md:p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Avatar
-                      name={profile?.username ?? "You"}
-                      src={profile?.avatar_url}
-                      size="md"
-                      className="ring-1 ring-primary/30"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-text-primary">
-                          {profile?.username ?? "You"}
-                        </span>
-                        {pickedBattleRow.evidence === "leetcode" && (
-                          <VerifiedBadge className="h-5 border border-verified/30 px-1.5 font-mono text-[10px]" />
-                        )}
-                      </div>
-                      <p className="text-[13px] leading-snug text-text-secondary">
-                        Solved{" "}
-                        <span className="font-medium text-text-primary">
-                          {battleTitle(pickedBattleRow.problem_slug)}
-                        </span>
-                        {pickedBattleRow.duration_sec != null && (
-                          <>
-                            {" "}in{" "}
-                            <span className="font-mono text-text-primary tnum">
-                              {formatDuration(pickedBattleRow.duration_sec)}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary">
-                    Just now
-                  </span>
-                </div>
+                </p>
+                <p className="text-sm leading-5 text-text-secondary">
+                  Just now
+                  {pickedBattleRow.evidence === "leetcode" && <span className="text-verified">, checked with LeetCode</span>}
+                </p>
                 {caption.trim() && (
-                  <blockquote className="border-l-2 border-primary/40 pl-2.5 text-sm italic text-text-primary">
-                    “{caption.trim()}”
-                  </blockquote>
+                  <p className="mt-2 font-display text-base leading-7 text-text-primary [overflow-wrap:anywhere]">{caption.trim()}</p>
                 )}
               </div>
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {note && (
-          <p className="flex items-center gap-1.5 text-xs leading-5 text-verified">
-            <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <p role="status" className="text-sm leading-5 text-verified">
             {note}
           </p>
         )}
         {displayError && (
-          <div role="alert" className="rounded-md border border-error/30 bg-error-tint px-3 py-2 text-xs leading-5 text-error">
+          <div role="alert" className="rounded-md bg-error-tint px-3 py-2 text-sm leading-5 text-error">
             {displayError}
           </div>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-3 border-t border-hairline bg-surface-raised p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:justify-between md:bg-surface md:px-6 md:pb-4">
-        <p className="hidden min-w-0 items-center gap-2 text-xs font-medium text-text-tertiary md:flex">
-          {audience === "squad" ? (
-            <Shield className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
-          ) : (
-            <Globe className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
-          )}
-          <span className="truncate">{audienceNote}</span>
-        </p>
-        <div className="flex w-full items-center gap-3 md:w-auto">
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            className="h-11 flex-1 border border-hairline bg-surface md:h-10 md:flex-none md:border-transparent md:bg-transparent"
-          >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-hairline-strong p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:px-6 md:pb-4">
+        <p className="min-w-0 truncate text-sm text-text-secondary max-md:w-full">{audienceNote}</p>
+        <div className="flex items-center gap-3 max-md:w-full max-md:justify-end">
+          <Button variant="ghost" onClick={onClose} className="h-11">
             Cancel
           </Button>
           <Button
@@ -834,18 +678,22 @@ export function FeedComposer({
             onClick={() => void doSubmit()}
             disabled={!canSubmit || busy}
             loading={busy}
-            className="h-11 flex-2 font-semibold md:h-10 md:flex-none md:px-6 md:font-medium"
+            className="h-11 px-6 font-semibold max-md:flex-1"
           >
-            {!busy && (
-              <>
-                <span className="md:hidden">Post to Feed</span>
-                <span className="hidden md:inline">Post</span>
-                <ArrowRight className="h-[18px] w-[18px] md:hidden" strokeWidth={1.75} aria-hidden />
-              </>
-            )}
+            {!busy && "Post"}
           </Button>
         </div>
       </div>
     </ModalShell>
+  );
+}
+
+/** The mark beside a choice. */
+function Dot({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("h-4 w-4 shrink-0 rounded-full", on ? "border-[5px] border-text-primary bg-surface" : "border border-text-tertiary")}
+    />
   );
 }

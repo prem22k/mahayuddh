@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Activity, ArrowLeft, Lock, ShieldAlert } from "lucide-react";
 import { safeNext } from "@/lib/safeNext";
 import { getPublicRecap } from "@/lib/data/recapPublic";
 import { recapShareText } from "@/lib/recap";
@@ -10,14 +9,9 @@ import { ShareRow } from "@/components/ui/ShareRow";
 import { PostKit } from "@/components/ui/PostKit";
 import { TrackVisit } from "@/components/ui/TrackVisit";
 import { ArtifactFrame, MemberOnly, VisitorCta } from "@/components/recap/ArtifactChrome";
-import {
-  DidNotHappenList,
-  HappenedList,
-  ImprovementPass,
-  RecapNumbers,
-  SectionLabel,
-} from "@/components/recap/RecapBlocks";
-import { formatDay, formatRange, isoWeek, serialOf } from "@/components/recap/recapFormat";
+import { DidNotHappenList, HappenedList, Improvement, Numbers, recapNumbers } from "@/components/recap/RecapBlocks";
+import { formatDay, formatRange } from "@/components/recap/recapFormat";
+import { sheetCls, SheetHeading } from "@/components/ui/Paper";
 
 export const dynamic = "force-dynamic";
 
@@ -71,135 +65,86 @@ export default async function PublicRecapPage({
   const shareText = recapShareText({ squadName, body, url: "" }).trim();
   const artifact = { kind: "recap" as const, id: recapId, squadId };
 
-  // Everything below is read off the stored row: the window, the freeze date
-  // and the identifiers. Week number and serial are labels, not measurements.
+  // Everything below is read off the stored row.
   const weekStart = body.window?.weekStart ?? recap.week_start;
   const weekEnd = body.window?.weekEnd ?? recap.week_end;
-  const week = isoWeek(weekStart);
-  const serial = serialOf(recap.id);
   const frozenOn = formatDay(body.generatedAt ?? recap.created_at, { year: true });
   const improvement = body.biggestImprovement;
+  const section = "border-t border-hairline-strong px-4 py-6 sm:px-8";
 
   return (
-    <ArtifactFrame
-      crumb={`Recap · ${formatRange(weekStart, weekEnd)}`}
-      signInHref={`/login?next=${nextParam}`}
-      className="max-w-reading space-y-10"
-    >
+    <ArtifactFrame signInHref={`/login?next=${nextParam}`} className="max-w-[760px] space-y-6">
       <Suspense fallback={null}>
         <TrackVisit artifact={`recap:${recapId}`} />
       </Suspense>
 
-      <header className="space-y-3">
-        <MemberOnly>
-          <Link
-            href={`/squad/${squadId}/recaps`}
-            className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-text-secondary transition-colors hover:text-text-primary md:min-h-0"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-            Weekly recaps
-          </Link>
-        </MemberOnly>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-            <span className="font-medium text-text-primary">{squadName}</span>
-            <span aria-hidden className="text-text-tertiary">
-              ·
-            </span>
-            <span className="font-mono text-xs text-text-tertiary tnum">
-              {formatRange(weekStart, weekEnd, { long: true, year: true })}
-            </span>
+      <MemberOnly>
+        <Link
+          href={`/squad/${squadId}/recaps`}
+          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline"
+        >
+          All weekly recaps
+        </Link>
+      </MemberOnly>
+
+      <article className={`${sheetCls} overflow-hidden`}>
+        <header className="px-4 py-6 sm:px-8 md:py-8">
+          <h1 className="break-words font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] md:text-[34px] md:leading-10">
+            {squadName}&apos;s week, {formatRange(weekStart, weekEnd, { long: true, year: true })}
+          </h1>
+          <p className="mt-3 break-words type-title text-text-primary">{body.headline}</p>
+          <p className="mt-2 text-sm leading-5 text-text-secondary">
+            Frozen on {frozenOn}. Nothing is added later: these are the numbers the squad saw when the week closed.
           </p>
-          <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-xs border border-hairline bg-surface-raised px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary tnum">
-            <Lock className="h-3 w-3" strokeWidth={1.5} aria-hidden />
-            Frozen{week ? ` · W${week.week}` : ""}
-          </span>
-        </div>
-        <h1 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.02em] text-text-primary md:text-[40px]">
-          {body.headline}
-        </h1>
-        <p className="text-[15px] leading-6 text-text-secondary md:text-base md:leading-7">
-          Frozen {frozenOn}. Nothing gets back-filled: these are the numbers the squad saw when
-          the week closed.
-        </p>
-      </header>
-
-      {improvement && (
-        <section className="space-y-2">
-          <SectionLabel>Week&apos;s biggest improvement</SectionLabel>
-          <ImprovementPass
-            username={improvement.username}
-            slug={improvement.slug}
-            fromSec={improvement.fromSec}
-            toSec={improvement.toSec}
-            fields={[
-              { label: "Serial", value: serial },
-              { label: "Squad", value: squadName },
-              { label: "Week", value: week ? `W${week.week} · ${week.year}` : weekStart },
-              { label: "Frozen", value: frozenOn },
-            ]}
-          />
-        </section>
-      )}
-
-      <section className="space-y-2">
-        <SectionLabel>The week in numbers</SectionLabel>
-        <RecapNumbers body={body} />
-      </section>
-
-      {body.entries?.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
-            <Activity className="h-4 w-4 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-            What happened
-          </h2>
-          <HappenedList entries={body.entries} />
-        </section>
-      )}
-
-      {body.empty?.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
-            <ShieldAlert className="h-4 w-4 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-            What didn&apos;t happen
-          </h2>
-          <DidNotHappenList lines={body.empty} />
-        </section>
-      )}
-
-      <section className="space-y-2">
-        <SectionLabel>Share this recap</SectionLabel>
-        <div className="space-y-4 rounded-xl border border-hairline bg-surface p-4 md:p-5">
-          <ShareRow expanded path={path} artifact={artifact} text={shareText} />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <PostKit
-                imageHref={`${path}/opengraph-image`}
-                path={path}
-                artifact={artifact}
-                text={shareText}
-              />
-              {/* The phone share sheet, where there is one. */}
-              <div className="md:hidden">
-                <ShareRow compact path={path} artifact={artifact} text={shareText} label="Share recap" />
-              </div>
-            </div>
-            <span className="hidden font-mono text-xs text-text-tertiary tnum md:inline">Serial {serial}</span>
+          <div className="mt-6">
+            <Numbers items={recapNumbers(body)} />
           </div>
-        </div>
-      </section>
+        </header>
+
+        {improvement && (
+          <section aria-labelledby="improvement" className={section}>
+            <SheetHeading id="improvement" title="Biggest improvement this week" />
+            <div className="mt-2">
+              <Improvement {...improvement} />
+            </div>
+          </section>
+        )}
+
+        {body.entries?.length > 0 && (
+          <section aria-labelledby="happened" className={section}>
+            <SheetHeading id="happened" title="What happened" />
+            <div className="mt-3">
+              <HappenedList entries={body.entries} />
+            </div>
+          </section>
+        )}
+
+        {body.empty?.length > 0 && (
+          <section aria-labelledby="not-happened" className={section}>
+            <SheetHeading id="not-happened" title="What didn't happen" />
+            <div className="mt-3">
+              <DidNotHappenList lines={body.empty} />
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="share" className={`${section} space-y-3 bg-surface-raised`}>
+          <SheetHeading id="share" title="Share this recap" />
+          <ShareRow expanded path={path} artifact={artifact} text={shareText} />
+          <div className="flex flex-wrap items-center gap-2">
+            <PostKit imageHref={`${path}/opengraph-image`} path={path} artifact={artifact} text={shareText} />
+            {/* The phone share sheet, where there is one. */}
+            <div className="md:hidden">
+              <ShareRow compact path={path} artifact={artifact} text={shareText} label="Share recap" />
+            </div>
+          </div>
+        </section>
+      </article>
 
       <VisitorCta
         href={`/login?mode=signup&next=${nextParam}`}
-        body="Timed solves, verified proof, and a weekly recap like this one, for your own squad."
+        body="Timed solves, checked results, and a weekly recap like this one, for your own squad."
       />
-
-      <footer className="space-y-1.5 border-t border-hairline pt-6 text-center">
-        <p className="text-xs text-text-tertiary">Mahayuddh · Practice DSA with your people</p>
-        <p className="font-mono text-[11px] text-text-tertiary tnum">
-          Frozen record {serial} · {frozenOn}
-        </p>
-      </footer>
     </ArtifactFrame>
   );
 }

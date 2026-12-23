@@ -61,6 +61,18 @@ You can also give rules. The database then refuses any row that breaks one, so a
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps for any new table",
+      intro: "Before typing, decide these three things.",
+      same: ["Say what one row stands for.", "Write each column with its type.", "Add the rules that stop bad rows.", "Try one good row and one bad row."],
+      decide: ["Columns", "What tells rows apart", "Rules"],
+      rows: [
+        { question: "Members of the cricket club", picks: ["student and shirt", "a member id", "each shirt used once"] },
+        { question: "The list of clubs", picks: ["name of the club", "a club id", "a name is needed, no repeats"] },
+        { question: "Books a student has borrowed", picks: ["student, book title, date", "a loan id", "the student must exist"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Make a table `clubs` with two columns: `id` (integer, primary key) and `name` (VARCHAR(30), can't be empty, no repeats). Then add the clubs 1 'Chess' and 2 'Music'.",

@@ -2,16 +2,17 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCheck, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
+import { sheetCls } from "@/components/ui/Paper";
+import { Crumbs } from "@/components/learn/Crumbs";
+import { NotificationRow } from "@/components/layout/NotificationBell";
 import { NotificationRowsSkeleton, NotificationsSkeleton } from "@/components/skeletons/NotificationsSkeleton";
 import { getNotificationHistory, markAllRead, markRead } from "@/lib/data/notifications";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
-import { GROUP_ICON, dayLabel, groupOf, shortAgo } from "@/components/notifications/notificationMeta";
+import { dayLabel } from "@/components/notifications/notificationMeta";
 import type { Notification } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
@@ -121,22 +122,17 @@ export default function NotificationsPage() {
   if (historyQuery.isLoading) return <NotificationsSkeleton />;
 
   return (
-    <div className="mx-auto flex w-full max-w-reading flex-col gap-6">
-      <div className="flex items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="type-display-md text-text-primary">Notifications</h1>
-          <p className="text-[15px] leading-6 text-text-secondary">
-            Everything that reached your bell, read or not.
-          </p>
+    <div className="mx-auto flex w-full max-w-reading flex-col gap-4">
+      <Crumbs trail={[["Home", "/home"]]} />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-[28px]/[34px] font-semibold tracking-[-0.015em] text-text-primary md:text-[34px]">
+            Notifications
+          </h1>
+          <p className="mt-1 text-[15px] leading-6 text-text-secondary">Everything that reached your bell, read or not.</p>
         </div>
         {unreadCount > 0 && (
-          <Button
-            variant="secondary"
-            onClick={() => void onMarkAll()}
-            loading={marking}
-            className="h-10 shrink-0 border border-hairline"
-          >
-            <CheckCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          <Button variant="secondary" onClick={() => void onMarkAll()} loading={marking} className="h-11 shrink-0 md:h-10">
             Mark all read
           </Button>
         )}
@@ -145,99 +141,48 @@ export default function NotificationsPage() {
       {error && <ErrorCard message={error} onRetry={handleRetry} />}
 
       {!error && items.length === 0 ? (
-        <EmptyState
-          heading="No notifications yet"
-          body="Challenges, squad goals, revenge reminders and contests land here when there is something to do."
-          action={
-            <Link
-              href="/challenges"
-              className="inline-flex h-10 items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover"
-            >
-              Send a challenge
-            </Link>
-          }
-        />
-      ) : (
-        <div className="flex flex-col gap-6">
-          {days.map((day) => (
-            <section key={day.label} aria-label={day.label} className="flex flex-col gap-2">
-              <h2 className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-text-tertiary">
-                {day.label}
-              </h2>
-              <ul className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-surface">
-                {day.items.map((n) => (
-                  <li key={n.id}>
-                    <NotificationRow n={n} onOpen={() => onOpenItem(n)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-
-          {loadingOlder && <NotificationRowsSkeleton count={2} />}
-
-          {hasMore && !loadingOlder && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => void loadOlder()}
-                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-raised px-6 text-sm font-medium text-text-secondary transition-colors hover:border-hairline-strong hover:text-text-primary md:w-auto"
+        <div className={`${sheetCls} rounded-lg px-4 sm:px-8`}>
+          <EmptyState
+            heading="No notifications yet"
+            body="Challenges, squad goals, revenge reminders and contests land here when there is something to do."
+            action={
+              <Link
+                href="/challenges"
+                className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
               >
-                Show older
-                <ChevronDown className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              </button>
-            </div>
-          )}
+                Send a challenge
+              </Link>
+            }
+          />
         </div>
+      ) : (
+        items.length > 0 && (
+          <div className={`${sheetCls} overflow-hidden rounded-lg`}>
+            {days.map((day) => (
+              <section key={day.label} aria-label={day.label} className="border-t border-hairline-strong first:border-t-0">
+                <h2 className="type-title px-4 pt-4 text-text-primary sm:px-8">{day.label}</h2>
+                <ul className="mt-1 divide-y divide-hairline">
+                  {day.items.map((n) => (
+                    <li key={n.id}>
+                      <NotificationRow n={n} href={n.deep_link} onOpen={() => onOpenItem(n)} className="sm:px-8" />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+
+            {loadingOlder && <NotificationRowsSkeleton count={2} />}
+
+            {hasMore && !loadingOlder && (
+              <div className="border-t border-hairline px-4 py-3 sm:px-8">
+                <Button variant="secondary" onClick={() => void loadOlder()} className="h-11 max-md:w-full">
+                  Show older
+                </Button>
+              </div>
+            )}
+          </div>
+        )
       )}
     </div>
-  );
-}
-
-function NotificationRow({ n, onOpen }: { n: Notification; onOpen: () => void }) {
-  const group = groupOf(n.kind);
-  const Icon = GROUP_ICON[group];
-  const unread = !n.read_at;
-  const content = (
-    <span className="flex items-start gap-3">
-      <span
-        className={cn(
-          "relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-hairline",
-          unread ? "bg-surface-raised text-text-primary" : "bg-well text-text-tertiary"
-        )}
-      >
-        <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-        {unread && (
-          <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-surface bg-primary" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span
-          className={cn(
-            "block text-sm leading-5",
-            unread ? "font-semibold text-text-primary" : "font-medium text-text-secondary"
-          )}
-        >
-          {n.title}
-          {unread && <span className="sr-only"> (unread)</span>}
-        </span>
-        {n.body && <span className="mt-0.5 block text-sm leading-5 text-text-secondary">{n.body}</span>}
-        <span className="mt-1 block font-mono text-xs leading-4 text-text-tertiary tnum">
-          {group} · {shortAgo(n.created_at)}
-        </span>
-      </span>
-    </span>
-  );
-
-  return n.deep_link ? (
-    <Link
-      href={n.deep_link}
-      onClick={onOpen}
-      className="block px-4 py-3.5 transition-colors hover:bg-surface-raised"
-    >
-      {content}
-    </Link>
-  ) : (
-    <div className="px-4 py-3.5">{content}</div>
   );
 }

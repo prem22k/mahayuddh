@@ -29,41 +29,48 @@ export function LegalDoc({
 }) {
   return (
     <ArtifactFrame crumb={title} signInHref={`/login?next=${encodeURIComponent(path)}`} className="max-w-reading">
-      <article className="flex flex-col gap-8 pb-8">
-        <header className="flex flex-col gap-2 border-b border-hairline pb-6">
-          <h1 className="type-display-md text-text-primary">{title}</h1>
-          <p className="font-mono text-xs text-text-tertiary">Last updated {LEGAL.effectiveDate}</p>
-          <div className="mt-2 text-[15px] leading-7 text-text-secondary">{intro}</div>
+      <article className="mb-8 rounded-lg border border-hairline-strong bg-surface shadow-lifted">
+        <header className="px-4 py-6 sm:px-8 md:py-8">
+          <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] text-text-primary md:text-[34px] md:leading-[40px]">
+            {title}
+          </h1>
+          <p className="mt-1 text-sm text-text-tertiary tnum">Last updated {LEGAL.effectiveDate}</p>
+          <div className="mt-4 font-display text-base leading-[26px] text-text-primary">{intro}</div>
         </header>
 
-        <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          {sections.map((s, i) => (
-            <a key={s.id} href={`#${s.id}`} className="text-text-secondary underline-offset-[3px] hover:text-text-primary hover:underline">
-              {i + 1}. {s.heading}
-            </a>
-          ))}
+        <nav aria-label="On this page" className="border-t border-hairline-strong bg-surface-raised px-4 py-2 sm:px-8">
+          <ol className="divide-y divide-hairline">
+            {sections.map((s, i) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className="flex min-h-[44px] items-center gap-3 py-2 text-[15px] leading-6 text-text-primary underline-offset-[3px] hover:underline">
+                  <span className="w-6 shrink-0 text-text-tertiary tnum">{i + 1}.</span>
+                  {s.heading}
+                </a>
+              </li>
+            ))}
+          </ol>
         </nav>
 
         {sections.map((s, i) => (
-          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="flex scroll-mt-24 flex-col gap-3">
-            <h2 id={`${s.id}-h`} className="text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
-              <span className="mr-2 font-mono text-sm font-medium text-text-tertiary tnum">{i + 1}.</span>
+          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24 border-t border-hairline-strong px-4 py-6 sm:px-8">
+            <h2 id={`${s.id}-h`} className="type-title text-text-primary">
+              <span className="mr-2 text-text-tertiary tnum">{i + 1}.</span>
               {s.heading}
             </h2>
-            <div className="flex flex-col gap-3 text-[15px] leading-7 text-text-secondary [&_a]:text-text-primary [&_a]:underline [&_a]:decoration-hairline-strong [&_a]:underline-offset-[3px] [&_li]:pl-1 [&_strong]:font-medium [&_strong]:text-text-primary [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
+            <div className="mt-3 flex flex-col gap-3 break-words font-display text-base leading-[26px] text-text-primary [&_a]:text-pattern [&_a]:underline [&_a]:underline-offset-[3px] [&_li]:pl-1 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
               {s.body}
             </div>
           </section>
         ))}
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-6 text-sm text-text-secondary">
+        <footer className="flex flex-wrap items-center justify-between gap-x-6 border-t border-hairline-strong px-4 py-3 text-[15px] text-text-secondary sm:px-8">
           <span>
             Questions:{" "}
-            <a href={`mailto:${LEGAL.contactEmail}`} className="text-text-primary underline decoration-hairline-strong underline-offset-[3px]">
+            <a href={`mailto:${LEGAL.contactEmail}`} className="break-all font-semibold text-pattern underline-offset-[3px] hover:underline">
               {LEGAL.contactEmail}
             </a>
           </span>
-          <Link href={other.href} className="font-medium text-text-primary hover:underline">
+          <Link href={other.href} className="inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline">
             {other.label}
           </Link>
         </footer>

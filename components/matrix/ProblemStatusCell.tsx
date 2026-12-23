@@ -109,12 +109,12 @@ export function ProblemStatusCell({
         onClick={handleClick}
         title={
           isVerified
-            ? "Status: Solved · Verified via LeetCode (Click to mark Attempted)"
+            ? "Solved, verified on LeetCode. Click to mark attempted."
             : isSelfReported
-              ? "Status: Solved · Self-reported (Click to mark Attempted)"
+              ? "Solved, marked by you. Click to mark attempted."
               : isAttempted
-                ? "Status: Attempting (Click to reset to Todo)"
-                : "Status: Todo (Click to mark Solved)"
+                ? "Attempted. Click to clear."
+                : "Not solved yet. Click to mark solved."
         }
         className={cn(
           "group relative flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-md transition-[background-color,transform] duration-150 hover:bg-surface-overlay",
@@ -127,7 +127,7 @@ export function ProblemStatusCell({
       >
         <StatusGlyph status={glyph} />
         {showLabel && (
-          <span className="text-xs font-medium leading-4 text-text-secondary">
+          <span className="text-[13px] font-medium leading-4 text-text-secondary">
             {isSolved ? "Solved" : isAttempted ? "Attempting" : "Todo"}
           </span>
         )}
@@ -137,19 +137,19 @@ export function ProblemStatusCell({
       {slug && previewOpen && preview && (
         <span className="pointer-events-none absolute bottom-full left-0 z-50 mb-1.5 w-64 rounded-md border border-hairline-strong bg-surface-overlay p-3 text-left shadow-overlay">
           {!hasHistory ? (
-            <span className="block text-xs leading-4 text-text-secondary">
-              No history yet. First solve starts the timeline.
+            <span className="block text-[13px] leading-4 text-text-secondary">
+              No history yet. It starts with your first solve.
             </span>
           ) : (
             <>
-              <span className="mb-2 block font-mono text-[11px] font-medium tracking-[0.06em] text-text-tertiary">
-                YOUR HISTORY
+              <span className="mb-2 block text-[13px] font-semibold text-text-primary">
+                Your history
               </span>
               <span className="flex flex-col gap-1.5">
                 {preview.events.map((e) => (
                   <span
                     key={e.id}
-                    className="flex items-baseline justify-between gap-3 text-xs leading-4 text-text-secondary"
+                    className="flex items-baseline justify-between gap-3 text-[13px] leading-4 text-text-secondary"
                   >
                     <span className="min-w-0 truncate">
                       {EVENT_LABEL[e.kind] ?? e.kind}
@@ -163,15 +163,15 @@ export function ProblemStatusCell({
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-text-tertiary tnum">
+                    <span className="shrink-0 text-[13px] text-text-tertiary tnum">
                       {e.duration_sec != null && <>{formatSeconds(e.duration_sec)} · </>}
                       {new Date(e.created_at).toLocaleDateString()}
                     </span>
                   </span>
                 ))}
               </span>
-              <span className="mt-2 block border-t border-hairline pt-2 text-[11px] leading-4 text-pattern">
-                Open problem for the full timeline →
+              <span className="mt-2 block border-t border-hairline pt-2 text-[13px] leading-4 text-pattern">
+                Open the question for the full history.
               </span>
             </>
           )}

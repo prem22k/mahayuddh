@@ -65,6 +65,7 @@ WHERE can't do it. WHERE tests single rows **before** they are piled, and at tha
         "Writing HAVING before GROUP BY. The order is WHERE, GROUP BY, HAVING, ORDER BY.",
       ],
     },
+    {"kind": "recipe", "heading": "The pattern", "same": ["Group the rows.", "Work out a number for each group.", "Keep the groups that pass the test, with HAVING."], "decide": ["Group by", "Test"], "rows": [{"question": "Which students ordered at least twice?", "picks": ["student_id", "COUNT(*) >= 2"]}, {"question": "Which items sold 4 things or more?", "picks": ["item_id", "SUM(quantity) >= 4"]}, {"question": "Which kinds have a price above 30 on average?", "picks": ["kind", "AVG(price) > 30"]}]},
     {
       kind: "sqltask",
       heading: "Busy cities",

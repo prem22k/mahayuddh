@@ -70,6 +70,7 @@ So far, each row you read gave at most one row back. The tools here read many ro
         "Writing `SELECT name, MAX(price)` to find the costliest item. Many databases reject it. Use `ORDER BY price DESC LIMIT 1`.",
       ],
     },
+    {"kind": "recipe", "heading": "The pattern", "same": ["Keep the rows the question is about.", "Pick the tool that answers it.", "Get back one row."], "decide": ["Which rows?", "Which tool?"], "rows": [{"question": "How many drinks are on the menu?", "picks": ["items where kind is drink", "COUNT(*)"]}, {"question": "How many things has Asha bought?", "picks": ["orders where student_id is 1", "SUM(quantity)"]}, {"question": "What is the dearest snack price?", "picks": ["items where kind is snack", "MAX(price)"]}], "intro": "Each time you want one number from many rows, do the same three things."},
     {
       kind: "sqltask",
       heading: "Under 30 rupees",
