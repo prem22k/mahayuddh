@@ -67,7 +67,7 @@ export function Wordmark({
       <Monogram size={size} className="transition-transform duration-200 group-hover:-translate-y-px" />
       <span
         className={cn(
-          "font-display text-lg font-semibold tracking-tight text-text-primary",
+          "font-brand text-lg font-semibold tracking-tight text-text-primary",
           textClassName
         )}
       >

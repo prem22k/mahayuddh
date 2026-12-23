@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "dp-1d",
@@ -98,18 +99,20 @@ When the state needs two numbers, like a position in each of two strings, it is 
   ],
 
   ladder: [
-    { slug: "climbing-stairs", tier: "warm-up", note: "dp[i] = dp[i − 1] + dp[i − 2]: count ways, then roll to two variables." },
-    { slug: "min-cost-climbing-stairs", tier: "warm-up", note: "The same shape with a min and a cost per step. Get the base cases right." },
-    { slug: "house-robber", tier: "core", note: "The template: take or skip, max of the two." },
-    { slug: "house-robber-ii", tier: "core", note: "A circle: run the line twice, once without each end." },
-    { slug: "delete-and-earn", tier: "core", note: "Turn it into House Robber over values: count each value, then take or skip v." },
-    { slug: "decode-ways", tier: "core", note: "Count ways with conditions: one-digit and two-digit steps, and '0' can't stand alone." },
-    { slug: "coin-change", tier: "core", note: "Minimum over choices, with an impossible marker for amounts you can't make." },
-    { slug: "word-break", tier: "core", note: "A boolean state: dp[i] is true if some word ends at i after a true dp[j]." },
-    { slug: "maximum-product-subarray", tier: "core", note: "Keep the best and the worst ending at i, because a negative flips them." },
-    { slug: "longest-increasing-subsequence", tier: "core", note: "State that ends at i, answer is the max over all i. Then try the O(n log n) version." },
-    { slug: "best-time-to-buy-and-sell-stock-with-cooldown", tier: "stretch", note: "Several states per day (holding, sold, resting), each with its own transition." },
-    { slug: "maximum-profit-in-job-scheduling", tier: "stretch", note: "Sort by end time; dp[i] takes job i plus the best before its start, found by binary search." },
-    { slug: "russian-doll-envelopes", tier: "stretch", note: "LIS in disguise: sort one side, break ties the right way, then LIS in O(n log n)." },
+    { slug: "climbing-stairs", tier: "warm-up", note: "The staircase question from the lesson, then keep only the last two answers." },
+    { slug: "min-cost-climbing-stairs", tier: "warm-up", note: "Each stair has a price, so you keep the cheaper route and not a count." },
+    { slug: "house-robber", tier: "core", note: "For each house you choose to take it or skip it." },
+    { slug: "house-robber-ii", tier: "core", note: "The houses form a circle, so the first and last cannot both be taken." },
+    { slug: "delete-and-earn", tier: "core", note: "Group equal numbers together and it becomes the house question." },
+    { slug: "decode-ways", tier: "core", note: "You count ways again, but some one-digit and two-digit steps are not allowed." },
+    { slug: "coin-change", tier: "core", note: "You pick the fewest coins, and some amounts cannot be made at all." },
+    { slug: "word-break", tier: "core", note: "Each box now holds true or false: can the word be split up to here?" },
+    { slug: "maximum-product-subarray", tier: "core", note: "Keep both the largest and smallest product, because a negative number swaps them." },
+    { slug: "longest-increasing-subsequence", tier: "core", note: "Each box is the best run that ends at that item, and any earlier item may come before it." },
+    { slug: "best-time-to-buy-and-sell-stock-with-cooldown", tier: "stretch", note: "Each day has more than one situation to remember: holding, just sold, or resting." },
+    { slug: "maximum-profit-in-job-scheduling", tier: "stretch", note: "You also have to search for the last job that finished before this one starts." },
+    { slug: "russian-doll-envelopes", tier: "stretch", note: "Sort on one side first, then it becomes the longest increasing run." },
   ],
+
+  levels,
 };

@@ -8,7 +8,7 @@ export default function SheetNotFound() {
       title="Sheet not found"
       body="This roadmap or practice sheet doesn't exist."
       actions={[
-        { label: "All sheets", href: "/sheets", primary: true },
+        { label: "All sheets", href: "/practice#sheets-heading", primary: true },
         { label: "Go to Arena", href: "/home" },
       ]}
     />

@@ -24,7 +24,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/home", "/primers", "/primers/"],
+        allow: ["/", "/home", "/learn", "/learn/", "/primers/"],
         disallow: PRIVATE_PREFIXES,
       },
     ],

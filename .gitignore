@@ -59,3 +59,9 @@ stitch_frames/
 # content/primers/, primers-to-sql.mjs writes the migration that loads them.
 !scripts/check-primer-code.mjs
 !scripts/primers-to-sql.mjs
+!scripts/check-learn-code.mjs
+!scripts/copy-pyodide.mjs
+!scripts/build-code-sandbox.mjs
+
+# Python for the browser, copied from node_modules before each build.
+public/pyodide/

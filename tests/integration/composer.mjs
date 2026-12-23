@@ -89,11 +89,11 @@ try {
       { title: "B", starts_at: "2026-10-04T00:00:00Z", platform: "leetcode" },
       { title: "C", starts_at: "2026-10-04T00:00:00Z", platform: "codeforces" },
     ],
-  }));
+  }), now);
   check("a duplicate inside the file is reported, not silently kept", dup.kept.length, 2);
   ok("the duplicate is named in the skip list", dup.skipped.some((s) => /duplicate/.test(s.reason)));
 
-  const shipped = parseCalendar(readFileSync("data/contests.json", "utf8"));
+  const shipped = parseCalendar(readFileSync("data/contests.json", "utf8"), now);
   ok("the shipped calendar has no skipped entries", shipped.skipped.length === 0);
   ok("the shipped calendar is chronological", shipped.kept.every((c, i, a) => i === 0 || a[i - 1].starts_at <= c.starts_at));
 

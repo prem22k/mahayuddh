@@ -1,428 +1,493 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-03T05:47:55+00:00",
+  "generatedAt": "2026-12-23T00:00:00+00:00",
   "title": "Design System: Mahayuddh",
   "extensions": {
     "colorMeta": {
       "canvas": {
         "role": "neutral",
-        "displayName": "Obsidian Canvas",
-        "canonical": "oklch(15.0% 0.007 271.0)",
+        "displayName": "Desk",
+        "canonical": "oklch(93.7% 0.008 91.5)",
         "tonalRamp": [
-          "oklch(15% 0.007 271.0)",
-          "oklch(26% 0.007 271.0)",
-          "oklch(38% 0.007 271.0)",
-          "oklch(50% 0.007 271.0)",
-          "oklch(62% 0.007 271.0)",
-          "oklch(73% 0.007 271.0)",
-          "oklch(84% 0.007 271.0)",
-          "oklch(95% 0.007 271.0)"
+          "oklch(15% 0.008 91.5)",
+          "oklch(26% 0.008 91.5)",
+          "oklch(38% 0.008 91.5)",
+          "oklch(50% 0.008 91.5)",
+          "oklch(62% 0.008 91.5)",
+          "oklch(73% 0.008 91.5)",
+          "oklch(84% 0.008 91.5)",
+          "oklch(95% 0.008 91.5)"
         ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Resting Surface",
-        "canonical": "oklch(19.6% 0.006 271.1)",
+        "displayName": "Paper",
+        "canonical": "oklch(98.5% 0.004 91.4)",
         "tonalRamp": [
-          "oklch(15% 0.006 271.1)",
-          "oklch(26% 0.006 271.1)",
-          "oklch(38% 0.006 271.1)",
-          "oklch(50% 0.006 271.1)",
-          "oklch(62% 0.006 271.1)",
-          "oklch(73% 0.006 271.1)",
-          "oklch(84% 0.006 271.1)",
-          "oklch(95% 0.006 271.1)"
+          "oklch(15% 0.004 91.4)",
+          "oklch(26% 0.004 91.4)",
+          "oklch(38% 0.004 91.4)",
+          "oklch(50% 0.004 91.4)",
+          "oklch(62% 0.004 91.4)",
+          "oklch(73% 0.004 91.4)",
+          "oklch(84% 0.004 91.4)",
+          "oklch(95% 0.004 91.4)"
         ]
       },
       "surface-raised": {
         "role": "neutral",
-        "displayName": "Raised Surface",
-        "canonical": "oklch(21.8% 0.008 274.6)",
+        "displayName": "Shaded Paper",
+        "canonical": "oklch(95.8% 0.008 91.5)",
         "tonalRamp": [
-          "oklch(15% 0.008 274.6)",
-          "oklch(26% 0.008 274.6)",
-          "oklch(38% 0.008 274.6)",
-          "oklch(50% 0.008 274.6)",
-          "oklch(62% 0.008 274.6)",
-          "oklch(73% 0.008 274.6)",
-          "oklch(84% 0.008 274.6)",
-          "oklch(95% 0.008 274.6)"
+          "oklch(15% 0.008 91.5)",
+          "oklch(26% 0.008 91.5)",
+          "oklch(38% 0.008 91.5)",
+          "oklch(50% 0.008 91.5)",
+          "oklch(62% 0.008 91.5)",
+          "oklch(73% 0.008 91.5)",
+          "oklch(84% 0.008 91.5)",
+          "oklch(95% 0.008 91.5)"
         ]
       },
       "surface-overlay": {
         "role": "neutral",
-        "displayName": "Overlay Surface",
-        "canonical": "oklch(24.9% 0.011 278.0)",
+        "displayName": "Pressed Paper",
+        "canonical": "oklch(91.6% 0.013 91.5)",
         "tonalRamp": [
-          "oklch(15% 0.011 278.0)",
-          "oklch(26% 0.011 278.0)",
-          "oklch(38% 0.011 278.0)",
-          "oklch(50% 0.011 278.0)",
-          "oklch(62% 0.011 278.0)",
-          "oklch(73% 0.011 278.0)",
-          "oklch(84% 0.011 278.0)",
-          "oklch(95% 0.011 278.0)"
+          "oklch(15% 0.013 91.5)",
+          "oklch(26% 0.013 91.5)",
+          "oklch(38% 0.013 91.5)",
+          "oklch(50% 0.013 91.5)",
+          "oklch(62% 0.013 91.5)",
+          "oklch(73% 0.013 91.5)",
+          "oklch(84% 0.013 91.5)",
+          "oklch(95% 0.013 91.5)"
+        ]
+      },
+      "surface-hover": {
+        "role": "neutral",
+        "displayName": "Pressed Paper Hover",
+        "canonical": "oklch(88.2% 0.016 90.2)",
+        "tonalRamp": [
+          "oklch(15% 0.016 90.2)",
+          "oklch(26% 0.016 90.2)",
+          "oklch(38% 0.016 90.2)",
+          "oklch(50% 0.016 90.2)",
+          "oklch(62% 0.016 90.2)",
+          "oklch(73% 0.016 90.2)",
+          "oklch(84% 0.016 90.2)",
+          "oklch(95% 0.016 90.2)"
         ]
       },
       "well": {
         "role": "neutral",
-        "displayName": "Inset Well",
-        "canonical": "oklch(16.9% 0.006 271.0)",
+        "displayName": "Inset Paper",
+        "canonical": "oklch(95.8% 0.008 91.5)",
         "tonalRamp": [
-          "oklch(15% 0.006 271.0)",
-          "oklch(26% 0.006 271.0)",
-          "oklch(38% 0.006 271.0)",
-          "oklch(50% 0.006 271.0)",
-          "oklch(62% 0.006 271.0)",
-          "oklch(73% 0.006 271.0)",
-          "oklch(84% 0.006 271.0)",
-          "oklch(95% 0.006 271.0)"
+          "oklch(15% 0.008 91.5)",
+          "oklch(26% 0.008 91.5)",
+          "oklch(38% 0.008 91.5)",
+          "oklch(50% 0.008 91.5)",
+          "oklch(62% 0.008 91.5)",
+          "oklch(73% 0.008 91.5)",
+          "oklch(84% 0.008 91.5)",
+          "oklch(95% 0.008 91.5)"
         ]
       },
       "hairline": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "oklch(100.0% 0.000 89.9 / 0.08)",
-        "tonalRamp": [
-          "oklch(15% 0.000 89.9 / 0.08)",
-          "oklch(26% 0.000 89.9 / 0.08)",
-          "oklch(38% 0.000 89.9 / 0.08)",
-          "oklch(50% 0.000 89.9 / 0.08)",
-          "oklch(62% 0.000 89.9 / 0.08)",
-          "oklch(73% 0.000 89.9 / 0.08)",
-          "oklch(84% 0.000 89.9 / 0.08)",
-          "oklch(95% 0.000 89.9 / 0.08)"
-        ]
+        "canonical": "rgba(32, 38, 54, 0.13)"
       },
       "hairline-strong": {
         "role": "neutral",
         "displayName": "Strong Hairline",
-        "canonical": "oklch(100.0% 0.000 89.9 / 0.14)",
-        "tonalRamp": [
-          "oklch(15% 0.000 89.9 / 0.14)",
-          "oklch(26% 0.000 89.9 / 0.14)",
-          "oklch(38% 0.000 89.9 / 0.14)",
-          "oklch(50% 0.000 89.9 / 0.14)",
-          "oklch(62% 0.000 89.9 / 0.14)",
-          "oklch(73% 0.000 89.9 / 0.14)",
-          "oklch(84% 0.000 89.9 / 0.14)",
-          "oklch(95% 0.000 89.9 / 0.14)"
-        ]
+        "canonical": "rgba(32, 38, 54, 0.26)"
       },
       "edge-highlight": {
         "role": "neutral",
         "displayName": "Edge Highlight",
-        "canonical": "oklch(100.0% 0.000 89.9 / 0.04)",
-        "tonalRamp": [
-          "oklch(15% 0.000 89.9 / 0.04)",
-          "oklch(26% 0.000 89.9 / 0.04)",
-          "oklch(38% 0.000 89.9 / 0.04)",
-          "oklch(50% 0.000 89.9 / 0.04)",
-          "oklch(62% 0.000 89.9 / 0.04)",
-          "oklch(73% 0.000 89.9 / 0.04)",
-          "oklch(84% 0.000 89.9 / 0.04)",
-          "oklch(95% 0.000 89.9 / 0.04)"
-        ]
+        "canonical": "rgba(255, 255, 255, 0.7)"
       },
       "text-primary": {
         "role": "neutral",
-        "displayName": "Primary Ink",
-        "canonical": "oklch(94.7% 0.003 286.3)",
+        "displayName": "Ink",
+        "canonical": "oklch(26.5% 0.028 266.5)",
         "tonalRamp": [
-          "oklch(15% 0.003 286.3)",
-          "oklch(26% 0.003 286.3)",
-          "oklch(38% 0.003 286.3)",
-          "oklch(50% 0.003 286.3)",
-          "oklch(62% 0.003 286.3)",
-          "oklch(73% 0.003 286.3)",
-          "oklch(84% 0.003 286.3)",
-          "oklch(95% 0.003 286.3)"
+          "oklch(15% 0.028 266.5)",
+          "oklch(26% 0.028 266.5)",
+          "oklch(38% 0.028 266.5)",
+          "oklch(50% 0.028 266.5)",
+          "oklch(62% 0.028 266.5)",
+          "oklch(73% 0.028 266.5)",
+          "oklch(84% 0.028 266.5)",
+          "oklch(95% 0.028 266.5)"
         ]
       },
       "text-secondary": {
         "role": "neutral",
-        "displayName": "Secondary Ink",
-        "canonical": "oklch(71.6% 0.012 274.8)",
+        "displayName": "Text Secondary",
+        "canonical": "oklch(42.4% 0.028 266.6)",
         "tonalRamp": [
-          "oklch(15% 0.012 274.8)",
-          "oklch(26% 0.012 274.8)",
-          "oklch(38% 0.012 274.8)",
-          "oklch(50% 0.012 274.8)",
-          "oklch(62% 0.012 274.8)",
-          "oklch(73% 0.012 274.8)",
-          "oklch(84% 0.012 274.8)",
-          "oklch(95% 0.012 274.8)"
+          "oklch(15% 0.028 266.6)",
+          "oklch(26% 0.028 266.6)",
+          "oklch(38% 0.028 266.6)",
+          "oklch(50% 0.028 266.6)",
+          "oklch(62% 0.028 266.6)",
+          "oklch(73% 0.028 266.6)",
+          "oklch(84% 0.028 266.6)",
+          "oklch(95% 0.028 266.6)"
         ]
       },
       "text-tertiary": {
         "role": "neutral",
-        "displayName": "Tertiary Ink",
-        "canonical": "oklch(62.1% 0.014 276.0)",
+        "displayName": "Text Tertiary",
+        "canonical": "oklch(48.5% 0.026 265.6)",
         "tonalRamp": [
-          "oklch(15% 0.014 276.0)",
-          "oklch(26% 0.014 276.0)",
-          "oklch(38% 0.014 276.0)",
-          "oklch(50% 0.014 276.0)",
-          "oklch(62% 0.014 276.0)",
-          "oklch(73% 0.014 276.0)",
-          "oklch(84% 0.014 276.0)",
-          "oklch(95% 0.014 276.0)"
+          "oklch(15% 0.026 265.6)",
+          "oklch(26% 0.026 265.6)",
+          "oklch(38% 0.026 265.6)",
+          "oklch(50% 0.026 265.6)",
+          "oklch(62% 0.026 265.6)",
+          "oklch(73% 0.026 265.6)",
+          "oklch(84% 0.026 265.6)",
+          "oklch(95% 0.026 265.6)"
         ]
       },
       "text-disabled": {
         "role": "neutral",
-        "displayName": "Disabled Ink",
-        "canonical": "oklch(45.7% 0.012 273.2)",
+        "displayName": "Text Disabled",
+        "canonical": "oklch(55.3% 0.023 270.0)",
         "tonalRamp": [
-          "oklch(15% 0.012 273.2)",
-          "oklch(26% 0.012 273.2)",
-          "oklch(38% 0.012 273.2)",
-          "oklch(50% 0.012 273.2)",
-          "oklch(62% 0.012 273.2)",
-          "oklch(73% 0.012 273.2)",
-          "oklch(84% 0.012 273.2)",
-          "oklch(95% 0.012 273.2)"
+          "oklch(15% 0.023 270.0)",
+          "oklch(26% 0.023 270.0)",
+          "oklch(38% 0.023 270.0)",
+          "oklch(50% 0.023 270.0)",
+          "oklch(62% 0.023 270.0)",
+          "oklch(73% 0.023 270.0)",
+          "oklch(84% 0.023 270.0)",
+          "oklch(95% 0.023 270.0)"
         ]
       },
       "on-primary": {
         "role": "neutral",
-        "displayName": "Ink on Gold",
-        "canonical": "oklch(19.4% 0.027 87.4)",
+        "displayName": "On Primary",
+        "canonical": "oklch(20.9% 0.037 88.6)",
         "tonalRamp": [
-          "oklch(15% 0.027 87.4)",
-          "oklch(26% 0.027 87.4)",
-          "oklch(38% 0.027 87.4)",
-          "oklch(50% 0.027 87.4)",
-          "oklch(62% 0.027 87.4)",
-          "oklch(73% 0.027 87.4)",
-          "oklch(84% 0.027 87.4)",
-          "oklch(95% 0.027 87.4)"
+          "oklch(15% 0.037 88.6)",
+          "oklch(26% 0.037 88.6)",
+          "oklch(38% 0.037 88.6)",
+          "oklch(50% 0.037 88.6)",
+          "oklch(62% 0.037 88.6)",
+          "oklch(73% 0.037 88.6)",
+          "oklch(84% 0.037 88.6)",
+          "oklch(95% 0.037 88.6)"
         ]
       },
       "primary": {
         "role": "primary",
-        "displayName": "Heat Gold",
-        "canonical": "oklch(81.9% 0.150 80.8)",
+        "displayName": "Highlighter Gold",
+        "canonical": "oklch(81.0% 0.155 81.3)",
         "tonalRamp": [
-          "oklch(15% 0.150 80.8)",
-          "oklch(26% 0.150 80.8)",
-          "oklch(38% 0.150 80.8)",
-          "oklch(50% 0.150 80.8)",
-          "oklch(62% 0.150 80.8)",
-          "oklch(73% 0.150 80.8)",
-          "oklch(84% 0.150 80.8)",
-          "oklch(95% 0.150 80.8)"
+          "oklch(15% 0.155 81.3)",
+          "oklch(26% 0.155 81.3)",
+          "oklch(38% 0.155 81.3)",
+          "oklch(50% 0.155 81.3)",
+          "oklch(62% 0.155 81.3)",
+          "oklch(73% 0.155 81.3)",
+          "oklch(84% 0.155 81.3)",
+          "oklch(95% 0.155 81.3)"
         ]
       },
       "secondary": {
         "role": "secondary",
-        "displayName": "Neutral Steel",
-        "canonical": "oklch(71.6% 0.012 274.8)",
+        "displayName": "Secondary",
+        "canonical": "oklch(42.4% 0.028 266.6)",
         "tonalRamp": [
-          "oklch(15% 0.012 274.8)",
-          "oklch(26% 0.012 274.8)",
-          "oklch(38% 0.012 274.8)",
-          "oklch(50% 0.012 274.8)",
-          "oklch(62% 0.012 274.8)",
-          "oklch(73% 0.012 274.8)",
-          "oklch(84% 0.012 274.8)",
-          "oklch(95% 0.012 274.8)"
+          "oklch(15% 0.028 266.6)",
+          "oklch(26% 0.028 266.6)",
+          "oklch(38% 0.028 266.6)",
+          "oklch(50% 0.028 266.6)",
+          "oklch(62% 0.028 266.6)",
+          "oklch(73% 0.028 266.6)",
+          "oklch(84% 0.028 266.6)",
+          "oklch(95% 0.028 266.6)"
         ]
       },
       "tertiary": {
         "role": "tertiary",
-        "displayName": "Pattern Indigo",
-        "canonical": "oklch(69.6% 0.148 279.3)",
+        "displayName": "Pen Blue",
+        "canonical": "oklch(45.9% 0.176 266.7)",
         "tonalRamp": [
-          "oklch(15% 0.148 279.3)",
-          "oklch(26% 0.148 279.3)",
-          "oklch(38% 0.148 279.3)",
-          "oklch(50% 0.148 279.3)",
-          "oklch(62% 0.148 279.3)",
-          "oklch(73% 0.148 279.3)",
-          "oklch(84% 0.148 279.3)",
-          "oklch(95% 0.148 279.3)"
+          "oklch(15% 0.176 266.7)",
+          "oklch(26% 0.176 266.7)",
+          "oklch(38% 0.176 266.7)",
+          "oklch(50% 0.176 266.7)",
+          "oklch(62% 0.176 266.7)",
+          "oklch(73% 0.176 266.7)",
+          "oklch(84% 0.176 266.7)",
+          "oklch(95% 0.176 266.7)"
         ]
       },
       "neutral": {
         "role": "neutral",
-        "displayName": "Card Surface",
-        "canonical": "oklch(19.6% 0.006 271.1)",
+        "displayName": "Neutral",
+        "canonical": "oklch(98.5% 0.004 91.4)",
         "tonalRamp": [
-          "oklch(15% 0.006 271.1)",
-          "oklch(26% 0.006 271.1)",
-          "oklch(38% 0.006 271.1)",
-          "oklch(50% 0.006 271.1)",
-          "oklch(62% 0.006 271.1)",
-          "oklch(73% 0.006 271.1)",
-          "oklch(84% 0.006 271.1)",
-          "oklch(95% 0.006 271.1)"
+          "oklch(15% 0.004 91.4)",
+          "oklch(26% 0.004 91.4)",
+          "oklch(38% 0.004 91.4)",
+          "oklch(50% 0.004 91.4)",
+          "oklch(62% 0.004 91.4)",
+          "oklch(73% 0.004 91.4)",
+          "oklch(84% 0.004 91.4)",
+          "oklch(95% 0.004 91.4)"
+        ]
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Gold Ink",
+        "canonical": "oklch(49.3% 0.105 72.7)",
+        "tonalRamp": [
+          "oklch(15% 0.105 72.7)",
+          "oklch(26% 0.105 72.7)",
+          "oklch(38% 0.105 72.7)",
+          "oklch(50% 0.105 72.7)",
+          "oklch(62% 0.105 72.7)",
+          "oklch(73% 0.105 72.7)",
+          "oklch(84% 0.105 72.7)",
+          "oklch(95% 0.105 72.7)"
         ]
       },
       "primary-hover": {
         "role": "primary",
-        "displayName": "Heat Gold, hover",
-        "canonical": "oklch(86.4% 0.138 82.2)",
+        "displayName": "Primary Hover",
+        "canonical": "oklch(77.4% 0.155 79.5)",
         "tonalRamp": [
-          "oklch(15% 0.138 82.2)",
-          "oklch(26% 0.138 82.2)",
-          "oklch(38% 0.138 82.2)",
-          "oklch(50% 0.138 82.2)",
-          "oklch(62% 0.138 82.2)",
-          "oklch(73% 0.138 82.2)",
-          "oklch(84% 0.138 82.2)",
-          "oklch(95% 0.138 82.2)"
+          "oklch(15% 0.155 79.5)",
+          "oklch(26% 0.155 79.5)",
+          "oklch(38% 0.155 79.5)",
+          "oklch(50% 0.155 79.5)",
+          "oklch(62% 0.155 79.5)",
+          "oklch(73% 0.155 79.5)",
+          "oklch(84% 0.155 79.5)",
+          "oklch(95% 0.155 79.5)"
         ]
       },
       "primary-pressed": {
         "role": "primary",
-        "displayName": "Heat Gold, pressed",
-        "canonical": "oklch(75.5% 0.145 79.0)",
+        "displayName": "Primary Pressed",
+        "canonical": "oklch(72.9% 0.149 78.7)",
         "tonalRamp": [
-          "oklch(15% 0.145 79.0)",
-          "oklch(26% 0.145 79.0)",
-          "oklch(38% 0.145 79.0)",
-          "oklch(50% 0.145 79.0)",
-          "oklch(62% 0.145 79.0)",
-          "oklch(73% 0.145 79.0)",
-          "oklch(84% 0.145 79.0)",
-          "oklch(95% 0.145 79.0)"
+          "oklch(15% 0.149 78.7)",
+          "oklch(26% 0.149 78.7)",
+          "oklch(38% 0.149 78.7)",
+          "oklch(50% 0.149 78.7)",
+          "oklch(62% 0.149 78.7)",
+          "oklch(73% 0.149 78.7)",
+          "oklch(84% 0.149 78.7)",
+          "oklch(95% 0.149 78.7)"
         ]
       },
       "primary-tint": {
         "role": "primary",
-        "displayName": "Gold Tint",
-        "canonical": "oklch(26.7% 0.018 82.2)",
+        "displayName": "Primary Tint",
+        "canonical": "oklch(94.5% 0.060 90.4)",
         "tonalRamp": [
-          "oklch(15% 0.018 82.2)",
-          "oklch(26% 0.018 82.2)",
-          "oklch(38% 0.018 82.2)",
-          "oklch(50% 0.018 82.2)",
-          "oklch(62% 0.018 82.2)",
-          "oklch(73% 0.018 82.2)",
-          "oklch(84% 0.018 82.2)",
-          "oklch(95% 0.018 82.2)"
+          "oklch(15% 0.060 90.4)",
+          "oklch(26% 0.060 90.4)",
+          "oklch(38% 0.060 90.4)",
+          "oklch(50% 0.060 90.4)",
+          "oklch(62% 0.060 90.4)",
+          "oklch(73% 0.060 90.4)",
+          "oklch(84% 0.060 90.4)",
+          "oklch(95% 0.060 90.4)"
         ]
       },
       "verified": {
         "role": "verified",
-        "displayName": "Proof Emerald",
-        "canonical": "oklch(79.7% 0.164 159.7)",
+        "displayName": "Proof Green",
+        "canonical": "oklch(49.4% 0.111 158.4)",
         "tonalRamp": [
-          "oklch(15% 0.164 159.7)",
-          "oklch(26% 0.164 159.7)",
-          "oklch(38% 0.164 159.7)",
-          "oklch(50% 0.164 159.7)",
-          "oklch(62% 0.164 159.7)",
-          "oklch(73% 0.164 159.7)",
-          "oklch(84% 0.164 159.7)",
-          "oklch(95% 0.164 159.7)"
+          "oklch(15% 0.111 158.4)",
+          "oklch(26% 0.111 158.4)",
+          "oklch(38% 0.111 158.4)",
+          "oklch(50% 0.111 158.4)",
+          "oklch(62% 0.111 158.4)",
+          "oklch(73% 0.111 158.4)",
+          "oklch(84% 0.111 158.4)",
+          "oklch(95% 0.111 158.4)"
         ]
       },
       "verified-tint": {
         "role": "verified",
-        "displayName": "Emerald Tint",
-        "canonical": "oklch(26.4% 0.024 177.9)",
+        "displayName": "Verified Tint",
+        "canonical": "oklch(93.5% 0.026 158.2)",
         "tonalRamp": [
-          "oklch(15% 0.024 177.9)",
-          "oklch(26% 0.024 177.9)",
-          "oklch(38% 0.024 177.9)",
-          "oklch(50% 0.024 177.9)",
-          "oklch(62% 0.024 177.9)",
-          "oklch(73% 0.024 177.9)",
-          "oklch(84% 0.024 177.9)",
-          "oklch(95% 0.024 177.9)"
+          "oklch(15% 0.026 158.2)",
+          "oklch(26% 0.026 158.2)",
+          "oklch(38% 0.026 158.2)",
+          "oklch(50% 0.026 158.2)",
+          "oklch(62% 0.026 158.2)",
+          "oklch(73% 0.026 158.2)",
+          "oklch(84% 0.026 158.2)",
+          "oklch(95% 0.026 158.2)"
         ]
       },
       "pattern": {
         "role": "tertiary",
-        "displayName": "Pattern Indigo",
-        "canonical": "oklch(69.6% 0.148 279.3)",
+        "displayName": "Pen Blue",
+        "canonical": "oklch(45.9% 0.176 266.7)",
         "tonalRamp": [
-          "oklch(15% 0.148 279.3)",
-          "oklch(26% 0.148 279.3)",
-          "oklch(38% 0.148 279.3)",
-          "oklch(50% 0.148 279.3)",
-          "oklch(62% 0.148 279.3)",
-          "oklch(73% 0.148 279.3)",
-          "oklch(84% 0.148 279.3)",
-          "oklch(95% 0.148 279.3)"
+          "oklch(15% 0.176 266.7)",
+          "oklch(26% 0.176 266.7)",
+          "oklch(38% 0.176 266.7)",
+          "oklch(50% 0.176 266.7)",
+          "oklch(62% 0.176 266.7)",
+          "oklch(73% 0.176 266.7)",
+          "oklch(84% 0.176 266.7)",
+          "oklch(95% 0.176 266.7)"
         ]
       },
       "pattern-tint": {
         "role": "tertiary",
-        "displayName": "Indigo Tint",
-        "canonical": "oklch(26.5% 0.028 278.4)",
+        "displayName": "Pattern Tint",
+        "canonical": "oklch(93.1% 0.023 269.4)",
         "tonalRamp": [
-          "oklch(15% 0.028 278.4)",
-          "oklch(26% 0.028 278.4)",
-          "oklch(38% 0.028 278.4)",
-          "oklch(50% 0.028 278.4)",
-          "oklch(62% 0.028 278.4)",
-          "oklch(73% 0.028 278.4)",
-          "oklch(84% 0.028 278.4)",
-          "oklch(95% 0.028 278.4)"
+          "oklch(15% 0.023 269.4)",
+          "oklch(26% 0.023 269.4)",
+          "oklch(38% 0.023 269.4)",
+          "oklch(50% 0.023 269.4)",
+          "oklch(62% 0.023 269.4)",
+          "oklch(73% 0.023 269.4)",
+          "oklch(84% 0.023 269.4)",
+          "oklch(95% 0.023 269.4)"
         ]
       },
       "error": {
         "role": "error",
-        "displayName": "Broken Rose",
-        "canonical": "oklch(69.8% 0.164 17.3)",
+        "displayName": "Correction Red",
+        "canonical": "oklch(50.7% 0.173 19.7)",
         "tonalRamp": [
-          "oklch(15% 0.164 17.3)",
-          "oklch(26% 0.164 17.3)",
-          "oklch(38% 0.164 17.3)",
-          "oklch(50% 0.164 17.3)",
-          "oklch(62% 0.164 17.3)",
-          "oklch(73% 0.164 17.3)",
-          "oklch(84% 0.164 17.3)",
-          "oklch(95% 0.164 17.3)"
+          "oklch(15% 0.173 19.7)",
+          "oklch(26% 0.173 19.7)",
+          "oklch(38% 0.173 19.7)",
+          "oklch(50% 0.173 19.7)",
+          "oklch(62% 0.173 19.7)",
+          "oklch(73% 0.173 19.7)",
+          "oklch(84% 0.173 19.7)",
+          "oklch(95% 0.173 19.7)"
         ]
       },
       "error-tint": {
         "role": "error",
-        "displayName": "Rose Tint",
-        "canonical": "oklch(25.1% 0.020 356.8)",
+        "displayName": "Error Tint",
+        "canonical": "oklch(92.8% 0.025 17.6)",
         "tonalRamp": [
-          "oklch(15% 0.020 356.8)",
-          "oklch(26% 0.020 356.8)",
-          "oklch(38% 0.020 356.8)",
-          "oklch(50% 0.020 356.8)",
-          "oklch(62% 0.020 356.8)",
-          "oklch(73% 0.020 356.8)",
-          "oklch(84% 0.020 356.8)",
-          "oklch(95% 0.020 356.8)"
+          "oklch(15% 0.025 17.6)",
+          "oklch(26% 0.025 17.6)",
+          "oklch(38% 0.025 17.6)",
+          "oklch(50% 0.025 17.6)",
+          "oklch(62% 0.025 17.6)",
+          "oklch(73% 0.025 17.6)",
+          "oklch(84% 0.025 17.6)",
+          "oklch(95% 0.025 17.6)"
+        ]
+      },
+      "code-keyword": {
+        "role": "neutral",
+        "displayName": "Code Keyword",
+        "canonical": "oklch(46.9% 0.158 314.6)",
+        "tonalRamp": [
+          "oklch(15% 0.158 314.6)",
+          "oklch(26% 0.158 314.6)",
+          "oklch(38% 0.158 314.6)",
+          "oklch(50% 0.158 314.6)",
+          "oklch(62% 0.158 314.6)",
+          "oklch(73% 0.158 314.6)",
+          "oklch(84% 0.158 314.6)",
+          "oklch(95% 0.158 314.6)"
+        ]
+      },
+      "code-string": {
+        "role": "neutral",
+        "displayName": "Code String",
+        "canonical": "oklch(48.3% 0.081 184.6)",
+        "tonalRamp": [
+          "oklch(15% 0.081 184.6)",
+          "oklch(26% 0.081 184.6)",
+          "oklch(38% 0.081 184.6)",
+          "oklch(50% 0.081 184.6)",
+          "oklch(62% 0.081 184.6)",
+          "oklch(73% 0.081 184.6)",
+          "oklch(84% 0.081 184.6)",
+          "oklch(95% 0.081 184.6)"
+        ]
+      },
+      "code-number": {
+        "role": "neutral",
+        "displayName": "Code Number",
+        "canonical": "oklch(50.8% 0.135 47.0)",
+        "tonalRamp": [
+          "oklch(15% 0.135 47.0)",
+          "oklch(26% 0.135 47.0)",
+          "oklch(38% 0.135 47.0)",
+          "oklch(50% 0.135 47.0)",
+          "oklch(62% 0.135 47.0)",
+          "oklch(73% 0.135 47.0)",
+          "oklch(84% 0.135 47.0)",
+          "oklch(95% 0.135 47.0)"
+        ]
+      },
+      "code-type": {
+        "role": "neutral",
+        "displayName": "Code Type",
+        "canonical": "oklch(45.3% 0.150 262.2)",
+        "tonalRamp": [
+          "oklch(15% 0.150 262.2)",
+          "oklch(26% 0.150 262.2)",
+          "oklch(38% 0.150 262.2)",
+          "oklch(50% 0.150 262.2)",
+          "oklch(62% 0.150 262.2)",
+          "oklch(73% 0.150 262.2)",
+          "oklch(84% 0.150 262.2)",
+          "oklch(95% 0.150 262.2)"
+        ]
+      },
+      "code-comment": {
+        "role": "neutral",
+        "displayName": "Code Comment",
+        "canonical": "oklch(48.5% 0.026 265.6)",
+        "tonalRamp": [
+          "oklch(15% 0.026 265.6)",
+          "oklch(26% 0.026 265.6)",
+          "oklch(38% 0.026 265.6)",
+          "oklch(50% 0.026 265.6)",
+          "oklch(62% 0.026 265.6)",
+          "oklch(73% 0.026 265.6)",
+          "oklch(84% 0.026 265.6)",
+          "oklch(95% 0.026 265.6)"
         ]
       },
       "focus-ring": {
         "role": "neutral",
         "displayName": "Focus Ring",
-        "canonical": "oklch(94.7% 0.003 286.3 / 0.72)",
+        "canonical": "oklch(45.9% 0.176 266.7)",
         "tonalRamp": [
-          "oklch(15% 0.003 286.3 / 0.72)",
-          "oklch(26% 0.003 286.3 / 0.72)",
-          "oklch(38% 0.003 286.3 / 0.72)",
-          "oklch(50% 0.003 286.3 / 0.72)",
-          "oklch(62% 0.003 286.3 / 0.72)",
-          "oklch(73% 0.003 286.3 / 0.72)",
-          "oklch(84% 0.003 286.3 / 0.72)",
-          "oklch(95% 0.003 286.3 / 0.72)"
+          "oklch(15% 0.176 266.7)",
+          "oklch(26% 0.176 266.7)",
+          "oklch(38% 0.176 266.7)",
+          "oklch(50% 0.176 266.7)",
+          "oklch(62% 0.176 266.7)",
+          "oklch(73% 0.176 266.7)",
+          "oklch(84% 0.176 266.7)",
+          "oklch(95% 0.176 266.7)"
         ]
       },
       "scrim": {
         "role": "neutral",
         "displayName": "Scrim",
-        "canonical": "oklch(12.2% 0.006 261.6 / 0.72)",
-        "tonalRamp": [
-          "oklch(15% 0.006 261.6 / 0.72)",
-          "oklch(26% 0.006 261.6 / 0.72)",
-          "oklch(38% 0.006 261.6 / 0.72)",
-          "oklch(50% 0.006 261.6 / 0.72)",
-          "oklch(62% 0.006 261.6 / 0.72)",
-          "oklch(73% 0.006 261.6 / 0.72)",
-          "oklch(84% 0.006 261.6 / 0.72)",
-          "oklch(95% 0.006 261.6 / 0.72)"
-        ]
+        "canonical": "rgba(32, 34, 42, 0.45)"
       },
       "stage-light": {
         "role": "landing-stage",
@@ -458,61 +523,61 @@
       }
     },
     "typographyMeta": {
-      "display-xl": {
-        "displayName": "Display Xl",
-        "purpose": "Largest in-app display size; on the landing stage the statement sizes replace it."
-      },
-      "display-lg": {
-        "displayName": "Display Lg",
-        "purpose": "Public page titles, problem title on a shared Pass."
+      "lesson-title": {
+        "displayName": "Lesson Title",
+        "purpose": "Lesson page title"
       },
       "display-md": {
         "displayName": "Display Md",
-        "purpose": "In-app page titles, problem title on the Arena Pass."
+        "purpose": "Page titles, problem title on the Arena Pass"
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Card titles, modal titles."
+        "purpose": "Sheet and section headings"
       },
       "numeral-xl": {
         "displayName": "Numeral Xl",
-        "purpose": "Streak count, a hero count."
+        "purpose": "Streak and hero counts"
       },
       "numeral-md": {
         "displayName": "Numeral Md",
-        "purpose": "Inline stats (solved, rank)."
+        "purpose": "Inline stats"
+      },
+      "lesson-lead": {
+        "displayName": "Lesson Lead",
+        "purpose": "Lesson summary, `text-secondary`"
+      },
+      "lesson-body": {
+        "displayName": "Lesson Body",
+        "purpose": "Lesson paragraphs and lists"
       },
       "heading": {
         "displayName": "Heading",
-        "purpose": "Section headings inside a page."
-      },
-      "body-lg": {
-        "displayName": "Body Lg",
-        "purpose": "Long-form reading: primers, approaches, recaps."
+        "purpose": "Section headings on app pages"
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Default body and descriptions."
+        "purpose": "Default text"
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Buttons, navigation, tabs, form labels, table text."
+        "purpose": "Buttons, nav, tabs, forms"
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Timestamps, metadata, badge text."
+        "purpose": "Metadata, badges"
       },
       "mono-display": {
         "displayName": "Mono Display",
-        "purpose": "Solve time on a Pass, the full-size active timer."
+        "purpose": "Solve time on a Pass"
       },
       "mono-lg": {
         "displayName": "Mono Lg",
-        "purpose": "Solve dock timer, leaderboard times."
+        "purpose": "Dock timer, leaderboard times"
       },
       "mono": {
         "displayName": "Mono",
-        "purpose": "Inline durations, problem numbers."
+        "purpose": "Durations, code"
       },
       "code": {
         "displayName": "Code",
@@ -520,19 +585,19 @@
       },
       "mono-caption": {
         "displayName": "Mono Caption",
-        "purpose": "Pass stub serials and kbd keys only (uppercase)."
+        "purpose": "Pass serials, kbd"
       },
       "statement-hero": {
         "displayName": "Statement Hero",
-        "purpose": "Landing stage only: the hero headline and the closing line."
+        "purpose": "The hero headline and the closing line"
       },
       "statement-xl": {
         "displayName": "Statement Xl",
-        "purpose": "Landing stage only: the default beat statement."
+        "purpose": "The default beat statement"
       },
       "statement-lg": {
         "displayName": "Statement Lg",
-        "purpose": "Landing stage only: a statement sharing its row with an aside or a piece."
+        "purpose": "A statement that shares its row with an aside or a piece"
       },
       "statement-numeral": {
         "displayName": "Statement Numeral",
@@ -542,17 +607,22 @@
     "shadows": [
       {
         "name": "lifted",
-        "value": "0 8px 24px -8px rgba(0,0,0,0.5)",
-        "purpose": "Layer 2: hovered interactive cards, popovers, dropdowns, the solve dock."
+        "value": "0 8px 24px -8px rgba(40,34,20,0.2)",
+        "purpose": "Sheets, popovers, hovered interactive cards."
+      },
+      {
+        "name": "dock",
+        "value": "0 12px 32px -8px rgba(40,34,20,0.28)",
+        "purpose": "Solve dock and capsule."
       },
       {
         "name": "overlay",
-        "value": "0 24px 64px -16px rgba(0,0,0,0.7)",
-        "purpose": "Layer 3: modals, the command palette, the mobile drawer."
+        "value": "0 24px 64px -16px rgba(40,34,20,0.28)",
+        "purpose": "Modals, command palette, drawer."
       },
       {
         "name": "seal-bloom",
-        "value": "emerald disc, blur(12px), opacity 0.2 -> 0 over 600ms",
+        "value": "green disc, blur(12px), opacity 0.2 -> 0 over 600ms",
         "purpose": "The verified seal at the moment it stamps; then it fades."
       },
       {
@@ -620,7 +690,7 @@
       {
         "name": "gold-pulse",
         "value": "opacity 1 -> 0.35 -> 1, 2s ease-in-out infinite",
-        "purpose": "The live-timer dot only."
+        "purpose": "The live-timer dot and the running-problem glyph."
       },
       {
         "name": "stage-line-rise",
@@ -676,6 +746,11 @@
         "name": "reduced-motion",
         "value": "opacity <= 120ms; landing renders final (no scroll progress, no entrances, no sheen, no crane), seal already set",
         "purpose": "prefers-reduced-motion everywhere."
+      },
+      {
+        "name": "window-slide",
+        "value": "left, width 300ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The window figure moving one step."
       }
     ],
     "breakpoints": [
@@ -704,15 +779,15 @@
       "refersTo": "button-primary",
       "description": "The one gold action per view.",
       "html": "<button class=\"ds-btn-primary\">Start battle</button>",
-      "css": ".ds-btn-primary { display:inline-flex; align-items:center; height:40px; padding:0 16px; border:0; border-radius:8px; background:var(--color-primary,#F5B83D); color:var(--color-on-primary,#1A1406); font:500 14px/20px Geist, system-ui, sans-serif; cursor:pointer; transition:background-color 150ms ease-out; } .ds-btn-primary:hover { background:var(--color-primary-hover,#FFC95E); } .ds-btn-primary:active { background:var(--color-primary-pressed,#E0A32B); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-focus-ring,rgba(237,237,239,.72)); outline-offset:2px; }"
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; height:40px; padding:0 16px; border:0; border-radius:8px; background:var(--color-primary,#F3B52F); color:var(--color-on-primary,#1F1703); font:500 14px/20px \"Source Sans 3\", system-ui, sans-serif; cursor:pointer; transition:background-color 150ms ease-out; } .ds-btn-primary:hover { background:var(--color-primary-hover,#E9A81C); } .ds-btn-primary:active { background:var(--color-primary-pressed,#D99A10); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-focus-ring,#2B4BB8); outline-offset:2px; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Next to a primary, or alone on screens with no gold action. Every in-piece demo button on the landing.",
+      "description": "Next to a primary, or alone on screens with no gold action.",
       "html": "<button class=\"ds-btn-secondary\">Reveal code</button>",
-      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; height:40px; padding:0 16px; border:1px solid var(--color-hairline-strong,rgba(255,255,255,.14)); border-radius:8px; background:var(--color-surface-overlay,#202127); color:var(--color-text-primary,#EDEDEF); font:500 14px/20px Geist, system-ui, sans-serif; cursor:pointer; transition:background-color 150ms ease-out; } .ds-btn-secondary:hover { background:#272830; } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-focus-ring,rgba(237,237,239,.72)); outline-offset:2px; }"
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; height:40px; padding:0 16px; border:1px solid var(--color-hairline-strong,rgba(32, 38, 54, 0.26)); border-radius:8px; background:var(--color-surface-overlay,#E6E3DA); color:var(--color-text-primary,#1F2533); font:500 14px/20px \"Source Sans 3\", system-ui, sans-serif; cursor:pointer; transition:background-color 150ms ease-out; } .ds-btn-secondary:hover { background:#DCD8CD; } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-focus-ring,#2B4BB8); outline-offset:2px; }"
     },
     {
       "name": "Ghost Button",
@@ -720,7 +795,7 @@
       "refersTo": "button-ghost",
       "description": "Tertiary and toolbar actions.",
       "html": "<button class=\"ds-btn-ghost\">Show all</button>",
-      "css": ".ds-btn-ghost { display:inline-flex; align-items:center; height:40px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:var(--color-text-secondary,#A1A3AB); font:500 14px/20px Geist, system-ui, sans-serif; cursor:pointer; transition:background-color 150ms ease-out, color 150ms ease-out; } .ds-btn-ghost:hover { background:var(--color-surface-raised,#191A1E); color:var(--color-text-primary,#EDEDEF); } .ds-btn-ghost:focus-visible { outline:2px solid var(--color-focus-ring,rgba(237,237,239,.72)); outline-offset:2px; }"
+      "css": ".ds-btn-ghost { display:inline-flex; align-items:center; height:40px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:var(--color-text-secondary,#474E5E); font:500 14px/20px \"Source Sans 3\", system-ui, sans-serif; cursor:pointer; transition:background-color 150ms ease-out, color 150ms ease-out; } .ds-btn-ghost:hover { background:var(--color-surface-raised,#F3F1EB); color:var(--color-text-primary,#1F2533); } .ds-btn-ghost:focus-visible { outline:2px solid var(--color-focus-ring,#2B4BB8); outline-offset:2px; }"
     },
     {
       "name": "Text Input",
@@ -728,23 +803,23 @@
       "refersTo": "input",
       "description": "Well fill, hairline border, strong hairline plus focus ring on focus.",
       "html": "<input class=\"ds-input\" placeholder=\"LeetCode handle\" />",
-      "css": ".ds-input { height:40px; padding:0 12px; border:1px solid var(--color-hairline,rgba(255,255,255,.08)); border-radius:8px; background:var(--color-well,#0E0F12); color:var(--color-text-primary,#EDEDEF); font:400 15px/24px Geist, system-ui, sans-serif; transition:border-color 150ms ease-out; } .ds-input::placeholder { color:var(--color-text-tertiary,#84868F); } .ds-input:focus-visible { outline:2px solid var(--color-focus-ring,rgba(237,237,239,.72)); outline-offset:2px; border-color:var(--color-hairline-strong,rgba(255,255,255,.14)); }"
+      "css": ".ds-input { height:40px; padding:0 12px; border:1px solid var(--color-hairline,rgba(32, 38, 54, 0.13)); border-radius:8px; background:var(--color-well,#F3F1EB); color:var(--color-text-primary,#1F2533); font:400 15px/24px \"Source Sans 3\", system-ui, sans-serif; transition:border-color 150ms ease-out; } .ds-input::placeholder { color:var(--color-text-tertiary,#585F6E); } .ds-input:focus-visible { outline:2px solid var(--color-focus-ring,#2B4BB8); outline-offset:2px; border-color:var(--color-hairline-strong,rgba(32, 38, 54, 0.26)); }"
     },
     {
       "name": "Pattern Chip",
       "kind": "chip",
       "refersTo": "chip-pattern",
-      "description": "Indigo, rounded full; links to the Pattern Hub.",
+      "description": "Pen blue, rounded full; links to the Pattern Hub.",
       "html": "<a class=\"ds-chip-pattern\" href=\"#\">Sliding window</a>",
-      "css": ".ds-chip-pattern { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:9999px; background:var(--color-pattern-tint,#222433); color:var(--color-pattern,#8B91F7); font:500 12px/16px Geist, system-ui, sans-serif; text-decoration:none; } .ds-chip-pattern:hover { box-shadow:inset 0 0 0 1px rgba(139,145,247,.3); } .ds-chip-pattern:focus-visible { outline:2px solid var(--color-focus-ring,rgba(237,237,239,.72)); outline-offset:2px; }"
+      "css": ".ds-chip-pattern { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:9999px; background:var(--color-pattern-tint,#E2E8F8); color:var(--color-pattern,#2B4BB8); font:500 12px/16px \"Source Sans 3\", system-ui, sans-serif; text-decoration:none; } .ds-chip-pattern:hover { box-shadow:inset 0 0 0 1px rgba(43,75,184,.3); } .ds-chip-pattern:focus-visible { outline:2px solid var(--color-focus-ring,#2B4BB8); outline-offset:2px; }"
     },
     {
       "name": "Verified Badge",
       "kind": "chip",
       "refersTo": "badge-verified",
-      "description": "Emerald, only for LeetCode-verified solves.",
+      "description": "Green, only for verified solves.",
       "html": "<span class=\"ds-badge-verified\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>Verified</span>",
-      "css": ".ds-badge-verified { display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:6px; background:var(--color-verified-tint,#182925); color:var(--color-verified,#3DDC97); font:500 12px/16px Geist, system-ui, sans-serif; }"
+      "css": ".ds-badge-verified { display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:6px; background:var(--color-verified-tint,#DCEFE3); color:var(--color-verified,#0D7449); font:500 12px/16px \"Source Sans 3\", system-ui, sans-serif; }"
     },
     {
       "name": "Pass (app)",
@@ -752,7 +827,7 @@
       "refersTo": "pass",
       "description": "The signature artifact: body plus perforated stub, notches at the tear line.",
       "html": "<div class=\"ds-pass\"><div class=\"ds-pass-body\"><div class=\"ds-pass-title\">Coin Change II</div><div class=\"ds-pass-time\">14:22</div></div><div class=\"ds-pass-stub\"><span>NO. 518</span><span>12 OCT 2026</span><span>SQUAD KSHATRIYA</span></div></div>",
-      "css": ".ds-pass { display:flex; max-width:560px; border:1px solid var(--color-hairline,rgba(255,255,255,.08)); border-radius:16px; background:var(--color-surface,#141518); overflow:hidden; } .ds-pass-body { flex:1; padding:32px; } .ds-pass-title { font:600 32px/1.1 \"Space Grotesk\", sans-serif; letter-spacing:-0.02em; color:var(--color-text-primary,#EDEDEF); } .ds-pass-time { margin-top:16px; font:500 48px/1 \"JetBrains Mono\", monospace; font-variant-numeric:tabular-nums slashed-zero; color:var(--color-text-primary,#EDEDEF); } .ds-pass-stub { flex:0 0 28%; display:flex; flex-direction:column; justify-content:center; gap:12px; padding:24px; background:var(--color-surface-raised,#191A1E); border-left:1px dashed var(--color-hairline-strong,rgba(255,255,255,.14)); font:500 12px/16px \"JetBrains Mono\", monospace; letter-spacing:.06em; color:var(--color-text-secondary,#A1A3AB); }"
+      "css": ".ds-pass { display:flex; max-width:560px; border:1px solid var(--color-hairline,rgba(32, 38, 54, 0.13)); border-radius:16px; background:var(--color-surface,#FBFAF7); overflow:hidden; } .ds-pass-body { flex:1; padding:32px; } .ds-pass-title { font:600 32px/1.1 Literata, Georgia, serif; letter-spacing:-0.02em; color:var(--color-text-primary,#1F2533); } .ds-pass-time { margin-top:16px; font:500 48px/1 \"JetBrains Mono\", monospace; font-variant-numeric:tabular-nums slashed-zero; color:var(--color-text-primary,#1F2533); } .ds-pass-stub { flex:0 0 28%; display:flex; flex-direction:column; justify-content:center; gap:12px; padding:24px; background:var(--color-surface-raised,#F3F1EB); border-left:1px dashed var(--color-hairline-strong,rgba(32, 38, 54, 0.26)); font:500 12px/16px \"JetBrains Mono\", monospace; letter-spacing:.06em; color:var(--color-text-secondary,#474E5E); }"
     },
     {
       "name": "Pass on the landing stage",
@@ -776,20 +851,58 @@
       "refersTo": "sarathi-avatar",
       "description": "Documented exception: the guide's gold identity mark, app-wide.",
       "html": "<span class=\"ds-sarathi\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"/><g stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\"><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"21\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"21\" transform=\"rotate(45 12 12)\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"21\" transform=\"rotate(90 12 12)\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"21\" transform=\"rotate(135 12 12)\"/></g><circle cx=\"12\" cy=\"12\" r=\"2.75\" fill=\"currentColor\"/></svg></span>",
-      "css": ".ds-sarathi { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:9999px; border:1px solid rgb(245 184 61 / .3); background:var(--color-primary-tint,#2A251C); color:var(--color-primary,#F5B83D); }"
+      "css": ".ds-sarathi { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:9999px; border:1px solid rgb(243 181 47 / .3); background:var(--color-primary-tint,#FCECC0); color:var(--primary-ink,#855600); }"
+    },
+    {
+      "name": "Lesson Sheet",
+      "kind": "custom",
+      "refersTo": "lesson-sheet",
+      "description": "Level tabs joined to a page of paper, with highlighted key terms.",
+      "html": "<div><div class=\"ds-tabs\"><button class=\"ds-tab on\">Beginner</button><button class=\"ds-tab\">Intermediate</button></div><div class=\"ds-sheet\"><p>A <strong>window</strong> is a run of neighbouring items.</p></div></div>",
+      "css": ".ds-tabs{display:flex;align-items:flex-end;gap:6px;padding-left:24px;margin-bottom:-1px;position:relative} .ds-tab{height:52px;padding:0 20px;border:1px solid var(--hairline,rgba(32,38,54,.13));border-radius:12px 12px 0 0;background:#E6E3DA;color:#474E5E;font:600 15px \"Source Sans 3\",sans-serif;cursor:pointer} .ds-tab:hover{background:#DCD8CD} .ds-tab.on{height:60px;background:#FBFAF7;color:#1F2533;border-color:var(--hairline-strong,rgba(32,38,54,.26));border-bottom-color:#FBFAF7} .ds-tab:focus-visible{outline:2px solid #2B4BB8;outline-offset:2px} .ds-sheet{padding:48px;border:1px solid var(--hairline-strong,rgba(32,38,54,.26));border-radius:0 12px 12px 12px;background:#FBFAF7;box-shadow:0 8px 24px -8px rgba(40,34,20,.2);color:#1F2533;font:400 16px/26px Literata,Georgia,serif} .ds-sheet strong{font-weight:600;background:linear-gradient(transparent 12%,#FCECC0 12% 92%,transparent 92%)}"
+    },
+    {
+      "name": "Step Figure",
+      "kind": "custom",
+      "refersTo": "step-figure",
+      "description": "Window picture with its step controls.",
+      "html": "<figure class=\"ds-fig\"><figcaption>Sum of 2 neighbours</figcaption><div class=\"ds-cells\"><span class=\"in\">4</span><span class=\"in\">2</span><span>7</span></div><div class=\"ds-ctl\"><button class=\"ds-back\">Back</button><span>Step 1 of 3</span><button class=\"ds-next\">Next</button></div></figure>",
+      "css": ".ds-fig{margin:0;padding:24px;border:1px solid var(--hairline-strong,rgba(32,38,54,.26));border-radius:12px;background:#F3F1EB;color:#474E5E;font:500 14px \"Source Sans 3\",sans-serif} .ds-cells{display:flex;margin:20px 0} .ds-cells span{flex:1;height:48px;display:flex;align-items:center;justify-content:center;border:1px solid var(--hairline-strong,rgba(32,38,54,.26));background:#FBFAF7;color:#585F6E;font:500 18px \"JetBrains Mono\",monospace} .ds-cells span.in{background:#FCECC0;color:#1F2533;border-block:3px solid #2B4BB8} .ds-ctl{display:flex;justify-content:space-between;align-items:center} .ds-ctl button{height:40px;padding:0 14px;border-radius:8px;font:500 14px \"Source Sans 3\",sans-serif;cursor:pointer} .ds-back{border:1px solid var(--hairline-strong,rgba(32,38,54,.26));background:#FBFAF7;color:#1F2533} .ds-next{border:0;background:#F3B52F;color:#1F1703} .ds-next:hover{background:#E9A81C} .ds-ctl button:focus-visible{outline:2px solid #2B4BB8;outline-offset:2px}"
+    },
+    {
+      "name": "Quiz Block",
+      "kind": "custom",
+      "refersTo": "quiz-block",
+      "description": "Check-yourself question on a pen-blue panel.",
+      "html": "<div class=\"ds-quiz\"><h3>Which end moves first?</h3><button>The right end</button><button>The left end</button></div>",
+      "css": ".ds-quiz{display:flex;flex-direction:column;gap:8px;padding:24px;border-radius:12px;background:#E2E8F8;color:#1F2533;font-family:\"Source Sans 3\",sans-serif} .ds-quiz h3{margin:0 0 8px;font-size:16px;font-weight:600} .ds-quiz button{min-height:48px;padding:10px 16px;text-align:left;border:1px solid var(--hairline-strong,rgba(32,38,54,.26));border-radius:8px;background:#FBFAF7;font:400 16px \"Source Sans 3\",sans-serif;color:#1F2533;cursor:pointer} .ds-quiz button:hover{border-color:#2B4BB8} .ds-quiz button:focus-visible{outline:2px solid #2B4BB8;outline-offset:2px}"
+    },
+    {
+      "name": "Pattern Node",
+      "kind": "custom",
+      "refersTo": "pattern-node",
+      "description": "Pattern map node: next, read, unwritten.",
+      "html": "<div class=\"ds-map\"><a class=\"ds-node next\" href=\"#\">Arrays and hashing</a><a class=\"ds-node read\" href=\"#\">Two pointers</a><span class=\"ds-node todo\">Tries</span></div>",
+      "css": ".ds-map{display:flex;gap:12px} .ds-node{width:124px;min-height:56px;padding:8px 10px;border:1px solid var(--hairline-strong,rgba(32,38,54,.26));border-radius:8px;background:#FBFAF7;color:#1F2533;text-decoration:none;font:600 13px/17px \"Source Sans 3\",sans-serif} .ds-node.next{background:#F3B52F;border-color:#D99A10} .ds-node.read{background:#E2E8F8;border-color:rgba(43,75,184,.4)} .ds-node.todo{border-style:dashed;color:#585F6E} a.ds-node:focus-visible{outline:2px solid #2B4BB8;outline-offset:2px}"
+    },
+    {
+      "name": "SQL Editor",
+      "kind": "custom",
+      "refersTo": "sql-editor",
+      "description": "Editable query with Run.",
+      "html": "<div class=\"ds-sql\"><textarea aria-label=\"SQL query\" rows=\"3\">select name from students;</textarea><button>Run</button></div>",
+      "css": ".ds-sql{display:flex;flex-direction:column;align-items:flex-start;gap:12px} .ds-sql textarea{width:100%;padding:12px 16px;border:1px solid var(--hairline-strong,rgba(32,38,54,.26));border-radius:8px;background:#F3F1EB;color:#1F2533;font:400 15px/24px \"JetBrains Mono\",monospace} .ds-sql textarea:focus{border-color:#2B4BB8} .ds-sql button{height:40px;padding:0 16px;border:0;border-radius:8px;background:#F3B52F;color:#1F1703;font:600 14px \"Source Sans 3\",sans-serif;cursor:pointer} .ds-sql button:hover{background:#E9A81C} .ds-sql button:focus-visible{outline:2px solid #2B4BB8;outline-offset:2px}"
     }
   ],
   "narrative": {
-    "northStar": "Strava for code",
-    "overview": "**What this is.** Mahayuddh is where a squad of 2–7 developers practices DSA\ntogether: one daily problem, timed solves, verified proof, shared streaks,\n1v1 challenges, and side-by-side approaches. Think \"Strava for code\": effort\nis celebrated with friends, never surveilled.\n\n**The scene.** A developer opens Mahayuddh on a laptop after work or late at\nnight, in a dim room, with LeetCode in the next tab. Later they check it on\ntheir phone on the commute to see whether the squad streak survived. Dark is\nthe right answer for that light, not a genre choice.\n\n**The feel.** Precision software in the lineage of Linear, Raycast, and\nVercel: an obsidian canvas, surfaces stacked in thin hairline layers, a\ncalm type rhythm, and exactly one warm color that means \"go\". The interface\nstays quiet so the moments that matter (a verified solve, a streak that\nheld, a challenge from a friend) can be loud.\n\n**Signature move: the Pass.** The four artifacts people share (Today's\nBattle Pass, the Verified Proof card, the Squad Streak card, and the 1v1\nChallenge Pass) are built like physical event passes: a main body and a\nperforated stub, with notches cut into the edges at the tear line. The\nstub holds the serial details in small mono caps: problem number, date,\nsquad, verification. Nothing else in the product uses this shape. When\npeople see a perforated card on X or LinkedIn, it should be recognizably a\nMahayuddh Pass.\n\n**Principles every screen follows.**\n\n1. **One focal point.** Each screen has exactly one element that is\n   unmistakably the reason it exists, usually a Pass, a problem, or a single\n   primary action. Everything else is quieter in size, weight, and color.\n2. **Curiosity before completeness.** Show the gap, then let people close\n   it: \"3 of your squad solved this · fastest 14:22 by @priya\" beats a table\n   of times. Code from other people is hidden behind a Reveal control until\n   the viewer has made their own attempt or chooses to look.\n3. **Open loops stay visible.** An unbroken streak, an unanswered challenge,\n   and a weekly goal at 7/10 are always one glance away (the sidebar user\n   card, the Arena rail, the mobile top bar).\n4. **Progressive disclosure.** The top level shows a title, a difficulty,\n   who's involved, and one action. Runtime details, history, and edge cases\n   expand on demand through tabs, disclosures, and hover previews.\n5. **No dead ends.** Every finished action offers the next one. A solve\n   leads to \"Explain your approach\", \"Challenge someone to beat 14:22\", and\n   \"Compare with your squad\". An empty state always says what to do.\n6. **Honest data.** Show only what was measured. Verified and self-reported\n   solves look different. A recommendation with one reason says \"1 reason\".\n   Empty means empty. Nothing is back-filled.\n\n**Voice.** Plain, warm, and specific, the way a good teammate talks.\nSentence case everywhere. Name actions with verbs (\"Start battle\",\n\"Explain your approach\", \"Challenge Rahul\"). Numbers carry units (\"14m 22s\",\n\"7 of 10 solved\"). Product nouns are Arena, Battle, Revenge (re-attempting a\nproblem you failed), Squad, Streak, Proof, Approach, Pattern, Primer,\nNotebook, and Sheet. Never use jargon written to sound impressive; the\nbanned list is under Do's and Don'ts.\n\n**The landing stage (scoped register).** The public landing is the one\nplace the product is put on a stage. Warm light falls on its surfaces, its\npieces sit in 3D depth, the camera moves as the visitor scrolls, and the\nmotion is big. The app avoids all of this, and every other rule in this file\nstill binds every other screen. The stage lives in one landing-only\nstylesheet and never leaks into globals. Each section below ends with a\n\"Landing stage\" block that describes it as built.\n\n**The Stage Is Scoped Rule.** Light pools, lit faces, perspective,\nscroll-linked transforms, and the statement sizes belong to the public\nlanding only. If a signed-in screen seems to need one of them, the screen\nis wrong.",
+    "northStar": "A textbook a student owns",
+    "overview": "**What this is.** Mahayuddh teaches DSA from zero and is where a squad of\n2–7 developers practices it together: lessons, one daily problem, timed\nsolves, verified proof, shared streaks, 1v1 challenges, side-by-side\napproaches. Effort is celebrated with friends, never surveilled.\n\n**The feel.** Warm paper on a desk. Pages are sheets with a firm edge and a\nsoft shadow. Headings and lesson text are set in a book face; controls are\nnot. Gold marks what to do next and highlights the term to remember. Pen\nblue draws the figures and the links.\n\n**Signature move: the Pass.** The four artifacts people share (Today's\nBattle Pass, the Verified Proof card, the Squad Streak card, and the 1v1\nChallenge Pass) are built like physical event passes: a main body and a\nperforated stub, with notches cut into the edges at the tear line. The\nstub holds the serial details in small mono caps: problem number, date,\nsquad, verification. Nothing else in the product uses this shape. When\npeople see a perforated card on X or LinkedIn, it should be recognizably a\nMahayuddh Pass.\n\n**Principles every screen follows.**\n\n1. **One focal point.** Each screen has exactly one element that is\n   unmistakably the reason it exists, usually a Pass, a problem, or a single\n   primary action. Everything else is quieter in size, weight, and color.\n2. **Curiosity before completeness.** Show the gap, then let people close\n   it: \"3 of your squad solved this · fastest 14:22 by @priya\" beats a table\n   of times. Code from other people is hidden behind a Reveal control until\n   the viewer has made their own attempt or chooses to look.\n3. **Open loops stay visible.** An unbroken streak, an unanswered challenge,\n   and a weekly goal at 7/10 are always one glance away (the sidebar user\n   card, the Arena rail, the mobile top bar).\n4. **Progressive disclosure.** The top level shows a title, a difficulty,\n   who's involved, and one action. Runtime details, history, and edge cases\n   expand on demand through tabs, disclosures, and hover previews.\n5. **No dead ends.** Every finished action offers the next one. A solve\n   leads to \"Explain your approach\", \"Challenge someone to beat 14:22\", and\n   \"Compare with your squad\". An empty state always says what to do.\n6. **Honest data.** Show only what was measured. Verified and self-reported\n   solves look different. A recommendation with one reason says \"1 reason\".\n   Empty means empty. Nothing is back-filled.\n\n**Voice.** Plain, warm, and specific, the way a good teammate talks.\nSentence case everywhere. Name actions with verbs (\"Start battle\",\n\"Explain your approach\", \"Challenge Rahul\"). Numbers carry units (\"14m 22s\",\n\"7 of 10 solved\"). Product nouns are Arena, Battle, Revenge (re-attempting a\nproblem you failed), Squad, Streak, Proof, Approach, Pattern, Primer,\nNotebook, and Sheet. Never use jargon written to sound impressive; the\nbanned list is under Do's and Don'ts.\n\n**The landing stage (scoped register).** The public landing is the one\ndark place, and the one place the product is put on a stage (it carries\n`data-theme=\"night\"`, which swaps the palette and fonts). Warm light falls on its surfaces, its\npieces sit in 3D depth, the camera moves as the visitor scrolls, and the\nmotion is big. The app avoids all of this, and every other rule in this file\nstill binds every other screen. The stage lives in one landing-only\nstylesheet and never leaks into globals. Each section below ends with a\n\"Landing stage\" block that describes it as built.\n\n**The Stage Is Scoped Rule.** Light pools, lit faces, perspective,\nscroll-linked transforms, and the statement sizes belong to the public\nlanding only. If a signed-in screen seems to need one of them, the screen\nis wrong.",
     "keyCharacteristics": [
-      "Obsidian canvas with surfaces stacked in hairline layers, depth from tone rather than shadow.",
-      "One warm gold that means go: the primary action, the live timer, the streak flame.",
-      "Emerald only for verified proof; indigo only for patterns and knowledge.",
-      "The Pass: a perforated event-pass artifact built to be shared.",
-      "Three faces, one role each: Space Grotesk display, Geist interface, JetBrains Mono measurement.",
-      "One authored moment, the stamp; everything else is subdued.",
-      "A scoped landing stage: one overhead lamp, 3D depth and scroll-driven camera moves on the public landing only."
+      "Warm paper sheets with a firm edge and soft shadow",
+      "Literata for reading, Source Sans for operating",
+      "Gold to act and highlight, pen blue for knowledge, green for proof",
+      "Perforated Pass artifacts",
+      "A dark stage on the public landing only"
     ],
     "rules": [
       {
@@ -798,13 +911,18 @@
         "section": "overview"
       },
       {
-        "name": "The Identity Mark Exception",
-        "body": "Sarathi's avatar, the chariot-wheel mark in `primary` on `primary-tint` inside a 1px gold ring at 30% (36px, or 28px small), renders in gold app-wide. It is the guide's identity mark, not an action, and it is the only gold that is not the primary action, the live timer, or the streak flame. It never becomes a filled gold control, it doesn't count against the one-gold-button rule, and it doesn't license gold for any other identity (people, squads, badges, labels).",
+        "name": "The Highlighter Rule",
+        "body": "`#F3B52F` is never text or a thin icon on paper. If gold must be read, use `primary-ink`.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Gold Rule",
+        "body": "A page has one gold action. A self-contained block with its own controls (a step figure, a SQL editor, a course card) may carry its own.",
         "section": "colors"
       },
       {
         "name": "The One Lamp Rule",
-        "body": "The stage has one light source, overhead and a little to the left. Every pool, face, and edge is lit from it. Nothing glows from within, and no hue (gold, emerald, indigo) is ever used as light.",
+        "body": "The stage has one light source, overhead and a little to the left. Nothing glows from within, and no hue is ever used as light.",
         "section": "colors"
       },
       {
@@ -814,35 +932,37 @@
       },
       {
         "name": "The Final-Frame Rule",
-        "body": "Every landing motion travels toward a state that is already correct at rest. Scroll properties default to their final value, so motion only ever starts somewhere else.",
+        "body": "Every landing motion travels toward a state that is already correct at rest.",
         "section": "components"
       }
     ],
     "dos": [
       "Give every screen one focal point and let everything else step down.",
-      "Keep gold to the primary action and the streak. Keep emerald for verified proof and indigo for patterns.",
+      "Use gold for action and highlighting, pen blue for knowledge and links, green for proven or correct.",
+      "Set lesson reading in Literata and keep controls in Source Sans.",
+      "Keep every lesson figure under the reader's control, one step at a time.",
+      "Show a learner only their own language.",
       "Put the social line (\"3 of your squad solved this · fastest 14:22\") next to the primary action. That's where curiosity turns into action.",
       "Show the next step after every completion: explain, challenge, compare.",
       "Distinguish verified from self-reported every time a solve appears.",
       "Write empty states that say what goes here and how to fill it.",
       "Use real-looking data in mockups: real LeetCode problem names and numbers, plausible mm:ss times, Indian and international first names (Priya, Rahul, Arjun, Meera, Sam, Lena), and squads of 3–7.",
       "Design mobile as the same product: same components, stacked by priority, with 44px targets.",
-      "On the landing, tag every demo person and squad \"Example\".",
-      "On the landing, light every piece from the one overhead lamp and set it on its contact shadow."
+      "On the landing, tag every demo person and squad \"Example\"."
     ],
     "donts": [
-      "Don't use more than one gold filled button per view, gold headings, gradient text, or gold \"glow\" effects.",
+      "Don't set gold as text or headings, add gradient text, or make gold glow.",
+      "Don't bring dark surfaces into the app; the dark palette is the landing's.",
       "Don't add eyebrows, kickers, or tracked all-caps labels above headings.",
       "Don't make page structure out of a grid of equal icon-plus-title cards. Don't nest cards inside cards.",
       "Don't use the hero-metric template (huge number, tiny label, row of stat tiles) on general screens. Big numbers belong in Passes.",
       "Don't use dense crypto-style data grids, sparkline walls, progress rings, or radar charts as decoration.",
       "Don't add glassmorphism, neon edges, colored left-border callouts, or hard offset shadows.",
       "Don't use emoji as icons, or mono type as a costume.",
-      "Don't use fake gamification: no XP, coins, points wagers, loot, levels, or casino-style celebrations. No countdown timers built to manufacture urgency. The daily pick says \"New pick at midnight\", not a ticking clock.",
+      "Don't use fake gamification: no XP, coins, points wagers, loot, game levels, or casino-style celebrations. No countdown timers built to manufacture urgency. The daily pick says \"New pick at midnight\", not a ticking clock.",
       "Don't add presence theater: no \"online now\" dots, no fake activity.",
       "Don't carry the landing stage into the app: no light pools, lit faces, perspective, scroll-linked transforms, or statement sizes on signed-in screens.",
-      "Don't light anything with a hue. The lamp is the only light.",
-      "**Don't use these words or anything like them:** protocol, telemetry, tactical, vector (outside its DSA meaning), intel, operative, mission control, command center, wager, reputation points, algorithmic prescription, neural, quantum, synergy, unlock your potential, supercharge, level up, dominate, crush it, elite. Also no version-number theater like \"Arena v2.4\"."
+      "Don't use these words or anything like them: protocol, telemetry, tactical, vector (outside its DSA meaning), intel, operative, mission control, command center, wager, reputation points, algorithmic prescription, neural, quantum, synergy, unlock your potential, supercharge, level up, dominate, crush it, elite. Also no version-number theater like \"Arena v2.4\"."
     ]
   }
 }

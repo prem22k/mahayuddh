@@ -154,7 +154,7 @@ export function NextBattle({
           {!dismissed && (
             <Link
               href="/practice"
-              className="mt-4 inline-flex h-10 items-center rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-[#272830]"
+              className="mt-4 inline-flex h-10 items-center rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
             >
               Browse your sheet
             </Link>

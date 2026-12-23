@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     // the two can't disagree about which pictures render.
     remotePatterns: AVATAR_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
   },
+  /** The old list of pattern lessons is now a course on the Learn page. */
+  async redirects() {
+    return [{ source: "/primers", destination: "/learn/patterns", permanent: false }];
+  },
   /**
    * Security response headers.
    *

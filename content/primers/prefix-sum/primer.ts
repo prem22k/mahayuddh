@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "prefix-sum",
@@ -94,17 +95,18 @@ The same idea works for anything you can undo. XOR, and counts of each letter, b
   ],
 
   ladder: [
-    { slug: "running-sum-of-1d-array", tier: "warm-up", note: "Build the prefix array and nothing else." },
-    { slug: "range-sum-query-immutable", tier: "warm-up", note: "pre[r + 1] − pre[l]: the leading zero earns its place." },
-    { slug: "find-pivot-index", tier: "warm-up", note: "Left sum and right sum from one total, with no array at all." },
-    { slug: "subarray-sum-equals-k", tier: "core", note: "The template: count earlier prefixes equal to prefix − k." },
-    { slug: "contiguous-array", tier: "core", note: "Longest instead of count: store the first index, and treat 0 as −1." },
-    { slug: "subarray-sums-divisible-by-k", tier: "core", note: "Key on the remainder, and handle negative %." },
-    { slug: "continuous-subarray-sum", tier: "core", note: "Remainders plus first index: the length must be at least 2." },
-    { slug: "product-of-array-except-self", tier: "core", note: "Prefix and suffix products, multiplied together, with no division." },
-    { slug: "range-sum-query-2d-immutable", tier: "core", note: "Two dimensions: add two rectangles, subtract the overlap." },
-    { slug: "car-pooling", tier: "core", note: "A difference array: +p at pickup, −p at drop-off, then one prefix pass." },
-    { slug: "number-of-submatrices-that-sum-to-target", tier: "stretch", note: "Fix two rows, squash the columns, and run Subarray Sum Equals K." },
-    { slug: "maximum-sum-of-3-non-overlapping-subarrays", tier: "stretch", note: "Window sums from prefixes, plus the best window to the left and right of each middle one." },
+    { slug: "running-sum-of-1d-array", tier: "warm-up", note: "Make the list of running totals, and nothing more." },
+    { slug: "range-sum-query-immutable", tier: "warm-up", note: "Answer many sum questions by subtracting one running total from another." },
+    { slug: "find-pivot-index", tier: "warm-up", note: "Find the spot where the left side and the right side add to the same, using one grand total." },
+    { slug: "subarray-sum-equals-k", tier: "core", note: "Now you count stretches, by remembering how often each earlier total appeared." },
+    { slug: "contiguous-array", tier: "core", note: "You want the longest stretch, so you keep the first place each total appeared and count 0 as −1." },
+    { slug: "subarray-sums-divisible-by-k", tier: "core", note: "Remember remainders instead of totals, and watch out for negative ones." },
+    { slug: "continuous-subarray-sum", tier: "core", note: "Remainders again, but the stretch must hold at least two numbers." },
+    { slug: "product-of-array-except-self", tier: "core", note: "Multiply instead of add, using a running result from each end, with no division." },
+    { slug: "range-sum-query-2d-immutable", tier: "core", note: "The same idea on a grid: add and subtract rectangles." },
+    { slug: "car-pooling", tier: "core", note: "Write down only where the count changes, then take a running total to see the car at each stop." },
+    { slug: "number-of-submatrices-that-sum-to-target", tier: "stretch", note: "Squash a band of rows into one row, then count stretches in it." },
+    { slug: "maximum-sum-of-3-non-overlapping-subarrays", tier: "stretch", note: "Choose three separate stretches, remembering the best one on each side of the middle." },
   ],
+  levels,
 };

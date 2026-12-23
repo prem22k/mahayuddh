@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getServiceClient } from "@/lib/supabase/service";
+import { courses, outlines } from "@/lib/learn";
 import { siteUrl } from "@/lib/siteUrl";
 
 // Only genuinely public, stable, indexable surfaces (Bible §14 + Principle 6).
@@ -16,7 +17,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/welcome`, lastModified: now, priority: 1 },
     { url: `${base}/home`, lastModified: now, priority: 1 },
     { url: `${base}/practice`, lastModified: now, priority: 0.9 },
-    { url: `${base}/primers`, lastModified: now, priority: 0.9 },
+    { url: `${base}/learn`, lastModified: now, priority: 1 },
+    ...courses().map((c) => ({ url: `${base}/learn/${c.slug}`, lastModified: now, priority: 0.9 })),
+    { url: `${base}/learn/start`, lastModified: now, priority: 1 },
+    { url: `${base}/learn/sql/practice`, lastModified: now, priority: 0.8 },
+    ...outlines().flatMap((t) =>
+      t.parts.flatMap((part) =>
+        part.lessons.map((l) => ({ url: `${base}/learn/${t.slug}/${l.slug}`, lastModified: now, priority: 0.8 }))
+      )
+    ),
     { url: `${base}/challenges`, lastModified: now, priority: 0.6 },
     { url: `${base}/leaderboard`, lastModified: now, priority: 0.5 },
     { url: `${base}/sheets/neetcode-150`, lastModified: now, priority: 0.7 },

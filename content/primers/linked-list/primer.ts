@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "linked-list",
@@ -97,18 +98,20 @@ All of this is O(n) time and O(1) space because nodes are relinked, never copied
   ],
 
   ladder: [
-    { slug: "reverse-linked-list", tier: "warm-up", note: "The template: save, turn, step." },
-    { slug: "merge-two-sorted-lists", tier: "warm-up", note: "A dummy head and a tail pointer. The merge step of merge sort." },
-    { slug: "middle-of-the-linked-list", tier: "warm-up", note: "Fast and slow pointers in their simplest form." },
-    { slug: "linked-list-cycle", tier: "warm-up", note: "The same two pointers. If they ever meet, the list loops." },
-    { slug: "remove-nth-node-from-end-of-list", tier: "core", note: "Give fast an n-node head start; a dummy covers removing the head." },
-    { slug: "linked-list-cycle-ii", tier: "core", note: "Floyd's second phase: reset one pointer to find where the loop starts." },
-    { slug: "palindrome-linked-list", tier: "core", note: "Middle, then reverse the second half and compare, in O(1) space." },
-    { slug: "reverse-linked-list-ii", tier: "core", note: "Reverse only a stretch, then reconnect both ends of it." },
-    { slug: "reorder-list", tier: "core", note: "All three moves in one problem: middle, reverse, weave." },
-    { slug: "add-two-numbers", tier: "core", note: "Build a new list behind a dummy head while carrying a digit." },
-    { slug: "sort-list", tier: "core", note: "Merge sort on a list: split with fast and slow, merge with a dummy." },
-    { slug: "reverse-nodes-in-k-group", tier: "stretch", note: "Reverse k nodes at a time and stitch each group to the next; leave a short tail alone." },
-    { slug: "find-the-duplicate-number", tier: "stretch", note: "Floyd's cycle start on an array: treat i → nums[i] as a next pointer." },
+    { slug: "reverse-linked-list", tier: "warm-up", note: "Turn the whole chain around: save the rest, turn one link, step forward." },
+    { slug: "merge-two-sorted-lists", tier: "warm-up", note: "Build one sorted chain from two, starting from a spare node in front." },
+    { slug: "middle-of-the-linked-list", tier: "warm-up", note: "The treasure hunt question: one name moves one node, the other moves two." },
+    { slug: "linked-list-cycle", tier: "warm-up", note: "The same two speeds, now to find out whether the chain goes round in a circle." },
+    { slug: "remove-nth-node-from-end-of-list", tier: "core", note: "New here: give one name a head start, so the other stops at the right distance from the end." },
+    { slug: "linked-list-cycle-ii", tier: "core", note: "Finding a loop is not enough now; a second walk finds where it begins." },
+    { slug: "palindrome-linked-list", tier: "core", note: "Check that the list reads the same both ways by turning its second half around." },
+    { slug: "reverse-linked-list-ii", tier: "core", note: "Turn only one stretch of the list, then join both its ends back." },
+    { slug: "reorder-list", tier: "core", note: "Find the middle, turn the back half around, then take from each half in turn." },
+    { slug: "add-two-numbers", tier: "core", note: "Build a new list digit by digit, carrying a 1 to the next digit when needed." },
+    { slug: "sort-list", tier: "core", note: "Sort a list by splitting it in halves, sorting each, and merging them." },
+    { slug: "reverse-nodes-in-k-group", tier: "stretch", note: "Turn the list around in groups of k, and leave a short last group as it is." },
+    { slug: "find-the-duplicate-number", tier: "stretch", note: "An array in disguise: treat each value as a link to another box, then find where the loop begins." },
   ],
+
+  levels,
 };

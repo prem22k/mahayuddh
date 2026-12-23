@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "topological-sort",
@@ -97,15 +98,16 @@ DFS can do the same job: mark each node as "on the current path" while you explo
   ],
 
   ladder: [
-    { slug: "find-the-town-judge", tier: "warm-up", note: "Count in-degree and out-degree: the judge has n − 1 in and 0 out." },
-    { slug: "course-schedule", tier: "warm-up", note: "Kahn's as a yes/no: did all n courses get taken?" },
-    { slug: "course-schedule-ii", tier: "core", note: "The template: return the order itself, or [] for a cycle." },
-    { slug: "find-eventual-safe-states", tier: "core", note: "Reverse the edges and peel back from the terminal nodes." },
-    { slug: "find-all-possible-recipes-from-given-supplies", tier: "core", note: "Nodes are strings: supplies start in the queue, recipes wait on their ingredients." },
-    { slug: "course-schedule-iv", tier: "core", note: "Pass each node's set of prerequisites forward in topological order, then answer queries." },
-    { slug: "minimum-height-trees", tier: "core", note: "Kahn's on an undirected tree: trim leaves layer by layer until one or two nodes remain." },
-    { slug: "parallel-courses-iii", tier: "stretch", note: "Carry the earliest start time through the order: the longest path in a DAG." },
-    { slug: "largest-color-value-in-a-directed-graph", tier: "stretch", note: "A DP table of 26 counts per node, pushed along the order, plus the cycle check." },
-    { slug: "sort-items-by-groups-respecting-dependencies", tier: "stretch", note: "Two levels of topological sort: groups first, then items inside each group." },
+    { slug: "find-the-town-judge", tier: "warm-up", note: "You count the arrows into and out of each person." },
+    { slug: "course-schedule", tier: "warm-up", note: "You only need to say whether every course can be taken." },
+    { slug: "course-schedule-ii", tier: "core", note: "This time you return the order itself." },
+    { slug: "find-eventual-safe-states", tier: "core", note: "You turn the arrows round and work back from the dead ends." },
+    { slug: "find-all-possible-recipes-from-given-supplies", tier: "core", note: "The things are names, and you start from the ingredients you already have." },
+    { slug: "course-schedule-iv", tier: "core", note: "Each course passes its list of earlier courses on to the next one." },
+    { slug: "minimum-height-trees", tier: "core", note: "The lines have no arrows, and you remove the outer ends layer by layer." },
+    { slug: "parallel-courses-iii", tier: "stretch", note: "Jobs take time and run side by side, so you track when each can start." },
+    { slug: "largest-color-value-in-a-directed-graph", tier: "stretch", note: "Each node carries 26 colour counts along the arrows." },
+    { slug: "sort-items-by-groups-respecting-dependencies", tier: "stretch", note: "You order the groups and also the items inside them." },
   ],
+  levels,
 };

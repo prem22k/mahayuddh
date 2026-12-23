@@ -11,7 +11,7 @@ export const btnGold =
   "inline-flex h-12 items-center justify-center gap-2 rounded-md bg-primary px-6 text-[15px] font-medium text-on-primary transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-pressed";
 
 export const btnSecondary =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-hairline-strong bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-[#272830] disabled:cursor-default disabled:border-hairline disabled:bg-surface-overlay disabled:text-text-disabled md:h-10";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-hairline-strong bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-surface-hover disabled:cursor-default disabled:border-hairline disabled:bg-surface-overlay disabled:text-text-disabled md:h-10";
 
 export const btnGhost =
   "inline-flex h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-text-secondary transition-colors duration-150 ease-out hover:bg-surface-raised hover:text-text-primary md:h-10";

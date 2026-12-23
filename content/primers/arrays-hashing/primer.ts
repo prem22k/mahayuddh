@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "arrays-hashing",
@@ -94,17 +95,18 @@ It breaks down when you need order: the smallest value above x, everything in a 
   ],
 
   ladder: [
-    { slug: "contains-duplicate", tier: "warm-up", note: "A set and one question: have I seen this before?" },
-    { slug: "valid-anagram", tier: "warm-up", note: "A count map instead of a set." },
-    { slug: "two-sum", tier: "warm-up", note: "Value → index: look up the partner, then insert." },
-    { slug: "isomorphic-strings", tier: "core", note: "Two maps that must agree both ways: s→t and t→s." },
-    { slug: "group-anagrams", tier: "core", note: "The key is computed: sorted letters, or a 26-count tuple." },
-    { slug: "top-k-frequent-elements", tier: "core", note: "Count first, then bucket values by their count to avoid sorting." },
-    { slug: "valid-sudoku", tier: "core", note: "One set per row, column and box; the box index is a key built from two numbers." },
-    { slug: "longest-consecutive-sequence", tier: "core", note: "A set, plus the rule that only the start of a run gets walked." },
-    { slug: "find-all-duplicates-in-an-array", tier: "core", note: "Values are 1..n, so the array itself can be the hash table: mark index v − 1." },
-    { slug: "insert-delete-getrandom-o1", tier: "core", note: "A map of value → position in an array, and swap-with-last to delete in O(1)." },
-    { slug: "first-missing-positive", tier: "stretch", note: "Index-as-hash with O(1) extra space: put each value v at index v − 1." },
-    { slug: "max-points-on-a-line", tier: "stretch", note: "The key is a slope, reduced by gcd so that equal slopes hash the same." },
+    { slug: "contains-duplicate", tier: "warm-up", note: "Ask one question about each number: have I seen it before?" },
+    { slug: "valid-anagram", tier: "warm-up", note: "Now you count how many times each letter appears, not only whether it does." },
+    { slug: "two-sum", tier: "warm-up", note: "Remember where each number was, so you can find the partner of the one in front of you." },
+    { slug: "isomorphic-strings", tier: "core", note: "Two maps, one in each direction, must agree about which letter stands for which." },
+    { slug: "group-anagrams", tier: "core", note: "You have to make your own label for each word, so words with the same letters meet." },
+    { slug: "top-k-frequent-elements", tier: "core", note: "Count first, then line the values up by their count to pick the most common ones." },
+    { slug: "valid-sudoku", tier: "core", note: "Keep a separate set for every row, column and small square." },
+    { slug: "longest-consecutive-sequence", tier: "core", note: "Only start counting at the first number of a run, so no run is counted twice." },
+    { slug: "find-all-duplicates-in-an-array", tier: "core", note: "The numbers fit the box positions, so the row itself can record what you have seen." },
+    { slug: "insert-delete-getrandom-o1", tier: "core", note: "Combine a map with a row of values, so adding, removing and random picking are all quick." },
+    { slug: "first-missing-positive", tier: "stretch", note: "Move each number into the box that matches it, using no extra storage." },
+    { slug: "max-points-on-a-line", tier: "stretch", note: "The label is now the tilt of a line, written as a reduced fraction so equal tilts match." },
   ],
+  levels,
 };

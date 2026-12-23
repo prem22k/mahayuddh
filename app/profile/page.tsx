@@ -528,7 +528,7 @@ export default function ProfilePage() {
                 </a>
                 <Link
                   href={publicPath}
-                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-4 text-xs font-medium text-text-primary transition-colors hover:bg-[#272830] md:h-9"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-4 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover md:h-9"
                 >
                   View public page
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
@@ -737,7 +737,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={() => void handleSyncNow()}
                       disabled={syncing}
-                      className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-xs font-medium text-text-primary transition-colors hover:bg-[#272830] disabled:cursor-wait md:h-8 md:flex-none"
+                      className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-wait md:h-8 md:flex-none"
                     >
                       <RefreshCw
                         className={cn("h-3.5 w-3.5", syncing && "animate-spin")}
@@ -791,7 +791,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setConnectOpen(true)}
-                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-hairline bg-surface-overlay px-4 text-xs font-medium text-text-primary transition-colors hover:bg-[#272830] md:h-9"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-hairline bg-surface-overlay px-4 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover md:h-9"
                   >
                     Connect
                   </button>

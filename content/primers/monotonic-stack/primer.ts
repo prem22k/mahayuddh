@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "monotonic-stack",
@@ -97,17 +98,18 @@ The pattern doesn't fit questions about a range that moves, like the max of each
   ],
 
   ladder: [
-    { slug: "next-greater-element-i", tier: "warm-up", note: "Next greater for every value, stored in a map for lookups." },
-    { slug: "final-prices-with-a-special-discount-in-a-shop", tier: "warm-up", note: "Next smaller or equal to the right: the comparison flips." },
-    { slug: "daily-temperatures", tier: "core", note: "The template, with distances instead of values." },
-    { slug: "next-greater-element-ii", tier: "core", note: "Circular: two laps, pushing only on the first." },
-    { slug: "online-stock-span", tier: "core", note: "Previous greater, one call at a time: keep (price, span) pairs on the stack." },
-    { slug: "car-fleet", tier: "core", note: "Sort by position, then keep a stack of arrival times that only grows." },
-    { slug: "remove-k-digits", tier: "core", note: "Greedy removal while the stack stays non-decreasing." },
-    { slug: "132-pattern", tier: "core", note: "Scan right to left, tracking the largest popped value as the \"2\"." },
-    { slug: "sum-of-subarray-minimums", tier: "core", note: "Each element's span on both sides, with < on one side and <= on the other so ties count once." },
-    { slug: "largest-rectangle-in-histogram", tier: "stretch", note: "Left and right boundaries in one pass, plus a sentinel bar." },
-    { slug: "maximal-rectangle", tier: "stretch", note: "Build a histogram per row, then run the histogram solution." },
-    { slug: "number-of-visible-people-in-a-queue", tier: "stretch", note: "Count how many shorter people each person pops, plus the one who blocks them." },
+    { slug: "next-greater-element-i", tier: "warm-up", note: "Find the next bigger number for every value, and save it to look up later." },
+    { slug: "final-prices-with-a-special-discount-in-a-shop", tier: "warm-up", note: "Now you wait for the next price that is the same or lower." },
+    { slug: "daily-temperatures", tier: "core", note: "You want how many days you waited, not the warmer temperature." },
+    { slug: "next-greater-element-ii", tier: "core", note: "The row wraps around, so go through it twice." },
+    { slug: "online-stock-span", tier: "core", note: "Look backwards instead, with prices arriving one at a time." },
+    { slug: "car-fleet", tier: "core", note: "Sort the cars by where they are, then see which ones catch up to the car ahead." },
+    { slug: "remove-k-digits", tier: "core", note: "Use the pile to decide which digits to delete to make the number smallest." },
+    { slug: "132-pattern", tier: "core", note: "Read from the right, and remember the biggest value you have taken off." },
+    { slug: "sum-of-subarray-minimums", tier: "core", note: "Find how far each number stays the smallest, and count equal numbers only once." },
+    { slug: "largest-rectangle-in-histogram", tier: "stretch", note: "Taking a bar off the pile tells you how wide it can stretch." },
+    { slug: "maximal-rectangle", tier: "stretch", note: "Turn each row of a grid into bars, then solve the bar problem." },
+    { slug: "number-of-visible-people-in-a-queue", tier: "stretch", note: "Count the people each new person removes, plus the one who blocks the view." },
   ],
+  levels,
 };

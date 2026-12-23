@@ -81,7 +81,7 @@ export default function OfflinePage() {
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:py-20">
         <div className="mx-auto flex w-full max-w-[420px] flex-col items-center text-center">
           <div className="relative mb-6">
-            <span className="flex h-16 w-16 items-center justify-center rounded-lg border border-hairline bg-surface text-text-secondary shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <span className="flex h-16 w-16 items-center justify-center rounded-lg border border-hairline bg-surface text-text-secondary shadow-[inset_0_1px_0_var(--edge-highlight)]">
               <WifiOff className="h-7 w-7" strokeWidth={1.5} aria-hidden />
             </span>
             <span aria-hidden className="absolute -right-1 -top-1 flex h-3 w-3">
@@ -118,7 +118,7 @@ export default function OfflinePage() {
               <div className="flex flex-col gap-1.5">
                 <a
                   href={backupUrl}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-[#272830]"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
                 >
                   <Server className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                   Open backup server

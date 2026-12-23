@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "bst",
@@ -97,17 +98,19 @@ The cost is the height h, not the size n. A balanced tree has h near log n, so a
   ],
 
   ladder: [
-    { slug: "search-in-a-binary-search-tree", tier: "warm-up", note: "The plain walk: compare, go one way, stop at the value or null." },
-    { slug: "insert-into-a-binary-search-tree", tier: "warm-up", note: "Walk to the null where the value belongs and hang a new node there." },
-    { slug: "range-sum-of-bst", tier: "warm-up", note: "Skip a whole subtree when it is all below low or all above high." },
-    { slug: "validate-binary-search-tree", tier: "core", note: "The template: carry (lo, hi) down so ancestors are checked too." },
-    { slug: "lowest-common-ancestor-of-a-binary-search-tree", tier: "core", note: "Walk while both values are on one side; the split point is the answer." },
-    { slug: "kth-smallest-element-in-a-bst", tier: "core", note: "In-order with a stack and a counter, stopping at k." },
-    { slug: "convert-sorted-array-to-binary-search-tree", tier: "core", note: "Build in reverse: the middle element is the root, recurse on each half." },
-    { slug: "delete-node-in-a-bst", tier: "core", note: "Return the new subtree root; two children means copy up the successor." },
-    { slug: "trim-a-binary-search-tree", tier: "core", note: "A node below low means its whole left side goes too: return the trimmed right side." },
-    { slug: "binary-search-tree-iterator", tier: "core", note: "The in-order stack, paused between calls: next() is one pop plus a walk left." },
-    { slug: "recover-binary-search-tree", tier: "stretch", note: "In-order should be sorted; find the two places it drops and swap those values back." },
-    { slug: "maximum-sum-bst-in-binary-tree", tier: "stretch", note: "Tree DFS that returns min, max, sum and is-BST for each subtree, then combines them." },
+    { slug: "search-in-a-binary-search-tree", tier: "warm-up", note: "The coat search: compare, go one way, stop when found or empty." },
+    { slug: "insert-into-a-binary-search-tree", tier: "warm-up", note: "Search for the value and hang a new node where you fall off." },
+    { slug: "range-sum-of-bst", tier: "warm-up", note: "New here: skip a whole branch when all of it is too small or too big." },
+    { slug: "validate-binary-search-tree", tier: "core", note: "Pass a lower and an upper limit down to every node." },
+    { slug: "lowest-common-ancestor-of-a-binary-search-tree", tier: "core", note: "Walk down until the two values would go different ways." },
+    { slug: "kth-smallest-element-in-a-bst", tier: "core", note: "Visit in sorted order and stop at the kth value." },
+    { slug: "convert-sorted-array-to-binary-search-tree", tier: "core", note: "Go the other way: make the middle value the root, then build each half." },
+    { slug: "delete-node-in-a-bst", tier: "core", note: "Remove a node and keep the rule, using the next bigger value when there are two children." },
+    { slug: "trim-a-binary-search-tree", tier: "core", note: "Cut away every value outside a range and join what is left." },
+    { slug: "binary-search-tree-iterator", tier: "core", note: "Hand out one sorted value each time you are asked, and remember where you stopped." },
+    { slug: "recover-binary-search-tree", tier: "stretch", note: "Two values were swapped: find them by reading in sorted order and swap them back." },
+    { slug: "maximum-sum-bst-in-binary-tree", tier: "stretch", note: "Each branch reports its smallest, largest, total and whether it follows the rule." },
   ],
+
+  levels,
 };

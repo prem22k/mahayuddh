@@ -73,9 +73,23 @@ export async function POST(request: Request) {
   if (solvesErr || !solveRows) {
     return NextResponse.json({ error: "Couldn't read solve history" }, { status: 500 });
   }
+  // Questions from other sites count for a person's own streak, so they also
+  // hold back that person's reminders. They're private: never name the solver.
+  const { data: outsideRows, error: outsideErr } = await supabase
+    .from("external_solves")
+    .select("user_id, created_at")
+    .gte("created_at", new Date(now - 15 * DAY_MS).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  if (outsideErr) {
+    return NextResponse.json({ error: "Couldn't read solve history" }, { status: 500 });
+  }
   const lastSolve = new Map<string, string>();
-  for (const row of solveRows as { user_id: string; created_at: string }[]) {
-    if (!lastSolve.has(row.user_id)) lastSolve.set(row.user_id, row.created_at);
+  const practisedToday = new Set<string>();
+  for (const row of [...solveRows, ...outsideRows] as { user_id: string; created_at: string }[]) {
+    const at = Date.parse(row.created_at);
+    if (at > Date.parse(lastSolve.get(row.user_id) ?? "1970-01-01")) lastSolve.set(row.user_id, row.created_at);
+    if (now - at < DAY_MS) practisedToday.add(row.user_id);
   }
 
   // Squad rosters, bounded.
@@ -150,7 +164,7 @@ export async function POST(request: Request) {
     const names = solvers.slice(0, 2).map((id) => `@${usernameById.get(id) ?? "teammate"}`);
     const squadName = squadNameById.get(squadId) ?? "Your squad";
     for (const id of ids) {
-      if (solvedToday.has(id)) continue;
+      if (practisedToday.has(id) || solvedToday.has(id)) continue;
       push({
         userId: id,
         title: `${squadName} solved without you`,

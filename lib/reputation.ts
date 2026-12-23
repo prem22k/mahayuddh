@@ -72,11 +72,11 @@ export function reputationDimensions(s: TeacherStats): Dimension[] {
     {
       id: "teaching",
       label: "Teaching",
-      definition: "Public approaches and primers other people can use.",
+      definition: "Public approaches and lessons other people can use.",
       value: s.approaches + s.primers,
       note:
         s.primers > 0
-          ? `${s.approaches} ${s.approaches === 1 ? "approach" : "approaches"}, ${s.primers} ${s.primers === 1 ? "primer" : "primers"}, ${s.patterns_taught} ${s.patterns_taught === 1 ? "pattern" : "patterns"}.`
+          ? `${s.approaches} ${s.approaches === 1 ? "approach" : "approaches"}, ${s.primers} ${s.primers === 1 ? "lesson" : "lessons"}, ${s.patterns_taught} ${s.patterns_taught === 1 ? "pattern" : "patterns"}.`
           : `${s.approaches} ${s.approaches === 1 ? "approach" : "approaches"}.`,
     },
     {

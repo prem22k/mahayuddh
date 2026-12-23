@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "greedy",
@@ -98,19 +99,21 @@ The cost is usually the sort, O(n log n), followed by an O(n) pass. That speed i
   ],
 
   ladder: [
-    { slug: "assign-cookies", tier: "warm-up", note: "Sort both sides; give each child the smallest cookie that's enough." },
-    { slug: "lemonade-change", tier: "warm-up", note: "Give change with the bigger bill first and save the 5s, which fit more cases." },
-    { slug: "maximum-units-on-a-truck", tier: "warm-up", note: "Take the boxes worth the most per slot first." },
-    { slug: "non-overlapping-intervals", tier: "core", note: "The template: earliest end first, proven by the exchange argument." },
-    { slug: "minimum-number-of-arrows-to-burst-balloons", tier: "core", note: "The same sort by end; one arrow at each kept end." },
-    { slug: "jump-game", tier: "core", note: "Track the farthest index reachable; fail if you stand beyond it." },
-    { slug: "jump-game-ii", tier: "core", note: "Count jumps as levels of reach, like BFS without a queue." },
-    { slug: "gas-station", tier: "core", note: "Reset the start when the tank goes negative; the total decides if any start works." },
-    { slug: "partition-labels", tier: "core", note: "Stretch the current part to the last occurrence of every letter in it." },
-    { slug: "two-city-scheduling", tier: "core", note: "Sort by a key you derive from a swap: A cost minus B cost." },
-    { slug: "boats-to-save-people", tier: "core", note: "The heaviest person goes now; pair them with the lightest if they fit." },
-    { slug: "candy", tier: "stretch", note: "Two greedy passes, one per direction, then take the max of both." },
-    { slug: "minimum-number-of-taps-to-open-to-water-a-garden", tier: "stretch", note: "Jump Game II in disguise: turn each tap into a reach." },
-    { slug: "patching-array", tier: "stretch", note: "Track the range of sums you can already make; patch with the smallest missing one." },
+    { slug: "assign-cookies", tier: "warm-up", note: "Both lists are sorted, and each child gets the smallest cookie that is big enough." },
+    { slug: "lemonade-change", tier: "warm-up", note: "When giving change, hand over the big note first and save the small ones." },
+    { slug: "maximum-units-on-a-truck", tier: "warm-up", note: "Load the boxes that hold the most units first." },
+    { slug: "non-overlapping-intervals", tier: "core", note: "The lesson's film rule, but you count how many must be removed." },
+    { slug: "minimum-number-of-arrows-to-burst-balloons", tier: "core", note: "Sort by end again, and place one arrow where each kept group ends." },
+    { slug: "jump-game", tier: "core", note: "You only keep the farthest box you can reach." },
+    { slug: "jump-game-ii", tier: "core", note: "Now you also count the fewest jumps needed." },
+    { slug: "gas-station", tier: "core", note: "The road is a circle, and you move the start whenever the tank runs dry." },
+    { slug: "partition-labels", tier: "core", note: "Each part must stretch to the last place any of its letters appears." },
+    { slug: "two-city-scheduling", tier: "core", note: "You have to work out what to sort by: the price difference between the two cities." },
+    { slug: "boats-to-save-people", tier: "core", note: "Pair the heaviest person with the lightest one if they fit together." },
+    { slug: "candy", tier: "stretch", note: "One pass from the left and one from the right, and each child takes the bigger count." },
+    { slug: "minimum-number-of-taps-to-open-to-water-a-garden", tier: "stretch", note: "Turn each tap into a reach, then it is the jumps question again." },
+    { slug: "patching-array", tier: "stretch", note: "You track which totals you can already make and add the smallest missing one." },
   ],
+
+  levels,
 };

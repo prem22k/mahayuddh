@@ -81,7 +81,9 @@ export function contentSecurityPolicy(isDev: boolean): string {
   const customSupabase = supabaseConnectOrigin();
   if (customSupabase && !connect.includes(customSupabase)) connect.push(customSupabase);
 
-  const script = ["'self'", "'unsafe-inline'"];
+  // wasm-unsafe-eval lets the SQL lessons compile SQLite (public/sql). It allows
+  // WebAssembly only; eval of JavaScript stays blocked.
+  const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"];
   if (isDev) script.push(...devOnlyScriptSources());
 
   const posthog = posthogOrigins();

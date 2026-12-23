@@ -245,7 +245,7 @@ function SquadRow({ row, avatarUrl }: { row: MemberRow; avatarUrl?: string | nul
               className={cn(
                 "truncate text-sm leading-5",
                 row.self ? "font-semibold text-text-primary" : "font-medium",
-                !row.self && (notYet ? "text-text-disabled" : "text-text-primary")
+                !row.self && (notYet ? "text-text-tertiary" : "text-text-primary")
               )}
             >
               {row.self ? "You" : row.name}
@@ -287,7 +287,7 @@ function SquadRow({ row, avatarUrl }: { row: MemberRow; avatarUrl?: string | nul
           Attempted
         </span>
       ) : (
-        <span className="shrink-0 text-xs font-medium leading-4 text-text-disabled">Not yet</span>
+        <span className="shrink-0 text-xs font-medium leading-4 text-text-tertiary">Not yet</span>
       )}
     </li>
   );

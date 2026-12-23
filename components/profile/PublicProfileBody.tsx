@@ -36,7 +36,7 @@ export function PublicProfileBody({
   /** Total public approaches, when known, so a capped list can say so. */
   totalApproaches?: number;
 }) {
-  const [tab, setTab] = useState<"Approaches" | "Primers">("Approaches");
+  const [tab, setTab] = useState<"Approaches" | "Lessons">("Approaches");
 
   if (approaches.length === 0 && primers.length === 0) {
     return (
@@ -48,7 +48,7 @@ export function PublicProfileBody({
           </span>
           <p className="font-display text-base font-medium text-text-primary">Nothing published yet</p>
           <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-text-tertiary">
-            An approach or a primer shared publicly shows up here.
+            An approach or a lesson shared publicly shows up here.
           </p>
         </div>
       </section>
@@ -60,10 +60,10 @@ export function PublicProfileBody({
   return (
     <section className="space-y-4 md:space-y-6">
       <UnderlineTabs
-        tabs={["Approaches", "Primers"]}
+        tabs={["Approaches", "Lessons"]}
         value={tab}
         counts={{ Approaches: approaches.length, Primers: primers.length }}
-        onChange={(v) => setTab(v === "Primers" ? "Primers" : "Approaches")}
+        onChange={(v) => setTab(v === "Lessons" ? "Lessons" : "Approaches")}
       />
       {tab === "Approaches" ? (
         approaches.length === 0 ? (
@@ -113,7 +113,7 @@ export function PublicProfileBody({
                   )}
                 </div>
                 <span className="inline-flex h-9 shrink-0 items-center justify-center self-start rounded-md border border-hairline bg-surface-raised px-4 text-xs font-medium text-text-primary transition-colors group-hover:bg-surface-overlay sm:self-auto">
-                  Read primer
+                  Read the lesson
                 </span>
               </Link>
             </li>

@@ -87,7 +87,7 @@ const TILES: { id: Tile; label: string; icon: LucideIcon }[] = [
 
 const TILE_BLURB: Record<Exclude<Tile, "discuss">, string> = {
   solve: "Picks a battle you solved.",
-  teach: "Puts a public approach or primer in the feed.",
+  teach: "Puts a public approach or lesson in the feed.",
   challenge: "Picks a squad-mate and a problem.",
   stuck: "A level, so nobody answers above it.",
   resource: "One of your vault items.",
@@ -491,7 +491,7 @@ export function FeedComposer({
 
     if (tile === "teach") {
       if (teaching.length === 0) {
-        return empty("No public approaches or primers yet. Only public ones can be shared.");
+        return empty("No public approaches or lessons yet. Only public ones can be shared.");
       }
       return (
         <div className="space-y-1.5" role="radiogroup" aria-label="Pick something you wrote">

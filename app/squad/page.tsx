@@ -483,7 +483,7 @@ export default function SquadPage() {
           <button
             type="button"
             onClick={() => { setFormError(null); setShowCreate(true); }}
-            className="inline-flex h-10 items-center gap-2 rounded-sm border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-[#272830]"
+            className="inline-flex h-10 items-center gap-2 rounded-sm border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
           >
             <Plus className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />
             New squad
@@ -744,7 +744,7 @@ export default function SquadPage() {
                     onClick={handleCopyInvite}
                     title="Copy invite code"
                     aria-label="Copy invite code"
-                    className="relative inline-flex shrink-0 items-center justify-center font-mono text-[11px] text-primary before:absolute before:-inset-3 before:content-[''] hover:underline md:h-8 md:w-8 md:rounded-sm md:bg-surface-overlay md:text-text-secondary md:before:hidden md:hover:bg-[#272830] md:hover:text-text-primary md:hover:no-underline"
+                    className="relative inline-flex shrink-0 items-center justify-center font-mono text-[11px] text-primary before:absolute before:-inset-3 before:content-[''] hover:underline md:h-8 md:w-8 md:rounded-sm md:bg-surface-overlay md:text-text-secondary md:before:hidden md:hover:bg-surface-hover md:hover:text-text-primary md:hover:no-underline"
                   >
                     <span className="md:hidden">{copied ? "Copied" : "Copy"}</span>
                     <span className="hidden md:inline-flex">

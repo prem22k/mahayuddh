@@ -577,7 +577,7 @@ function SingleApproach({ row, mine, slug }: { row: CompareRow | undefined; mine
       {mine ? (
         <Link
           href={`/practice/${slug}`}
-          className="inline-flex h-11 items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] md:h-10"
+          className="inline-flex h-11 items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:h-10"
         >
           Back to problem
         </Link>
@@ -766,7 +766,7 @@ function ApproachCard({
               <button
                 type="button"
                 onClick={() => setShowCode(true)}
-                className="inline-flex h-11 shrink-0 items-center rounded-sm border border-hairline bg-surface-overlay px-3 text-xs font-medium text-text-primary transition-colors hover:bg-[#272830] md:h-8"
+                className="inline-flex h-11 shrink-0 items-center rounded-sm border border-hairline bg-surface-overlay px-3 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover md:h-8"
               >
                 Reveal code
               </button>

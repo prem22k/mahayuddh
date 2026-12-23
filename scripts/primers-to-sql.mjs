@@ -16,6 +16,7 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { visibleCode } from "../lib/lessonCode.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONTENT = path.join(ROOT, "content/primers");
@@ -27,23 +28,24 @@ if (!/^\d{14}$/.test(version ?? "")) {
 
 const LANGS = { python: "py", cpp: "cpp", java: "java" };
 
-/** The part of a snippet a reader sees. */
-function visible(file) {
-  const src = readFileSync(file, "utf8");
-  const start = src.search(/^\s*(\/\/|#) ---- code ----\s*$/m);
-  const from = start < 0 ? 0 : src.indexOf("\n", start) + 1;
-  const end = src.search(/^\s*(\/\/|#) ---- checks ----\s*$/m);
-  return src.slice(from, end < 0 ? undefined : end).replace(/\s+$/, "") + "\n";
-}
-
 function code(slug, ref) {
   const out = {};
   for (const [lang, ext] of Object.entries(LANGS)) {
     const file = path.join(CONTENT, slug, "code", `${ref}.${ext}`);
     if (!existsSync(file)) throw new Error(`${slug}: missing code/${ref}.${ext}`);
-    out[lang] = visible(file);
+    out[lang] = visibleCode(readFileSync(file, "utf8"));
   }
   return out;
+}
+
+/** Lesson blocks with their snippet names swapped for the code itself. */
+function levelsOf(slug, levels) {
+  return Object.fromEntries(
+    Object.entries(levels).map(([level, lesson]) => [
+      level,
+      { ...lesson, blocks: lesson.blocks.map((b) => ("code" in b ? { ...b, code: code(slug, b.code) } : b)) },
+    ])
+  );
 }
 
 const lit = (s) => (s == null ? "null" : `'${String(s).replace(/'/g, "''")}'`);
@@ -69,6 +71,7 @@ for (const slug of slugs) {
     complexity: p.complexity,
     notThis: p.notThis,
     ladder: p.ladder,
+    ...(p.levels && { levels: levelsOf(slug, p.levels) }),
   };
   rows.push(`(${[
     lit(p.slug),

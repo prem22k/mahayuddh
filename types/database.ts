@@ -1,3 +1,4 @@
+import type { LessonBlock, LessonLevel } from "@/content/primers/types";
 import type { RecapBody } from "@/lib/recap";
 
 export type Json =
@@ -403,6 +404,16 @@ export interface PrimerContentDoc {
   complexity: { time: string; space: string; why: string };
   notThis: string[];
   ladder: { slug: string; tier: "warm-up" | "core" | "stretch"; note: string }[];
+  /** The three-level lesson; missing on primers that haven't been rewritten yet. */
+  levels?: Record<LessonLevel, LessonDoc>;
+}
+
+/** Content-file lesson blocks, with each snippet name replaced by its code. */
+type WithCode<B> = B extends { code: string } ? Omit<B, "code"> & { code: PrimerCode } : B;
+export type LessonBlockDoc = WithCode<LessonBlock>;
+export interface LessonDoc {
+  intro: string;
+  blocks: LessonBlockDoc[];
 }
 
 export type ReviewReason = "failed" | "gap" | "weak_pattern" | "bookmark" | "low_confidence";

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Swords, Code, Users, MessageSquareText } from "lucide-react";
+import { Swords, GraduationCap, Code, Users, MessageSquareText } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive } from "./Sidebar";
@@ -17,6 +17,7 @@ interface Tab {
 
 const TABS: Tab[] = [
   { name: "Arena", href: "/home", icon: Swords, aliases: ["/"] },
+  { name: "Learn", href: "/learn", icon: GraduationCap, aliases: ["/primers"] },
   { name: "Practice", href: "/practice", icon: Code, aliases: [] },
   { name: "Squad", href: "/squad", icon: Users, aliases: [] },
   { name: "Feed", href: "/feed", icon: MessageSquareText, aliases: [] },

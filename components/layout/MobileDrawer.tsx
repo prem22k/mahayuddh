@@ -9,7 +9,6 @@ import {
   Trophy,
   ChartColumn,
   BookOpen,
-  Compass,
   LifeBuoy,
   Shield,
   ChevronDown,
@@ -39,7 +38,6 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
     { name: "Challenges", href: "/challenges", icon: Trophy, count: incomingChallenges },
     { name: "Leaderboard", href: "/leaderboard", icon: ChartColumn },
     { name: "Notebook", href: "/notebook", icon: BookOpen },
-    { name: "Primers", href: "/primers", icon: Compass },
     { name: "Stuck requests", href: "/stuck", icon: LifeBuoy },
   ];
 
@@ -48,7 +46,7 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
       <div className="flex items-center justify-between px-4 pb-4 pt-5">
         <Link href="/home" className="flex items-center gap-2.5" onClick={onClose}>
           <LogoMark className="h-[22px] w-[22px]" />
-          <span className="font-display text-lg font-semibold tracking-tight text-text-primary">
+          <span className="font-brand text-lg font-semibold tracking-tight text-text-primary">
             Mahayuddh
           </span>
         </Link>

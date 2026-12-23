@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "dp-2d",
@@ -98,19 +99,21 @@ It's the wrong tool when the state needs more than you can store: two indices of
   ],
 
   ladder: [
-    { slug: "unique-paths", tier: "warm-up", note: "Count grid paths: above + left, with the first row and column all 1." },
-    { slug: "unique-paths-ii", tier: "warm-up", note: "Obstacles set a cell to 0, including on the first row and column." },
-    { slug: "minimum-path-sum", tier: "warm-up", note: "Min instead of sum, then shrink the table to one row." },
-    { slug: "longest-common-subsequence", tier: "core", note: "The template for two strings: diagonal on a match, best neighbour otherwise." },
-    { slug: "edit-distance", tier: "core", note: "Three operations, and base cases that aren't 0." },
-    { slug: "partition-equal-subset-sum", tier: "core", note: "0/1 knapsack as true or false, one row, capacity looped downwards." },
-    { slug: "target-sum", tier: "core", note: "Turn the signs into a subset-sum count, then 0/1 knapsack that counts ways." },
-    { slug: "coin-change-ii", tier: "core", note: "Unbounded knapsack that counts combinations: coins in the outer loop, so order doesn't matter." },
-    { slug: "longest-palindromic-subsequence", tier: "core", note: "dp[i][j] over a range of one string, filled from short ranges to long ones." },
-    { slug: "maximal-square", tier: "core", note: "A cell's square is 1 + the min of its three neighbours' squares." },
-    { slug: "interleaving-string", tier: "core", note: "A boolean table over two prefixes: the next letter of s3 comes from s1 or from s2." },
-    { slug: "distinct-subsequences", tier: "stretch", note: "Count, not best: on a match, add the ways that use the letter and the ways that skip it." },
-    { slug: "longest-increasing-path-in-a-matrix", tier: "stretch", note: "No fixed fill order: memoised DFS, where each cell's answer depends on its larger neighbours." },
-    { slug: "regular-expression-matching", tier: "stretch", note: "Two strings with '*' meaning zero or more of the letter before it: the transition branches on the pattern." },
+    { slug: "unique-paths", tier: "warm-up", note: "The walk to school question from the lesson." },
+    { slug: "unique-paths-ii", tier: "warm-up", note: "Some corners are blocked, so they hold 0." },
+    { slug: "minimum-path-sum", tier: "warm-up", note: "Each box has a cost, and you want the cheapest route." },
+    { slug: "longest-common-subsequence", tier: "core", note: "Rows and columns now stand for the letters of two words." },
+    { slug: "edit-distance", tier: "core", note: "You can insert, delete or replace, and the edges of the table are not 0." },
+    { slug: "partition-equal-subset-sum", tier: "core", note: "Each number is used once at most, and boxes say yes or no." },
+    { slug: "target-sum", tier: "core", note: "You choose plus or minus for each number and count the ways." },
+    { slug: "coin-change-ii", tier: "core", note: "Coins can be reused, and the same coins in a different order count once." },
+    { slug: "longest-palindromic-subsequence", tier: "core", note: "Both numbers of a box mark the ends of one piece of a single word." },
+    { slug: "maximal-square", tier: "core", note: "Each box records the biggest square that ends at it." },
+    { slug: "interleaving-string", tier: "core", note: "You check whether a third word can be woven from two others." },
+    { slug: "distinct-subsequences", tier: "stretch", note: "You count in how many ways one word hides inside another." },
+    { slug: "longest-increasing-path-in-a-matrix", tier: "stretch", note: "There is no simple filling order, so you explore from each box and save the result." },
+    { slug: "regular-expression-matching", tier: "stretch", note: "A star in the pattern means the letter before it can repeat or vanish." },
   ],
+
+  levels,
 };

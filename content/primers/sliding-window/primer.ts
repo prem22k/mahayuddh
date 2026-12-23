@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "sliding-window",
@@ -93,18 +94,20 @@ Fixed-size windows are the simple case: the window is always k long, so each ste
   ],
 
   ladder: [
-    { slug: "maximum-average-subarray-i", tier: "warm-up", note: "Fixed window, a running sum. The smallest possible version." },
-    { slug: "contains-duplicate-ii", tier: "warm-up", note: "Fixed window kept as a set: is there a repeat within k?" },
-    { slug: "maximum-number-of-vowels-in-a-substring-of-given-length", tier: "warm-up", note: "Fixed window with a count instead of a sum." },
-    { slug: "longest-substring-without-repeating-characters", tier: "core", note: "The template itself: grow, shrink while there's a repeat, record." },
-    { slug: "minimum-size-subarray-sum", tier: "core", note: "Shortest instead of longest: record inside the shrink loop." },
+    { slug: "maximum-average-subarray-i", tier: "warm-up", note: "The juice shop question again, with an average instead of a total." },
+    { slug: "contains-duplicate-ii", tier: "warm-up", note: "Keep the last k numbers in the window. Is the new number already in there?" },
+    { slug: "maximum-number-of-vowels-in-a-substring-of-given-length", tier: "warm-up", note: "Same sliding, but you count vowels instead of adding numbers." },
+    { slug: "longest-substring-without-repeating-characters", tier: "core", note: "The lesson's own example. Write it yourself without looking." },
+    { slug: "minimum-size-subarray-sum", tier: "core", note: "Now you want the shortest window, so record while you shrink." },
     { slug: "max-consecutive-ones-iii", tier: "core", note: "The rule is a budget: at most k zeros in the window." },
-    { slug: "longest-repeating-character-replacement", tier: "core", note: "Window length minus its most common letter must stay ≤ k." },
-    { slug: "permutation-in-string", tier: "core", note: "Fixed window compared against a target count." },
-    { slug: "subarray-product-less-than-k", tier: "core", note: "Counting windows: add right − left + 1 each step." },
-    { slug: "count-number-of-nice-subarrays", tier: "core", note: "Exactly k odds = at most k − at most k−1." },
-    { slug: "minimum-window-substring", tier: "stretch", note: "Shortest window that covers every needed character, with a counter of what's still missing." },
-    { slug: "sliding-window-maximum", tier: "stretch", note: "The monotonic deque." },
-    { slug: "subarrays-with-k-different-integers", tier: "stretch", note: "Exactly K distinct, the at-most trick at full strength." },
+    { slug: "longest-repeating-character-replacement", tier: "core", note: "You may change k letters. Letters in the window minus the most common one must stay within k." },
+    { slug: "permutation-in-string", tier: "core", note: "The window has a fixed size, and its letter counts must match a target." },
+    { slug: "subarray-product-less-than-k", tier: "core", note: "Count windows instead of measuring them: add right − left + 1 at each step." },
+    { slug: "count-number-of-nice-subarrays", tier: "core", note: "Exactly k odd numbers is at most k, minus at most k − 1." },
+    { slug: "minimum-window-substring", tier: "stretch", note: "Shortest window that holds every letter you need. Keep a count of what's still missing." },
+    { slug: "sliding-window-maximum", tier: "stretch", note: "The waiting line from the lesson." },
+    { slug: "subarrays-with-k-different-integers", tier: "stretch", note: "Exactly k different numbers, using the at-most idea twice." },
   ],
+
+  levels,
 };

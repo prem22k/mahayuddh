@@ -59,7 +59,7 @@ const inputCls =
   "w-full rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-disabled transition-colors focus:border-hairline-strong focus:outline-hidden";
 const selectCls = cn(inputCls, "h-11 appearance-none pr-9 md:h-10");
 const secondaryBtn =
-  "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-[#272830] disabled:cursor-not-allowed disabled:text-text-disabled md:h-10";
+  "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled md:h-10";
 
 function VerdictBadge({ verdict }: { verdict: GateVerdict }) {
   const style = VERDICT_STYLE[verdict];

@@ -1,65 +1,30 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { BookMarked, Check, ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RoadmapEntry, RoadmapGroups } from "@/lib/primerMastery";
 
-/**
- * The patterns roadmap in the Practice rail. Collapsed, it shows the next few
- * to learn; expanded, every pattern grouped Up next / Read / Mastered, so the
- * ones you haven't read sit on top and the ones you've finished sink to the
- * bottom but stay there for revision.
- */
+/** The next few patterns to learn, for the Practice rail. The full set is the pattern map below it. */
 export function PatternRoadmap({ groups, preview = 4 }: { groups: RoadmapGroups; preview?: number }) {
-  const [open, setOpen] = useState(false);
   const total = groups.upNext.length + groups.read.length + groups.mastered.length;
-  const written = (e: RoadmapEntry) => e.written;
-  // Collapsed: what to read next, then what you're working through.
-  const next = [...groups.upNext.filter(written), ...groups.read].slice(0, preview);
+  // What to read next, then what you're working through.
+  const next = [...groups.upNext.filter((e) => e.written), ...groups.read].slice(0, preview);
 
   return (
-    <div className="space-y-3">
-      {open ? (
-        <div className="space-y-5">
-          <Group title="Up next" entries={groups.upNext} />
-          <Group title="Read" entries={groups.read} />
-          <Group title="Mastered" entries={groups.mastered} />
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {next.map((e) => (
-            <Row key={e.slug} entry={e} />
-          ))}
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary md:min-h-0"
+    <div className="space-y-2">
+      {next.map((e) => (
+        <Row key={e.slug} entry={e} />
+      ))}
+      <a
+        href="#pattern-map"
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
       >
-        {open ? "Show less" : `See all ${total} patterns`}
-        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} strokeWidth={1.5} aria-hidden />
-      </button>
+        See all {total} patterns
+        <ChevronDown className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+      </a>
     </div>
-  );
-}
-
-function Group({ title, entries }: { title: string; entries: RoadmapEntry[] }) {
-  if (entries.length === 0) return null;
-  return (
-    <section className="space-y-2" aria-label={title}>
-      <h3 className="px-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary tnum">
-        {title} · {entries.length}
-      </h3>
-      <div className="space-y-2">
-        {entries.map((e) => (
-          <Row key={e.slug} entry={e} />
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -72,7 +37,7 @@ function Row({ entry: e }: { entry: RoadmapEntry }) {
         ? { label: "Mastered", tone: "text-verified" }
         : null;
   const sub = !e.written
-    ? "Primer coming"
+    ? "Lesson coming"
     : e.progress
       ? `${e.progress.solved} of ${e.progress.total} solved${e.read || e.mastered ? "" : " · not read yet"}`
       : e.read

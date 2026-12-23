@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "two-pointers",
@@ -94,18 +95,19 @@ It breaks when the order gives you no rule for which pointer to move. Unsorted i
   ],
 
   ladder: [
-    { slug: "reverse-string", tier: "warm-up", note: "Swap from both ends until the pointers meet." },
-    { slug: "valid-palindrome", tier: "warm-up", note: "Compare from both ends, skipping characters that don't count." },
-    { slug: "merge-sorted-array", tier: "warm-up", note: "Three pointers, filling from the back so nothing gets overwritten." },
-    { slug: "two-sum-ii-input-array-is-sorted", tier: "core", note: "The template: too small, move left; too big, move right." },
-    { slug: "remove-duplicates-from-sorted-array", tier: "core", note: "Read and write pointers moving the same way." },
-    { slug: "move-zeroes", tier: "core", note: "Read and write again, keeping the order of what stays." },
-    { slug: "squares-of-a-sorted-array", tier: "core", note: "The biggest square is at one of the two ends: fill the output from the back." },
-    { slug: "3sum", tier: "core", note: "Fix one, two-pointer the rest, skip duplicates." },
-    { slug: "container-with-most-water", tier: "core", note: "Not a sum: move the shorter wall, and say why that's safe." },
-    { slug: "sort-colors", tier: "core", note: "Three pointers split the array into 0s, 1s and 2s in one pass." },
-    { slug: "boats-to-save-people", tier: "core", note: "Greedy pairing: the heaviest person takes the lightest one if they fit." },
-    { slug: "4sum", tier: "stretch", note: "Two fixed indices plus the template, and sums that overflow 32 bits." },
-    { slug: "trapping-rain-water", tier: "stretch", note: "Move the side with the lower wall, keeping the best height seen on each side." },
+    { slug: "reverse-string", tier: "warm-up", note: "Swap the first and last letters, then step inward until the two fingers meet." },
+    { slug: "valid-palindrome", tier: "warm-up", note: "Compare the two ends, and jump over spaces and punctuation that don't count." },
+    { slug: "merge-sorted-array", tier: "warm-up", note: "Uses three fingers and fills the row from the back, so nothing gets written over too early." },
+    { slug: "two-sum-ii-input-array-is-sorted", tier: "core", note: "The main method: total too small, move the left finger; too big, move the right one." },
+    { slug: "remove-duplicates-from-sorted-array", tier: "core", note: "Both fingers move the same way, one reading and one writing." },
+    { slug: "move-zeroes", tier: "core", note: "Reading and writing again, keeping the other numbers in their first order." },
+    { slug: "squares-of-a-sorted-array", tier: "core", note: "The biggest square sits at one of the two ends, so you fill the answer from the back." },
+    { slug: "3sum", tier: "core", note: "Now you need three numbers: fix one, find the other two, and skip repeats." },
+    { slug: "container-with-most-water", tier: "core", note: "There is no target total, so you need a new reason to move: the shorter wall holds you back." },
+    { slug: "sort-colors", tier: "core", note: "Three fingers sort 0s, 1s and 2s into their places in a single pass." },
+    { slug: "boats-to-save-people", tier: "core", note: "Try to seat the heaviest person with the lightest, and send the heaviest alone if they don't fit." },
+    { slug: "4sum", tier: "stretch", note: "Two numbers are fixed instead of one, and the totals can get too big for a 32-bit number." },
+    { slug: "trapping-rain-water", tier: "stretch", note: "Move the lower side while remembering the tallest wall seen from each end." },
   ],
+  levels,
 };

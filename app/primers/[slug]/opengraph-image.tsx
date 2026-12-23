@@ -34,12 +34,12 @@ export default async function PrimerOpengraphImage({
         }}
       >
         <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
-          {primer ? primer.pattern.toUpperCase() : "PATTERN PRIMER"}
+          {primer ? primer.pattern.toUpperCase() : "PATTERN LESSON"}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 68, fontWeight: 800, color: "#ffffff", lineHeight: 1.06 }}>
-            {primer?.title ?? "A primer on Mahayuddh"}
+            {primer?.title ?? "A lesson on Mahayuddh"}
           </div>
           {primer?.recognize_when?.length ? (
             <div style={{ fontSize: 28, color: "rgba(255,255,255,0.6)" }}>

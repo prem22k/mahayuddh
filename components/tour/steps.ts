@@ -51,7 +51,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "practice",
     title: "Practice",
-    body: "What to practice next and why: your weak patterns, primers to read first, and sheets to work through. Any problem can be a battle.",
+    body: "What to practice next and why: your weak patterns, lessons to read first, and sheets to work through. Any problem can be a battle.",
     targets: [
       { selector: '[data-tour="nav-practice"]', placement: "right" },
       { selector: '[data-tour="tab-practice"]', placement: "top" },
@@ -78,13 +78,13 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "search",
     title: "Find anything",
-    body: "Problems, patterns, primers and people. Press ⌘K or Ctrl K from any page.",
+    body: "Problems, patterns, lessons and people. Press ⌘K or Ctrl K from any page.",
     targets: [
       { selector: '[data-tour="search-sidebar"]', placement: "right" },
       {
         selector: '[data-tour="search-header"]',
         placement: "bottom",
-        body: "Problems, patterns, primers and people, from any page.",
+        body: "Problems, patterns, lessons and people, from any page.",
       },
     ],
   },
@@ -97,7 +97,7 @@ export const TOUR_STEPS: TourStep[] = [
       {
         selector: '[data-tour="you-menu"]',
         placement: "bottom",
-        body: "Your profile, Challenges, Leaderboard and Notebook live in this menu, along with everything else outside the four tabs.",
+        body: "Your profile, Challenges, Leaderboard and Notebook live in this menu, along with everything else outside the five tabs.",
       },
     ],
   },

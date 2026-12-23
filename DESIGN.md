@@ -2,138 +2,119 @@
 version: alpha
 name: Mahayuddh
 description: >-
-  Precision dark interface for squads who practice DSA together. Obsidian
-  canvas, layered hairline surfaces, one warm gold for action and streaks,
-  emerald for verified proof, indigo for patterns. Calm by default,
-  celebratory at the moments that matter, and built around collector-grade
-  Pass artifacts people want to screenshot.
+  A textbook a student owns. Warm paper, Literata for headings and lessons,
+  Source Sans for the interface, gold as a highlighter and for action, pen
+  blue for links and figures, green for verified proof, and perforated Pass
+  artifacts as the signature. The public landing stays dark.
 
 colors:
-  # Surfaces: four layers, each one step lighter
-  canvas: "#0A0B0E"
-  surface: "#141518"
-  surface-raised: "#191A1E"
-  surface-overlay: "#202127"
-  well: "#0E0F12"
-
-  # Lines
-  hairline: "rgba(255, 255, 255, 0.08)"
-  hairline-strong: "rgba(255, 255, 255, 0.14)"
-  edge-highlight: "rgba(255, 255, 255, 0.04)"
-
-  # Text
-  text-primary: "#EDEDEF"
-  text-secondary: "#A1A3AB"
-  text-tertiary: "#84868F"
-  text-disabled: "#55575E"
-  on-primary: "#1A1406"
-
-  # Key colors (the roles Stitch builds its palette from)
-  primary: "#F5B83D"
-  secondary: "#A1A3AB"
-  tertiary: "#8B91F7"
-  neutral: "#141518"
-
-  # Heat: primary action, streak flame, live timer
-  primary-hover: "#FFC95E"
-  primary-pressed: "#E0A32B"
-  primary-tint: "#2A251C"
-
-  # Proof: verified solves only
-  verified: "#3DDC97"
-  verified-tint: "#182925"
-
-  # Knowledge: patterns, primers, approaches
-  pattern: "#8B91F7"
-  pattern-tint: "#222433"
-
-  # Broken / destructive / error
-  error: "#F26D78"
-  error-tint: "#2A1E22"
-
-  # Utility
-  focus-ring: "rgba(237, 237, 239, 0.72)"
-  scrim: "rgba(5, 6, 8, 0.72)"
-
-  # Landing stage only: the warm lamp. Stored in CSS as channel triplets
-  # (--light / --face) so each use sets its own alpha. Never a fill or text.
+  canvas: "#ECEAE4"
+  surface: "#FBFAF7"
+  surface-raised: "#F3F1EB"
+  surface-overlay: "#E6E3DA"
+  surface-hover: "#DCD8CD"
+  well: "#F3F1EB"
+  hairline: "rgba(32, 38, 54, 0.13)"
+  hairline-strong: "rgba(32, 38, 54, 0.26)"
+  edge-highlight: "rgba(255, 255, 255, 0.7)"
+  text-primary: "#1F2533"
+  text-secondary: "#474E5E"
+  text-tertiary: "#585F6E"
+  text-disabled: "#6D7280"
+  on-primary: "#1F1703"
+  primary: "#F3B52F"
+  secondary: "#474E5E"
+  tertiary: "#2B4BB8"
+  neutral: "#FBFAF7"
+  primary-ink: "#855600"
+  primary-hover: "#E9A81C"
+  primary-pressed: "#D99A10"
+  primary-tint: "#FCECC0"
+  verified: "#0D7449"
+  verified-tint: "#DCEFE3"
+  pattern: "#2B4BB8"
+  pattern-tint: "#E2E8F8"
+  error: "#B3293A"
+  error-tint: "#F8E1E1"
+  code-keyword: "#7A3796"
+  code-string: "#0F6D64"
+  code-number: "#A1470B"
+  code-type: "#2450A8"
+  code-comment: "#585F6E"
+  focus-ring: "#2B4BB8"
+  scrim: "rgba(32, 34, 42, 0.45)"
   stage-light: "#FFE8C6"
   stage-face: "#FFCE92"
 
 typography:
-  display-xl:
-    fontFamily: Space Grotesk
-    fontSize: 64px
+  lesson-title:
+    fontFamily: Literata
+    fontSize: 34px
     fontWeight: 600
-    lineHeight: 1.0
-    letterSpacing: -0.03em
-  display-lg:
-    fontFamily: Space Grotesk
-    fontSize: 44px
-    fontWeight: 600
-    lineHeight: 1.05
-    letterSpacing: -0.025em
+    lineHeight: 1.15
+    letterSpacing: -0.015em
   display-md:
-    fontFamily: Space Grotesk
-    fontSize: 32px
+    fontFamily: Literata
+    fontSize: 28px
     fontWeight: 600
-    lineHeight: 1.1
+    lineHeight: 34px
     letterSpacing: -0.02em
   title:
-    fontFamily: Space Grotesk
-    fontSize: 24px
+    fontFamily: Literata
+    fontSize: 21px
     fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: -0.015em
+    lineHeight: 27px
+    letterSpacing: -0.01em
   numeral-xl:
-    fontFamily: Space Grotesk
-    fontSize: 56px
+    fontFamily: Literata
+    fontSize: 44px
     fontWeight: 600
-    lineHeight: 1.0
+    lineHeight: 46px
     letterSpacing: -0.03em
     fontFeature: "'tnum' 1"
   numeral-md:
-    fontFamily: Space Grotesk
+    fontFamily: Literata
     fontSize: 28px
     fontWeight: 600
     lineHeight: 1.1
     letterSpacing: -0.02em
     fontFeature: "'tnum' 1"
+  lesson-lead:
+    fontFamily: Literata
+    fontSize: 17px
+    fontWeight: 400
+    lineHeight: 27px
+  lesson-body:
+    fontFamily: Literata
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 26px
   heading:
-    fontFamily: Geist
+    fontFamily: Source Sans 3
     fontSize: 18px
     fontWeight: 600
     lineHeight: 26px
     letterSpacing: -0.01em
-  body-lg:
-    fontFamily: Geist
-    fontSize: 17px
-    fontWeight: 400
-    lineHeight: 28px
-    letterSpacing: 0px
   body:
-    fontFamily: Geist
+    fontFamily: Source Sans 3
     fontSize: 15px
     fontWeight: 400
     lineHeight: 24px
-    letterSpacing: 0px
   label:
-    fontFamily: Geist
+    fontFamily: Source Sans 3
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
-    letterSpacing: 0px
   caption:
-    fontFamily: Geist
+    fontFamily: Source Sans 3
     fontSize: 12px
     fontWeight: 500
     lineHeight: 16px
-    letterSpacing: 0.01em
   mono-display:
     fontFamily: JetBrains Mono
     fontSize: 48px
     fontWeight: 500
-    lineHeight: 1.0
+    lineHeight: 48px
     letterSpacing: -0.02em
     fontFeature: "'tnum' 1, 'zero' 1"
   mono-lg:
@@ -141,21 +122,18 @@ typography:
     fontSize: 20px
     fontWeight: 500
     lineHeight: 28px
-    letterSpacing: 0px
-    fontFeature: "'tnum' 1, 'zero' 1"
+    fontFeature: "'tnum' 1"
   mono:
     fontFamily: JetBrains Mono
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
-    letterSpacing: 0px
     fontFeature: "'tnum' 1, 'zero' 1"
   code:
     fontFamily: JetBrains Mono
     fontSize: 14px
     fontWeight: 400
     lineHeight: 22px
-    letterSpacing: 0px
   mono-caption:
     fontFamily: JetBrains Mono
     fontSize: 12px
@@ -247,7 +225,7 @@ components:
     height: 40px
     padding: 0 16px
   button-secondary-hover:
-    backgroundColor: "#272830"
+    backgroundColor: "{colors.surface-hover}"
   button-ghost:
     backgroundColor: transparent
     textColor: "{colors.text-secondary}"
@@ -329,7 +307,7 @@ components:
     textColor: "{colors.text-primary}"
   streak-chip:
     backgroundColor: "{colors.primary-tint}"
-    textColor: "{colors.primary}"
+    textColor: "{colors.primary-ink}"
     typography: "{typography.label}"
     rounded: "{rounded.full}"
     height: 28px
@@ -469,36 +447,80 @@ components:
   # Documented exception: the guide's identity mark is gold app-wide
   sarathi-avatar:
     backgroundColor: "{colors.primary-tint}"
-    textColor: "{colors.primary}"
+    textColor: "{colors.primary-ink}"
     rounded: "{rounded.full}"
     size: 36px
+  # Learning
+  lesson-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.lg}"
+    padding: 48px
+  level-tab:
+    backgroundColor: "{colors.surface-overlay}"
+    textColor: "{colors.text-secondary}"
+    rounded: "{rounded.lg}"
+    height: 52px
+  level-tab-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-primary}"
+    height: 60px
+  step-figure:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.lg}"
+    padding: 24px
+  quiz-block:
+    backgroundColor: "{colors.pattern-tint}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.lg}"
+    padding: 24px
+  quiz-option:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.md}"
+    height: 48px
+    padding: 10px 16px
+  contents-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.lg}"
+    padding: 32px 40px
+  pattern-node:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.md}"
+    height: 56px
+    padding: 8px 10px
+  pattern-node-next:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.text-primary}"
+  sql-editor:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.md}"
+    padding: 12px 16px
 ---
 
 # Mahayuddh Design System
 
-Version 4. This file replaces every earlier design spec for Mahayuddh,
-including the Apple Music–derived system (rose accent, frosted glass, bento
-gradients, 13px type scale). None of those tokens or rules carry forward.
-Extended 2026-11-03 with the landing stage, a register scoped to the public
-landing; nothing else changed.
+Version 5. The product moved from a dark interface to a light textbook look
+(owner's decision, 2026-12-23; see PRODUCT.md). The public landing keeps the
+dark stage. This file replaces every earlier spec.
 
 ## Overview
 
-**What this is.** Mahayuddh is where a squad of 2–7 developers practices DSA
-together: one daily problem, timed solves, verified proof, shared streaks,
-1v1 challenges, and side-by-side approaches. Think "Strava for code": effort
-is celebrated with friends, never surveilled.
+**Creative North Star: "A textbook a student owns"**
 
-**The scene.** A developer opens Mahayuddh on a laptop after work or late at
-night, in a dim room, with LeetCode in the next tab. Later they check it on
-their phone on the commute to see whether the squad streak survived. Dark is
-the right answer for that light, not a genre choice.
+**What this is.** Mahayuddh teaches DSA from zero and is where a squad of
+2–7 developers practices it together: lessons, one daily problem, timed
+solves, verified proof, shared streaks, 1v1 challenges, side-by-side
+approaches. Effort is celebrated with friends, never surveilled.
 
-**The feel.** Precision software in the lineage of Linear, Raycast, and
-Vercel: an obsidian canvas, surfaces stacked in thin hairline layers, a
-calm type rhythm, and exactly one warm color that means "go". The interface
-stays quiet so the moments that matter (a verified solve, a streak that
-held, a challenge from a friend) can be loud.
+**The feel.** Warm paper on a desk. Pages are sheets with a firm edge and a
+soft shadow. Headings and lesson text are set in a book face; controls are
+not. Gold marks what to do next and highlights the term to remember. Pen
+blue draws the figures and the links.
 
 **Signature move: the Pass.** The four artifacts people share (Today's
 Battle Pass, the Verified Proof card, the Squad Streak card, and the 1v1
@@ -540,7 +562,8 @@ Notebook, and Sheet. Never use jargon written to sound impressive; the
 banned list is under Do's and Don'ts.
 
 **The landing stage (scoped register).** The public landing is the one
-place the product is put on a stage. Warm light falls on its surfaces, its
+dark place, and the one place the product is put on a stage (it carries
+`data-theme="night"`, which swaps the palette and fonts). Warm light falls on its surfaces, its
 pieces sit in 3D depth, the camera moves as the visitor scrolls, and the
 motion is big. The app avoids all of this, and every other rule in this file
 still binds every other screen. The stage lives in one landing-only
@@ -554,61 +577,63 @@ is wrong.
 
 ## Colors
 
-The palette is restrained on purpose. Neutrals carry about 90% of every
-screen, and each of the three hues has one job.
+Paper and ink carry most of every screen; each hue has one job.
 
-**Surfaces (darkest to lightest).**
+**Paper.** `surface` is the lightest thing on the page, so a sheet reads as
+paper on a desk.
 
 | Token | Use |
 |---|---|
-| `canvas` #0A0B0E | Page background, the space between things |
-| `well` #0E0F12 | Inset regions: inputs, code blocks, segmented-control tracks |
-| `surface` #141518 | Cards, the sidebar, the Pass body, the mobile tab bar |
-| `surface-raised` #191A1E | Hovered cards, popovers, the solve dock, modals, the Pass stub |
-| `surface-overlay` #202127 | Selected rows, active segments, secondary buttons, tooltips |
+| `canvas` | The desk: page background, header, theme colour |
+| `surface` | Sheets, cards, the sidebar, the Pass body, the tab bar |
+| `well` | Inset regions: inputs, code, step figures, segmented tracks |
+| `surface-raised` | Hovered rows, popovers, modals, the solve dock, the Pass stub |
+| `surface-overlay` | Selected segments, secondary buttons, closed level tabs, table heads |
+| `surface-hover` | Hover on an already overlay-toned control |
 
-**Lines.** Every card and floating surface has a 1px `hairline` border.
-`hairline-strong` is for floating layers (dock, modal, popover) and for
-input borders on focus. `edge-highlight` is a 1px inner top edge on cards
-that gives them a little lift without a shadow.
+**Lines.** 1px `hairline` inside and around cards. `hairline-strong` for
+sheets, figures, floating layers and control borders. `edge-highlight` is a
+white 1px inner top edge on cards and Passes.
 
-**Text.** `text-primary` for titles and the content people came to read;
-`text-secondary` for supporting text and inactive navigation;
-`text-tertiary` for timestamps and metadata. `text-disabled` is only for
-disabled controls and never carries information. All informational text
-passes WCAG AA on every surface it sits on.
+**Ink.** `text-primary` (navy-black) for what people came to read,
+`text-secondary` for support, `text-tertiary` for metadata, `text-disabled`
+for disabled controls only.
 
-**The three hues.**
+**The hues.**
 
-- **Gold, `primary`: heat and action.** The primary button, the streak
-  flame, and the live-timer dot while a battle runs. **At most one gold
-  filled button per view.** Gold never appears as decoration, as a heading
-  color, or on more than one competing element. If two things on a screen
-  are gold, one of them is wrong. The one standing exception is Sarathi's
-  mark (see The Identity Mark Exception below).
-- **Emerald, `verified`: proof.** Only for solves that LeetCode sync has
-  verified: the Verified badge, the Proof card seal, and solved-cell fills
-  in sheets. A self-reported solve uses a neutral outline badge with
-  "Self-reported", never emerald.
-- **Indigo, `pattern`: knowledge.** Pattern chips (Sliding Window, Two
-  Pointers, DP), primer links, approach write-ups, and the Stuck ladder's
-  hint tiers.
-- **Rose, `error`.** Errors, destructive actions, and a streak that
-  broke. Used sparingly; a broken streak is information, not a scolding.
+- **Gold, `primary`: action and the highlighter.** A fill, never ink. Primary
+  buttons, the streak flame, the live-timer dot, the pattern to start next,
+  and, as `primary-tint`, the highlight behind key terms, the current box in
+  a figure and text selection.
+- **Gold as ink, `primary-ink`.** Gold text and icons (the `text-primary`
+  utility; `text-text-primary` is the navy ink): the streak chip, the active
+  nav icon.
+- **Pen blue, `pattern`: knowledge and links.** Pattern chips, lesson links
+  and disclosures, list markers, figure pointers and outlines, the quiz and
+  SQL task panels, the focus ring and the text caret.
+- **Green, `verified`: proven or correct.** Verified solves, a right answer,
+  a finished lesson, a "done" box in a figure, mastery bars. A self-reported
+  solve is never green.
+- **Red, `error`.** Errors, wrong answers, destructive actions, a broken
+  streak, a pattern that needs revision.
+
+**The Highlighter Rule.** `#F3B52F` is never text or a thin icon on paper.
+If gold must be read, use `primary-ink`.
+
+**The One Gold Rule.** A page has one gold action. A self-contained block
+with its own controls (a step figure, a SQL editor, a course card) may carry
+its own.
+
+**Code.** Five `code-*` colours: keyword plum, string teal, number rust, type
+blue, comment grey italic. Function names are `text-primary` at 600.
 
 **Difficulty is not a color.** Easy, Medium, and Hard use a neutral badge
 with a three-pip meter (one, two, or three filled pips) next to the word.
-This keeps gold and emerald unambiguous. Pips are `text-secondary`, and
+This keeps gold and green unambiguous. Pips are `text-secondary`, and
 empty pips are `hairline-strong`.
 
-**Tints and lines.** Each hue has a solid `-tint` (the hue at about 10%
-over `surface`) for badge and chip fills. Borders in a hue use the hue at
-30% alpha. Never place a hue's text on another hue's tint.
-
-**Key-color mapping.** `primary` is the gold, `tertiary` is the pattern
-indigo, `secondary` is a neutral steel for secondary emphasis, and
-`neutral` is the card surface. `verified` stays its own role and is never
-used as a general "secondary" color.
+**Tints and lines.** Each hue has a solid `-tint` for fills. Borders in a
+hue use it at 20–40% alpha.
 
 **The Identity Mark Exception.** Sarathi's avatar, the chariot-wheel mark
 in `primary` on `primary-tint` inside a 1px gold ring at 30% (36px, or 28px
@@ -618,102 +643,67 @@ timer, or the streak flame. It never becomes a filled gold control, it
 doesn't count against the one-gold-button rule, and it doesn't license gold
 for any other identity (people, squads, badges, labels).
 
-**Landing stage: the lamp.** Two warm tokens, stored in CSS as channel
-triplets (`--light` 255 232 198, `--face` 255 206 146) so every use sets its
-own alpha. Neither is gold, and neither ever fills text, a control, or a
-border on its own.
+**Night (landing only).** `[data-theme='night']` restores the dark palette:
+canvas `#0A0B0E`, surface `#141518`, ink `#EDEDEF`, gold `#F5B83D` (also
+gold ink), verified `#3DDC97`, pattern `#8B91F7`, error `#F26D78`.
 
-- **`stage-light`: the light in the air.** The stage pool behind every
-  piece (a radial at 17% in the core, 6% at half radius, then transparent),
-  the hero pool (24%, then 8.5%), the 1px top-edge highlight on a Pass (a
-  line 72% wide, 60% at its centre and fading to nothing at both ends), and
-  the hero sheen (8.5%).
-- **`stage-face`: the same lamp as it reads on a dark face**, deeper and
-  warmer. The Pass body face (a radial from above-left, 17% then 5.5%), the
-  Pass stub face (11%), the lit-card face (15% then 4.5%), and the lit top
-  border (28% on a Pass, 26% on a lit card). Face alphas scale with the
-  piece's entrance progress, so a piece is unlit until it rises into place.
-- Every lit face also carries a bottom shade: black from transparent at 55%
-  down to 22% on the Pass body and 20% on the stub and lit cards.
+**Landing stage: the lamp.** Two warm channel triplets in CSS, so each use
+sets its own alpha: `stage-light` (`--light`, light in the air: pools, the
+Pass's top-edge highlight, the hero sheen) and `stage-face` (`--face`, the
+same lamp on a dark face: Pass body and stub, lit cards, lit top borders).
+Faces also carry a black bottom shade (about 20%). Neither is gold, and
+neither fills text, a control or a border on its own.
 
 **The One Lamp Rule.** The stage has one light source, overhead and a little
-to the left. Every pool, face, and edge is lit from it. Nothing glows from
-within, and no hue (gold, emerald, indigo) is ever used as light.
+to the left. Nothing glows from within, and no hue is ever used as light.
 
 ## Typography
 
-Three faces, each with one role.
-
-- **Space Grotesk (display).** Page titles, problem titles on Passes, hero
-  headlines, and big counted numerals (streak days, 7/10, squad totals).
-  Only at 24px and up. Its quirky geometry is the brand's voice; at small
-  sizes it gets loud, so it stays large.
-- **Geist (interface).** Everything people read or operate: navigation,
-  body, labels, buttons, form fields, and section headings up to 18px.
-- **JetBrains Mono (measurement and code).** Timers, solve times,
-  durations, problem numbers (No. 518), kbd hints, code, and the Pass
-  stub's serial lines. Always tabular and slashed-zero. Mono is never used
-  to make plain text look "technical".
-
-**Scale.**
+- **Literata (book).** Headings, big numerals, and all paragraph, list and
+  definition text inside a lesson sheet. 600 for headings.
+- **Source Sans 3 (interface).** Everything people operate: navigation,
+  buttons, labels, forms, lists, section headings at 18px, and the controls
+  and quiz question inside a lesson. Loaded with `size-adjust: 106%` so it
+  sits level with the mono.
+- **JetBrains Mono (measurement and code).** Timers, times, problem numbers,
+  code, SQL, figure values, kbd hints, Pass serials. Tabular; ligatures off,
+  so `<=` and `!=` read as typed.
+- **Space Grotesk** is the wordmark (and the landing headings). **Geist** is
+  landing only.
 
 | Token | Face | Size / line | Use |
 |---|---|---|---|
-| display-xl | Space Grotesk 600 | 64 / 64 | Landing hero only |
-| display-lg | Space Grotesk 600 | 44 / 46 | Public page titles, problem title on a shared Pass |
-| display-md | Space Grotesk 600 | 32 / 36 | In-app page titles, problem title on the Arena Pass |
-| title | Space Grotesk 600 | 24 / 29 | Card titles, modal titles |
-| numeral-xl | Space Grotesk 600 | 56 / 56 | Streak count, a hero count |
-| numeral-md | Space Grotesk 600 | 28 / 31 | Inline stats (solved, rank) |
-| heading | Geist 600 | 18 / 26 | Section headings inside a page |
-| body-lg | Geist 400 | 17 / 28 | Long-form reading: primers, approaches, recaps |
-| body | Geist 400 | 15 / 24 | Default body and descriptions |
-| label | Geist 500 | 14 / 20 | Buttons, navigation, tabs, form labels, table text |
-| caption | Geist 500 | 12 / 16 | Timestamps, metadata, badge text |
-| mono-display | JetBrains Mono 500 | 48 / 48 | Solve time on a Pass, the full-size active timer |
-| mono-lg | JetBrains Mono 500 | 20 / 28 | Solve dock timer, leaderboard times |
-| mono | JetBrains Mono 400 | 14 / 20 | Inline durations, problem numbers |
-| code | JetBrains Mono 400 | 14 / 22 | Code blocks |
-| mono-caption | JetBrains Mono 500 | 12 / 16, +0.06em, uppercase | Pass stub serials and kbd keys only |
+| lesson-title | Literata 600 | 34 (28 mobile) / 1.15 | Lesson page title |
+| display-md | Literata 600 | 28 / 34 | Page titles, problem title on the Arena Pass |
+| title | Literata 600 | 21 / 27 | Sheet and section headings |
+| numeral-xl | Literata 600 | 44 / 46 | Streak and hero counts |
+| numeral-md | Literata 600 | 28 / 31 | Inline stats |
+| lesson-lead | Literata 400 | 17 / 27 | Lesson summary, `text-secondary` |
+| lesson-body | Literata 400 | 16 / 26 | Lesson paragraphs and lists |
+| heading | Source Sans 600 | 18 / 26 | Section headings on app pages |
+| body | Source Sans 400 | 15 / 24 | Default text |
+| label | Source Sans 500 | 14 / 20 | Buttons, nav, tabs, forms |
+| caption | Source Sans 500 | 12 / 16 | Metadata, badges |
+| mono-display | JetBrains Mono 500 | 48 / 48 | Solve time on a Pass |
+| mono-lg | JetBrains Mono 500 | 20 / 28 | Dock timer, leaderboard times |
+| mono / code | JetBrains Mono 400 | 14 / 20, 14 / 22 | Durations, code |
+| mono-caption | JetBrains Mono 500 | 12 / 16, +0.06em | Pass serials, kbd |
 
 **Rules.**
 
-- Weights are 400, 500, and 600. No 700+, no light weights, no italics in UI.
-- Sentence case for everything, including buttons and headings. The only
-  uppercase text is `mono-caption` inside a Pass stub or a kbd key.
-- No eyebrow or kicker text above headings. A heading stands on its own;
-  context goes in a line below it or in the breadcrumb.
-- Reading surfaces cap their measure at `reading-max` (680px, about 70
-  characters).
-- Times use the format `14:22` (mm:ss) in mono when they are the hero, and
-  `14m 22s` in running text. Hours appear only when present: `1:02:15`.
-- Numbers that change (timers, counts, ranks) are tabular so they don't
-  jitter.
+- UI weights are 400, 500 and 600. Bold marks only a box that just changed in
+  a figure. Italics only for code comments and SQL `NULL`.
+- Sentence case everywhere. Uppercase is for Pass serials.
+- No eyebrow or kicker text above headings.
+- Times are `14:22` in mono when they are the hero, `14m 22s` in text.
+- Numbers that change are tabular.
 
 **Landing stage: statements.** The landing speaks in short sentences set
-very large: Space Grotesk 600 with balanced wrapping, in three sizes that
-replace `display-xl` on the stage. Outside the stage, the scale above
-stands.
-
-| Token | Size / line, tracking | Use |
-|---|---|---|
-| statement-hero | clamp(2.75rem, 0.6rem + 6.6vw, 6rem) / 0.95, -0.038em | The hero headline and the closing line |
-| statement-xl | clamp(2.6rem, 0.9rem + 5.4vw, 5.75rem) / 0.97, -0.036em | The default beat statement |
-| statement-lg | clamp(2.4rem, 1rem + 4.2vw, 4.75rem) / 0.98, -0.032em | A statement that shares its row with an aside or a piece |
-
-- Statements hold a narrow measure (10–16ch), so a sentence breaks into two
-  or three heavy lines.
-- **Mono numerals inside sentences.** A measured value in a statement is set
-  in `statement-numeral`: JetBrains Mono 500 at 0.9em, -0.04em, tabular and
-  slashed-zero ("Priya solved it in 14:22."). Only measurements get this,
-  never a word.
-- **Words light up as they cross the reading line.** Each word's opacity
-  runs from 12% to 100% in reading order, driven by the statement's
-  progress `--p` (0 when its top is at 92% of the viewport, 1 at 42%). At
-  rest, without JavaScript, and under reduced motion, `--p` is 1 and every
-  word is lit.
-- The aside under a statement is Geist 400 at 17/28 (18/30 from 768px) in
-  `text-secondary`, capped at 34rem.
+very large (the `statement-*` tokens: hero and close, default beat, and a
+statement sharing its row), Space Grotesk 600, balanced, 10–16ch wide.
+Measured values inside them use `statement-numeral`; words never do. Words
+brighten from 12% to full as they cross the reading line, and are fully lit
+at rest. The aside is Geist 400 17/28 in `text-secondary`, up to 34rem.
 
 ## Layout
 
@@ -730,11 +720,11 @@ at 1024px with the sidebar collapsed to icons.
 
 - **Sidebar**: 248px, `surface`, with a hairline right edge. From top to
   bottom: the wordmark; a search button showing "Search" and ⌘K; the
-  primary nav (Arena, Practice, Squad, Feed, Challenges, Leaderboard,
-  Notebook); a quiet "Sheets" group listing pinned roadmaps; and pinned to
+  primary nav (Arena, Learn, Practice, Squad, Feed, Challenges,
+  Leaderboard, Notebook); a quiet "Sheets" group listing pinned roadmaps; and pinned to
   the bottom, the user card (avatar, name, @handle, squad name, streak
   chip).
-- **Header**: 56px, transparent over `canvas`. Breadcrumb on the left; on
+- **Header**: 56px, `canvas` at 86% with an 8px blur and a hairline. Breadcrumb on the left; on
   the right, the LeetCode sync status, the notification bell, and at most
   one contextual action for the page.
 - **Content**: centered in the remaining width, max 1120px, with a 40px
@@ -748,13 +738,20 @@ at 1024px with the sidebar collapsed to icons.
 
 - **Top bar**: 56px with the wordmark (or the page title on inner pages),
   the streak chip, and search. A menu button opens the slide-in drawer for
-  everything outside the four tabs.
-- **Tab bar**: 64px plus the safe area, four tabs (Arena, Practice, Squad,
-  Feed), icon over label.
+  everything outside the five tabs.
+- **Tab bar**: 64px plus the safe area, five tabs (Arena, Learn, Practice,
+  Squad, Feed), icon over label.
 - **Solve capsule**: a 48px pill floating 12px above the tab bar while a
   battle runs.
 - Touch targets are at least 44px. Multi-column layouts stack in priority
   order, and the focal element always comes first.
+
+**Reading pages.** A lesson is a 776px sheet beside a 208px sticky contents
+list from 1024px (1040px together). Course pages and SQL practice are one
+1040px sheet laid out as an open book. The language picker is a single 776px
+column of sheets. The solve dock is hidden on all of them unless a battle is
+running. Signed out, these pages add their own 16px (24px
+from 768px) gutter.
 
 **Composition pattern: focal plus rail.** Most app screens use one wide
 focal column (about 2/3) and one quiet rail (about 1/3) on desktop. On
@@ -767,60 +764,37 @@ cards of equal weight.
 grids on general screens. The Roadmap Matrix and Leaderboard are the only
 tabular screens, and even they use 48px rows with generous padding.
 
-**Landing stage rhythm.** One `stage-max` container (1200px) holds the nav,
-the hero, every beat, the close, and the footer, with the shell gutters
-(16px, and 40px from 768px). Each beat is a section with `beat-padding`
-(clamp(4.5rem, 10vw, 8.5rem)) above and below; the short "what it isn't"
-beat tightens to clamp(4rem, 9vw, 7rem), and the close opens to
-clamp(6rem, 15vw, 12rem).
-
-- Inside a beat, a 12-column grid from 1024px with 40–48px column gaps.
-  Statement and piece alternate sides from beat to beat (aside 4 / piece 8,
-  piece 7 / aside 4, piece 6 / statement 6), and one beat centres on a
-  900px statement over an 820px piece. Below 1024px everything stacks,
-  statement first.
-- The nav is 64px and fixed: transparent at the top, then `canvas` with a
-  hairline bottom edge once the page has scrolled 12px.
-- The hero opens 112px from the top (144px from 768px). From 1024px its
-  Pass sits in the right 8 columns, dropped 20vh below the headline.
+**Landing stage rhythm.** One `stage-max` (1200px) container with the shell
+gutters. Beats use `beat-padding`, tighter for "what it isn't" and more open
+at the close. From 1024px a 12-column grid alternates statement and piece;
+below that they stack, statement first. The 64px nav is transparent until the
+page has scrolled 12px.
 
 ## Elevation & Depth
 
-Depth comes from stacked surface tones and hairlines, not from shadows.
+Paper on a desk: tone separates regions, and warm brown-tinted shadows lift
+what you read or what floats.
 
 | Layer | Treatment | Examples |
 |---|---|---|
-| 0 · Ground | `canvas` | Page background |
-| 1 · Resting | `surface` + 1px `hairline` + 1px inner `edge-highlight` top | Cards, sidebar, Pass body |
-| 2 · Lifted | `surface-raised` + 1px `hairline-strong` + shadow `0 8px 24px -8px rgba(0,0,0,0.5)` | Hovered interactive cards, popovers, dropdowns, the solve dock |
-| 3 · Overlay | `surface-raised` + 1px `hairline-strong` + shadow `0 24px 64px -16px rgba(0,0,0,0.7)` over a `scrim` | Modals, the ⌘K palette, the mobile drawer |
+| Ground | `canvas` | Page |
+| Card | `surface` + `hairline` + top `edge-highlight`, no shadow | App cards, rows, Pass |
+| Sheet | `surface` + `hairline-strong` + lifted | Lesson sheet, contents and course sheets |
+| Floating | `surface-raised` + `hairline-strong` + lifted | Popovers; hovered interactive cards |
+| Dock | `surface-raised` + `hairline-strong` + `0 12px 32px -8px rgba(40,34,20,0.28)` | Solve dock and capsule |
+| Overlay | `surface-raised` + `hairline-strong` + overlay over `scrim` | Modals, ⌘K, drawer |
 
-- Resting cards have no drop shadow. A card lifts to layer 2 only on hover
-  and only if it's interactive.
-- No glows, halos, or neon edges. The single exception is the Pass's
-  verified seal, which gets a soft 12px emerald bloom at 20% for the moment
-  it lands, and then the bloom fades.
-- The scrim behind modals may use a light backdrop blur (8px) to keep focus.
-  Blur is never used on cards or as decoration.
+- **lifted:** `0 8px 24px -8px rgba(40, 34, 20, 0.2)`
+- **overlay:** `0 24px 64px -16px rgba(40, 34, 20, 0.28)`
+- Figures and code sit inset (`well`), never shadowed.
+- No glows. The one exception is the verified seal's 12px bloom at 20%, which
+  fades.
+- Blur is used only on the sticky header.
 
-**Landing stage: light and depth.** The flat rules above hold everywhere
-except the landing stage, where depth comes from light and perspective
-instead of tone alone. The pools are light falling on the floor, not glows
-on an element, so the no-glow rule and the seal's bloom exception stand.
-
-- **Pools.** Every staged piece has a pool of `stage-light` behind it: a
-  radial at a 1.5 ratio, up to 1250px wide, centred 70% above the piece,
-  whose opacity follows the piece's progress. The hero pool is wider (165%,
-  1.45 ratio, 78% above) and comes up once the hero Pass has landed.
-- **Contact shadow** (`radial-gradient(closest-side, rgb(0 0 0 / 0.7),
-  transparent)`, 68px tall, inset 6% from each side, 34px below the piece).
-  It sets the piece on the stage. The close has a pool but no piece, so no
-  shadow.
-- **Layers.** Statements and asides sit on a far layer that drifts 56px
-  across a beat's pass through the viewport. Pieces sit on a near layer
-  that travels 40px the other way.
-- **Perspective.** 1400px on piece entrances, 1600px on the turns, 1700px on
-  the beat crane.
+**Landing stage: light and depth.** Depth on the stage comes from light and
+perspective (1400–1700px), not tone alone. Each piece has a `stage-light`
+pool behind it and a soft black contact shadow 34px below. Statements sit on
+a far layer and pieces on a near layer that drift against each other.
 
 **The Floor Rule.** On the stage, every piece sits on a contact shadow under
 its own pool of light. Nothing floats.
@@ -829,7 +803,8 @@ its own pool of light. Nothing floats.
 
 **Radii.** `xs` 4px is for kbd keys. `sm` 6px is for badges. `md` 8px is
 for buttons, inputs, and nav items. `lg` 12px is for cards and popovers.
-`xl` 16px is for Passes, modals, and the solve dock. `full` is for avatars,
+`lg` also rounds lesson sheets, step figures and quiz blocks. `xl`
+16px is for Passes, modals, and the solve dock. `full` is for avatars,
 chips, and the mobile capsule. Nested elements use a radius one step
 smaller than their container.
 
@@ -861,20 +836,10 @@ on `surface-overlay`. In a stack, avatars overlap by 8px with a 2px
 `canvas` ring, showing three at most, then a "+2" counter in the same
 circle style.
 
-**The Pass on the landing stage.** The same shape, cut for real. Instead of
-canvas-coloured circles painted on the edges, the notches are cut through
-with a CSS mask (two radial masks, 20px across with a 1px soft edge, at
-both ends of the perforation), so the stage light and the canvas show
-through them.
-
-- **Landscape:** the stub is 30% wide behind a 1px dashed
-  `hairline-strong` perforation.
-- **Portrait (below 768px):** the Pass stacks and the stub takes a fixed
-  height (116px, or 120px on the hero Pass) behind a horizontal
-  perforation, with the notches cut into the left and right edges.
-- The corner stays `xl` (16px). Lit cards (the code and Sarathi pieces)
-  also take `xl` on the stage, one step above app cards, so they sit with
-  the Passes.
+**The Pass on the landing stage.** The same shape, cut for real: notches
+20px across are cut through with a CSS mask so the light shows through. The
+stub is 30% wide behind a dashed perforation, or below 768px a fixed 116px
+(120px on the hero) under a horizontal one. Lit cards also take `xl`.
 
 ## Components
 
@@ -885,11 +850,11 @@ dimensions; this section defines anatomy, states, and behavior.
 
 - **Primary button** (gold). The one action the screen exists for: "Start
   battle", "Accept challenge", "Join squad". 40px tall, or 48px for the hero
-  action on a Pass or landing page. Hover lightens, press darkens, and
+  action on a Pass or landing page. Hover and press darken the gold, and
   loading swaps the label for a spinner while keeping the width. Disabled
   is `surface-overlay` with `text-disabled`, never a faded gold.
-- **Secondary button.** Sits next to a primary or stands alone on screens
-  with no gold action.
+- **Secondary button.** `surface-overlay`, hover `surface-hover`. Next to a
+  primary, or alone on screens with no gold action.
 - **Ghost button.** Tertiary actions, toolbar actions, and "Show all".
 - **Danger button.** Only inside confirmation dialogs ("Leave squad").
 - **Icon button.** 36px square (44px on mobile), ghost styling, and a
@@ -898,7 +863,7 @@ dimensions; this section defines anatomy, states, and behavior.
 ### Inputs
 
 - **Text input / textarea.** A `well` fill, 1px `hairline` border, and a
-  `hairline-strong` border plus a 2px `focus-ring` on focus. The label sits
+  2px `focus-ring` on focus. The label sits
   above in `label`. Helper or error text sits below in `caption`, with
   errors in `error` and a fix in plain words ("Handle not found on
   LeetCode. Check the spelling or skip it for now.").
@@ -917,9 +882,9 @@ dimensions; this section defines anatomy, states, and behavior.
 - **Verification badge.** `badge-verified`: a check icon plus "Verified".
   `badge-self-reported`: a 1px `hairline-strong` outline plus
   "Self-reported". Every solve shows one of the two.
-- **Pattern chip.** Indigo, rounded full, with the pattern name ("Sliding
+- **Pattern chip.** Pen blue, rounded full, with the pattern name ("Sliding
   window"). It links to the Pattern Hub.
-- **Streak chip.** A gold flame plus a count ("14"), with a tooltip "14-day
+- **Streak chip.** A flame and count in `primary-ink` on `primary-tint` ("14"), with a tooltip "14-day
   squad streak". In its "today not done" state the flame is outlined.
 - **Avatar stack with a social line.** Up to three avatars plus one
   sentence: "Priya, Rahul and 1 more solved this · fastest 14:22". This is
@@ -941,7 +906,7 @@ All four share the Pass shape. Body content is described top to bottom.
 2. **Verified Proof card.** Body: problem title, then the solve time in
    `mono-display` as the hero, then the previous attempt struck through
    with the improvement ("23:40 → 15:06 · 8m 34s faster"), then the
-   verification badge. Stub: @handle, date, `NO. 518`, and the emerald
+   verification badge. Stub: @handle, date, `NO. 518`, and the green
    verified seal: a 48px circle outline with a check and the word
    "Verified". If the solve is self-reported, there is no seal; the stub
    says "Self-reported" plainly.
@@ -962,10 +927,81 @@ The Pass is the only place where the composition gets dramatic: the
 biggest type on the screen, the most negative space, the most contrast.
 Everything around it steps down.
 
+### Learning
+
+- **Lesson sheet.** One page of paper: `surface`, `hairline-strong`, `lg`,
+  lifted; padding 16×32px, 32px from 640px, 48px from 768px; 48–56px between
+  blocks, 40–48px inside the block list. Opens with the summary, then blocks,
+  then "Now try these" as a ruled list. Key terms (bold) get the highlighter:
+  a `primary-tint` band behind the middle 80% of the line.
+- **Level tabs** (Beginner, Intermediate, Advanced; pattern lessons). Page
+  tabs on the sheet's top edge. The open one is 60px, `surface`, and joins
+  the paper; closed ones are 52px `surface-overlay`. Each carries a hint line
+  from 768px. The choice is remembered.
+- **Lesson contents.** A rail with a `hairline-strong` left rule; the current
+  lesson gets a 2px ink segment, finished ones a green check.
+- **Step figure.** The frame every stepped picture shares: a `well` box with
+  `hairline-strong`, caption, picture, up to three mono readouts per row, one
+  sentence of what just happened (live region, height reserved), then Back
+  (outlined), "Step 2 of 6", and a gold Next that becomes "Start again".
+  Nothing autoplays. A legend says "now" and "done".
+  - **Window.** A joined row of boxes, `primary-tint` inside the window, a
+    3px pen-blue frame that slides (300ms, ease-out), "in" (blue) and "out"
+    (red) above, indexes below.
+  - **Cells.** Separate boxes in a row or grid with blue pointer names below.
+    Current: 2px blue border on `primary-tint`. Done: green border on
+    `verified-tint`.
+  - **Graph.** Circles and lines in one SVG, up to 460px. Lines are
+    `text-tertiary`; the lit path is thicker pen blue. Current and done use
+    the same colours as cells.
+- **Quiz block** ("check"). A `pattern-tint` panel with the question, 48px
+  option buttons, and after a pick: a green or red border, a check or cross,
+  and "Right." or "Not quite." with the reason. Any option can be tried.
+- **Language-only text and code.** The reader sees one of C++, Java or
+  Python. Code blocks have the three tabs; paragraphs, list items,
+  definitions and quiz text written for another language are left out. One
+  choice drives the whole page and is remembered.
+- **Other lesson blocks.** Definition lists are hairline-ruled rows (152px
+  term column from 640px). Program output is a `surface-overlay` box headed
+  "It prints". Hints and answers are closed disclosures with a pen-blue
+  summary.
+- **Course page.** An open book, never one long list. Folder tabs on the top
+  edge switch course (Code from zero, DSA patterns, SQL from zero), each at its
+  own address. Below a line and one gold Start or Continue, the left page
+  (264px, `surface-raised`) holds the chapters with counts and the right page
+  holds the open chapter: ruled, numbered lessons with a one-line summary and a
+  green check. The open chapter joins the right page the way a folder tab joins
+  its sheet. The highlighter marks the next lesson. Below 1024px the chapters
+  are one row of chips to swipe. Arrow keys move between chapters, and the open
+  one is kept in the address. SQL practice uses the same book.
+- **Breadcrumbs.** Course, then chapter, each a link, above a lesson's title.
+  The title itself isn't repeated in the trail.
+- **Language picker.** A `pattern-tint` "not sure" box, then one sheet per
+  language: the same program, four short facts, its own gold button.
+- **Next lesson card.** On Home for someone still learning: one linked sheet.
+- **Pattern map.** Every pattern as a tree under the one to learn first: an
+  indented outline, or left to right once the container is 1000px wide, with
+  1.5px `hairline-strong` connectors. Nodes are 124px wide there, 56px tall
+  at least. Next: gold fill. Read or mastered: `pattern-tint`. Unwritten:
+  dashed and grey. A green bar counts solves; a check or a red arrow marks
+  mastered or revise.
+- **SQL runner.** A mono editor on `well` (blue border on focus, ⌘/Ctrl+Enter
+  runs), a gold Run, "Put it back" once edited, and a ruled result table with
+  a `surface-overlay` head. A task is a `pattern-tint` panel with "Check my
+  query", answering "Right." or "Not yet." and why. Errors are plain words in
+  an `error-tint` box.
+- **Answer box.** Ends every programming lesson: a `pattern-tint` panel with
+  the language tabs, a mono editor on `well` that starts with the frame every
+  program needs, and a gold "Check my program". It answers "Right." or "Not
+  yet." and why, then what the program printed or the error message, and names
+  the line to look at. Python runs in the browser. C++ and Java need a login.
+- **Solved on another site.** A lifted sheet: the form on the left, the dated
+  list on the right (stacked below 1024px). Never marked verified.
+
 ### Lists and rows
 
 - **Problem row.** 56px. Status glyph (empty circle, half circle for
-  attempted, emerald check for verified, neutral check for self-reported),
+  attempted, green check for verified, neutral check for self-reported),
   title, difficulty badge, pattern chip, and on the right, the squad social
   hint ("2 solved") and best time in mono. Hover lifts to `surface-raised`
   and reveals a "Start" ghost button.
@@ -982,8 +1018,8 @@ Everything around it steps down.
   "Show older".
 - **Matrix cell.** A 32px rounded-`sm` square. Empty is `well` with a
   hairline, attempted is `surface-overlay`, self-reported is a
-  `text-secondary` outline, and verified is a `verified-tint` fill with an
-  emerald check. Hovering shows a popover with the title, who in the squad
+  `text-secondary` outline, and verified is a `verified-tint` fill with a
+  green check. Hovering shows a popover with the title, who in the squad
   solved it, and the times.
 
 ### Disclosure
@@ -1001,6 +1037,8 @@ Everything around it steps down.
 
 ### Shell components
 
+- **Nav item.** 36px, `md`. Active: `surface-raised`, `hairline`, gold-ink
+  icon. The mobile tab bar uses the same ink for the active icon.
 - **Sidebar user card.** Avatar, name, @handle, squad name, and the streak
   chip. It's an open loop: when today's battle isn't done, the chip shows
   the outlined flame and the line reads "Solve today to keep 14".
@@ -1012,8 +1050,7 @@ Everything around it steps down.
 - **Solve capsule (mobile).** A gold dot, the time in mono, a truncated
   title, and a 36px check button to submit. Tapping it expands a bottom
   sheet with the full dock.
-- **Notification bell.** A small dot when there's something unread (in
-  `text-primary`, since gold is reserved). The popover groups items as
+- **Notification bell.** A small gold dot when there's something unread. The popover groups items as
   Challenges (new, beaten), Squad (goals, weekly recaps), Practice (revenge
   due), and Contests, with "Mark all read" and a push-alerts toggle.
 
@@ -1048,7 +1085,7 @@ Everything around it steps down.
 
 - **One authored moment: the stamp.** When a solve verifies, the Proof
   card's seal drops in (scale 1.12 → 1, opacity 0 → 1, 280ms, ease-out
-  `cubic-bezier(0.16, 1, 0.3, 1)`), the emerald bloom fades over 600ms,
+  `cubic-bezier(0.16, 1, 0.3, 1)`), the seal bloom fades over 600ms,
   and the improvement line counts up. It happens once per verification.
   Everything else stays subdued.
 - **Micro-interactions.** 120–160ms ease-out for hovers and presses, 200ms
@@ -1068,86 +1105,51 @@ Everything around it steps down.
   Geist 500 at 11px in `text-tertiary`, a 1px `hairline` border, `xs`
   corners, 20px tall, top-right of the piece. The page makes no claims
   about real users, counts, or results.
-- **Gold on the landing.** One gold filled button per view, as everywhere.
-  "Start a squad" in the hero and at the close is the gold action (48px
-  tall, 24px padding, a 15px label, and a trailing arrow). The solve dock
-  carries the demo battle's gold Submit only while the hero Pass is off
-  screen (less than 25% visible) and the closing section is off screen
-  (less than 20% visible), so it never shares a view with either gold
-  "Start a squad". Buttons inside the pieces (Try it, Pause, Submit solve, Reveal
-  code, Accept challenge) are secondary: 44px on phones and 40px from
-  768px, with a `hairline-strong` border. The nav's "Start a squad" is
-  secondary too.
-- **Solve dock and capsule.** The app's dock and capsule carry the demo
-  clock down the page: a 48px pill on phones (max 420px) and a 56px `xl`
-  bar from 768px (max 720px). After a submit it confirms "Logged 14:22 ·
-  self-reported" with a "See it" link for a few seconds, then leaves.
+- **Gold on the landing.** One gold button per view: "Start a squad" in the
+  hero and at the close. The demo dock's gold Submit shows only while neither
+  is in view. Buttons inside pieces and in the nav are secondary.
+- **Solve dock and capsule.** They carry the demo clock down the page and,
+  after a submit, confirm "Logged 14:22 · self-reported" briefly.
 
 ### Landing stage motion
 
-Every move uses the stamp's ease-out, `cubic-bezier(0.16, 1, 0.3, 1)`.
-Scroll-linked moves read custom properties written by one passive scroll
-listener; nothing re-renders on scroll.
+All moves use `cubic-bezier(0.16, 1, 0.3, 1)`; scroll-linked ones read custom
+properties from one passive listener.
 
-- **The opening.** The two headline lines rise from 112% below their masks
-  (1100ms, at 60ms and 170ms). The subline, the actions, and the free line
-  fade up 14px (900ms, at 380, 480 and 560ms). The hero Pass enters from
-  72px below, tilted back 18° (1400ms, from 300ms). The house lights come
-  up over it (2200ms, from 650ms). One sheen crosses the Pass once (2400ms,
-  from 1100ms). Nothing loops.
-- **Hero drift and dolly (`--q`).** `--q` runs 0 → 1 over the first 70% of a
-  viewport of scrolling. The headline lifts 110px and dims to 25%; the Pass
-  rises 36px and grows 3.5% from its top edge, toward the camera.
-- **Per-beat entrances (`--p`).** A piece's `--p` runs 0 → 1 as its top
-  travels from 102% to 58% of the viewport. There are four entrances, and
-  neighbouring beats never share one: rise (up 72px, untilting 12° from the
-  bottom edge), turn right (in 64px from the right and 24px from below,
-  turning 18° on the right edge), turn left (its mirror), and dolly (up
-  40px, scale 0.88 → 1). The pool and the face light follow `--p`; the
-  piece itself runs from 15% to full opacity.
-- **The per-beat crane (`--b`).** Each beat reports where its centre sits
-  (0 entering at the bottom, 0.5 centred, 1 leaving at the top). Its
-  content tilts up to ±8° in rotateX: seen slightly from above on the way
-  in, square to the lens at the centre, tipping toward the viewer on the
-  way out. It shrinks by up to 4.5% away from the centre. The far and near
-  layers drift against it (see Elevation & Depth).
-- **Small authored motions inside pieces.** Hidden code sits under a 7px
-  blur at 50% opacity and clears over 600ms when the visitor chooses to
-  reveal it; the blur is the spoiler itself, never decoration. The streak
-  count rolls up (520ms), today's streak dot pops (0.35 → 1.2 → 1, 460ms),
-  and the dock rises in 14px (280ms).
-- **The stamp is still the one authored moment.** The Proof card's seal
-  waits off screen and stamps the first time the card is 70% visible, with
-  the same stamp and bloom as the app. Everything else on the stage is
-  camera, not a moment.
-- **Reduced motion.** No scroll progress registers, so every property keeps
-  its resting value and every piece renders final: lit, square to the lens,
-  in place. The opening animations are off, the sheen is removed, the far
-  and near drift and the crane are flattened, and the reveal becomes a
-  120ms opacity change. The seal shows already set. Server render and
-  no-JavaScript visitors see the same final frame.
+- **Opening.** Headline lines rise from below masks, the rest fades up 14px,
+  the hero Pass enters from below tilted 18°, the house lights come up, and
+  one sheen crosses it. Nothing loops.
+- **Scroll.** The hero lifts and dims (`--q`). Pieces enter by rising, turning
+  from right or left, or dollying in (`--p`), and each beat tilts up to ±8° as
+  it crosses the viewport (`--b`).
+- **Inside pieces.** Hidden code clears from a 7px blur on reveal, the streak
+  count rolls up, today's dot pops, the dock rises in. The stamp remains the
+  one authored moment, firing when the Proof card is 70% visible.
+- **Reduced motion, server render and no JavaScript** show the final frame:
+  lit, square, in place.
 
 **The Final-Frame Rule.** Every landing motion travels toward a state that
-is already correct at rest. Scroll properties default to their final value,
-so motion only ever starts somewhere else.
+is already correct at rest.
 
 ### Browser details
 
-- Text selection uses `primary-tint` with `text-primary`.
-- The caret is `primary`.
-- Scrollbars are thin (8px) with `surface-overlay` thumbs and no track.
-- Focus is always visible as a 2px `focus-ring` outline with a 2px offset.
-- Links in body copy are `text-primary` with a 1px `hairline-strong`
-  underline at a 3px offset, and the underline becomes `text-primary` on
-  hover.
+- Text selection is `primary-tint` with `text-primary`.
+- The caret is `pattern`.
+- Scrollbars are 8px with `surface-overlay` thumbs and no track.
+- Focus is a 2px `focus-ring` (pen blue) outline at a 2px offset.
+- Action links ("Show all", "Practise on real questions") are pen blue with
+  an underline on hover. Quiet inline links are ink with an underline.
 
 ## Do's and Don'ts
 
 **Do**
 
 - Give every screen one focal point and let everything else step down.
-- Keep gold to the primary action and the streak. Keep emerald for
-  verified proof and indigo for patterns.
+- Use gold for action and highlighting, pen blue for knowledge and links,
+  green for proven or correct.
+- Set lesson reading in Literata and keep controls in Source Sans.
+- Keep every lesson figure under the reader's control, one step at a time.
+- Show a learner only their own language.
 - Put the social line ("3 of your squad solved this · fastest 14:22")
   next to the primary action. That's where curiosity turns into action.
 - Show the next step after every completion: explain, challenge, compare.
@@ -1159,13 +1161,11 @@ so motion only ever starts somewhere else.
 - Design mobile as the same product: same components, stacked by
   priority, with 44px targets.
 - On the landing, tag every demo person and squad "Example".
-- On the landing, light every piece from the one overhead lamp and set it
-  on its contact shadow.
 
 **Don't**
 
-- Don't use more than one gold filled button per view, gold headings,
-  gradient text, or gold "glow" effects.
+- Don't set gold as text or headings, add gradient text, or make gold glow.
+- Don't bring dark surfaces into the app; the dark palette is the landing's.
 - Don't add eyebrows, kickers, or tracked all-caps labels above headings.
 - Don't make page structure out of a grid of equal icon-plus-title cards.
   Don't nest cards inside cards.
@@ -1176,14 +1176,13 @@ so motion only ever starts somewhere else.
 - Don't add glassmorphism, neon edges, colored left-border callouts, or
   hard offset shadows.
 - Don't use emoji as icons, or mono type as a costume.
-- Don't use fake gamification: no XP, coins, points wagers, loot, levels,
+- Don't use fake gamification: no XP, coins, points wagers, loot, game levels,
   or casino-style celebrations. No countdown timers built to manufacture
   urgency. The daily pick says "New pick at midnight", not a ticking clock.
 - Don't add presence theater: no "online now" dots, no fake activity.
 - Don't carry the landing stage into the app: no light pools, lit faces,
   perspective, scroll-linked transforms, or statement sizes on signed-in
   screens.
-- Don't light anything with a hue. The lamp is the only light.
 - **Don't use these words or anything like them:** protocol, telemetry,
   tactical, vector (outside its DSA meaning), intel, operative, mission
   control, command center, wager, reputation points, algorithmic

@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "shortest-path",
@@ -99,16 +100,17 @@ Dijkstra breaks on negative edges. A node can be popped and finished, and then a
   ],
 
   ladder: [
-    { slug: "shortest-path-in-binary-matrix", tier: "warm-up", note: "All moves cost 1, so BFS is already a shortest path. The baseline Dijkstra generalises." },
-    { slug: "network-delay-time", tier: "warm-up", note: "The template: Dijkstra from one source, then the largest distance." },
-    { slug: "path-with-maximum-probability", tier: "core", note: "Maximise a product of values in [0, 1]: a max-heap, and the path only gets worse as it grows." },
-    { slug: "path-with-minimum-effort", tier: "core", note: "Dijkstra on a grid where a path costs its worst step." },
-    { slug: "cheapest-flights-within-k-stops", tier: "core", note: "A limit on edges: k + 1 rounds of Bellman-Ford, reading from a copy." },
-    { slug: "find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance", tier: "core", note: "All pairs on a small graph: Dijkstra from every node, or Floyd-Warshall." },
-    { slug: "number-of-ways-to-arrive-at-destination", tier: "core", note: "Count shortest paths: add ways on a tie, reset them on an improvement." },
-    { slug: "minimum-obstacle-removal-to-reach-corner", tier: "core", note: "Weights of 0 and 1: 0-1 BFS with a deque." },
-    { slug: "swim-in-rising-water", tier: "stretch", note: "Minimax again: the time is the highest cell on the path." },
-    { slug: "minimum-cost-to-make-at-least-one-valid-path-in-a-grid", tier: "stretch", note: "Following the arrow costs 0 and changing it costs 1: 0-1 BFS with the costs to work out yourself." },
-    { slug: "minimum-time-to-visit-a-cell-in-a-grid", tier: "stretch", note: "Waiting is allowed, so the arrival time at a cell depends on parity. Dijkstra with a smarter relax." },
+    { slug: "shortest-path-in-binary-matrix", tier: "warm-up", note: "Every move costs the same, so a plain breadth-first search works." },
+    { slug: "network-delay-time", tier: "warm-up", note: "Links now take different times, and you need the latest arrival." },
+    { slug: "path-with-maximum-probability", tier: "core", note: "You multiply chances along the route and want the largest result." },
+    { slug: "path-with-minimum-effort", tier: "core", note: "A route now costs only its hardest single step." },
+    { slug: "cheapest-flights-within-k-stops", tier: "core", note: "The route is limited to a number of stops." },
+    { slug: "find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance", tier: "core", note: "You need distances from every city, not only one." },
+    { slug: "number-of-ways-to-arrive-at-destination", tier: "core", note: "You also count how many routes tie for the shortest." },
+    { slug: "minimum-obstacle-removal-to-reach-corner", tier: "core", note: "Every move costs 0 or 1, so a two-ended line replaces the heap." },
+    { slug: "swim-in-rising-water", tier: "stretch", note: "The time needed is the highest square on your route." },
+    { slug: "minimum-cost-to-make-at-least-one-valid-path-in-a-grid", tier: "stretch", note: "You must work out for yourself which moves cost 0 and which cost 1." },
+    { slug: "minimum-time-to-visit-a-cell-in-a-grid", tier: "stretch", note: "Some squares open late, so you may have to step back and forth while you wait." },
   ],
+  levels,
 };

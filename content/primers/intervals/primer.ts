@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "intervals",
@@ -95,19 +96,21 @@ Sorting by start doesn't fit every interval question. To keep as many non-overla
   ],
 
   ladder: [
-    { slug: "determine-if-two-events-have-conflict", tier: "warm-up", note: "The overlap test on its own: each starts before the other ends." },
-    { slug: "teemo-attacking", tier: "warm-up", note: "Merging on the fly when the intervals arrive already sorted." },
-    { slug: "maximum-population-year", tier: "warm-up", note: "A tiny sweep line: +1 at birth, −1 at death, find the peak." },
-    { slug: "merge-intervals", tier: "core", note: "The template: sort by start, then extend or append." },
-    { slug: "insert-interval", tier: "core", note: "Already sorted, so three phases and no sort." },
-    { slug: "count-days-without-meetings", tier: "core", note: "Merge first, then count the gaps between blocks." },
-    { slug: "remove-covered-intervals", tier: "core", note: "Break start ties by longer first, then track the furthest end." },
-    { slug: "interval-list-intersections", tier: "core", note: "Two sorted lists walked with two pointers." },
-    { slug: "divide-intervals-into-minimum-number-of-groups", tier: "core", note: "The sweep line peak. This is Meeting Rooms II without the paywall." },
-    { slug: "car-pooling", tier: "core", note: "The same sweep with weights: add passengers at pickup, remove them at drop-off." },
-    { slug: "my-calendar-i", tier: "core", note: "Intervals arrive one at a time: test each against what's booked." },
-    { slug: "number-of-flowers-in-full-bloom", tier: "stretch", note: "Many point queries: sorted starts and ends plus binary search." },
-    { slug: "minimum-interval-to-include-each-query", tier: "stretch", note: "Sort the queries too, and keep the open intervals in a heap." },
-    { slug: "the-skyline-problem", tier: "stretch", note: "A sweep line where the state is a max-heap of live heights." },
+    { slug: "determine-if-two-events-have-conflict", tier: "warm-up", note: "Only two bookings: check whether they share any time." },
+    { slug: "teemo-attacking", tier: "warm-up", note: "The times arrive already in order, so you only add up the covered seconds." },
+    { slug: "maximum-population-year", tier: "warm-up", note: "Count how many people are alive each year and find the busiest one." },
+    { slug: "merge-intervals", tier: "core", note: "The lesson's main example: sort by start, then join or begin a new block." },
+    { slug: "insert-interval", tier: "core", note: "The list is already sorted and only one new interval has to be fitted in." },
+    { slug: "count-days-without-meetings", tier: "core", note: "After joining the meetings, the answer is in the gaps between them." },
+    { slug: "remove-covered-intervals", tier: "core", note: "Now you look for intervals that sit fully inside another one." },
+    { slug: "interval-list-intersections", tier: "core", note: "There are two sorted lists, and you want the time they share." },
+    { slug: "divide-intervals-into-minimum-number-of-groups", tier: "core", note: "Count the most intervals that are alive at the same moment." },
+    { slug: "car-pooling", tier: "core", note: "Each interval now carries a number of passengers, not just one." },
+    { slug: "my-calendar-i", tier: "core", note: "Bookings arrive one at a time, and you accept or refuse each one right away." },
+    { slug: "number-of-flowers-in-full-bloom", tier: "stretch", note: "You must answer many single moments quickly, by searching sorted starts and ends." },
+    { slug: "minimum-interval-to-include-each-query", tier: "stretch", note: "For each asked point you need the shortest interval around it, which takes a heap." },
+    { slug: "the-skyline-problem", tier: "stretch", note: "At every change you need the tallest building still standing." },
   ],
+
+  levels,
 };

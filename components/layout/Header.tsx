@@ -29,7 +29,8 @@ const SECTION_NAMES: Record<string, string> = {
   vault: "Notebook",
   sheets: "Sheets",
   patterns: "Patterns",
-  primers: "Primers",
+  primers: "Learn",
+  learn: "Learn",
   stuck: "Stuck requests",
   approach: "Approach",
   profile: "Profile",
@@ -91,7 +92,7 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
       {/* Mobile S2: wordmark left, streak + search + bell + menu right. */}
       <Link href="/home" className="flex items-center gap-2 md:hidden" aria-label="Mahayuddh home">
         <LogoMark className="h-5 w-5" />
-        <span className="font-display text-[17px] font-semibold tracking-tight text-text-primary">
+        <span className="font-brand text-[17px] font-semibold tracking-tight text-text-primary">
           Mahayuddh
         </span>
       </Link>

@@ -297,7 +297,7 @@ export default function PatternPage() {
                   </Link>
                   <p className="text-xs font-medium leading-4 text-text-tertiary">
                     {/* The listed (and counted) starters, which are capped; not the primer's raw slug count. */}
-                    Primer · {starters.length} starter {starters.length === 1 ? "problem" : "problems"}
+                    Lesson · {starters.length} starter {starters.length === 1 ? "problem" : "problems"}
                   </p>
                 </div>
               </div>
@@ -305,12 +305,12 @@ export default function PatternPage() {
                 href={`/primers/${primer.slug}`}
                 className="inline-flex h-9 min-h-[44px] shrink-0 items-center justify-center rounded-md border border-hairline bg-surface-raised px-3 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-overlay md:min-h-0 md:px-4"
               >
-                Read primer
+                Read the lesson
               </Link>
             </div>
           ) : (
             <p className="bg-surface-raised/30 px-4 py-4 text-xs leading-4 text-text-tertiary md:px-6">
-              No primer yet for this pattern.
+              No lesson yet for this pattern.
             </p>
           )}
 
@@ -332,7 +332,7 @@ export default function PatternPage() {
                 action={
                   <Link
                     href="/practice"
-                    className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] md:min-h-0"
+                    className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:min-h-0"
                   >
                     See review queue
                   </Link>
@@ -488,7 +488,7 @@ export default function PatternPage() {
                         </span>
                         <Link
                           href="/stuck"
-                          className="inline-flex h-8 min-h-[44px] shrink-0 items-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-xs font-medium leading-4 text-text-primary transition-colors hover:bg-[#272830] md:min-h-8"
+                          className="inline-flex h-8 min-h-[44px] shrink-0 items-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-xs font-medium leading-4 text-text-primary transition-colors hover:bg-surface-hover md:min-h-8"
                         >
                           <Send className="h-[15px] w-[15px]" strokeWidth={1.5} aria-hidden />
                           Help
@@ -577,7 +577,7 @@ export default function PatternPage() {
                       type="button"
                       onClick={() => copyVault(r.id)}
                       disabled={copyingId === r.id}
-                      className="flex h-9 min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] disabled:opacity-50 md:min-h-9"
+                      className="flex h-9 min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover disabled:opacity-50 md:min-h-9"
                     >
                       <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                       {copyingId === r.id ? "Copying" : "Copy to my notebook"}

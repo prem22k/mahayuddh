@@ -56,7 +56,7 @@ const CANNOT_TELL: Record<GateId, string> = {
   // §58's "without being manually instructed" — the §59 log does.
   social: "These are PROMPTED, not unprompted — a 'Challenge someone' button follows every solve, and there are four more prompts besides. It also cannot show a challenge that stayed in a DM.",
   learning:
-    "Approaches written and things copied. Reading is not measurable from rows at all — a primer opened and closed leaves nothing behind.",
+    "Approaches written and things copied. Reading is not measurable from rows at all — a lesson opened and closed leaves nothing behind.",
   retention:
     "Weeks with a solve. It cannot distinguish a member returning from a background job writing one solve.",
   organic: "Invites attributed to a person. It cannot show an invite that went somewhere else entirely.",

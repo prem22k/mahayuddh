@@ -362,11 +362,11 @@ export function FirstRunTour() {
             left: hole.left,
             width: hole.width,
             height: hole.height,
-            boxShadow: "0 0 0 1px var(--color-hairline-strong), 0 0 0 9999px rgba(5, 6, 8, 0.72)",
+            boxShadow: "0 0 0 1px var(--color-hairline-strong), 0 0 0 9999px var(--scrim)",
           }}
         />
       ) : (
-        <div aria-hidden className={cn("pointer-events-none fixed inset-0 bg-[rgba(5,6,8,0.72)]", styles.scrimIn)} />
+        <div aria-hidden className={cn("pointer-events-none fixed inset-0 bg-(--scrim)", styles.scrimIn)} />
       )}
 
       <div
@@ -420,7 +420,7 @@ export function FirstRunTour() {
               <button
                 type="button"
                 onClick={() => go(-1)}
-                className="inline-flex h-9 items-center rounded-md border border-hairline-strong bg-surface-overlay px-3 text-sm font-medium text-text-primary transition-colors duration-150 hover:bg-[#272830]"
+                className="inline-flex h-9 items-center rounded-md border border-hairline-strong bg-surface-overlay px-3 text-sm font-medium text-text-primary transition-colors duration-150 hover:bg-surface-hover"
               >
                 Back
               </button>

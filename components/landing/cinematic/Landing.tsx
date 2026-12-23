@@ -29,7 +29,7 @@ const SIGNUP = "/login?mode=signup&next=%2Fsquad";
 export function Landing() {
   return (
     <BattleProvider>
-      <div className={cn(styles.page, "min-h-screen bg-canvas text-text-primary")}>
+      <div data-theme="night" className={cn(styles.page, "min-h-screen bg-canvas text-text-primary")}>
         <LandingNav />
         <main>
           <Hero />
@@ -151,7 +151,10 @@ function LandingNav() {
       <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-4 md:px-10">
         <Wordmark textClassName="text-base md:text-lg" />
         <nav aria-label="Account" className="flex items-center gap-1 md:gap-2">
-          <Link href="/login" className={cn(btnGhost, "max-[380px]:hidden")}>
+          <Link href="/learn/start" className={btnGhost}>
+            Learn to code
+          </Link>
+          <Link href="/login" className={cn(btnGhost, "max-[480px]:hidden")}>
             Sign in
           </Link>
           <Link href={SIGNUP} className={cn(btnSecondary, "h-10 px-3.5")}>
@@ -283,8 +286,8 @@ function LandingFooter() {
           <span className="hidden text-xs text-text-tertiary sm:inline">· Practice DSA with your people.</span>
         </p>
         <nav aria-label="Footer" className="flex items-center gap-5 md:gap-6">
-          <Link href="/primers" className={link}>
-            Primers
+          <Link href="/learn" className={link}>
+            Learn
           </Link>
           <Link href="/privacy" className={link}>
             Privacy

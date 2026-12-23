@@ -10,8 +10,8 @@ export default function PrimersError({ error, reset }: { error: Error & { digest
   return (
     <ErrorScreen
       variant="inline"
-      title="Couldn't load primers"
-      body="The pattern primers couldn't be loaded right now. Try again, or browse practice problems."
+      title="Couldn't load this lesson"
+      body="Try again, or browse practice problems."
       detail={error.digest ? `Ref ${error.digest}` : undefined}
       actions={[
         { label: "Try again", onClick: reset, primary: true },

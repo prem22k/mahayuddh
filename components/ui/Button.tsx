@@ -13,13 +13,13 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium leading-5 transition-colors focus-visible:outline-hidden disabled:cursor-not-allowed select-none";
+  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed select-none";
 
 const variants: Record<Variant, string> = {
   primary:
     "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:bg-surface-overlay disabled:text-text-disabled h-10 px-4",
   secondary:
-    "bg-surface-overlay text-text-primary hover:bg-[#272830] disabled:text-text-disabled h-10 px-4",
+    "bg-surface-overlay text-text-primary hover:bg-surface-hover disabled:text-text-disabled h-10 px-4",
   ghost:
     "bg-transparent text-text-secondary hover:bg-surface-raised hover:text-text-primary disabled:text-text-disabled h-10 px-3",
   danger:

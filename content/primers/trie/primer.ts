@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "trie",
@@ -97,16 +98,18 @@ The price is memory: one node per distinct prefix, each with 26 slots. When the 
   ],
 
   ladder: [
-    { slug: "implement-trie-prefix-tree", tier: "warm-up", note: "The template: insert, search and startsWith on one walk." },
-    { slug: "longest-common-prefix", tier: "warm-up", note: "Insert every word, then walk down while there is exactly one child and no word has ended." },
-    { slug: "longest-word-in-dictionary", tier: "warm-up", note: "Every prefix must also be a word: only step through flagged nodes." },
-    { slug: "replace-words", tier: "core", note: "Stop at the first flag on the walk: the shortest root." },
-    { slug: "design-add-and-search-words-data-structure", tier: "core", note: "A \".\" tries every child: the walk becomes a DFS." },
-    { slug: "map-sum-pairs", tier: "core", note: "Keep a sum at every node on the path and fix it up when a key's value changes." },
-    { slug: "search-suggestions-system", tier: "core", note: "One step down per typed letter, then list the first three words below that node." },
-    { slug: "maximum-xor-of-two-numbers-in-an-array", tier: "core", note: "A trie over bits, top bit first: take the opposite bit whenever it exists." },
-    { slug: "word-search-ii", tier: "stretch", note: "Backtrack on the grid and the trie at once, and prune where no word continues." },
-    { slug: "sum-of-prefix-scores-of-strings", tier: "stretch", note: "Count the words that pass through each node; a word's score is the sum along its path." },
-    { slug: "stream-of-characters", tier: "stretch", note: "Insert the words reversed and walk back from the newest letter." },
+    { slug: "implement-trie-prefix-tree", tier: "warm-up", note: "The lesson's main question: add a word, find a word, find a beginning." },
+    { slug: "longest-common-prefix", tier: "warm-up", note: "Walk down while there is only one way to go and no word has ended." },
+    { slug: "longest-word-in-dictionary", tier: "warm-up", note: "New here: only step through nodes where a word ends." },
+    { slug: "replace-words", tier: "core", note: "Stop at the first end mark to get the shortest root." },
+    { slug: "design-add-and-search-words-data-structure", tier: "core", note: "A dot can be any letter, so try every child." },
+    { slug: "map-sum-pairs", tier: "core", note: "Keep a running total in each node, and correct it when a word's number changes." },
+    { slug: "search-suggestions-system", tier: "core", note: "After each typed letter, list the first three words below that node." },
+    { slug: "maximum-xor-of-two-numbers-in-an-array", tier: "core", note: "Store numbers as strings of 0s and 1s, and follow the opposite digit when you can." },
+    { slug: "word-search-ii", tier: "stretch", note: "Move through a letter grid and the trie together." },
+    { slug: "sum-of-prefix-scores-of-strings", tier: "stretch", note: "Count how many words pass through each node, then add the counts along a word." },
+    { slug: "stream-of-characters", tier: "stretch", note: "Store the words backwards, so you can match from the newest letter." },
   ],
+
+  levels,
 };

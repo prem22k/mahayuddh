@@ -107,7 +107,7 @@ export function ProofView({
               href={`https://leetcode.com/problems/${card.problemSlug}/`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-xs font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] sm:gap-2 sm:px-5 sm:text-sm"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-xs font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover sm:gap-2 sm:px-5 sm:text-sm"
             >
               <span className="sm:hidden">See on LeetCode</span>
               <span className="hidden sm:inline">See it on LeetCode</span>

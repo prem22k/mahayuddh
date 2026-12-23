@@ -151,7 +151,7 @@ export default function NotificationsPage() {
           action={
             <Link
               href="/challenges"
-              className="inline-flex h-10 items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830]"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover"
             >
               Send a challenge
             </Link>

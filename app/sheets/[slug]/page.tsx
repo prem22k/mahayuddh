@@ -238,7 +238,7 @@ function SheetContent() {
           particleCount: 50,
           spread: 60,
           origin: { y: 0.7 },
-          colors: ["#F5B83D", "#3DDC97", "#8B91F7", "#EDEDEF"],
+          colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
         });
       } catch {
         // ignore

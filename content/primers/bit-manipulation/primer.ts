@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "bit-manipulation",
@@ -96,19 +97,20 @@ Watch the edges. In C++, shifting into or past the sign bit of a signed int is u
   ],
 
   ladder: [
-    { slug: "single-number", tier: "warm-up", note: "The template: XOR everything, and pairs cancel." },
-    { slug: "number-of-1-bits", tier: "warm-up", note: "n & (n − 1) clears one 1 bit per step." },
-    { slug: "power-of-two", tier: "warm-up", note: "One 1 bit: n > 0 and n & (n − 1) == 0." },
-    { slug: "missing-number", tier: "warm-up", note: "XOR the values with the indexes 0 to n; only the missing one is left unpaired." },
-    { slug: "counting-bits", tier: "core", note: "DP over bits: bits[i] = bits[i & (i − 1)] + 1." },
-    { slug: "reverse-bits", tier: "core", note: "Take the low bit, shift it into the answer, 32 times. Watch the sign bit." },
-    { slug: "single-number-iii", tier: "core", note: "Two singles: split the array on one bit where they differ." },
-    { slug: "single-number-ii", tier: "core", note: "Triples don't cancel with XOR. Count each of the 32 bits mod 3." },
-    { slug: "count-number-of-maximum-bitwise-or-subsets", tier: "core", note: "Every subset as a mask from 1 to 2^n − 1." },
-    { slug: "maximum-length-of-a-concatenated-string-with-unique-characters", tier: "core", note: "A 26-bit mask per word: two words clash when their masks share a bit." },
-    { slug: "sum-of-two-integers", tier: "core", note: "Add with ^ for the sum and & then << for the carry, until no carry is left." },
-    { slug: "find-the-longest-substring-containing-vowels-in-even-counts", tier: "stretch", note: "A 5-bit mask of vowel parities, with Prefix Sum's first-index map on top." },
-    { slug: "maximum-xor-of-two-numbers-in-an-array", tier: "stretch", note: "Build the answer from the top bit down, using a set of prefixes or a bit trie." },
-    { slug: "shortest-path-visiting-all-nodes", tier: "stretch", note: "BFS where the state is (node, mask of visited nodes)." },
+    { slug: "single-number", tier: "warm-up", note: "XOR all the numbers so that every pair cancels." },
+    { slug: "number-of-1-bits", tier: "warm-up", note: "You remove one 1 bit at a time and count the turns." },
+    { slug: "power-of-two", tier: "warm-up", note: "A power of two has exactly one 1 bit, which one test can check." },
+    { slug: "missing-number", tier: "warm-up", note: "XOR the values together with the full list of numbers that should be there." },
+    { slug: "counting-bits", tier: "core", note: "You reuse the count of a smaller number for each new one." },
+    { slug: "reverse-bits", tier: "core", note: "You move the bits one by one into a new number, lowest first." },
+    { slug: "single-number-iii", tier: "core", note: "Two numbers have no partner, so you split the list on a bit where they differ." },
+    { slug: "single-number-ii", tier: "core", note: "Copies come in threes, so you count each bit and keep the remainder after 3." },
+    { slug: "count-number-of-maximum-bitwise-or-subsets", tier: "core", note: "Each number from 1 upwards stands for one choice of items." },
+    { slug: "maximum-length-of-a-concatenated-string-with-unique-characters", tier: "core", note: "Each word becomes a mask of its letters, so two words clash if they share a bit." },
+    { slug: "sum-of-two-integers", tier: "core", note: "You add without plus, using XOR for the digits and AND for the carry." },
+    { slug: "find-the-longest-substring-containing-vowels-in-even-counts", tier: "stretch", note: "Five bits remember whether each vowel has been seen an odd or even number of times." },
+    { slug: "maximum-xor-of-two-numbers-in-an-array", tier: "stretch", note: "You build the answer one bit at a time, starting from the biggest." },
+    { slug: "shortest-path-visiting-all-nodes", tier: "stretch", note: "A mask records which places you have visited while you search." },
   ],
+  levels,
 };

@@ -43,7 +43,7 @@ export function ErrorScreen({
     >
       <div className="mx-auto flex w-full max-w-[440px] flex-col items-center text-center">
         <div className="mb-4 flex items-center justify-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-hairline bg-surface text-text-secondary shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-hairline bg-surface text-text-secondary shadow-[inset_0_1px_0_var(--edge-highlight)]">
             <LogoMark className="h-7 w-7" />
           </span>
         </div>

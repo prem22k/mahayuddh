@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "tree-bfs",
@@ -93,19 +94,20 @@ Each node is added once and removed once, so the time is O(n). The queue holds a
   ],
 
   ladder: [
-    { slug: "average-of-levels-in-binary-tree", tier: "warm-up", note: "The template with a running sum per level instead of a list." },
-    { slug: "minimum-depth-of-binary-tree", tier: "warm-up", note: "Stop at the first leaf: a case where BFS beats DFS." },
-    { slug: "cousins-in-binary-tree", tier: "warm-up", note: "Same level, different parents: note each node's parent while you scan a level." },
-    { slug: "binary-tree-level-order-traversal", tier: "core", note: "The template: snapshot the size, pop that many." },
+    { slug: "average-of-levels-in-binary-tree", tier: "warm-up", note: "Keep a running total for each level in place of a list." },
+    { slug: "minimum-depth-of-binary-tree", tier: "warm-up", note: "New here: stop as soon as you meet a node with no children." },
+    { slug: "cousins-in-binary-tree", tier: "warm-up", note: "While reading a level, note who each node's parent is." },
+    { slug: "binary-tree-level-order-traversal", tier: "core", note: "The lesson's main question: count the queue, then take that many." },
     { slug: "binary-tree-right-side-view", tier: "core", note: "Keep only the last node of each level." },
-    { slug: "binary-tree-zigzag-level-order-traversal", tier: "core", note: "Reverse every other finished level." },
-    { slug: "find-largest-value-in-each-tree-row", tier: "core", note: "One number per level: its max." },
-    { slug: "maximum-level-sum-of-a-binary-tree", tier: "core", note: "Compare whole levels and keep the first best one." },
-    { slug: "even-odd-tree", tier: "core", note: "Check a rule between neighbours inside a level." },
-    { slug: "maximum-width-of-binary-tree", tier: "core", note: "Carry a position index with each node; width is last minus first plus one." },
-    { slug: "all-nodes-distance-k-in-binary-tree", tier: "core", note: "Add parent links, then BFS outward k steps from the target, like a graph." },
-    { slug: "amount-of-time-for-binary-tree-to-be-infected", tier: "stretch", note: "The same spread from a start node, run until every node is reached." },
-    { slug: "vertical-order-traversal-of-a-binary-tree", tier: "stretch", note: "Carry (row, column) with each node, then sort the ties." },
-    { slug: "serialize-and-deserialize-binary-tree", tier: "stretch", note: "Write the tree out level by level with null markers, then rebuild it with the same queue." },
+    { slug: "binary-tree-zigzag-level-order-traversal", tier: "core", note: "Turn every second finished level backwards." },
+    { slug: "find-largest-value-in-each-tree-row", tier: "core", note: "Keep the biggest value seen in each level." },
+    { slug: "maximum-level-sum-of-a-binary-tree", tier: "core", note: "Compare whole levels by their totals, and keep the first of the best." },
+    { slug: "even-odd-tree", tier: "core", note: "Check a rule between neighbours in the same level." },
+    { slug: "maximum-width-of-binary-tree", tier: "core", note: "Give each node a position number, so you can measure the gap across a level." },
+    { slug: "all-nodes-distance-k-in-binary-tree", tier: "core", note: "First record each node's parent, so the search can spread upward too." },
+    { slug: "amount-of-time-for-binary-tree-to-be-infected", tier: "stretch", note: "Spread out from one starting node and count how many rounds it takes." },
+    { slug: "vertical-order-traversal-of-a-binary-tree", tier: "stretch", note: "Keep each node's row and column, then sort nodes that share a column." },
+    { slug: "serialize-and-deserialize-binary-tree", tier: "stretch", note: "Write the tree out as text, empty places included, then rebuild it from that text." },
   ],
+  levels,
 };
