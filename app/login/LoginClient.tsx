@@ -599,7 +599,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
                     {invite && `${invite.memberCount} member${invite.memberCount === 1 ? "" : "s"}, `}
                     code <span className="font-mono">{inviteCode}</span>
                   </p>
-                  <p className="text-sm text-text-secondary">Create your account and you're in.</p>
+                  <p className="text-sm text-text-secondary">Create your account and you&apos;re in.</p>
                 </div>
               </div>
             )}
