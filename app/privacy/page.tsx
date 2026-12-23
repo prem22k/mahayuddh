@@ -24,7 +24,7 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review
-            queue, bookmarks, sheet progress and practice objective. If you connect a LeetCode username, the public
+            queue, bookmarks, sheet progress and practice objective, and questions you add from other sites. If you connect a LeetCode username, the public
             profile stats we read for it.
           </li>
           <li>
@@ -34,7 +34,7 @@ const sections: LegalSection[] = [
             encrypted (AES-256-GCM) and used only to read your history.
           </li>
           <li>
-            <strong>What you write.</strong> Notes, approaches, primers, feed posts, discussions and replies,
+            <strong>What you write.</strong> Notes, approaches, lessons, feed posts, discussions and replies,
             stuck requests and hints, challenges and their messages.
           </li>
           <li>
@@ -87,7 +87,7 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Some pages are public by design and can be opened by anyone with the link, and indexed by search engines:
-          your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public primers,
+          your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
           and a squad&rsquo;s frozen weekly recaps and season results. Posts you make to the global feed and your
           place on the global leaderboard show your username.
         </p>
@@ -103,7 +103,14 @@ const sections: LegalSection[] = [
         <ul>
           <li><strong>Supabase</strong>: our database and sign-in.</li>
           <li><strong>Google (Gmail)</strong>: sends the sign-up confirmation and password-reset emails.</li>
-          <li><strong>Vercel</strong>: hosts the website.</li>
+          <li>
+            <strong>Vercel</strong>: hosts the website, and runs the C++ and Java programs you write in lessons. Python and
+            SQL run in your own browser.
+          </li>
+          <li>
+            <strong>PostHog</strong>: tells us when a page breaks. It gets the error, the page it happened on and your
+            account ID, and does not record your clicks or your screen.
+          </li>
           <li>
             <strong>Sarathi, the AI practice guide.</strong> When you ask Sarathi for help (stuck hints, explain-back,
             mistake explanations or interview follow-ups), the problem and the text you

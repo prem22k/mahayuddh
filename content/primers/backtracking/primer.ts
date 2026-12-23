@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "backtracking",
@@ -100,19 +101,21 @@ It breaks down when the question only wants a count or the best value and the sa
   ],
 
   ladder: [
-    { slug: "subsets", tier: "warm-up", note: "The template: record at every node, loop from start." },
-    { slug: "combinations", tier: "warm-up", note: "Subsets of size k: record only when the path is full, and stop when too few numbers are left." },
-    { slug: "letter-combinations-of-a-phone-number", tier: "warm-up", note: "One digit per depth, one letter per branch. Choices come from a lookup table." },
-    { slug: "permutations", tier: "core", note: "A used[] array instead of a start index." },
-    { slug: "subsets-ii", tier: "core", note: "Duplicates: sort, then skip equal values at the same depth." },
-    { slug: "combination-sum", tier: "core", note: "Reuse with i, and prune with break once the sorted candidates are too big." },
-    { slug: "combination-sum-ii", tier: "core", note: "No reuse and duplicate inputs: i + 1 together with the same-depth skip." },
-    { slug: "permutations-ii", tier: "core", note: "Duplicates in permutations: skip nums[i] if it equals nums[i − 1] and that one isn't in use." },
-    { slug: "generate-parentheses", tier: "core", note: "Prune by rule: never more ')' than '(' so far, never more than n of either." },
-    { slug: "palindrome-partitioning", tier: "core", note: "Choose where the next piece ends, and only recurse when that piece is a palindrome." },
-    { slug: "word-search", tier: "core", note: "Backtracking on a grid: mark the cell as used, explore four ways, unmark it." },
-    { slug: "n-queens", tier: "stretch", note: "One queen per row, with sets for columns and both diagonals to prune in O(1)." },
-    { slug: "sudoku-solver", tier: "stretch", note: "Fill one empty cell at a time, and return as soon as one full board works." },
-    { slug: "word-search-ii", tier: "stretch", note: "Many words at once: walk a trie alongside the grid so dead prefixes stop early." },
+    { slug: "subsets", tier: "warm-up", note: "List every subset, saving the path on every call." },
+    { slug: "combinations", tier: "warm-up", note: "Save only when the path holds exactly k numbers." },
+    { slug: "letter-combinations-of-a-phone-number", tier: "warm-up", note: "New here: each step has its own set of letters to choose from." },
+    { slug: "permutations", tier: "core", note: "Order counts, so mark what is already used." },
+    { slug: "subsets-ii", tier: "core", note: "The input repeats values: sort, then skip a repeat at the same step." },
+    { slug: "combination-sum", tier: "core", note: "A number may be used again, and too big means stop." },
+    { slug: "combination-sum-ii", tier: "core", note: "Each number is used once, and repeated values must not give repeated answers." },
+    { slug: "permutations-ii", tier: "core", note: "All orderings when values repeat: place equal values in one fixed order." },
+    { slug: "generate-parentheses", tier: "core", note: "Only add a bracket when the rules still allow it." },
+    { slug: "palindrome-partitioning", tier: "core", note: "Choose where the next piece of the word ends, and keep it only if it reads the same backwards." },
+    { slug: "word-search", tier: "core", note: "Walk a letter grid, marking cells on the way and unmarking them on the way back." },
+    { slug: "n-queens", tier: "stretch", note: "Place one queen per row, rejecting any square another queen attacks." },
+    { slug: "sudoku-solver", tier: "stretch", note: "Fill one empty square at a time, and stop at the first full board that works." },
+    { slug: "word-search-ii", tier: "stretch", note: "Search for many words at once by following a letter tree alongside the grid." },
   ],
+
+  levels,
 };

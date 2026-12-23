@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "graphs-bfs",
@@ -99,18 +100,19 @@ BFS breaks when edges have different costs. Then the path with fewer edges is no
   ],
 
   ladder: [
-    { slug: "flood-fill", tier: "warm-up", note: "One DFS from one cell: recolour the region it belongs to." },
-    { slug: "find-if-path-exists-in-graph", tier: "warm-up", note: "Build the adjacency list from edges, then search from the source." },
-    { slug: "keys-and-rooms", tier: "warm-up", note: "The adjacency list is given; check that one search visits every room." },
-    { slug: "number-of-islands", tier: "core", note: "Count components: every fresh DFS start is a new island." },
-    { slug: "max-area-of-island", tier: "core", note: "The same DFS, returning the size of each island." },
-    { slug: "nearest-exit-from-entrance-in-maze", tier: "core", note: "The template: BFS by levels for the fewest moves to any edge cell." },
-    { slug: "rotting-oranges", tier: "core", note: "Multi-source BFS: every rotten orange starts at minute 0." },
-    { slug: "01-matrix", tier: "core", note: "Multi-source BFS from every 0 gives each cell its distance to the nearest 0." },
-    { slug: "surrounded-regions", tier: "core", note: "Flip the question: search from the border, then capture whatever wasn't reached." },
-    { slug: "pacific-atlantic-water-flow", tier: "core", note: "Search uphill from each ocean's edge; the answer is the cells both searches reach." },
-    { slug: "clone-graph", tier: "core", note: "The visited map stores each node's copy, so cycles reuse it." },
-    { slug: "word-ladder", tier: "stretch", note: "The nodes are words and the edges are one-letter changes: BFS on a graph you never build." },
-    { slug: "shortest-path-in-a-grid-with-obstacles-elimination", tier: "stretch", note: "The state is (row, col, removals left), so visited must track all three." },
+    { slug: "flood-fill", tier: "warm-up", note: "Start at one square and repaint every square of the same colour joined to it." },
+    { slug: "find-if-path-exists-in-graph", tier: "warm-up", note: "You are given a list of edges, so first build each node's list of neighbours." },
+    { slug: "keys-and-rooms", tier: "warm-up", note: "The neighbours are handed to you, and you check that one search reaches every room." },
+    { slug: "number-of-islands", tier: "core", note: "Count how many separate searches you need to cover all the land." },
+    { slug: "max-area-of-island", tier: "core", note: "Each search now also counts how many squares its island has." },
+    { slug: "nearest-exit-from-entrance-in-maze", tier: "core", note: "You search one layer at a time to get the fewest moves to the border." },
+    { slug: "rotting-oranges", tier: "core", note: "Many starting squares go into the queue together at minute 0." },
+    { slug: "01-matrix", tier: "core", note: "Every square needs its own answer: the distance to the nearest 0." },
+    { slug: "surrounded-regions", tier: "core", note: "Search inwards from the border first, and whatever you never reach is trapped." },
+    { slug: "pacific-atlantic-water-flow", tier: "core", note: "Run one search from each ocean and keep the squares both of them reach." },
+    { slug: "clone-graph", tier: "core", note: "You remember the copy made for each node, so a loop reuses it." },
+    { slug: "word-ladder", tier: "stretch", note: "The nodes are words, and you work out neighbours by changing one letter." },
+    { slug: "shortest-path-in-a-grid-with-obstacles-elimination", tier: "stretch", note: "What you have seen must include how many walls you can still remove." },
   ],
+  levels,
 };

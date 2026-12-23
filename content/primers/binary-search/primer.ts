@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "binary-search",
@@ -95,17 +96,18 @@ It breaks when the question isn't one-way. If yes can turn back into no further 
   ],
 
   ladder: [
-    { slug: "binary-search", tier: "warm-up", note: "Find x or report −1: the loop in its simplest form." },
-    { slug: "search-insert-position", tier: "warm-up", note: "The template: first index with nums[i] >= target." },
-    { slug: "sqrtx", tier: "warm-up", note: "Search on values: the last k with k × k <= x, in 64 bits." },
-    { slug: "find-first-and-last-position-of-element-in-sorted-array", tier: "core", note: "Two runs of the template, for target and target + 1." },
-    { slug: "search-a-2d-matrix", tier: "core", note: "Treat the matrix as one sorted list: index i is row i / n, column i % n." },
-    { slug: "find-minimum-in-rotated-sorted-array", tier: "core", note: "The question compares with the last element instead of a target." },
-    { slug: "search-in-rotated-sorted-array", tier: "core", note: "Work out which half is sorted, then check whether the target is in it." },
-    { slug: "find-peak-element", tier: "core", note: "Unsorted, but nums[mid] < nums[mid + 1] still tells you a peak is to the right." },
-    { slug: "koko-eating-bananas", tier: "core", note: "Binary search on the answer: the slowest speed that finishes in time." },
-    { slug: "capacity-to-ship-packages-within-d-days", tier: "core", note: "On the answer again, from max(weights) up to sum(weights), with a greedy check." },
-    { slug: "split-array-largest-sum", tier: "stretch", note: "The same check as shipping, in a problem that hides it well." },
-    { slug: "median-of-two-sorted-arrays", tier: "stretch", note: "Binary search on where to cut the shorter array so both halves balance." },
+    { slug: "binary-search", tier: "warm-up", note: "Find one number in a sorted row, or say it isn't there." },
+    { slug: "search-insert-position", tier: "warm-up", note: "Find where a number would go, which is the first spot that is big enough." },
+    { slug: "sqrtx", tier: "warm-up", note: "There is no list this time: you search the numbers that could be the answer." },
+    { slug: "find-first-and-last-position-of-element-in-sorted-array", tier: "core", note: "Values repeat, so search twice to find where the block starts and ends." },
+    { slug: "search-a-2d-matrix", tier: "core", note: "Treat a grid as one long sorted row." },
+    { slug: "find-minimum-in-rotated-sorted-array", tier: "core", note: "The row was rotated, so compare the middle with the last value." },
+    { slug: "search-in-rotated-sorted-array", tier: "core", note: "First work out which half is still in order, then ask if your number is in it." },
+    { slug: "find-peak-element", tier: "core", note: "The row is not sorted, but the slope at the middle shows which side has a peak." },
+    { slug: "koko-eating-bananas", tier: "core", note: "Guess an eating speed, test it, and halve the range of speeds." },
+    { slug: "capacity-to-ship-packages-within-d-days", tier: "core", note: "Guess the ship's size, and test it by loading packages in order." },
+    { slug: "split-array-largest-sum", tier: "stretch", note: "The same test as the ship problem, wearing a different story." },
+    { slug: "median-of-two-sorted-arrays", tier: "stretch", note: "Halve to find where to cut the shorter list so both sides are even." },
   ],
+  levels,
 };

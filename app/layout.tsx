@@ -8,8 +8,9 @@ import { PwaRegister } from "@/components/PwaRegister";
 import { siteUrl } from "@/lib/siteUrl";
 
 /**
- * DESIGN.md v4 type: Space Grotesk for display (24px+), Geist for UI,
- * JetBrains Mono tabular for measurement and code.
+ * Literata (a book face) for headings and lesson text, Source Sans 3 for UI,
+ * JetBrains Mono tabular for measurement and code. The landing page keeps Space Grotesk
+ * and Geist; the wordmark is Space Grotesk everywhere.
  *
  * Self-hosted from app/fonts (the Google Fonts latin variable files, OFL
  * licensed, licenses alongside). next/font/google downloads them during
@@ -18,17 +19,34 @@ import { siteUrl } from "@/lib/siteUrl";
  * of null (reading '1')". Local files make the build offline-safe.
  */
 const display = localFont({
-  src: "./fonts/space-grotesk-latin.woff2",
-  weight: "300 700",
+  src: "./fonts/literata-latin.woff2",
+  weight: "400 700",
   variable: "--font-display-face",
   display: "swap",
 });
 
+const brand = localFont({
+  src: "./fonts/space-grotesk-latin.woff2",
+  weight: "300 700",
+  variable: "--font-brand-face",
+  display: "swap",
+});
+
 const sans = localFont({
-  src: "./fonts/geist-latin.woff2",
-  weight: "100 900",
+  src: "./fonts/source-sans-latin.woff2",
+  weight: "400 700",
   variable: "--font-sans-face",
   display: "swap",
+  // Source Sans draws small; this brings it level with the mono beside it.
+  declarations: [{ prop: "size-adjust", value: "106%" }],
+});
+
+const landingSans = localFont({
+  src: "./fonts/geist-latin.woff2",
+  weight: "100 900",
+  variable: "--font-landing-face",
+  display: "swap",
+  preload: false,
 });
 
 const mono = localFont({
@@ -65,7 +83,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Mahayuddh",
   },
   icons: {
@@ -79,7 +97,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A0B0E",
+  themeColor: "#ECEAE4",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -91,7 +109,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${brand.variable} ${sans.variable} ${landingSans.variable} ${mono.variable}`}>
       <body className="bg-canvas text-text-primary antialiased">
         <AuthProvider>
           <SolvingProvider>

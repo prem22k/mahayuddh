@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "union-find",
@@ -99,16 +100,17 @@ Union-Find only merges. It can't split a group or remove an edge, and it doesn't
   ],
 
   ladder: [
-    { slug: "number-of-provinces", tier: "warm-up", note: "Unite every connected pair and count what's left." },
-    { slug: "redundant-connection", tier: "warm-up", note: "The template: the first edge whose unite returns false." },
-    { slug: "number-of-operations-to-make-network-connected", tier: "core", note: "Count groups; k groups need k − 1 moved cables." },
-    { slug: "satisfiability-of-equality-equations", tier: "core", note: "Unite all \"==\" first, then check every \"!=\"." },
-    { slug: "accounts-merge", tier: "core", note: "Map each email to an id, unite emails in the same account, then collect each root's emails." },
-    { slug: "most-stones-removed-with-same-row-or-column", tier: "core", note: "Unite stones that share a row or column; the answer is stones minus groups." },
-    { slug: "smallest-string-with-swaps", tier: "core", note: "Swappable positions form groups; sort the letters inside each group." },
-    { slug: "min-cost-to-connect-all-points", tier: "core", note: "Kruskal: sort the edges, keep each one that joins two groups." },
-    { slug: "swim-in-rising-water", tier: "stretch", note: "Open cells in order of height and stop when the corners share a root." },
-    { slug: "remove-max-number-of-edges-to-keep-graph-fully-traversable", tier: "stretch", note: "Two DSUs, one per person; shared edges go into both first." },
-    { slug: "checking-existence-of-edge-length-limited-paths", tier: "stretch", note: "Sort queries and edges by limit and add edges as the limit grows." },
+    { slug: "number-of-provinces", tier: "warm-up", note: "Join every connected pair and count the groups that are left." },
+    { slug: "redundant-connection", tier: "warm-up", note: "You watch for the first join where both ends are already in one group." },
+    { slug: "number-of-operations-to-make-network-connected", tier: "core", note: "The number of groups tells you how many cables to move." },
+    { slug: "satisfiability-of-equality-equations", tier: "core", note: "Some facts join things and others keep them apart, so you join first and check after." },
+    { slug: "accounts-merge", tier: "core", note: "The things you join are email addresses, so you give each one a number first." },
+    { slug: "most-stones-removed-with-same-row-or-column", tier: "core", note: "Stones belong together when they share a row or a column." },
+    { slug: "smallest-string-with-swaps", tier: "core", note: "Each group of positions can be sorted on its own." },
+    { slug: "min-cost-to-connect-all-points", tier: "core", note: "Links now have costs, so you try the cheapest first." },
+    { slug: "swim-in-rising-water", tier: "stretch", note: "Squares join as the water rises, until the two corners meet." },
+    { slug: "remove-max-number-of-edges-to-keep-graph-fully-traversable", tier: "stretch", note: "You keep two sets of groups at once, one for each person." },
+    { slug: "checking-existence-of-edge-length-limited-paths", tier: "stretch", note: "You sort the questions so that links only ever need to be added." },
   ],
+  levels,
 };

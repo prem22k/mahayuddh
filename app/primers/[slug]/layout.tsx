@@ -25,11 +25,11 @@ export async function generateMetadata({
       if (data) {
         const row = data as { title: string; pattern: string };
         return {
-          title: `${row.title} (${row.pattern})`,
-          description: `A ${row.pattern} primer: when to recognise it, the mental model, a template, common mistakes, and three starter problems.`,
+          title: row.title,
+          description: `${row.title} explained at three levels: from zero with pictures, for solving questions, and for hard ones. Code in C++, Java and Python.`,
           openGraph: {
-            title: `${row.title} — ${row.pattern} primer`,
-            description: `Recognise it when, the mental model, a template, and three starter problems.`,
+            title: `${row.title}, explained simply`,
+            description: "Beginner, Intermediate and Advanced, with step-by-step pictures and code in C++, Java and Python.",
             type: "article",
           },
         };

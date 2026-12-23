@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "tree-dfs",
@@ -94,19 +95,20 @@ It's correct by induction: if the children's calls are right, the node's combina
   ],
 
   ladder: [
-    { slug: "maximum-depth-of-binary-tree", tier: "warm-up", note: "The smallest bottom-up recursion: 1 + the taller child." },
-    { slug: "invert-binary-tree", tier: "warm-up", note: "Do the same thing at every node; swap the children." },
-    { slug: "same-tree", tier: "warm-up", note: "Recurse on two trees at once." },
-    { slug: "path-sum", tier: "warm-up", note: "Pass the remaining sum down and check it at the leaves." },
-    { slug: "diameter-of-binary-tree", tier: "core", note: "The template: return the height, record the best path on the side." },
-    { slug: "balanced-binary-tree", tier: "core", note: "The same height function, with −1 meaning already unbalanced so it stops early." },
-    { slug: "subtree-of-another-tree", tier: "core", note: "Run same-tree from every node: recursion inside recursion." },
-    { slug: "count-good-nodes-in-binary-tree", tier: "core", note: "Top-down: carry the path maximum into each call." },
-    { slug: "path-sum-ii", tier: "core", note: "Carry the whole path: add on the way down, remove on the way up." },
-    { slug: "lowest-common-ancestor-of-a-binary-tree", tier: "core", note: "Return what you found and let the parent decide." },
-    { slug: "construct-binary-tree-from-preorder-and-inorder-traversal", tier: "core", note: "Build the tree from index ranges, with a hash map for the root's position." },
-    { slug: "house-robber-iii", tier: "core", note: "Return two values per node: the best with it and the best without it." },
-    { slug: "binary-tree-maximum-path-sum", tier: "stretch", note: "Diameter with values: a negative branch counts as 0." },
-    { slug: "binary-tree-cameras", tier: "stretch", note: "Return a state per node (covered, has a camera, needs one) and decide from the leaves up." },
+    { slug: "maximum-depth-of-binary-tree", tier: "warm-up", note: "The family question: one more than the taller side." },
+    { slug: "invert-binary-tree", tier: "warm-up", note: "New here: change the tree as you go, by swapping the two children of every node." },
+    { slug: "same-tree", tier: "warm-up", note: "Walk two trees together and compare them node by node." },
+    { slug: "path-sum", tier: "warm-up", note: "Hand the amount still needed down to the children, and check it at the leaves." },
+    { slug: "diameter-of-binary-tree", tier: "core", note: "Send the height up, and keep the longest path on the side." },
+    { slug: "balanced-binary-tree", tier: "core", note: "A special height of −1 means some part is already lopsided, so nothing more needs checking." },
+    { slug: "subtree-of-another-tree", tier: "core", note: "Try the same-tree check starting from every node." },
+    { slug: "count-good-nodes-in-binary-tree", tier: "core", note: "Hand the biggest value seen so far down to each child." },
+    { slug: "path-sum-ii", tier: "core", note: "Keep the whole route in a list: add a node going down, remove it coming back." },
+    { slug: "lowest-common-ancestor-of-a-binary-tree", tier: "core", note: "Each side reports what it found, and the node where both report is the answer." },
+    { slug: "construct-binary-tree-from-preorder-and-inorder-traversal", tier: "core", note: "Build a tree from two lists of its values, choosing a root and then each side." },
+    { slug: "house-robber-iii", tier: "core", note: "Each node returns two numbers: the best with this node and the best without it." },
+    { slug: "binary-tree-maximum-path-sum", tier: "stretch", note: "The longest path idea with values added up, where a side below zero is left out." },
+    { slug: "binary-tree-cameras", tier: "stretch", note: "Each node reports whether it is watched, has a camera or still needs one." },
   ],
+  levels,
 };

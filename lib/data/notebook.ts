@@ -200,7 +200,7 @@ export async function copyApproachToNotebook(approachId: string): Promise<Notebo
 export async function copyPrimerToNotebook(primerSlug: string): Promise<NotebookNote> {
   const supabase = createClient();
   const { data } = await supabase.from("primers").select("*").eq("slug", primerSlug).maybeSingle();
-  if (!data) throw new DataError("notebook", "Primer not found.");
+  if (!data) throw new DataError("notebook", "Lesson not found.");
   const p = data as {
     id: string; slug: string; pattern: string; title: string; recognize_when: string[];
     mental_model: string | null; template_md: string | null; complexity: string | null; mistakes: string[];
@@ -227,7 +227,7 @@ export async function copyPrimerToNotebook(primerSlug: string): Promise<Notebook
     bodyMd: body,
     patternTags: [p.pattern],
     forkOf: p.id,
-    forkFrom: "Mahayuddh primers",
+    forkFrom: "Mahayuddh lessons",
   });
 }
 

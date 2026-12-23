@@ -114,7 +114,7 @@ export function UserStatsDossierModal({
     <Link
       href={publicPath}
       onClick={onClose}
-      className={cn(primaryCls, "border border-hairline bg-surface-overlay text-text-primary hover:bg-[#272830]")}
+      className={cn(primaryCls, "border border-hairline bg-surface-overlay text-text-primary hover:bg-surface-hover")}
     >
       <span>
         <span className="md:hidden">View public page</span>

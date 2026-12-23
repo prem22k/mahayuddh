@@ -163,7 +163,7 @@ export function StuckBoard() {
                 tab === "open" ? (
                   <Link
                     href="/practice"
-                    className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] md:min-h-0"
+                    className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:min-h-0"
                   >
                     Practice instead
                   </Link>

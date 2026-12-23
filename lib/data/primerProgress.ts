@@ -25,7 +25,7 @@ export async function getMyPrimerProgress(): Promise<Record<string, PrimerProgre
     .from("primer_progress")
     .select("primer_slug,read_at,mastered_at")
     .eq("user_id", user.id);
-  if (error) throw new DataError("primers", "Couldn't load your primer progress. Retry.", { cause: error });
+  if (error) throw new DataError("primers", "Couldn't load your lesson progress. Retry.", { cause: error });
   return Object.fromEntries(((data ?? []) as PrimerProgress[]).map((p) => [p.primer_slug, p]));
 }
 

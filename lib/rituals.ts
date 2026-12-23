@@ -20,8 +20,8 @@ export const RITUALS: Ritual[] = [
   {
     day: "Mon",
     label: "Pattern",
-    intent: "Read one primer before anything else.",
-    href: "/primers",
+    intent: "Read one lesson before anything else.",
+    href: "/learn/patterns",
   },
   {
     day: "Tue",

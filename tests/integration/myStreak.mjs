@@ -88,6 +88,28 @@ try {
   check("solving today extends the streak and marks today", await streak(), {
     current_streak: 3, best_streak: 3, solved_today: true,
   });
+
+  // Questions from other sites are practice too, but only on the day they're added.
+  await db.from("problem_events").delete().eq("user_id", userId).gte("created_at", istNoon(1));
+  const add = (row) => me.from("external_solves").insert({ platform: "codeforces", title: "4A", ...row });
+  check("adding one from another site works", (await add({ url: "https://codeforces.com/problemset/problem/4/A" })).error, null);
+  check("it counts as today's practice", await streak(), { current_streak: 1, best_streak: 3, solved_today: true });
+  check("the same link twice is refused", (await add({ url: "https://codeforces.com/problemset/problem/4/A" })).error?.code, "23505");
+  check("a past day can't be claimed", (await add({ created_at: istNoon(1) })).error?.code, "42501");
+  check("someone else's list can't be written to", (await add({ user_id: "00000000-0000-0000-0000-000000000001" })).error?.code, "42501");
+  check("a script link is refused", (await add({ url: "javascript:alert(1)" })).error?.code, "23514");
+  const stranger = createClient(url, anonKey, { auth: { persistSession: false } });
+  check("signed out, nothing is readable", (await stranger.from("external_solves").select("id")).error?.code, "42501");
+  const other = await db.auth.admin.createUser({ email: `${tag}b@probe.test`, password: "probe-pw-123", email_confirm: true });
+  await db.from("profiles").insert({ id: other.data.user.id, username: `${tag}b` });
+  await stranger.auth.signInWithPassword({ email: `${tag}b@probe.test`, password: "probe-pw-123" });
+  check("another person sees none of yours", (await stranger.from("external_solves").select("id")).data, []);
+  await stranger.from("external_solves").delete().eq("user_id", userId);
+  check("and can't delete yours", (await me.from("external_solves").select("id")).data?.length, 1);
+  await db.auth.admin.deleteUser(other.data.user.id);
+  const many = Array.from({ length: 60 }, (_, i) => ({ platform: "cses", title: `Task ${i}` }));
+  check("a flood is refused whole", (await me.from("external_solves").insert(many)).error?.code, "54000");
+  check("a normal day's worth is fine", (await me.from("external_solves").insert(many.slice(0, 20))).error, null);
 } catch (e) {
   console.error("probe error:", e.message);
   fail++;

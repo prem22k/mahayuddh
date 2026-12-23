@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   Swords,
+  GraduationCap,
   Code,
   Users,
   MessageSquareText,
@@ -29,6 +30,7 @@ interface SidebarProps {
 
 export const coreNav = [
   { name: "Arena", href: "/home", icon: Swords, aliases: ["/"] },
+  { name: "Learn", href: "/learn", icon: GraduationCap, aliases: ["/primers"] },
   { name: "Practice", href: "/practice", icon: Code, aliases: [] },
   { name: "Squad", href: "/squad", icon: Users, aliases: [] },
   { name: "Feed", href: "/feed", icon: MessageSquareText, aliases: [] },
@@ -68,7 +70,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
             aria-label="Mahayuddh home"
           >
             <LogoMark className="h-[22px] w-[22px]" />
-            <span className="sidebar-label font-display text-lg font-semibold tracking-tight text-text-primary">
+            <span className="sidebar-label font-brand text-lg font-semibold tracking-tight text-text-primary">
               Mahayuddh
             </span>
           </Link>

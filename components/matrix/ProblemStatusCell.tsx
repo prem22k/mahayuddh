@@ -71,7 +71,7 @@ export function ProblemStatusCell({
             x: e.clientX / window.innerWidth,
             y: e.clientY / window.innerHeight,
           },
-          colors: ["#F5B83D", "#3DDC97", "#8B91F7", "#EDEDEF"],
+          colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
         });
       } catch {
         // ignore

@@ -518,7 +518,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
       }
     >
       {inviteCode && joining && (
-        <div className="mb-4 rounded-lg border border-hairline bg-surface-raised p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] md:p-3.5">
+        <div className="mb-4 rounded-lg border border-hairline bg-surface-raised p-3 shadow-[inset_0_1px_0_var(--edge-highlight)] md:p-3.5">
           <div className="flex items-center gap-3">
             {invite && invite.members.length > 0 && (
               <AvatarStack people={invite.members} className="shrink-0" />

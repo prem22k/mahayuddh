@@ -68,13 +68,12 @@ export function validateContest(c, now = new Date()) {
   return null;
 }
 
-export function parseCalendar(raw) {
+export function parseCalendar(raw, now = new Date()) {
   const doc = JSON.parse(raw);
   const list = Array.isArray(doc) ? doc : doc.contests;
   if (!Array.isArray(list)) {
     throw new Error('calendar must be an array or an object with a "contests" array');
   }
-  const now = new Date();
   const kept = [];
   const skipped = [];
   const seen = new Set();

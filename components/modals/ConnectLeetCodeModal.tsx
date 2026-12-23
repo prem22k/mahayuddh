@@ -92,7 +92,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
         particleCount: 60,
         spread: 60,
         origin: { y: 0.8 },
-        colors: ["#F5B83D", "#3DDC97", "#8B91F7", "#EDEDEF"],
+        colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
       });
     } catch {
       // ignore
@@ -189,7 +189,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
           particleCount: 70,
           spread: 70,
           origin: { y: 0.8 },
-          colors: ["#F5B83D", "#3DDC97", "#8B91F7", "#EDEDEF"],
+          colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
         });
       } catch {
         // ignore

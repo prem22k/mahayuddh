@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ChevronDown, Plus } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { useSolving } from "@/components/providers/SolvingProvider";
 import { DiscussComposer } from "@/components/feed/DiscussComposer";
 import { FeedComposer } from "@/components/feed/FeedComposer";
 import { FeedEventCard, timeAgo, type ProblemMeta } from "@/components/feed/FeedEventCard";
@@ -33,7 +32,6 @@ import { dataErrorMessage } from "@/lib/data/errors";
 import { type FeedScope } from "@/lib/feedPolicy";
 import { countWeekFeedRows, weekOf } from "@/lib/recap";
 import { track } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const PAGE_SIZE = 20;
@@ -62,7 +60,6 @@ const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
 
 export default function FeedPage() {
   const { user, profile, loading: authLoading } = useAuth();
-  const { activeProblem } = useSolving();
   const invalidate = useInvalidate();
   const [tab, setTab] = useState<FeedScope>("squad");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -307,7 +304,7 @@ export default function FeedPage() {
               action={
                 <Link
                   href={tab === "following" ? "/leaderboard" : "/home"}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830]"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover"
                 >
                   {tab === "following" ? "Find people" : "Go to today's battle"}
                 </Link>
@@ -353,17 +350,12 @@ export default function FeedPage() {
       </div>
 
       {/* Phones post from a floating button (Stitch mobile frame); it rides
-          above the solve capsule while a battle is running. */}
+          above the solve capsule. */}
       <button
         type="button"
         onClick={openComposer}
         aria-label="Post to feed"
-        className={cn(
-          "fixed right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary shadow-[0_8px_24px_-8px_rgba(0,0,0,0.7)] transition-transform hover:bg-primary-hover active:scale-95 md:hidden",
-          activeProblem
-            ? "bottom-[calc(136px+env(safe-area-inset-bottom))]"
-            : "bottom-[calc(80px+env(safe-area-inset-bottom))]"
-        )}
+        className="fixed bottom-[calc(136px+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary shadow-lifted transition-transform hover:bg-primary-hover active:scale-95 md:hidden"
       >
         <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden />
         Post

@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "heap-top-k",
@@ -98,18 +99,20 @@ It's the wrong tool when you need the items in a range, or the median of a windo
   ],
 
   ladder: [
-    { slug: "last-stone-weight", tier: "warm-up", note: "A max-heap you pop twice and push once. Get used to the API." },
-    { slug: "kth-largest-element-in-a-stream", tier: "warm-up", note: "The template kept alive between calls: a min-heap capped at k." },
-    { slug: "kth-largest-element-in-an-array", tier: "core", note: "The template on a fixed array. Compare it with sorting and quickselect." },
-    { slug: "top-k-frequent-elements", tier: "core", note: "Count first, then keep the k most frequent." },
-    { slug: "k-closest-points-to-origin", tier: "core", note: "k smallest: flip to a max-heap so the worst is on top." },
-    { slug: "sort-characters-by-frequency", tier: "core", note: "Pop everything by frequency: the heap as a sorter." },
-    { slug: "top-k-frequent-words", tier: "core", note: "Ties matter: frequency first, then alphabetical, and the comparator must agree." },
-    { slug: "kth-smallest-element-in-a-sorted-matrix", tier: "core", note: "K-way merge over the rows, stopping at the kth pop." },
-    { slug: "find-k-pairs-with-smallest-sums", tier: "core", note: "Lazy expansion: push a pair's neighbour only when that pair is popped." },
-    { slug: "reorganize-string", tier: "core", note: "Greedy with a heap: place the most common letter that isn't the one you just placed." },
-    { slug: "merge-k-sorted-lists", tier: "stretch", note: "K-way merge on linked lists: one head per list in the heap." },
-    { slug: "find-median-from-data-stream", tier: "stretch", note: "Two heaps: a max-heap for the lower half, a min-heap for the upper half, kept balanced." },
-    { slug: "ipo", tier: "stretch", note: "Two heaps over time: unlock projects by capital, then take the most profitable one." },
+    { slug: "last-stone-weight", tier: "warm-up", note: "Take out the two heaviest stones again and again, and put back what is left." },
+    { slug: "kth-largest-element-in-a-stream", tier: "warm-up", note: "The score board stays alive while new numbers keep arriving." },
+    { slug: "kth-largest-element-in-an-array", tier: "core", note: "The lesson's main method on a list you have all at once." },
+    { slug: "top-k-frequent-elements", tier: "core", note: "You count how often each value appears, then rank by that count." },
+    { slug: "k-closest-points-to-origin", tier: "core", note: "Now you want the smallest, so the farthest one kept is the one to remove." },
+    { slug: "sort-characters-by-frequency", tier: "core", note: "You take everything out in order of count, not just a few." },
+    { slug: "top-k-frequent-words", tier: "core", note: "Words with equal counts must come out in alphabetical order." },
+    { slug: "kth-smallest-element-in-a-sorted-matrix", tier: "core", note: "Each row is already sorted, so the heap only holds the next value of each row." },
+    { slug: "find-k-pairs-with-smallest-sums", tier: "core", note: "There are too many pairs to list, so you add the next one only when it could matter." },
+    { slug: "reorganize-string", tier: "core", note: "You pick the most common letter left, but never the one you just used." },
+    { slug: "merge-k-sorted-lists", tier: "stretch", note: "Several sorted linked lists are joined by always taking the smallest front item." },
+    { slug: "find-median-from-data-stream", tier: "stretch", note: "Two heaps work together, one for the smaller half and one for the bigger half." },
+    { slug: "ipo", tier: "stretch", note: "One heap decides what you can afford, and another picks the most profitable of those." },
   ],
+
+  levels,
 };

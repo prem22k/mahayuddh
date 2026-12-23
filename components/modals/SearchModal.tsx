@@ -86,7 +86,7 @@ const ACTIONS: PaletteAction[] = [
 
 const GROUP_LABEL: Record<GroupId, string> = {
   problems: "Problems",
-  patterns: "Patterns & primers",
+  patterns: "Patterns & lessons",
   people: "People",
   actions: "Actions",
 };
@@ -413,7 +413,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search problems, patterns, primers, people…"
+          placeholder="Search problems, patterns, lessons, people…"
           className="h-full w-full bg-transparent text-[15px] text-text-primary placeholder:text-text-tertiary focus:outline-hidden"
           aria-label="Search"
           role="combobox"
@@ -550,7 +550,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                             <Highlight text={pr.title} query={q} />
                           </p>
                           <p className="mt-0.5 truncate text-xs text-text-tertiary">
-                            Primer · {pr.pattern}
+                            Lesson · {pr.pattern}
                             {starters > 0 && ` · ${starters} starter ${starters === 1 ? "problem" : "problems"}`}
                           </p>
                         </div>

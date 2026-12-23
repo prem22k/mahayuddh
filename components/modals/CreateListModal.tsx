@@ -117,7 +117,7 @@ export function CreateListModal({
       onClose={onClose}
       zIndexClass="z-300"
       maxWidthClass="max-w-xl"
-      panelClassName="shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col max-h-[85vh]"
+      panelClassName="shadow-overlay overflow-hidden flex flex-col max-h-[85vh]"
     >
         {/* Header */}
         <div className="p-5 border-b border-hairline flex items-center justify-between">
@@ -202,7 +202,7 @@ export function CreateListModal({
             </div>
 
             {/* Problem Selection List */}
-            <div className="max-h-48 overflow-y-auto rounded-xl border border-hairline bg-black/30 divide-y divide-hairline p-1">
+            <div className="max-h-48 overflow-y-auto rounded-xl border border-hairline bg-well divide-y divide-hairline p-1">
               {loadingProblems ? (
                 <div className="p-4 text-center text-text-secondary text-xs flex items-center justify-center gap-2">
                   <Spinner size="sm" tone="soft" />
@@ -259,7 +259,7 @@ export function CreateListModal({
         </form>
 
         {/* Footer */}
-        <div className="p-4 bg-black/40 border-t border-hairline flex items-center justify-between">
+        <div className="p-4 bg-well border-t border-hairline flex items-center justify-between">
           <span className="text-xs text-text-secondary">
             {selectedSlugs.length} {selectedSlugs.length === 1 ? "problem" : "problems"} included
           </span>

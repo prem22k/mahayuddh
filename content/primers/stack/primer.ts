@@ -1,4 +1,5 @@
 import type { PrimerContent } from "../types.ts";
+import { levels } from "./levels.ts";
 
 export const primer: PrimerContent = {
   slug: "stack",
@@ -97,17 +98,18 @@ A plain stack isn't enough when you need the oldest pending item (that's a queue
   ],
 
   ladder: [
-    { slug: "baseball-game", tier: "warm-up", note: "Push scores; \"C\" pops, \"D\" and \"+\" read the top one or two." },
-    { slug: "remove-all-adjacent-duplicates-in-string", tier: "warm-up", note: "A new character cancels the top if it matches." },
-    { slug: "backspace-string-compare", tier: "warm-up", note: "# pops the last character: build both strings with a stack." },
-    { slug: "valid-parentheses", tier: "core", note: "The template: push opens, match and pop on closes." },
-    { slug: "min-stack", tier: "core", note: "Store the minimum so far next to every value." },
-    { slug: "evaluate-reverse-polish-notation", tier: "core", note: "Operands wait on the stack; pop order matters for − and /." },
-    { slug: "simplify-path", tier: "core", note: "Split on /; \"..\" pops, \".\" and empty parts do nothing." },
-    { slug: "asteroid-collision", tier: "core", note: "One new item can pop several old ones, or die itself." },
-    { slug: "decode-string", tier: "core", note: "Push the outer state on [, rebuild it on ]." },
-    { slug: "minimum-remove-to-make-valid-parentheses", tier: "core", note: "Push indices of ( so you know which ones to delete at the end." },
-    { slug: "basic-calculator", tier: "stretch", note: "Push the running result and sign on (, combine them on )." },
-    { slug: "longest-valid-parentheses", tier: "stretch", note: "Keep the index before the current valid run at the bottom of the stack." },
+    { slug: "baseball-game", tier: "warm-up", note: "Keep a pile of scores, where some moves remove the newest or use the newest two." },
+    { slug: "remove-all-adjacent-duplicates-in-string", tier: "warm-up", note: "A new letter cancels the one on top if they match." },
+    { slug: "backspace-string-compare", tier: "warm-up", note: "Each # deletes the newest letter, then you compare the two results." },
+    { slug: "valid-parentheses", tier: "core", note: "Save opening brackets, and check each closing one against the newest." },
+    { slug: "min-stack", tier: "core", note: "Keep the smallest value so far next to every item, so you can ask for it at any time." },
+    { slug: "evaluate-reverse-polish-notation", tier: "core", note: "Numbers wait for their sign, and their order matters for minus and divide." },
+    { slug: "simplify-path", tier: "core", note: "Folder names go on the pile, and two dots take the last one off." },
+    { slug: "asteroid-collision", tier: "core", note: "One new item can remove several old ones, or be destroyed itself." },
+    { slug: "decode-string", tier: "core", note: "Save the unfinished outer text while you work on the brackets inside." },
+    { slug: "minimum-remove-to-make-valid-parentheses", tier: "core", note: "Save the positions of opening brackets, so you know which ones to delete." },
+    { slug: "basic-calculator", tier: "stretch", note: "Brackets make you set aside the total and its sign, then come back to them." },
+    { slug: "longest-valid-parentheses", tier: "stretch", note: "Keep positions on the pile and use them to measure how long each good stretch is." },
   ],
+  levels,
 };

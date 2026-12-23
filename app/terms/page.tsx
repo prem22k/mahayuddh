@@ -40,13 +40,13 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          You own what you write on Mahayuddh: notes, approaches, primers, posts, replies, hints and challenge
+          You own what you write on Mahayuddh: notes, approaches, lessons, posts, replies, hints and challenge
           messages. You give us permission to store it, show it to the audience you choose (private, your squad, or
           everyone) and copy it as needed to run the service, for example in backups and link previews.
         </p>
         <p>
           Anything you make public can be viewed, shared and indexed by search engines. If you share a note,
-          approach or primer with others, they can copy it into their own notebook, and their copy stays with them
+          approach or lesson with others, they can copy it into their own notebook, and their copy stays with them
           if you later delete yours. Only post what you have the right to share.
         </p>
       </>

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Play,
   Pause,
@@ -77,6 +78,7 @@ interface VerificationNotice {
 export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   void onSearchOpen;
   const { user, profile } = useAuth();
+  const reading = /^\/(learn|primers)(\/|$)/.test(usePathname() ?? "");
   // The shell can mount before auth resolves. Until it has, a solve or fail
   // would skip the write (no user) yet still end the battle, so the ending
   // actions stay locked.
@@ -483,7 +485,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
           particleCount: 60,
           spread: 70,
           origin: { y: 0.9 },
-          colors: ["#F5B83D", "#3DDC97", "#8B91F7", "#EDEDEF"],
+          colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
         });
       } catch {
         // ignore
@@ -1362,7 +1364,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               </span>
             </div>
           </>
-        ) : (
+        ) : reading ? null : (
           <div className="relative pointer-events-auto flex flex-col items-center w-full max-w-[360px] md:max-w-[760px]">
             {/* Desktop idle row */}
             <div className="solve-dock solve-dock-idle hidden justify-between items-center pl-4 pr-2 md:flex">

@@ -41,6 +41,10 @@ export function isPublicSharePath(pathname: string): boolean {
   // /primers stays authenticated.
   const isPublicPrimerPath = /^\/primers\/[^/]+$/.test(p);
 
+  // The courses are free to read. Asking a beginner for an account before the
+  // first lesson loses them; saving progress is what the account is for.
+  const isLearnPath = p === "/learn" || p.startsWith("/learn/");
+
   // Step 3's public landing. Every share surface in the product sends somebody
   // here, and §42 says a share link has to show context before it asks for an
   // account — "here is a login form" is not context.
@@ -70,6 +74,7 @@ export function isPublicSharePath(pathname: string): boolean {
     isInvitePath ||
     isPublicRecapPath ||
     isPublicPrimerPath ||
+    isLearnPath ||
     isPublicSeasonPath ||
     isWelcomePath ||
     isLegalPath ||

@@ -252,7 +252,7 @@ export default function SuggestionsPage() {
           particleCount: 50,
           spread: 60,
           origin: { y: 0.8 },
-          colors: ["#F5B83D", "#3DDC97", "#8B91F7", "#EDEDEF"],
+          colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
         });
       } catch {
         // ignore
@@ -438,7 +438,7 @@ export default function SuggestionsPage() {
             action={
               <Link
                 href="/home"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830]"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover"
               >
                 Start a battle
               </Link>

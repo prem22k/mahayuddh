@@ -59,7 +59,7 @@ export function FollowButton({
     "inline-flex h-10 items-center justify-center gap-2 rounded-md border px-5 text-sm font-medium transition-colors disabled:opacity-50 max-md:h-9 max-md:min-h-[44px] max-md:px-3.5 max-md:text-xs",
     following
       ? "border-hairline-strong bg-transparent text-text-secondary hover:bg-surface-raised hover:text-text-primary"
-      : "border-hairline bg-surface-overlay text-text-primary hover:bg-[#272830]",
+      : "border-hairline bg-surface-overlay text-text-primary hover:bg-surface-hover",
     className
   );
 

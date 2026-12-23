@@ -75,7 +75,7 @@ export function MyImpact() {
       <div className="rounded-xl border border-hairline bg-surface p-4 md:p-6">
         <p className="text-[15px] font-medium leading-6 text-text-primary">Nothing of yours has been copied yet.</p>
         <p className="mt-1 max-w-reading text-sm leading-6 text-text-secondary">
-          Publish an approach or a primer and this will show who picked it up — and whether they
+          Publish an approach or a lesson and this will show who picked it up — and whether they
           went on to solve the problem.
         </p>
         <Link
@@ -110,7 +110,7 @@ export function MyImpact() {
               <div className="min-w-0">
                 <div className="font-mono text-[11px] font-medium leading-4 text-text-tertiary">
                   {r.source_type === "primer"
-                    ? "Primer"
+                    ? "Lesson"
                     : r.source_type === "approach"
                       ? "Approach"
                       : "Resource"}

@@ -58,8 +58,8 @@ export default async function OpengraphImage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ fontSize: 26, color: "rgba(255,255,255,0.42)" }}>
             {primerNames.length > 0
-              ? `primers · ${primerNames.join(" · ")}`
-              : "primers · Sliding Window · Two Pointers · Stack · Graphs · 1D DP"}
+              ? `lessons · ${primerNames.join(" · ")}`
+              : "lessons · Sliding Window · Two Pointers · Stack · Graphs · 1D DP"}
           </div>
           <div style={{ fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.5)" }}>{host}</div>
         </div>

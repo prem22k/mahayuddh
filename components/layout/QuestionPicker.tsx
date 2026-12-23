@@ -534,7 +534,7 @@ export function QuestionPicker({
             <button
               type="button"
               onClick={handleClearFilters}
-              className="mt-2 text-xs font-medium text-primary hover:underline focus-visible:outline-hidden"
+              className="mt-2 text-xs font-medium text-pattern hover:underline"
             >
               Clear filters
             </button>

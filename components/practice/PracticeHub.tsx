@@ -13,21 +13,23 @@ import { PracticeHubSkeleton } from "@/components/skeletons/PracticeSkeleton";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { ProblemRow, StatusGlyph, ProblemStatus } from "@/components/ui/ProblemRow";
 import { getCatalogBySlugs } from "@/lib/data/problems";
-import { listPrimers } from "@/lib/data/primers";
+import { listPrimers, type ListedPrimer } from "@/lib/data/primers";
 import { getMyPrimerProgress, markPrimerMastered } from "@/lib/data/primerProgress";
 import { groupRoadmap, masteryOf, revisionNeed, type RoadmapEntry } from "@/lib/primerMastery";
 import { ROADMAP } from "@/content/primers/roadmap";
+import { ElsewhereLog } from "@/components/practice/ElsewhereLog";
+import { PatternMap } from "@/components/practice/PatternMap";
 import { PatternRoadmap } from "@/components/practice/PatternRoadmap";
 import { refreshReviewQueue, getSnapshot, computePatternStats, PatternStat } from "@/lib/data/review";
 import { buildRevengeOffer, RevengeOffer } from "@/lib/revenge";
 import { getOpenRevenges } from "@/lib/data/revenge";
 import { getPinnedSheetProgress, PINNED_SHEETS, SheetProgress } from "@/lib/data/sheetProgress";
 import { daysBetween, formatDuration } from "@/lib/format";
-import { Primer, Problem, ReviewItem, ReviewReason } from "@/types/database";
+import { Problem, ReviewItem, ReviewReason } from "@/types/database";
 
 // Stable empty values: a fresh [] or Map per render would re-run every memo.
 const NO_REVIEWS: ReviewItem[] = [];
-const NO_PRIMERS: Primer[] = [];
+const NO_PRIMERS: ListedPrimer[] = [];
 const NO_PATTERNS: PatternStat[] = [];
 const NO_TITLES = new Map<string, Problem>();
 const NO_OFFERS = new Map<string, RevengeOffer>();
@@ -227,7 +229,7 @@ export function PracticeHub() {
     const events = snap?.events ?? [];
     const entries: (RoadmapEntry & { earnedNow: boolean })[] = ROADMAP.map((r) => {
       const primer = bySlug.get(r.slug);
-      const ladder = primer?.content?.ladder ?? null;
+      const ladder = primer?.ladder ?? null;
       const mastery = ladder ? masteryOf(ladder, statuses, events) : null;
       const stored = progress?.[r.slug];
       const mastered = !!stored?.mastered_at || !!mastery?.mastered;
@@ -245,6 +247,11 @@ export function PracticeHub() {
     });
     return { entries, groups: groupRoadmap(entries) };
   }, [primers, snap, progress]);
+
+  const prerequisites = useMemo(
+    () => Object.fromEntries(primers.map((p) => [p.slug, p.prerequisites ?? []])),
+    [primers]
+  );
 
   // Mastery is kept once earned: store the first time the rule holds.
   const earned = roadmap.entries.filter((e) => e.earnedNow).map((e) => e.slug).join(",");
@@ -273,6 +280,12 @@ export function PracticeHub() {
     progressQ.isLoading ||
     titlesQ.isLoading ||
     revengesQ.isLoading;
+
+  // The map isn't in place until everything above it has loaded, so a link to it has to wait.
+  const settled = !loading && !sheetProgressQ.isLoading;
+  useEffect(() => {
+    if (settled && window.location.hash === "#pattern-map") document.getElementById("pattern-map")?.scrollIntoView();
+  }, [settled]);
 
   if (authLoading) return <PracticeHubSkeleton />;
   if (!user) {
@@ -334,7 +347,7 @@ export function PracticeHub() {
               action={
                 <Link
                   href="/"
-                  className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] md:min-h-0"
+                  className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:min-h-0"
                 >
                   Go to today&apos;s battle
                 </Link>
@@ -446,6 +459,26 @@ export function PracticeHub() {
           </aside>
         )}
       </div>
+
+      {/* Full width: every pattern and what to learn before it */}
+      {primers.length > 0 && (
+        <section id="pattern-map" aria-labelledby="pattern-map-heading" className="scroll-mt-20 space-y-4">
+          <div>
+            <h2
+              id="pattern-map-heading"
+              className="text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary"
+            >
+              Pattern map
+            </h2>
+            <p className="mt-0.5 text-sm leading-[22px] text-text-secondary">
+              Each pattern builds on the one it&apos;s joined to. Start at Arrays &amp; Hashing and pick any branch.
+            </p>
+          </div>
+          <PatternMap entries={roadmap.entries} prerequisites={prerequisites} />
+        </section>
+      )}
+
+      <ElsewhereLog />
 
       {/* Full width: sheets to start */}
       <section aria-labelledby="sheets-heading" className="space-y-3 md:space-y-4">

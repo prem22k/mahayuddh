@@ -46,7 +46,7 @@ export function AuthCard({ className, children }: { className?: string; children
   return (
     <div
       className={cn(
-        "w-full rounded-lg border border-hairline bg-surface p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] md:p-6",
+        "w-full rounded-lg border border-hairline bg-surface p-4 shadow-[inset_0_1px_0_var(--edge-highlight)] md:p-6",
         className
       )}
     >
@@ -103,6 +103,6 @@ export function PasswordToggle({
 }
 
 export const authInputCls =
-  "w-full h-11 md:h-10 rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-disabled transition-colors hover:border-hairline-strong focus:border-[rgba(255,255,255,0.28)] focus:shadow-[0_0_0_2px_rgba(237,237,239,0.2)] focus:outline-hidden";
+  "w-full h-11 md:h-10 rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-disabled transition-colors hover:border-hairline-strong focus:border-pattern focus:shadow-[0_0_0_2px_var(--color-pattern-tint)] focus:outline-hidden";
 
 export const authLabelCls = "mb-1.5 block text-xs font-medium text-text-secondary";

@@ -239,7 +239,7 @@ export function buildRecap(input: RecapInput): RecapBody {
   let mostCopiedPrimer: RecapBody["mostCopiedPrimer"] = null;
   for (const [id, copies] of input.primerCopies) {
     if (!mostCopiedPrimer || copies > mostCopiedPrimer.copies) {
-      mostCopiedPrimer = { title: input.primerTitles.get(id) ?? "a primer", copies };
+      mostCopiedPrimer = { title: input.primerTitles.get(id) ?? "a lesson", copies };
     }
   }
 

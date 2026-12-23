@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { LearnNext } from "@/components/learn/LearnNext";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
@@ -527,6 +528,8 @@ export default function ArenaPage() {
           {todayLabel} · <span className="max-md:text-text-tertiary">New pick at midnight</span>
         </p>
       </div>
+
+      <LearnNext />
 
       {/* With no pick the Pass itself carries the error; otherwise a later
           step of the load failed and the banner stays. */}

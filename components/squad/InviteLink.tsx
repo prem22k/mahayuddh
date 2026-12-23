@@ -85,7 +85,7 @@ export function InviteLink({ squadId, squadName }: { squadId: string; squadName:
           setBusy(false);
         }}
         disabled={busy}
-        className="flex h-9 min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay text-xs font-medium text-text-primary transition-colors hover:bg-[#272830] disabled:text-text-disabled md:min-h-0"
+        className="flex h-9 min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:text-text-disabled md:min-h-0"
       >
         <Link2 className="h-3.5 w-3.5 text-text-secondary" strokeWidth={1.5} />
         {busy ? "Getting your link…" : "Get my invite link"}
@@ -103,7 +103,7 @@ export function InviteLink({ squadId, squadName }: { squadId: string; squadName:
       <div className="flex items-stretch gap-2">
         <button
           onClick={() => void copy()}
-          className="flex h-9 min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay text-xs font-medium text-text-primary transition-colors hover:bg-[#272830] md:min-h-0"
+          className="flex h-9 min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface-overlay text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover md:min-h-0"
         >
           {copied ? (
             <Check className="h-3.5 w-3.5 text-verified" strokeWidth={1.5} />

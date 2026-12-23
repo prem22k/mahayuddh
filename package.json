@@ -6,7 +6,9 @@
     "node": "26.x"
   },
   "scripts": {
+    "predev": "node scripts/copy-pyodide.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-pyodide.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -46,6 +48,7 @@
     "test:integration:policies": "node --no-warnings tests/integration/dbPolicies.mjs",
     "test:cache": "node --no-warnings --test tests/cache/keys.test.mjs",
     "test:notifications": "node --no-warnings --experimental-strip-types --test tests/notifications/preferences.test.mjs",
+    "test:primers": "node --no-warnings --experimental-strip-types --test tests/primers/levels.test.mjs tests/learn/lessons.test.mjs tests/learn/codeCheck.test.mjs tests/practice/platforms.test.mjs",
     "test:routes": "node --no-warnings --test tests/routes/appRoutes.test.mjs",
     "test:auth": "node --no-warnings --test tests/auth/emailLinkSession.test.mjs",
     "test:posthog": "node --no-warnings --test tests/posthog/scrub.test.mjs"
@@ -53,6 +56,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.49.1",
+    "@vercel/sandbox": "^5.4.1",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "highlight.js": "11.11.1",
@@ -76,6 +80,7 @@
     "eslint": "^10.14.0",
     "eslint-config-next": "^16.4.4",
     "postcss": "^8.5.3",
+    "pyodide": "^314.0.8",
     "tailwindcss": "^4.3.4",
     "typescript": "^6.0.3"
   }

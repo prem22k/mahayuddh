@@ -2,53 +2,61 @@
 
 @theme {
   /* next/font sets the *-face / *-loaded variables (app/layout.tsx). */
-  --font-display: var(--font-display-face), "Space Grotesk", sans-serif;
-  --font-sans: var(--font-sans-face), "Geist", sans-serif;
+  --font-display: var(--font-display-face), "Literata", Georgia, serif;
+  --font-brand: var(--font-brand-face), "Space Grotesk", sans-serif;
+  --font-sans: var(--font-sans-face), "Source Sans 3", sans-serif;
   --font-mono: var(--font-mono-loaded), "JetBrains Mono", monospace;
 
-  --color-canvas: #0a0b0e;
-  --color-well: #0e0f12;
+  --color-canvas: #eceae4;
+  --color-well: #f3f1eb;
 
-  --color-surface: #141518;
-  --color-surface-raised: #191a1e;
-  --color-surface-overlay: #202127;
+  --color-surface: #fbfaf7;
+  --color-surface-raised: #f3f1eb;
+  --color-surface-overlay: #e6e3da;
 
-  --color-hairline: rgba(255, 255, 255, 0.08);
-  --color-hairline-strong: rgba(255, 255, 255, 0.14);
-  --color-edge-highlight: rgba(255, 255, 255, 0.04);
+  --color-surface-hover: #dcd8cd;
 
-  --color-text-primary: #ededef;
-  --color-text-secondary: #a1a3ab;
-  --color-text-tertiary: #84868f;
-  --color-text-disabled: #55575e;
+  --color-hairline: rgba(32, 38, 54, 0.13);
+  --color-hairline-strong: rgba(32, 38, 54, 0.26);
+  --color-edge-highlight: rgba(255, 255, 255, 0.7);
 
-  --color-on-primary: #1a1406;
+  --color-text-primary: #1f2533;
+  --color-text-secondary: #474e5e;
+  --color-text-tertiary: #585f6e;
+  --color-text-disabled: #6d7280;
 
-  --color-primary: #f5b83d;
-  --color-primary-hover: #ffc95e;
-  --color-primary-pressed: #e0a32b;
-  --color-primary-tint: #2a251c;
+  --color-on-primary: #1f1703;
 
-  --color-secondary: #a1a3ab;
-  --color-tertiary: #8b91f7;
-  --color-neutral: #141518;
+  --color-primary: #f3b52f;
+  --color-primary-hover: #e9a81c;
+  --color-primary-pressed: #d99a10;
+  --color-primary-tint: #fcecc0;
 
-  --color-verified: #3ddc97;
-  --color-verified-tint: #182925;
+  /* Gold is a highlighter: a fill, never ink. As text or an icon it uses the
+     darker --primary-ink so it stays readable on paper. */
+  --text-color-primary: #855600;
+  --text-color-primary-hover: #855600;
 
-  --color-pattern: #8b91f7;
-  --color-pattern-tint: #222433;
+  --color-secondary: #474e5e;
+  --color-tertiary: #2b4bb8;
+  --color-neutral: #fbfaf7;
 
-  --color-error: #f26d78;
-  --color-error-tint: #2a1e22;
+  --color-verified: #0d7449;
+  --color-verified-tint: #dcefe3;
+
+  --color-pattern: #2b4bb8;
+  --color-pattern-tint: #e2e8f8;
+
+  --color-error: #b3293a;
+  --color-error-tint: #f8e1e1;
 
   /* Syntax colours. Soft pastels kept clear of gold (action), emerald (proof)
      and indigo (knowledge), so code never borrows those meanings. */
-  --color-code-keyword: #c4a7e7;
-  --color-code-string: #9ccfd8;
-  --color-code-number: #ebbcba;
-  --color-code-type: #a4b9ef;
-  --color-code-comment: #84868f;
+  --color-code-keyword: #7a3796;
+  --color-code-string: #0f6d64;
+  --color-code-number: #a1470b;
+  --color-code-type: #2450a8;
+  --color-code-comment: #585f6e;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -57,8 +65,8 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  --shadow-lifted: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
-  --shadow-overlay: 0 24px 64px -16px rgba(0, 0, 0, 0.7);
+  --shadow-lifted: 0 8px 24px -8px rgba(40, 34, 20, 0.2);
+  --shadow-overlay: 0 24px 64px -16px rgba(40, 34, 20, 0.28);
 
   --container-content: 1120px;
   --container-reading: 680px;
@@ -174,7 +182,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 0 var(--gutter-desktop);
-  background: rgba(10, 11, 14, 0.8);
+  background: color-mix(in srgb, var(--canvas) 86%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--hairline);
@@ -184,7 +192,7 @@
 
   @media (max-width: 767px) {
     padding: 0 4px 0 var(--gutter-mobile);
-    background: rgba(10, 11, 14, 0.9);
+    background: color-mix(in srgb, var(--canvas) 94%, transparent);
   }
 }
 
@@ -309,7 +317,7 @@
     color: var(--text-primary);
   }
   &.mobile-tab svg {
-    color: var(--primary);
+    color: var(--primary-ink);
   }
 }
 
@@ -364,7 +372,7 @@
     color: var(--text-primary);
   }
   &.active svg {
-    color: var(--primary);
+    color: var(--primary-ink);
   }
 }
 
@@ -404,7 +412,7 @@
   padding: 0 12px;
   background: var(--surface-raised);
   border: 1px solid var(--hairline-strong);
-  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 12px 32px -8px rgba(40, 34, 20, 0.28);
   position: relative;
   &::before {
     content: '';
@@ -434,7 +442,7 @@
   border-radius: 9999px;
   background: var(--surface-raised);
   border: 1px solid var(--hairline-strong);
-  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 12px 32px -8px rgba(40, 34, 20, 0.28);
 }
 
 @utility card {
@@ -466,7 +474,7 @@
   &:hover {
     background: var(--surface-raised);
     border-color: var(--hairline-strong);
-    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 24px -8px rgba(40, 34, 20, 0.2);
   }
 }
 
@@ -576,25 +584,25 @@
 @utility type-display-md {
   /* ── Type helpers ──────────────────────────────────── */
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 600;
-  line-height: 36px;
+  line-height: 34px;
   letter-spacing: -0.02em;
 }
 
 @utility type-title {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 600;
-  line-height: 29px;
-  letter-spacing: -0.015em;
+  line-height: 27px;
+  letter-spacing: -0.01em;
 }
 
 @utility type-numeral-xl {
   font-family: var(--font-display);
-  font-size: 56px;
+  font-size: 44px;
   font-weight: 600;
-  line-height: 56px;
+  line-height: 46px;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -628,14 +636,14 @@
   background: var(--surface-raised);
   border: 1px solid var(--hairline-strong);
   border-radius: 16px;
-  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 64px -16px rgba(40, 34, 20, 0.28);
 }
 
 @utility popover-panel {
   background: var(--surface-raised);
   border: 1px solid var(--hairline-strong);
   border-radius: 12px;
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px -8px rgba(40, 34, 20, 0.2);
 }
 
 @utility kbd {
@@ -670,43 +678,46 @@
 
 @layer base {
   :root {
-    --font-display: var(--font-display-face), "Space Grotesk", sans-serif;
-    --font-sans: var(--font-sans-face), "Geist", sans-serif;
+    --font-display: var(--font-display-face), "Literata", Georgia, serif;
+    --font-sans: var(--font-sans-face), "Source Sans 3", sans-serif;
     --font-mono-face: var(--font-mono-loaded), "JetBrains Mono", monospace;
 
     /* Surfaces darkest to lightest */
-    --canvas: #0a0b0e;
-    --well: #0e0f12;
-    --surface: #141518;
-    --surface-raised: #191a1e;
-    --surface-overlay: #202127;
+    --canvas: #eceae4;
+    --well: #f3f1eb;
+    --surface: #fbfaf7;
+    --surface-raised: #f3f1eb;
+    --surface-overlay: #e6e3da;
 
-    --hairline: rgba(255, 255, 255, 0.08);
-    --hairline-strong: rgba(255, 255, 255, 0.14);
-    --edge-highlight: rgba(255, 255, 255, 0.04);
+    --surface-hover: #dcd8cd;
 
-    --text-primary: #ededef;
-    --text-secondary: #a1a3ab;
-    --text-tertiary: #84868f;
-    --text-disabled: #55575e;
-    --on-primary: #1a1406;
+    --hairline: rgba(32, 38, 54, 0.13);
+    --hairline-strong: rgba(32, 38, 54, 0.26);
+    --edge-highlight: rgba(255, 255, 255, 0.7);
 
-    --primary: #f5b83d;
-    --primary-hover: #ffc95e;
-    --primary-pressed: #e0a32b;
-    --primary-tint: #2a251c;
+    --text-primary: #1f2533;
+    --text-secondary: #474e5e;
+    --text-tertiary: #585f6e;
+    --text-disabled: #6d7280;
+    --on-primary: #1f1703;
 
-    --verified: #3ddc97;
-    --verified-tint: #182925;
+    --primary: #f3b52f;
+    --primary-ink: #855600;
+    --primary-hover: #e9a81c;
+    --primary-pressed: #d99a10;
+    --primary-tint: #fcecc0;
 
-    --pattern: #8b91f7;
-    --pattern-tint: #222433;
+    --verified: #0d7449;
+    --verified-tint: #dcefe3;
 
-    --error: #f26d78;
-    --error-tint: #2a1e22;
+    --pattern: #2b4bb8;
+    --pattern-tint: #e2e8f8;
 
-    --focus-ring: rgba(237, 237, 239, 0.72);
-    --scrim: rgba(5, 6, 8, 0.72);
+    --error: #b3293a;
+    --error-tint: #f8e1e1;
+
+    --focus-ring: #2b4bb8;
+    --scrim: rgba(32, 34, 42, 0.45);
 
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --dur-hover: 140ms;
@@ -722,12 +733,81 @@
     --dock-max: 720px;
   }
 
+
+  /* The landing page keeps the dark stage (components/landing/cinematic). */
+  [data-theme='night'] {
+    color-scheme: dark;
+    --font-display: var(--font-brand-face), "Space Grotesk", sans-serif;
+    --font-sans: var(--font-landing-face), "Geist", sans-serif;
+    font-family: var(--font-sans);
+    --color-surface-hover: #272830;
+    --surface-hover: #272830;
+    --primary-ink: #f5b83d;
+    --text-color-primary: #f5b83d;
+    --text-color-primary-hover: #ffc95e;
+    --color-canvas: #0a0b0e;
+    --canvas: #0a0b0e;
+    --color-well: #0e0f12;
+    --well: #0e0f12;
+    --color-surface: #141518;
+    --surface: #141518;
+    --color-surface-raised: #191a1e;
+    --surface-raised: #191a1e;
+    --color-surface-overlay: #202127;
+    --surface-overlay: #202127;
+    --color-hairline: rgba(255, 255, 255, 0.08);
+    --hairline: rgba(255, 255, 255, 0.08);
+    --color-hairline-strong: rgba(255, 255, 255, 0.14);
+    --hairline-strong: rgba(255, 255, 255, 0.14);
+    --color-edge-highlight: rgba(255, 255, 255, 0.04);
+    --edge-highlight: rgba(255, 255, 255, 0.04);
+    --color-text-primary: #ededef;
+    --text-primary: #ededef;
+    --color-text-secondary: #a1a3ab;
+    --text-secondary: #a1a3ab;
+    --color-text-tertiary: #84868f;
+    --text-tertiary: #84868f;
+    --color-text-disabled: #55575e;
+    --text-disabled: #55575e;
+    --color-on-primary: #1a1406;
+    --on-primary: #1a1406;
+    --color-primary: #f5b83d;
+    --primary: #f5b83d;
+    --color-primary-hover: #ffc95e;
+    --primary-hover: #ffc95e;
+    --color-primary-pressed: #e0a32b;
+    --primary-pressed: #e0a32b;
+    --color-primary-tint: #2a251c;
+    --primary-tint: #2a251c;
+    --color-secondary: #a1a3ab;
+    --color-tertiary: #8b91f7;
+    --color-neutral: #141518;
+    --color-verified: #3ddc97;
+    --verified: #3ddc97;
+    --color-verified-tint: #182925;
+    --verified-tint: #182925;
+    --color-pattern: #8b91f7;
+    --pattern: #8b91f7;
+    --color-pattern-tint: #222433;
+    --pattern-tint: #222433;
+    --color-error: #f26d78;
+    --error: #f26d78;
+    --color-error-tint: #2a1e22;
+    --error-tint: #2a1e22;
+    --color-code-keyword: #c4a7e7;
+    --color-code-string: #9ccfd8;
+    --color-code-number: #ebbcba;
+    --color-code-type: #a4b9ef;
+    --color-code-comment: #84868f;
+    --focus-ring: rgba(237, 237, 239, 0.72);
+    --scrim: rgba(5, 6, 8, 0.72);
+  }
   * {
     border-color: var(--hairline);
   }
 
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {
@@ -753,7 +833,7 @@
 
   input,
   textarea {
-    caret-color: var(--primary);
+    caret-color: var(--pattern);
   }
 
   ::-webkit-scrollbar {
@@ -799,3 +879,89 @@
 .code-hl .hljs-params,
 .code-hl .hljs-variable,
 .code-hl .hljs-attr { color: var(--color-text-secondary); }
+
+/* Key terms in a lesson look marked with a highlighter pen. */
+/* Show <= and != as they're typed. Joined into one glyph, a learner can't tell what to type. */
+:is(code, pre, textarea, .font-mono) {
+  font-variant-ligatures: none;
+}
+
+/* Lesson pages read like a book; controls inside them stay in the UI face. */
+#lesson-sheet :is(p, li, dd, dt):not(.font-mono) {
+  font-family: var(--font-display);
+}
+
+.lesson-prose strong {
+  font-weight: 600;
+  background: linear-gradient(transparent 12%, var(--color-primary-tint) 12% 92%, transparent 92%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 2px;
+}
+
+/* Pattern map (components/practice/PatternMap.tsx): one nested list, drawn as
+   an outline, or as a left-to-right tree once all seven levels fit. */
+.pattern-map {
+  container-type: inline-size;
+}
+.pattern-map li {
+  padding: 4px 0;
+}
+.pattern-map ul ul {
+  margin-left: 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline-strong);
+}
+@container (min-width: 1000px) {
+  .pattern-map li {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .pattern-map .pattern-node {
+    width: 124px;
+    flex-shrink: 0;
+  }
+  .pattern-map ul ul {
+    position: relative;
+    margin-left: 12px;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .pattern-map ul ul > li {
+    padding-left: 12px;
+  }
+  .pattern-map ul ul::before,
+  .pattern-map ul ul > li::before,
+  .pattern-map ul ul > li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    border: 0 solid var(--hairline-strong);
+  }
+  /* parent to spine */
+  .pattern-map ul ul::before {
+    left: -12px;
+    top: 50%;
+    width: 12px;
+    border-top-width: 1.5px;
+  }
+  /* spine to child */
+  .pattern-map ul ul > li::before {
+    top: 50%;
+    width: 12px;
+    border-top-width: 1.5px;
+  }
+  /* the spine itself, trimmed to the first and last child */
+  .pattern-map ul ul > li::after {
+    top: 0;
+    bottom: 0;
+    border-left-width: 1.5px;
+  }
+  .pattern-map ul ul > li:first-child::after {
+    top: 50%;
+  }
+  .pattern-map ul ul > li:last-child::after {
+    bottom: 50%;
+  }
+}

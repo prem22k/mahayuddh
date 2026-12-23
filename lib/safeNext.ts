@@ -22,6 +22,9 @@ export function safeNext(raw: string | null | undefined): string | null {
   }
   if (decoded.startsWith("//") || decoded.startsWith("/\\")) return null;
   if (decoded.includes("://")) return null;
+  // Browsers drop tabs and newlines from an address, so "/<tab>/evil.com"
+  // would become "//evil.com". Backslashes count as slashes.
+  if (/[\x00-\x1f\\]/.test(decoded)) return null;
 
   return value;
 }

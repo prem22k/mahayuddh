@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
+import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
 import { OBJECTIVES } from "@/lib/objectives";
 import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
@@ -77,6 +78,7 @@ export default function OnboardingPage() {
   // Form states
   const [usernameDraft, setUsernameDraft] = useState("");
   const [objective, setObjective] = useState<string>("");
+  const [start, setStart] = useState<StartPoint | "">("");
   const [lcDraft, setLcDraft] = useState("");
   const [connectedHandle, setConnectedHandle] = useState<string | null>(null);
   const [forbiddenHandle, setForbiddenHandle] = useState<string | null>(null);
@@ -122,12 +124,16 @@ export default function OnboardingPage() {
     }
   }, []);
 
+  // A beginner's first page is a lesson, unless a link brought them somewhere.
+  const firstPath = START_POINTS.find((s) => s.value === start)?.path;
+  const goTo = firstPath && nextPath === "/home" ? firstPath : nextPath;
+
   // Already onboarded (a second tab, a back button): go where they were headed.
   useEffect(() => {
     if (profile?.onboarded_at) {
-      router.replace(nextPath);
+      router.replace(goTo);
     }
-  }, [profile?.onboarded_at, router, nextPath]);
+  }, [profile?.onboarded_at, router, goTo]);
 
   // Focus the step's first input when step opens
   useEffect(() => {
@@ -144,7 +150,7 @@ export default function OnboardingPage() {
     }
   }, [step, squadChoice, profile?.leetcode_username, profile?.active_squad_id, connectedHandle]);
 
-  // Complete setup: mark onboarded, refresh profile, continue to nextPath
+  // Complete setup: mark onboarded, refresh profile, continue to goTo
   const finishAndGoHome = useCallback(async () => {
     setFinishing(true);
     try {
@@ -157,8 +163,8 @@ export default function OnboardingPage() {
     } catch {
       // Ignore
     }
-    router.replace(nextPath);
-  }, [refreshProfile, router, nextPath]);
+    router.replace(goTo);
+  }, [refreshProfile, router, goTo]);
 
   // Handle "Skip setup" top-right text button
   const handleSkipSetup = async () => {
@@ -198,6 +204,7 @@ export default function OnboardingPage() {
     if (e) e.preventDefault();
     if (isSubmitting || finishing) return;
     setErrorMsg(null);
+    if (start) saveStartPoint(start);
 
     const existingObjective = (profile as { objective?: string | null })?.objective ?? "";
     if (objective && objective !== existingObjective) {
@@ -331,7 +338,7 @@ export default function OnboardingPage() {
       <div className="flex flex-1 flex-col items-center px-4 pb-12 pt-5 md:justify-center md:py-16">
         <Wordmark size="lg" className="mb-6 hidden md:inline-flex" textClassName="text-2xl" />
         <div className="mx-auto w-full max-w-[560px]">
-          <div className="w-full rounded-xl border border-hairline bg-surface p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] md:p-6">
+          <div className="w-full rounded-xl border border-hairline bg-surface p-4 shadow-[inset_0_1px_0_var(--edge-highlight)] md:p-6">
             {/* Step indicator and Skip setup */}
             <div className="mb-6">
               <div className="flex items-center justify-between">
@@ -414,18 +421,42 @@ export default function OnboardingPage() {
               </form>
             )}
 
-            {/* Step 2: Your goal */}
+            {/* Step 2: Your starting point and goal */}
             {step === 2 && (
               <form onSubmit={handleStep2} className="transition-opacity duration-200 motion-reduce:transition-none">
                 <div className="mb-6">
                   <h1 className="font-display text-2xl font-semibold tracking-tight text-text-primary">
-                    What are you practising for?
+                    Where are you starting from?
                   </h1>
-                  <p className="mt-1 text-sm text-text-secondary">
-                    It shapes your daily battle. You can change it later in your profile.
-                  </p>
+                  <p className="mt-1 text-sm text-text-secondary">It decides the first page you see. Everything stays open to you.</p>
                 </div>
 
+                <div className="flex flex-col gap-2">
+                  {START_POINTS.map((s) => {
+                    const on = start === s.value;
+                    return (
+                      <button
+                        key={s.value}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setStart(on ? "" : s.value)}
+                        className={cn(
+                          "flex min-h-[60px] items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-left transition-colors",
+                          on ? "border-pattern bg-pattern-tint" : "border-hairline-strong hover:bg-surface-raised"
+                        )}
+                      >
+                        <span>
+                          <span className="block text-[15px] font-semibold leading-6 text-text-primary">{s.label}</span>
+                          <span className="block text-[13px] leading-5 text-text-secondary">{s.hint}</span>
+                        </span>
+                        {on && <Check className="h-5 w-5 shrink-0 text-pattern" strokeWidth={2} aria-hidden />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <h2 className="mt-6 text-base font-semibold leading-6 text-text-primary">What are you practising for?</h2>
+                <p className="mb-3 mt-0.5 text-[13px] leading-5 text-text-secondary">You can change it later in your profile.</p>
                 <div className="flex flex-wrap gap-2">
                   {OBJECTIVES.map((o) => {
                     const isSelected = objective === o.value;
@@ -717,7 +748,7 @@ export default function OnboardingPage() {
                       className={cn(
                         "cursor-pointer rounded-lg border p-4 transition-colors",
                         squadChoice === "create"
-                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_var(--edge-highlight)]"
                           : "border-hairline bg-surface hover:bg-surface-raised/50"
                       )}
                     >
@@ -802,7 +833,7 @@ export default function OnboardingPage() {
                       className={cn(
                         "cursor-pointer rounded-lg border p-4 transition-colors",
                         squadChoice === "join"
-                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_var(--edge-highlight)]"
                           : "border-hairline bg-surface hover:bg-surface-raised/50"
                       )}
                     >
@@ -887,7 +918,7 @@ export default function OnboardingPage() {
                       className={cn(
                         "cursor-pointer rounded-lg border p-4 transition-colors",
                         squadChoice === "solo"
-                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_var(--edge-highlight)]"
                           : "border-hairline bg-surface hover:bg-surface-raised/50"
                       )}
                     >

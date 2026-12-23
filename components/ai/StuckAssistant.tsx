@@ -146,7 +146,7 @@ export function StuckAssistant({
         type="button"
         onClick={() => void ask()}
         disabled={busy}
-        className="inline-flex h-9 min-h-[44px] cursor-pointer items-center justify-center gap-2 self-start rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-[#272830] disabled:opacity-50 md:min-h-9"
+        className="inline-flex h-9 min-h-[44px] cursor-pointer items-center justify-center gap-2 self-start rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover disabled:opacity-50 md:min-h-9"
       >
         {busy && <Spinner size="xs" />}
         Ask for a {LEVEL_LABEL[level].toLowerCase()}
