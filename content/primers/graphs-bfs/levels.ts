@@ -127,6 +127,22 @@ In the picture, the number under a stop is its fewest rides from Home.`,
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The bus trip is one question. Others are solved the same way. Three steps never change, and you choose three things.",
+        same: [
+          "Put the starting things in the waiting line and remember that you have seen them.",
+          "Take the one at the front and look at its neighbours.",
+          "Add each neighbour you have not seen to the back, and remember it.",
+        ],
+        decide: ["One step is", "Start with", "What you want"],
+        rows: [
+          { question: "What is the fewest bus rides from Home to Zoo?", picks: ["one ride to the next stop", "Home", "the number beside Zoo"] },
+          { question: "News passes from friend to friend, one day each time. After how many days has everyone heard it?", picks: ["one friend telling another", "the person who knows first", "the biggest day number"] },
+          { question: "A house has rooms joined by doors. Can you walk from the front door to the kitchen?", picks: ["going through one door", "the room by the front door", "whether the kitchen is ever reached"] },
+        ],
+      },
+      {
         kind: "check",
         question: "A new road joins Home to Lake. What is the fewest number of rides from Home to Zoo now?",
         options: ["1", "2", "3"],
@@ -160,20 +176,31 @@ In the picture, the number under a stop is its fewest rides from Home.`,
       "A maze drawn as a grid of squares is also a graph, even though nobody gives you the roads. Here you work out the neighbours as you go and count moves one layer at a time.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `A maze has walls \`+\` and open squares \`.\`. You start on one open square and move up, down, left or right. **What is the fewest moves to reach an open square on the outer border?** The start itself does not count.
-
-The rows are \`++++++\`, \`+....+\`, \`+.++..\` and \`++++++\`. The start is row 1, column 1. Rows and columns are counted from 0.`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every graph search question uses the same four steps. A **node** is one thing and its **neighbours** are the things joined to it. A **queue** is a waiting line served from the front.",
+        same: [
+          "Put the starting nodes in a queue and mark them **seen**.",
+          "Take one node out and look at its neighbours.",
+          "Add each allowed neighbour that is not seen, marking it as it joins.",
+          "If some nodes are still unseen and matter, start a new search from one.",
+        ],
+        decide: ["Node and neighbours", "Start from", "Answer"],
+        rows: [
+          { question: "Fewest moves out of a maze", picks: ["open squares and the four beside each", "the entrance", "moves when the first exit comes out"] },
+          { question: "Can point A reach point B along a list of roads?", picks: ["points and their road partners", "point A", "yes if B is reached"] },
+          { question: "How many islands are in a grid?", picks: ["land squares and the land beside each", "every unseen land square in turn", "the number of searches started"] },
+          { question: "Repaint one patch of colour", picks: ["squares of the same colour side by side", "the chosen square", "the repainted grid"] },
+        ],
       },
       {
         kind: "text",
-        heading: "The grid is the graph",
-        body: `Each open square is a node. It has an edge to each of the four squares beside it that is inside the grid and open. You never build a list of edges. You try the four directions and skip the bad ones.
+        heading: "Fill in the first row",
+        body: `A maze has walls \`+\` and open squares \`.\`. You move up, down, left or right from the start. **What is the fewest moves to an open square on the outer border?** The start itself does not count.
 
-Then run **breadth-first search** (BFS): take squares from a **queue** in the order they joined. All squares 1 move away leave before any square 2 moves away. So the first border square you take is a nearest one.
+The rows are \`++++++\`, \`+....+\`, \`+.++..\` and \`++++++\`. The start is row 1, column 1, counting from 0.
 
-Mark a square as **seen** at the moment it joins the queue.`,
+Each open square is a node. You never build a list of edges: you try the four directions and skip squares that are outside or walls. Because the queue is first in, first out, all squares 1 move away leave before any square 2 moves away. This is **breadth-first search** (BFS), and the first border square you take is a nearest one.`,
       },
       {
         kind: "graph",
@@ -277,12 +304,24 @@ Mark a square as **seen** at the moment it joins the queue.`,
 For a general graph with V nodes and E edges it is **O(V + E)**: each node once, each edge once from each end. The extra memory is the seen marks and the queue.`,
       },
       {
+        kind: "text",
+        heading: "Now change one row",
+        body: `**How many islands?** The grid rows are \`110\`, \`010\` and \`001\`, where 1 is land.
+
+Scan row by row. Row 0, column 0 is unseen land, so count 1 and search from it. It reaches the square to its right, and from there the square below. Those 3 squares are marked seen. The scan skips them, then meets row 2, column 2: unseen land, so count 2. Diagonal squares do not join. The answer is 2.
+
+No layers are needed, so a **stack** (last in, first out) works as well. That order is **depth-first search** (DFS).`,
+      },
+      {
         kind: "list",
-        heading: "When the question changes",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Can I get there at all?** A stack works too. That order is **depth-first search** (DFS): follow one way as far as it goes, then back up.",
-          "**Count the islands.** Scan every square. Each unseen land square starts a new island; search from it and mark the whole island.",
-          "**You are given a list of edges.** First build, for every node, a list of its neighbours. Add both directions if edges go both ways.",
+          "What is one node: a square, a point, a word?",
+          "From a node, which nodes can you go to? Say the rule for one step.",
+          "Where does the search start: one node, many at once, or every unseen node in turn?",
+          "Do you need fewest steps? Then use a queue and count layers. If not, a stack is fine too.",
+          "What do you note down when a node joins, and what do you return?",
         ],
       },
       {
@@ -301,6 +340,23 @@ For a general graph with V nodes and E edges it is **O(V + E)**: each node once,
     intro:
       "Why the first visit is the shortest, what happens when moves have different costs, and how one queue can handle many starting points at once.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "The steps do not change. What gets harder is deciding what a node is and where to start.",
+        same: [
+          "Queue the starts and mark them seen.",
+          "Take a node and look at its neighbours.",
+          "Queue each unseen neighbour and mark it.",
+        ],
+        decide: ["Node and neighbours", "Start from", "Answer"],
+        rows: [
+          { question: "Distance from every square to the nearest 0", picks: ["squares, four neighbours", "every 0 at once", "a distance on every square"] },
+          { question: "Which squares can drain to both oceans?", picks: ["squares, stepping same height or higher", "each ocean's edge, in two searches", "squares reached by both"] },
+          { question: "Shortest chain of words, one letter changed each time", picks: ["words that differ in one letter", "the first word", "words in the chain"] },
+          { question: "Fewest moves if you may remove k walls", picks: ["(square, removals left)", "the corner with k left", "moves at the other corner"] },
+        ],
+      },
       {
         kind: "text",
         heading: "Why the first visit is shortest",
@@ -400,6 +456,17 @@ Running a search from each rotten orange repeats work. Instead, put **all** of t
           { part: "Changing 1 to 2", text: "doubles as the seen mark." },
           { part: "The last line", text: "returns -1 when some orange can never be reached." },
         ],
+      },
+      {
+        kind: "text",
+        heading: "Start from the other end",
+        body: `**Which open squares are cut off from the border?** Proving one is cut off is awkward. Instead, start at every open square on the border and search inwards. What you never reach is cut off.
+
+For water that flows downhill, start at the ocean and walk **uphill**. A square you reach can send water back along your route.
+
+**Neighbours you work out yourself.** For the word \`hit\`, change each of its 3 letters to each of the other 25 letters, giving 75 tries, and keep the real words.
+
+**Copying a graph.** Keep a map from each old node to its new copy. It is also your seen mark.`,
       },
       {
         kind: "text",

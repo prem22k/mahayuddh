@@ -80,6 +80,22 @@ You remember four switches, however many dancers walk in.`,
         why: "Compare place by place: they differ at the 4 and the 1, giving 0101, which is 5. 9 comes from ordinary adding. 2 is what you get by keeping only the places where both have a 1.",
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The dance class is one question. Others use switches the same way. Three steps stay, and you choose two things.",
+        same: [
+          "Decide what each switch means.",
+          "Change the switches as each thing arrives.",
+          "Read the answer from the switches.",
+        ],
+        decide: ["What a switch means", "How it changes"],
+        rows: [
+          { question: "Which dance tag has no partner?", picks: ["part of a tag number", "flip it wherever the tag has a 1"] },
+          { question: "Which lamps are on after a list of button presses?", picks: ["one lamp, on or off", "a press flips that lamp"] },
+          { question: "Which toppings has anyone at the table asked for?", picks: ["one topping, wanted or not", "a request turns it on, and on stays on"] },
+        ],
+      },
+      {
         kind: "list",
         heading: "How to spot this kind of question",
         items: [
@@ -102,12 +118,29 @@ You remember four switches, however many dancers walk in.`,
 
   intermediate: {
     intro:
-      "The operators that work on bits, and a neat step that removes one 1 at a time, used to count how many switches are on.",
+      "The steps every bit question shares, the five operators, and a step that removes one 1 at a time.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every bit question has the same three steps. What differs is what a bit stands for, what you do to it, and how you read the answer.",
+        same: [
+          "**Name the bits.** Say what one 0 or 1 means.",
+          "**Apply.** Change or test a number with bit operators, one item or one bit at a time.",
+          "**Read.** Turn the final bits into the answer.",
+        ],
+        decide: ["A bit means", "Step", "Answer"],
+        rows: [
+          { question: "How many 1 bits does a number have?", picks: ["one 1 to count", "remove the lowest 1 until none is left", "the number of turns"] },
+          { question: "Which number has no twin?", picks: ["odd or even count of 1s", "XOR every number together", "the total"] },
+          { question: "How many 1 bits in each number from 0 to n?", picks: ["one 1 to count", "take the count of the number shifted right, add the last bit", "the whole list"] },
+          { question: "Longest set of words with no shared letter", picks: ["one letter is used", "join two masks only if their AND is 0", "the most 1s in a mask"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "The question",
-        body: `**How many 1 bits does 44 have?**
+        heading: "Fill in the first row",
+        body: `Take the first question in that table. **How many 1 bits does 44 have?**
 
 In **binary**, each place is worth twice the one to its right: 32, 16, 8, 4, 2, 1. Since 44 is 32 + 8 + 4, it is written \`101100\`. The answer is 3. A whole number in C++ or Java is usually 32 such **bits**.`,
       },
@@ -163,10 +196,27 @@ Do it until n is 0, and count the turns. You take one turn per 1 bit.`,
       },
       {
         kind: "text",
+        heading: "Now change one row",
+        body: "**Find how many 1 bits each number from 0 to 5 has.** Shifting right by 1 drops the last bit, and leaves a smaller number you have already counted. So the count of 5 (`101`) is the count of 2 (`10`), which is 1, plus its last bit, 1. That makes 2. The whole list is 0, 1, 1, 2, 1, 2.",
+      },
+      {
+        kind: "text",
         heading: "A number as a set",
         body: `Give each of 3 fruits its own bit: apple is worth 1, banana 2, mango 4. Their places are numbered 0, 1 and 2 from the right. The number 5 is \`101\`, so it means apple and mango. Such a number is called a **mask**.
 
 Test a fruit at place i with \`(mask >> i) & 1\`. Add it with \`mask | (1 << i)\`. Counting from 0 to 7 lists every possible basket.`,
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Ask what facts you need. Yes or no facts, or odd or even counts, fit in bits.",
+          "Say what bit i means.",
+          "Pick the operator: AND to test, OR to add, XOR to flip.",
+          "Ask how the answer reads from the final number.",
+          "Check the edges: 0, negative numbers, and the top bit.",
+        ],
       },
       {
         kind: "list",
@@ -184,6 +234,23 @@ Test a fruit at place i with \`(mask >> i) & 1\`. Add it with \`mask | (1 << i)\
     intro:
       "Why XOR cancels pairs, how to separate two unpaired numbers, what to do when items come in threes, and how to try every subset.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "The stretch questions keep the same steps. The work is in choosing what a bit means.",
+        same: [
+          "Name the bits.",
+          "Apply bit operations.",
+          "Read the answer.",
+        ],
+        decide: ["A bit means", "Step", "Answer"],
+        rows: [
+          { question: "Add without the plus sign", picks: ["part of the value", "XOR for the digits, AND shifted left for the carry", "the XOR part, once no carry is left"] },
+          { question: "Longest text with every vowel an even number of times", picks: ["a vowel seen an odd number of times", "flip it, and note where each mask first appeared", "the longest gap between equal masks"] },
+          { question: "Largest XOR of two numbers", picks: ["part of the value, from the top", "try to keep a 1 in each place", "the best that some pair reaches"] },
+          { question: "Shortest walk that touches every dot", picks: ["a dot already visited", "turn on the dot you move to", "the first walk with all bits on"] },
+        ],
+      },
       {
         kind: "text",
         heading: "Why order does not matter",
@@ -252,6 +319,11 @@ With n items, each mask from 1 to 2^n − 1 is one non-empty pick. Here masks 1 
         options: ["Yes", "No, it gives the XOR of all the single ones", "Only if the array is sorted"],
         answer: 1,
         why: "The pair cancels and everything else is mixed together. If you know the full set of values, XOR those in too: then only the doubled one survives.",
+      },
+      {
+        kind: "text",
+        heading: "Carries, masks and states",
+        body: "**Add 5 and 3.** XOR gives `110`, the sum without carrying. AND gives `001`, the places that carry; shift it left to `010`. Repeat with 6 and 2, then 4 and 4, then 0 and 8. No carry is left, so the answer is 8.\n\n[python] Cut to 32 bits with `& 0xFFFFFFFF` each time.\n\n**Vowels.** Flip a vowel's bit each time you read it. A piece has all vowels even exactly when the mask before it equals the mask at its end. So note where each mask first appears, with 0 noted before the text.\n\n**Largest XOR of 3, 10, 5.** A higher place is worth more than all lower ones together, so settle places from the top. Try to make `1000`: you need two top parts that XOR to it. 10 and 3 do. Then try `1100`: the top parts of 10 and 5 give it. In the end 15 is reached, from 10 and 5.\n\n**Visiting every dot.** A state is the dot you stand on and a mask of dots seen. Explore all walks of length 0, then 1, then 2, starting everywhere. Never repeat a state. The first mask with all bits on is the shortest.",
       },
       {
         kind: "list",

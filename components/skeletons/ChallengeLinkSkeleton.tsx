@@ -1,31 +1,26 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/States";
-import { useAuth } from "@/components/providers/AuthProvider";
-import { LoadingStatus } from "./parts";
+import { ArtifactFrame } from "@/components/recap/ArtifactChrome";
+import { LoadingStatus, Repeat, SkeletonLine } from "./parts";
 
-/**
- * /c/[id] while the challenge loads: the challenge pass. Signed out there is
- * no app shell, so the frame brings its own gutters, exactly like the page.
- */
+/** /c/[id] while the challenge loads: the same sheet and side page. */
 export function ChallengeLinkSkeleton() {
-  const { user } = useAuth();
   return (
-    <div className={cn("mx-auto w-full max-w-[780px] space-y-4", !user && "px-4 pb-12 pt-6 md:pt-10")}>
+    <ArtifactFrame signInHref="/login" className="max-w-[1040px]">
       <LoadingStatus label="Loading challenge" />
-      <div className="pass" aria-hidden>
-        <div className="pass-body space-y-4">
-          <Skeleton className="h-7 w-56" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-48" />
-          <Skeleton className="h-12 w-full" />
+      <div className="pass md:mt-2" aria-hidden>
+        <div className="pass-body">
+          <SkeletonLine className="h-[34px] md:h-10" bar="h-7" width="w-4/5" />
+          <SkeletonLine className="mt-1 h-5" bar="h-3" width="w-48" />
+          <Skeleton className="mt-6 h-20 w-full rounded-md" />
+          <Skeleton className="mt-6 h-16 w-40 rounded-md" />
+          <Skeleton className="mt-6 h-12 w-full rounded-md sm:w-48" />
         </div>
-        <div className="pass-stub">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-4 w-20" />
+        <div className="pass-stub md:w-[220px] md:flex-none md:justify-start">
+          <Repeat count={4}>{(i) => <SkeletonLine key={i} className="h-10" bar="h-3" width="w-24" />}</Repeat>
         </div>
       </div>
-    </div>
+    </ArtifactFrame>
   );
 }

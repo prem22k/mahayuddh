@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { errorLine, newLine, sameOutput, starterCode } from "../../lib/codeCheck.ts";
+import { boxName, errorLine, newLine, sameOutput, starterCode } from "../../lib/codeCheck.ts";
 import { basics } from "../../content/learn/basics/index.ts";
 
 const answers = basics.parts.flatMap((p) => p.lessons).flatMap((l) => l.blocks.filter((b) => b.kind === "try").map((b) => ({ slug: l.slug, ...b })));
 
-test("every coding task can be checked: it says what to print, and one box per lesson", () => {
+test("every coding task can be checked: it says what to print, and each box saves its own program", () => {
   assert.ok(answers.length >= 26);
   for (const a of answers) assert.ok(a.output?.trim(), a.slug);
-  assert.equal(new Set(answers.map((a) => a.slug)).size, answers.length, "the box saves one program per lesson");
+  assert.equal(new Set(answers.map((a) => `${a.slug}${boxName(a.heading)}`)).size, answers.length, "two boxes in one lesson need different headings");
 });
 
 test("starter code is the frame only", () => {

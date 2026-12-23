@@ -71,6 +71,18 @@ export const lesson: LearnLesson = {
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps every time",
+      intro: "Questions with words like cheapest, latest or each once follow these steps.",
+      same: ["Choose the rows and columns as before.", "Sort with `ORDER BY`.", "Cut with `LIMIT`, or remove repeats with `DISTINCT`, if the question asks."],
+      decide: ["Sort by", "Which way", "How many to keep"],
+      rows: [
+        { question: "The two dearest things on the menu", picks: ["`price`", "biggest first", "2"] },
+        { question: "The class list from A to Z", picks: ["`name`", "A to Z", "all"] },
+        { question: "The most recent order", picks: ["`ordered_on`", "latest first", "1"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Two cheapest",
       task: "Show the **name** and **price**, in that order, of the two cheapest items, cheapest first.",

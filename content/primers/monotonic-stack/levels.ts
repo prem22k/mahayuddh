@@ -79,6 +79,22 @@ A pile used like this is a **stack**, and one that stays in order is a **monoton
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Warmer days are one question. Change two choices and you have others.",
+        same: [
+          "Walk along the row once.",
+          "While the new item beats the top of the pile, take the top off and write its answer.",
+          "Put the new item on the pile.",
+        ],
+        decide: ["What beats the top", "What you write"],
+        rows: [
+          { question: "How many days until a warmer one?", picks: ["a warmer day", "the days waited"] },
+          { question: "For each price on a shelf, what is the next cheaper one?", picks: ["a lower price", "that price"] },
+          { question: "For each child in a line, who is the next taller one behind?", picks: ["a taller child", "that child's height"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "Why it's quick",
         body: `Each day joins the pile once and leaves at most once. So 10,000 days need at most 20,000 joins and leaves, even though one loop sits inside another.`,
@@ -109,15 +125,33 @@ A pile used like this is a **stack**, and one that stays in order is a **monoton
       "One scan finds the next greater element for every position. Choose what the stack keeps and which comparison removes it, and the same code covers several questions.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "The stack holds items still waiting, kept in order. What differs is what you keep, what beats the top, and what you write.",
+        same: [
+          "**Walk** the row once.",
+          "**Pop** while the new item beats the top, and settle what you popped.",
+          "**Push** the new item, so the stack stays in order.",
+          "**Finish.** Leftovers get the default answer.",
+        ],
+        decide: ["Keep", "Pop when", "Record"],
+        rows: [
+          { question: "Days until a warmer one", picks: ["positions", "today is warmer", "at each pop: the distance"] },
+          { question: "Price after the next price no higher", picks: ["positions", "the new price is lower or equal", "at each pop: price minus new price"] },
+          { question: "Next bigger value in a circle", picks: ["positions, two rounds", "the new value is bigger", "at each pop: the new value"] },
+          { question: "How many days back prices stayed no higher", picks: ["earlier positions", "today's price is higher or equal", "after popping: distance to the top"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Daily temperatures",
+        heading: "One row in full",
         body: `For 73, 74, 75, 71, 69, 72, 76, 73, **how many days does each day wait for a warmer one?**
 
 Keep a stack of **indices**, the positions of days with no answer yet. Their temperatures never rise from bottom to top. A new day pops every colder day on top and records the distance to each, then pushes itself.
 
 The first day that pops an index is its first warmer day. Any earlier warmer day would have popped it already.
 
-The obvious way, searching forward from every day, costs **O(n²)** on a row that keeps cooling: twice the days, about four times the work. The stack avoids that by never comparing a new day with days buried under a warmer one.`,
+Each index is pushed once and popped at most once, so the whole scan is **O(n)**: twice the input, about twice the work. Searching forward from every day would cost **O(n²)** on a row that keeps cooling.`,
       },
       {
         kind: "cells",
@@ -153,18 +187,10 @@ The obvious way, searching forward from every day, costs **O(n²)** on a row tha
       },
       {
         kind: "text",
-        heading: "Why the nested loop is still fast",
-        body: `The \`while\` can pop many at once, but each index is pushed once and popped at most once. Over the whole scan that is at most 2n stack moves: **O(n)** time, said "order n", meaning twice the input is about twice the work. The stack uses O(n) memory.`,
-      },
-      {
-        kind: "list",
-        heading: "Change the comparison",
-        items: [
-          "**Next greater.** Pop while the top is smaller than the new value.",
-          "**Next smaller.** Pop while the top is bigger.",
-          "**Previous greater or smaller.** After popping, whatever is left on top is the nearest one to the left. To leave out equal values, pop them too.",
-          "**A row that wraps around.** Go through it twice, pushing only the first time, so the end can see the start.",
-        ],
+        heading: "A second row: next lower or equal",
+        body: `A shop has prices 8, 4, 6, 2, 3. Each item's discount is the first later price that is **not higher** than its own.
+
+Now the new price beats the top when it is lower or equal. The 4 pops the 8, so 8 sells for 4. The 6 is pushed. The 2 pops 6, then 4: they sell for 4 and 2. Nothing pops the 2 or the 3, so they keep their price. The result is 4, 2, 4, 2, 3.`,
       },
       {
         kind: "code",
@@ -174,6 +200,18 @@ The obvious way, searching forward from every day, costs **O(n²)** on a row tha
         notes: [
           { part: "i % n", text: "is the remainder after dividing by `n`, which brings you back to the start." },
           { part: "i < n", text: "pushes each position only once." },
+        ],
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "What does each item need: the next or previous, bigger or smaller?",
+          "What beats the top? Say whether an equal value counts.",
+          "Do I need a distance or position? Then push positions.",
+          "Next: record for the item you pop. Previous: after popping, record for the new item from what is on top.",
+          "What do leftovers get: 0, −1 or their own value?",
         ],
       },
       {
@@ -193,8 +231,24 @@ The obvious way, searching forward from every day, costs **O(n²)** on a row tha
       "Popping an item can tell you both of its limits at once. That turns \"how wide can this stretch be?\" into the same single scan.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        same: [
+          "Walk the row once.",
+          "Pop what the new item beats.",
+          "Push the new item.",
+        ],
+        decide: ["Keep", "Pop when", "Record"],
+        rows: [
+          { question: "Largest rectangle under bars", picks: ["positions, heights rising", "the new bar is no taller", "at each pop: height × width"] },
+          { question: "Sum of every stretch's smallest value", picks: ["positions, values rising", "the new value is smaller or equal", "at each pop: value × starts × ends"] },
+          { question: "Smallest number after deleting k digits", picks: ["digits kept", "a smaller digit arrives and k is left", "the stack at the end"] },
+          { question: "How many people each person can see", picks: ["heights, walking right to left", "the current person is taller", "one per pop, plus one if someone remains"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "The largest rectangle",
+        heading: "How wide can each item stretch?",
         body: `Bars have heights 2, 1, 5, 6, 2, 3 and width 1 each. **What is the largest rectangle that fits inside them?**
 
 A rectangle is as tall as its lowest bar. So for each bar, ask how far it stretches both ways before meeting a shorter one. Keep a stack whose heights rise. When a bar is no taller than the top, pop the top. The new bar is its right limit, and the bar now on top is its left limit.

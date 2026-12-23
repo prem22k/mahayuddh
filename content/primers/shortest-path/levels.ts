@@ -121,6 +121,22 @@ In the picture, the number on a road is its minutes, and the number under a plac
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Kiran's ride is one question. Three steps never change, and you choose two things.",
+        same: [
+          "Write 0 at the start and \"?\" everywhere else.",
+          "Finish the unfinished place with the smallest number.",
+          "Try each road from it, and keep a neighbour's new number only if it is smaller.",
+        ],
+        decide: ["A road's number", "What you want"],
+        rows: [
+          { question: "What is the quickest ride from Home to School?", picks: ["minutes to ride it", "the number at School"] },
+          { question: "What is the cheapest set of bus tickets to the next town?", picks: ["the ticket price", "the number at the town"] },
+          { question: "A post van leaves the depot. What is the least distance to every village?", picks: ["kilometres", "the number at each village"] },
+        ],
+      },
+      {
         kind: "check",
         question: "The road from Shop to School is closed. What is the quickest time now?",
         options: ["11 minutes", "15 minutes", "12 minutes"],
@@ -153,20 +169,31 @@ In the picture, the number on a road is its minutes, and the number under a plac
       "A signal spreads through a network where each link takes its own time. A structure that always hands you the smallest item makes Dijkstra's method fast.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `Five machines are numbered 1 to 5. A link \`[u, v, w]\` sends from u to v only, and takes w seconds: [1,2,4], [1,3,1], [3,2,2], [2,4,1], [3,4,5], [4,5,2].
-
-A signal starts at machine 1. **When has every machine received it? Return -1 if some never do.**`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Keep the best cost found so far for every node. A **min-heap** is a container that always gives back its smallest item first. Putting an item in is a **push**. Taking it out is a **pop**.",
+        same: [
+          "Set the start's cost, leave the rest unknown, and put the start in the heap.",
+          "Take out the best entry. Skip it if a better cost is already stored.",
+          "For each neighbour, work out the cost of going through this node.",
+          "If that is better, store it and push it.",
+        ],
+        decide: ["Node and moves", "Cost of a route", "Answer"],
+        rows: [
+          { question: "When does a signal reach every machine?", picks: ["machines and one-way links", "add link times", "the largest best time"] },
+          { question: "Cross hills with the smallest biggest climb", picks: ["squares and four neighbours", "the largest step so far", "cost at the last square"] },
+          { question: "Best chance that a message gets through", picks: ["points and two-way links", "multiply the chances, larger wins", "chance at the end"] },
+          { question: "Fewest squares across a maze", picks: ["clear squares and 8 neighbours", "add 1, so a plain queue works", "count at the last square"] },
+        ],
       },
       {
         kind: "text",
-        heading: "Always take the smallest",
-        body: `Keep \`dist[v]\`, the best time found for machine v. Start with 0 for the source and infinity, a value bigger than any time, for the rest.
+        heading: "Fill in the first row",
+        body: `Five machines are numbered 1 to 5. A link \`[u, v, w]\` sends from u to v only, and takes w seconds: [1,2,4], [1,3,1], [3,2,2], [2,4,1], [3,4,5], [4,5,2]. **A signal starts at machine 1. When has every machine received it? Return -1 if some never do.**
 
-A **min-heap** is a container that always gives back its smallest item first. Put (0, source) in it. Pop the smallest (d, u), and for each link from u, check whether d plus the link's time beats \`dist[v]\`. If it does, store it and push it. This check is called **relaxing** the edge.
+Keep \`dist[v]\`, the best time for machine v, starting at 0 for machine 1 and infinity, bigger than any time, for the rest. Updating it when a link gives a better time is called **relaxing** the edge. This method is **Dijkstra's**.
 
-A machine can be in the heap twice, once with an old, worse time. When an old entry comes out, d is bigger than \`dist[u]\`, so skip it.`,
+A machine can be in the heap twice, once with an old, worse time. When that entry comes out, its time is bigger than \`dist[u]\`, so skip it.`,
       },
       {
         kind: "graph",
@@ -259,12 +286,22 @@ A machine can be in the heap twice, once with an old, worse time. When an old en
 Memory is **O(V + E)** for the links, times and heap.`,
       },
       {
+        kind: "text",
+        heading: "Now change one row",
+        body: `**Cross a grid of heights with the smallest biggest step.** The rows are 1 2 2, then 3 8 2, then 5 3 5, from top left to bottom right.
+
+A route now costs \`max(cost so far, step)\`, not a sum. Along the top and down the right, the heights are 1, 2, 2, 2, 5. The steps are 1, 0, 0 and 3, so it costs 3. Down the left and along the bottom they are 1, 3, 5, 3, 5. Every step is 2, so it costs 2, the answer. The heap finds it because it always extends the cheapest route first.`,
+      },
+      {
         kind: "list",
-        heading: "When the cost changes",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Worst step on a path**, such as the biggest climb on a hike: use `max(d, step)` in place of `d + step`.",
-          "**Highest chance of success:** multiply the chances and pop the largest first.",
-          "**Every link costs the same:** a plain queue is enough. That is breadth-first search.",
+          "What is a node, and where can you move from it?",
+          "How does one more step change the cost? Add, take the larger, or multiply?",
+          "Can a route ever get better by going further? If it can, this method is not safe.",
+          "Are all steps equal? Use a plain queue. Otherwise use a heap.",
+          "Do you stop at one goal, or finish and look at every node?",
         ],
       },
       {
@@ -283,6 +320,24 @@ Memory is **O(V + E)** for the links, times and heap.`,
     intro:
       "Where Dijkstra's promise fails, how to limit the number of steps in a route, and a faster method when every cost is 0 or 1.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "Most keep the loop and change one choice. The explanations below cover the ones that need more.",
+        same: [
+          "Store the best cost for each node.",
+          "Take the best waiting node.",
+          "Try each move, and keep it if it is better.",
+        ],
+        decide: ["Node and moves", "Cost of a route", "Answer"],
+        rows: [
+          { question: "Earliest time to swim across rising water", picks: ["squares, four neighbours", "the highest square so far", "cost at the last square"] },
+          { question: "How many routes take the least time?", picks: ["junctions and roads", "add times, and count ties", "the count at the end"] },
+          { question: "Fewest arrows to change to get across", picks: ["squares, four moves", "0 with the arrow, 1 against", "cost at the last square"] },
+          { question: "Cheapest flight with at most k stops", picks: ["cities and flights", "add prices, k + 1 rounds", "price at the destination"] },
+          { question: "Earliest arrival when squares open late", picks: ["squares, one move a second", "wait by stepping back and forth", "time at the last square"] },
+        ],
+      },
       {
         kind: "text",
         heading: "A negative edge breaks the promise",
@@ -360,6 +415,13 @@ The code in the intermediate level would push A again and repair itself, but by 
         notes: [
           { part: "Adding at the front", text: "is for a square that costs no more, so it goes next." },
         ],
+      },
+      {
+        kind: "text",
+        heading: "When you have to wait",
+        body: `**Each second you must move, and a square opens at a set time.** You are beside a square at second 1, and it opens at second 5. You cannot stand still, but you can step back and forth, using 2 seconds each time. So you can enter it at second 2, 4, 6 and so on. The first of these that is 5 or more is 6.
+
+The arrival time is this step's cost, and arriving earlier is never worse, so Dijkstra still works. If both squares beside the start open after second 1, you can never make the first move.`,
       },
       {
         kind: "check",

@@ -2,34 +2,15 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRightLeft,
-  ArrowUpRight,
-  BadgeCheck,
-  BookOpen,
-  Ellipsis,
-  Eye,
-  Flag,
-  Flame,
-  Lightbulb,
-  Swords,
-  Target,
-  Timer,
-} from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
-import {
-  VerifiedBadge,
-  SelfReportedBadge,
-  DifficultyBadgeNew,
-  PatternChip,
-} from "@/components/ui/Badge";
+import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { blockUser, reportFeedEvent, type RankedFeedEvent } from "@/lib/data/feed";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { FEED_ACTIONS, actionabilityLabel, solveEvidence } from "@/lib/feedPolicy";
 import { LEVEL_LABEL } from "@/lib/stuckLadder";
 import { shownSolveSec, titleFromSlug } from "@/lib/format";
 import { track } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
 import type { StuckLevel } from "@/types/database";
 
 /** Catalog facts for a slug, looked up once per page of events. */
@@ -176,12 +157,12 @@ function RowMenu({
   };
 
   return (
-    <div className="relative -mr-2 -mt-2 shrink-0 md:-mr-1 md:-mt-1">
+    <div className="relative -mr-2 -mt-2.5 shrink-0">
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="More actions"
         aria-expanded={open}
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-raised hover:text-text-primary md:min-h-0 md:min-w-0 md:p-1.5"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-raised hover:text-text-primary"
       >
         <Ellipsis className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </button>
@@ -210,7 +191,7 @@ function RowMenu({
         </>
       )}
       {note && (
-        <span className="absolute right-0 top-full z-20 mt-1 whitespace-nowrap text-xs text-text-tertiary">
+        <span className="absolute right-0 top-full z-20 mt-1 whitespace-nowrap rounded-md border border-hairline-strong bg-surface px-2 py-1 text-[13px] text-text-secondary">
           {note}
         </span>
       )}
@@ -218,96 +199,18 @@ function RowMenu({
   );
 }
 
-/**
- * Row actions: a bordered 32px chip on phones (with a 44px hit area), a quiet
- * ghost button from md up — the two Stitch frames draw them differently.
- */
+/** Row actions are quiet pen-blue words, 44px tall on phones. */
 export const feedActionCls =
-  "relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 md:text-sm md:before:hidden";
-const actionTone = {
-  quiet:
-    "border-hairline bg-surface-raised text-text-primary hover:border-hairline-strong md:border-transparent md:bg-transparent md:text-text-secondary md:hover:bg-surface-raised md:hover:text-text-primary",
-  gold: "border-hairline bg-primary-tint text-primary hover:border-hairline-strong md:border-transparent md:bg-transparent md:text-text-secondary md:hover:bg-surface-raised md:hover:text-text-primary",
-  raised:
-    "border-hairline bg-surface-raised text-text-primary hover:border-hairline-strong hover:bg-surface-overlay",
-} as const;
+  "inline-flex min-h-[44px] items-center text-sm font-semibold leading-5 text-pattern underline-offset-[3px] hover:underline md:min-h-[32px]";
 
-function ActionLink({
-  href,
-  onClick,
-  icon,
-  tone = "quiet",
-  children,
-}: {
-  href: string;
-  onClick?: () => void;
-  icon?: React.ReactNode;
-  tone?: keyof typeof actionTone;
-  children: React.ReactNode;
-}) {
+/** One post's space on the sheet; rows are divided by the list, not boxed. */
+export const feedRowCls = "flex gap-3 px-4 py-4 sm:px-8";
+
+function ActionLink({ href, onClick, children }: { href: string; onClick?: () => void; children: React.ReactNode }) {
   return (
-    <Link href={href} onClick={onClick} className={cn(feedActionCls, actionTone[tone])}>
-      {icon}
+    <Link href={href} onClick={onClick} className={feedActionCls}>
       {children}
     </Link>
-  );
-}
-
-const iconCls = "h-4 w-4";
-
-/** Mini proof embed for solve rows: title, number, pattern, time. */
-function MiniProof({ ev, meta }: { ev: RankedFeedEvent; meta?: ProblemMeta }) {
-  const t = metaDuration(ev);
-  const pattern = metaPattern(ev);
-  const difficulty = ev.difficulty ? String(ev.difficulty) : meta?.difficulty ?? null;
-  const title = ev.problem_title || meta?.title || "A problem";
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-well p-3 md:p-3.5">
-      <div className="min-w-0 flex-1 space-y-2 md:space-y-1.5">
-        <div className="flex min-w-0 items-center justify-between gap-2 md:justify-start">
-          <span className="truncate text-sm font-semibold text-text-primary md:font-medium">
-            {title}
-          </span>
-          {meta?.number && (
-            <span className="shrink-0 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary tnum">
-              No. {meta.number}
-            </span>
-          )}
-        </div>
-        {(pattern || difficulty || t != null) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 md:justify-start">
-            <span className="flex flex-wrap items-center gap-2">
-              {pattern && <PatternChip label={pattern} className="h-6 rounded-xs px-2" />}
-              {difficulty && <DifficultyBadgeNew difficulty={difficulty} size="sm" />}
-            </span>
-            {t != null && (
-              <span className="inline-flex h-6 items-center gap-1 rounded-xs border border-hairline bg-verified-tint px-2 font-mono text-sm font-medium text-verified tnum md:hidden">
-                <Timer className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-                {fmtClock(t)}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-      {t != null && (
-        <span className="hidden shrink-0 text-right type-mono-lg tracking-tight text-primary md:block">
-          {fmtClock(t)}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** A quote the author attached. Teaching reads as an excerpt; everything else as a note. */
-function Caption({ text, teach }: { text: string; teach: boolean }) {
-  return teach ? (
-    <blockquote className="rounded-md border-l-2 border-pattern bg-well/60 p-3 text-sm leading-6 text-text-primary">
-      &ldquo;{text}&rdquo;
-    </blockquote>
-  ) : (
-    <blockquote className="border-l-2 border-primary/40 pl-3 text-sm italic leading-6 text-text-secondary">
-      &ldquo;{text}&rdquo;
-    </blockquote>
   );
 }
 
@@ -366,7 +269,7 @@ export function FeedEventCard({
           solved {object("a problem")}
           {t != null && (
             <>
-              {" "}in <span className="font-mono text-text-primary tnum">{fmtClock(t)}</span>
+              {" "}in <span className="text-text-primary tnum">{fmtClock(t)}</span>
             </>
           )}
         </>
@@ -416,47 +319,27 @@ export function FeedEventCard({
       verb = <>· {TYPE_LABEL[ev.event_type] || ev.event_type}</>;
   }
 
-  // Inline flow rather than flex items: the sentence wraps word by word on
-  // phones instead of dropping the whole verb phrase onto its own line.
-  const tag = "ml-1.5 align-middle";
   const headline = (
-    <p className="text-sm leading-6 text-text-secondary">
+    <p className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
       <span className="font-semibold text-text-primary">{name}</span> {verb}
-      {solve && verified === true && (
-        <>
-          <VerifiedBadge
-            className={cn(tag, "hidden h-5 rounded-full border border-verified/25 px-2 text-[11px] md:inline-flex")}
-          />
-          <BadgeCheck
-            className="ml-1 inline-block h-4 w-4 align-[-3px] text-verified md:hidden"
-            strokeWidth={1.75}
-            aria-label="Verified"
-          />
-        </>
-      )}
-      {solve && verified === false && <SelfReportedBadge className={cn(tag, "h-5 text-[11px]")} />}
-      {ev.event_type === "teach" && pattern && (
-        <PatternChip label={pattern} className={cn(tag, "h-5 rounded-xs px-2 text-[11px]")} />
-      )}
-      {(ev.event_type === "challenge" || ev.event_type === "complete" || ev.event_type === "completed") &&
-        difficulty && <DifficultyBadgeNew difficulty={difficulty} size="sm" className={tag} />}
     </p>
   );
+  const byline = (
+    <p className="text-sm leading-5 text-text-secondary">
+      <span className="tnum">{timeAgo(ev.created_at)}</span>
+      {solve && verified === true && <span className="text-verified">, checked with LeetCode</span>}
+      {solve && verified === false && <span>, self-reported</span>}
+    </p>
+  );
+  const avatar = <Avatar name={name} src={ev.actor?.avatar_url} size="md" />;
 
   if (milestone) {
     return (
-      <article
-        aria-label={describe(ev, meta)}
-        className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-surface p-3 transition-colors hover:border-hairline-strong md:p-4"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary-tint text-primary md:h-10 md:w-10 md:rounded-full">
-            <Flame className="h-5 w-5" strokeWidth={1.5} fill="currentColor" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            {headline}
-            <p className="text-xs text-text-tertiary">{timeAgo(ev.created_at)}</p>
-          </div>
+      <article aria-label={describe(ev, meta)} className={feedRowCls}>
+        {avatar}
+        <div className="min-w-0 flex-1">
+          {headline}
+          {byline}
         </div>
         {!isSelf && <RowMenu ev={ev} onDone={onChanged} />}
       </article>
@@ -472,7 +355,6 @@ export function FeedEventCard({
         key="compare"
         href={`/practice/${ev.problem_slug}/compare`}
         onClick={() => track("feed_action", { via: "compare" })}
-        icon={<ArrowRightLeft className={iconCls} strokeWidth={1.5} aria-hidden />}
       >
         Compare
       </ActionLink>
@@ -484,8 +366,6 @@ export function FeedEventCard({
         key="challenge"
         href={`/challenges?to=${ev.user_id}`}
         onClick={() => track("feed_action", { via: "challenge_back" })}
-        tone="gold"
-        icon={<Swords className={iconCls} strokeWidth={1.5} aria-hidden />}
       >
         Challenge {name}
       </ActionLink>
@@ -497,7 +377,6 @@ export function FeedEventCard({
         key="read"
         href={`/approach/${ev.object_id}`}
         onClick={() => track("feed_action", { via: "read_approach" })}
-        icon={<BookOpen className={iconCls} strokeWidth={1.5} aria-hidden />}
       >
         Read approach
       </ActionLink>
@@ -505,25 +384,14 @@ export function FeedEventCard({
   }
   if (ev.event_type === "challenge" || ev.event_type === "complete" || ev.event_type === "completed") {
     actions.push(
-      <ActionLink
-        key="view"
-        href="/challenges"
-        onClick={() => track("feed_action", { via: "view_challenge" })}
-        icon={<Eye className={iconCls} strokeWidth={1.5} aria-hidden />}
-      >
+      <ActionLink key="view" href="/challenges" onClick={() => track("feed_action", { via: "view_challenge" })}>
         View challenge
       </ActionLink>
     );
   }
   if (ev.event_type === "stuck") {
     actions.push(
-      <ActionLink
-        key="help"
-        href="/stuck"
-        onClick={() => track("feed_action", { via: "help" })}
-        tone="raised"
-        icon={<Lightbulb className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />}
-      >
+      <ActionLink key="help" href="/stuck" onClick={() => track("feed_action", { via: "help" })}>
         {ev.actor ? `Help ${name}` : "Help"}
       </ActionLink>
     );
@@ -539,7 +407,6 @@ export function FeedEventCard({
         key="open"
         href={`/practice/${ev.problem_slug}`}
         onClick={() => track("feed_action", { via: "open_problem" })}
-        icon={<ArrowUpRight className={iconCls} strokeWidth={1.5} aria-hidden />}
       >
         Open
       </ActionLink>
@@ -549,73 +416,61 @@ export function FeedEventCard({
   const improvedFrom = metaNumber(ev, "previous_failed_sec");
   const improvedTo = metaNumber(ev, "solved_sec");
 
+  const showFacts =
+    ((solve && importCount(ev) == null) || ev.event_type === "teach" || ev.event_type === "challenge" ||
+      ev.event_type === "complete" || ev.event_type === "completed") &&
+    (difficulty || pattern || (solve && meta?.number));
+
   return (
-    <article
-      aria-label={describe(ev, meta)}
-      className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-3 transition-colors hover:border-hairline-strong md:p-4"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2 md:gap-3">
-          <Avatar name={name} src={ev.actor?.avatar_url} size="md" className="md:h-9 md:w-9" />
+    <article aria-label={describe(ev, meta)} className={feedRowCls}>
+      {avatar}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             {headline}
-            <p className="text-xs text-text-tertiary">{timeAgo(ev.created_at)}</p>
+            {byline}
           </div>
+          {!isSelf && <RowMenu ev={ev} onDone={onChanged} />}
         </div>
-        {!isSelf && <RowMenu ev={ev} onDone={onChanged} />}
+
+        {showFacts && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {difficulty && <DifficultyBadgeNew difficulty={difficulty} size="sm" />}
+            {pattern && <PatternChip label={pattern} />}
+            {solve && meta?.number && <span className="text-[13px] leading-5 text-text-secondary tnum">Number {meta.number}</span>}
+          </p>
+        )}
+
+        {ev.event_type === "stuck" && level && (
+          <p className="mt-1 text-sm leading-5 text-text-secondary">Wants: {LEVEL_LABEL[level].toLowerCase()}</p>
+        )}
+        {ev.event_type === "challenge" && t != null && (
+          <p className="mt-1 text-sm leading-5 text-text-secondary">
+            Time to beat: <span className="font-semibold text-text-primary tnum">{fmtClock(t)}</span>
+          </p>
+        )}
+        {ev.event_type === "improve" && improvedTo != null && (
+          <p className="mt-1 text-sm leading-5 text-text-secondary">
+            {improvedFrom != null ? `Failed at ${fmtClock(improvedFrom)} before. ` : ""}
+            Now <span className="font-semibold text-verified tnum">{fmtClock(improvedTo)}</span>
+          </p>
+        )}
+
+        {/* What the author wrote, in the reading face. */}
+        {caption && (
+          <blockquote className="mt-2 max-w-[62ch] whitespace-pre-wrap font-display text-base leading-7 text-text-primary [overflow-wrap:anywhere]">
+            {caption}
+          </blockquote>
+        )}
+
+        {usefulness > 0 && (
+          <p className="mt-1 text-sm leading-5 text-text-secondary">
+            {actionabilityLabel(usefulness, (now - new Date(ev.created_at).getTime()) / 3600000)}
+          </p>
+        )}
+
+        {actions.length > 0 && <div className="mt-1 flex flex-wrap items-center gap-x-5">{actions}</div>}
       </div>
-
-      {solve && (ev.problem_title || ev.problem_slug) && <MiniProof ev={ev} meta={meta} />}
-
-      {ev.event_type === "stuck" ? (
-        (level || caption) && (
-          <div className="space-y-1.5 rounded-md border border-hairline bg-well p-3">
-            {level && (
-              <span className="inline-flex h-5 items-center rounded-xs border border-primary/20 bg-primary-tint px-1.5 font-mono text-xs font-medium tracking-[0.06em] text-primary">
-                {LEVEL_LABEL[level]}
-              </span>
-            )}
-            {caption && (
-              <p className="text-xs italic leading-5 text-text-secondary">&ldquo;{caption}&rdquo;</p>
-            )}
-          </div>
-        )
-      ) : (
-        caption && <Caption text={caption} teach={ev.event_type === "teach"} />
-      )}
-
-      {ev.event_type === "challenge" && t != null && (
-        <div className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-well p-3">
-          <span className="flex items-center gap-2.5 text-xs text-text-secondary">
-            <Flag className="h-[18px] w-[18px] text-primary" strokeWidth={1.5} aria-hidden />
-            Target
-          </span>
-          <span className="font-mono text-sm font-semibold text-primary tnum">Beat {fmtClock(t)}</span>
-        </div>
-      )}
-
-      {ev.event_type === "improve" && improvedTo != null && (
-        <div className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-well p-3">
-          <span className="flex items-center gap-2.5 text-xs text-text-secondary">
-            <Target className="h-[18px] w-[18px] text-verified" strokeWidth={1.5} aria-hidden />
-            {improvedFrom != null ? `Failed at ${fmtClock(improvedFrom)} before` : "Solved"}
-          </span>
-          <span className="font-mono text-sm font-semibold text-verified tnum">{fmtClock(improvedTo)}</span>
-        </div>
-      )}
-
-      {usefulness > 0 && (
-        <p className="flex items-center gap-2 rounded-xs border border-hairline bg-surface-raised/60 px-2.5 py-1.5 text-xs text-text-secondary">
-          <Lightbulb className="h-[15px] w-[15px] shrink-0 text-verified" strokeWidth={1.5} aria-hidden />
-          {actionabilityLabel(usefulness, (now - new Date(ev.created_at).getTime()) / 3600000)}
-        </p>
-      )}
-
-      {actions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 md:gap-1 md:border-t md:border-hairline md:pt-2">
-          {actions}
-        </div>
-      )}
     </article>
   );
 }

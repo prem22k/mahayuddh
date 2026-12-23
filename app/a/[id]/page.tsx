@@ -6,7 +6,15 @@ import { getServiceClient } from "@/lib/supabase/service";
 import { safeNext } from "@/lib/safeNext";
 import { ShareRow } from "@/components/ui/ShareRow";
 import { TrackVisit } from "@/components/ui/TrackVisit";
-import { ApproachHeaderCard, CoreIdeaCard, ApproachDetails } from "@/components/approach/ApproachParts";
+import { Crumbs } from "@/components/learn/Crumbs";
+import {
+  ApproachHeader,
+  ApproachSteps,
+  ApproachWatchOut,
+  CoreIdea,
+  approachSection,
+  approachSheet,
+} from "@/components/approach/ApproachParts";
 import { ApproachCode } from "@/components/approach/ApproachCode";
 import { pickSolveProof, type SolveProof } from "@/components/approach/solveProof";
 import type { Approach, Problem, ProblemEvent } from "@/types/database";
@@ -131,8 +139,8 @@ export default async function PublicApproachPage({
 
   return (
     <div className="min-h-screen bg-canvas text-text-primary">
-      <header className="mx-auto flex h-14 w-full max-w-reading items-center justify-between px-4">
-        <Link href="/welcome" className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
+      <header className="mx-auto flex h-14 w-full max-w-[760px] items-center justify-between px-4">
+        <Link href="/welcome" className="flex items-center gap-2 font-brand text-lg font-semibold tracking-tight">
           <LogoMark className="h-5 w-5" />
           Mahayuddh
         </Link>
@@ -152,63 +160,55 @@ export default async function PublicApproachPage({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-reading flex-col gap-5 px-4 pb-16 pt-6 md:gap-6">
+      <main className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 pb-16 pt-6">
         <Suspense fallback={null}>
           <TrackVisit artifact={`approach:${id}`} />
         </Suspense>
 
-        <nav aria-label="Breadcrumb">
-          <Link
-            href={`/practice/${approach.problem_slug}`}
-            className="inline-flex min-h-[44px] items-center text-sm font-medium leading-5 text-text-secondary transition-colors hover:text-text-primary"
-          >
-            Practice / {problemTitle} / @{authorName}&rsquo;s approach
-          </Link>
-        </nav>
+        <Crumbs trail={[[problemTitle, `/practice/${approach.problem_slug}`]]} />
 
-        <ApproachHeaderCard
-          username={authorName}
-          avatarUrl={authorAvatar}
-          visibility={approach.visibility}
-          createdAt={approach.created_at}
-          forkCount={approach.fork_count ?? null}
-          problem={{
-            number: problem?.question_id || null,
-            title: problemTitle,
-            difficulty: problem?.difficulty ?? null,
-            href: `/practice/${approach.problem_slug}`,
-          }}
-          pattern={approach.pattern}
-          proof={proof}
-        />
-
-        <CoreIdeaCard text={approach.core_idea} />
-
-        <ApproachDetails
-          time={approach.complexity_time}
-          space={approach.complexity_space}
-          keyDetail={approach.key_detail}
-          edgeCases={approach.edge_cases}
-          mistakes={approach.mistakes}
-        />
-
-        {/* A shared approach is meant to be read: the code is open here. */}
-        {approach.code && <ApproachCode code={approach.code} spoiler={false} />}
-
-        <div className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between md:p-4">
-          <ShareRow
-            path={artifactPath}
-            artifact={{ kind: "approach", id }}
-            text={shareText}
-            label="Share"
+        <article className={approachSheet}>
+          <ApproachHeader
+            username={authorName}
+            avatarUrl={authorAvatar}
+            visibility={approach.visibility}
+            createdAt={approach.created_at}
+            forkCount={approach.fork_count ?? null}
+            problem={{
+              number: problem?.question_id || null,
+              title: problemTitle,
+              difficulty: problem?.difficulty ?? null,
+              href: `/practice/${approach.problem_slug}`,
+            }}
+            pattern={approach.pattern}
+            proof={proof}
           />
-          <Link
-            href={`/login?mode=signup&next=${nextParam}`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-          >
-            Start your squad
-          </Link>
-        </div>
+
+          <CoreIdea text={approach.core_idea} />
+          <ApproachSteps
+            time={approach.complexity_time}
+            space={approach.complexity_space}
+            keyDetail={approach.key_detail}
+          />
+          {/* A shared approach is meant to be read: the code is open here. */}
+          {approach.code && <ApproachCode code={approach.code} spoiler={false} />}
+          <ApproachWatchOut edgeCases={approach.edge_cases} mistakes={approach.mistakes} />
+
+          <div className={`${approachSection} flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
+            <ShareRow
+              path={artifactPath}
+              artifact={{ kind: "approach", id }}
+              text={shareText}
+              label="Share"
+            />
+            <Link
+              href={`/login?mode=signup&next=${nextParam}`}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+            >
+              Start your squad
+            </Link>
+          </div>
+        </article>
       </main>
     </div>
   );

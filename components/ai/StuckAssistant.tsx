@@ -94,18 +94,11 @@ export function StuckAssistant({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface-raised p-4">
-      <SarathiHeader
-        title="Ask Sarathi"
-        blurb="Your guide steers, you fight. Hints only, at the level you choose, never above it."
-      />
+    <div className="flex flex-col gap-3 border-t border-hairline pt-4">
+      <SarathiHeader title="Ask Sarathi" blurb="Hints only, at the level you choose, never above it." />
 
-      <div className="flex flex-col gap-1.5">
-        <div
-          role="group"
-          aria-label="Assistant level"
-          className="flex flex-wrap items-center gap-1 rounded-md border border-hairline bg-well p-1"
-        >
+      <div className="flex flex-col gap-1">
+        <div role="group" aria-label="Assistant level" className="flex flex-wrap items-center gap-2">
           {allowedLevels.map((l, i) => (
             <button
               key={l}
@@ -113,10 +106,10 @@ export function StuckAssistant({
               aria-pressed={level === l}
               onClick={() => setLevel(l)}
               className={cn(
-                "flex min-h-[44px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm border px-3 py-1.5 text-xs font-medium leading-4 transition-colors md:min-h-0",
+                "inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap rounded-md border px-3 text-sm transition-colors md:min-h-9",
                 level === l
-                  ? "border-pattern/40 bg-pattern-tint font-semibold text-pattern"
-                  : "border-transparent text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                  ? "border-hairline-strong bg-primary-tint font-semibold text-text-primary"
+                  : "border-hairline text-text-secondary hover:bg-surface-raised hover:text-text-primary"
               )}
             >
               {i + 1}. {LEVEL_LABEL[l]}
@@ -124,7 +117,7 @@ export function StuckAssistant({
           ))}
         </div>
         {allowedLevels.length < STUCK_LEVELS.length && (
-          <span className="px-1 font-mono text-[11px] font-medium text-text-tertiary">
+          <span className="text-sm text-text-secondary">
             You asked for {LEVEL_LABEL[requestedLevel].toLowerCase()}. Nothing above it.
           </span>
         )}
@@ -139,37 +132,35 @@ export function StuckAssistant({
         onChange={(e) => setRequest(e.target.value)}
         rows={2}
         placeholder="What have you tried? (optional)"
-        className="w-full resize-y rounded-lg border border-hairline bg-well p-3 text-sm leading-5 text-text-primary placeholder:text-text-disabled focus:border-hairline-strong focus:outline-hidden"
+        className="w-full resize-y rounded-md border border-hairline-strong bg-well p-3 text-[15px] leading-6 text-text-primary placeholder:text-text-tertiary"
       />
 
       <button
         type="button"
         onClick={() => void ask()}
         disabled={busy}
-        className="inline-flex h-9 min-h-[44px] cursor-pointer items-center justify-center gap-2 self-start rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover disabled:opacity-50 md:min-h-9"
+        className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 self-start rounded-md bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
       >
         {busy && <Spinner size="xs" />}
         Ask for a {LEVEL_LABEL[level].toLowerCase()}
       </button>
 
       {blocked && (
-        <div className="flex flex-col gap-1 rounded-lg border border-hairline bg-well p-3">
-          <p className="text-sm leading-5 text-text-secondary">{blocked}</p>
-          <p className="text-xs leading-4 text-text-tertiary">
-            Sarathi never makes up an answer to fill the gap.
-          </p>
+        <div role="status">
+          <p className="text-[15px] leading-6 text-text-primary">{blocked}</p>
+          <p className="text-sm text-text-secondary">Sarathi never makes up an answer to fill the gap.</p>
         </div>
       )}
 
       {answer && (
-        <div className="flex flex-col gap-1.5 rounded-lg border border-hairline bg-well p-4">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-pattern">
-            {LEVEL_LABEL[answeredLevel ?? level]}
-          </span>
-          <p className="whitespace-pre-wrap text-[15px] leading-6 text-text-primary">{answer}</p>
+        <div className="flex flex-col gap-1">
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-6 text-text-primary">
+            <span className="font-semibold">Sarathi ({LEVEL_LABEL[answeredLevel ?? level].toLowerCase()}): </span>
+            {answer}
+          </p>
           {pulledDown && (
-            <p className="text-xs leading-4 text-text-secondary">
-              Pulled back to your level — the answer came in above what you asked for.
+            <p className="text-sm text-text-secondary">
+              Pulled back to your level. The answer came in above what you asked for.
             </p>
           )}
         </div>

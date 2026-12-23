@@ -138,9 +138,17 @@
   left: 0;
   bottom: 0;
   width: var(--sidebar-width);
-  background: var(--surface);
-  border-right: 1px solid var(--hairline);
+  background: var(--surface-raised);
   z-index: 100;
+  /* The page's edge. A line rather than a border, so the open tab can cover it. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 1px;
+    background: var(--hairline-strong);
+    pointer-events: none;
+  }
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -169,6 +177,32 @@
 
   @media (max-width: 767px) {
     display: none;
+  }
+}
+
+/* The left edge of the app works like the index tabs of a book: the open
+   section's tab is the same paper as the page and runs into it. */
+@utility index-tab {
+  position: relative;
+  z-index: 1;
+  margin-right: -12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  color: var(--text-secondary);
+  transition: background var(--dur-hover) ease-out, color var(--dur-hover) ease-out;
+  &:hover {
+    color: var(--text-primary);
+    background: var(--surface-overlay);
+  }
+  &[aria-current='page'] {
+    background: var(--canvas);
+    border-color: var(--hairline-strong);
+    color: var(--text-primary);
+    font-weight: 600;
   }
 }
 
@@ -405,25 +439,15 @@
   width: 100%;
   max-width: var(--dock-max);
   height: 56px;
-  border-radius: 16px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 0 12px;
-  background: var(--surface-raised);
+  background: var(--surface);
   border: 1px solid var(--hairline-strong);
   box-shadow: 0 12px 32px -8px rgba(40, 34, 20, 0.28);
   position: relative;
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 12px;
-    right: 12px;
-    height: 1px;
-    background: var(--edge-highlight);
-    pointer-events: none;
-  }
 }
 
 @utility solve-dock-idle {
@@ -437,31 +461,19 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
-  padding: 0 4px 0 16px;
-  border-radius: 9999px;
-  background: var(--surface-raised);
+  height: 52px;
+  padding: 0 6px 0 16px;
+  border-radius: 12px;
+  background: var(--surface);
   border: 1px solid var(--hairline-strong);
   box-shadow: 0 12px 32px -8px rgba(40, 34, 20, 0.28);
 }
 
 @utility card {
-  /* ── Cards ─────────────────────────────────────────── */
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: 12px;
   padding: 24px;
-  position: relative;
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 12px;
-    right: 12px;
-    height: 1px;
-    background: var(--edge-highlight);
-    pointer-events: none;
-  }
   @media (max-width: 767px) {
     padding: 16px;
   }
@@ -479,23 +491,13 @@
 }
 
 @utility pass {
-  /* ── The Pass (signature) ──────────────────────────── */
+  /* A sheet in two parts: the main page, and a side page with the facts. */
   display: flex;
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px -8px rgba(40, 34, 20, 0.2);
   overflow: hidden;
-  position: relative;
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 16px;
-    right: 16px;
-    height: 1px;
-    background: var(--edge-highlight);
-    pointer-events: none;
-  }
   @media (max-width: 767px) {
     flex-direction: column;
   }
@@ -511,74 +513,20 @@
 }
 
 @utility pass-stub {
-  flex: 0 0 28%;
+  flex: 0 0 30%;
   background: var(--surface-raised);
-  border-left: 1px dashed var(--hairline-strong);
+  border-left: 1px solid var(--hairline-strong);
   padding: 24px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  position: relative;
-  &::before {
-    content: '';
-    position: absolute;
-    left: -9px;
-    width: 16px;
-    height: 16px;
-    border-radius: 9999px;
-    background: var(--canvas);
-    border: 1px solid var(--hairline);
-  }
-  &::after {
-    content: '';
-    position: absolute;
-    left: -9px;
-    width: 16px;
-    height: 16px;
-    border-radius: 9999px;
-    background: var(--canvas);
-    border: 1px solid var(--hairline);
-  }
-  &::before {
-    top: -9px;
-    border-top-color: transparent;
-  }
-  &::after {
-    bottom: -9px;
-    border-bottom-color: transparent;
-  }
+  gap: 12px;
   @media (max-width: 767px) {
     border-left: none;
-    border-top: 1px dashed var(--hairline-strong);
+    border-top: 1px solid var(--hairline-strong);
+    padding: 16px;
     flex-basis: auto;
-    &::before {
-      top: -9px;
-      bottom: auto;
-    }
-    &::after {
-      top: -9px;
-      bottom: auto;
-    }
-    &::before {
-      left: -9px;
-    }
-    &::after {
-      left: auto;
-      right: -9px;
-    }
   }
-}
-
-@utility pass-serial {
-  font-family: var(--font-mono-face);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 @utility type-display-md {
@@ -608,19 +556,18 @@
 }
 
 @utility type-mono-display {
-  font-family: var(--font-mono-face);
+  font-family: var(--font-sans);
   font-size: 48px;
   font-weight: 500;
   line-height: 48px;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   font-feature-settings:
-    'tnum' 1,
-    'zero' 1;
+    'tnum' 1;
 }
 
 @utility type-mono-lg {
-  font-family: var(--font-mono-face);
+  font-family: var(--font-sans);
   font-size: 20px;
   font-weight: 500;
   line-height: 28px;
@@ -633,14 +580,14 @@
 }
 
 @utility modal-panel {
-  background: var(--surface-raised);
+  background: var(--surface);
   border: 1px solid var(--hairline-strong);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: 0 24px 64px -16px rgba(40, 34, 20, 0.28);
 }
 
 @utility popover-panel {
-  background: var(--surface-raised);
+  background: var(--surface);
   border: 1px solid var(--hairline-strong);
   border-radius: 12px;
   box-shadow: 0 8px 24px -8px rgba(40, 34, 20, 0.2);
@@ -654,7 +601,7 @@
   border-radius: 4px;
   background: var(--surface-overlay);
   color: var(--text-secondary);
-  font-family: var(--font-mono-face);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;

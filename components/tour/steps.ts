@@ -29,29 +29,28 @@ export type TourStep = {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "battle",
-    title: "Today's battle",
-    body: "One problem a day, the same one for your whole squad. Start battle runs a timer, and your squad sees who solved it and how fast. A new pick lands at midnight.",
-    // On /home: the Arena Pass itself (the first Pass on the page, targeted by
-    // class so the home page carries no tour markup). Anywhere else the tour
+    title: "Today's question",
+    body: "One question a day, the same one for your whole squad. Starting it runs a timer, and your squad sees who solved it and how fast. A new pick lands at midnight.",
+    // On /home: today's question. Anywhere else the tour
     // starts (right after onboarding): the Arena entry in the nav.
     targets: [
-      { selector: "main .pass", placement: "bottom", scroll: true },
+      { selector: '[data-tour="today"]', placement: "bottom", scroll: true },
       {
         selector: '[data-tour="nav-arena"]',
         placement: "right",
-        body: "Today's battle lives in the Arena: one problem a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
+        body: "Today's question lives in the Arena: one a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
       },
       {
         selector: '[data-tour="tab-arena"]',
         placement: "top",
-        body: "Today's battle lives in the Arena: one problem a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
+        body: "Today's question lives in the Arena: one a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
       },
     ],
   },
   {
     id: "practice",
     title: "Practice",
-    body: "What to practice next and why: your weak patterns, lessons to read first, and sheets to work through. Any problem can be a battle.",
+    body: "What to practise next and why: your weak patterns, lessons to read first, and sheets to work through. Any question can be timed against your squad.",
     targets: [
       { selector: '[data-tour="nav-practice"]', placement: "right" },
       { selector: '[data-tour="tab-practice"]', placement: "top" },
@@ -60,7 +59,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "squad",
     title: "Your squad",
-    body: "The 2 to 7 people you practice with: the squad streak, this week's goal, and who solved what. A squad streak only counts days when everyone solved.",
+    body: "The 2 to 7 people you practise with: the squad streak, this week's goal, and who solved what. A squad streak only counts days when everyone solved.",
     targets: [
       { selector: '[data-tour="nav-squad"]', placement: "right" },
       { selector: '[data-tour="tab-squad"]', placement: "top" },
@@ -78,13 +77,13 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "search",
     title: "Find anything",
-    body: "Problems, patterns, lessons and people. Press ⌘K or Ctrl K from any page.",
+    body: "Questions, patterns, lessons and people. Press ⌘K or Ctrl K from any page.",
     targets: [
       { selector: '[data-tour="search-sidebar"]', placement: "right" },
       {
         selector: '[data-tour="search-header"]',
         placement: "bottom",
-        body: "Problems, patterns, lessons and people, from any page.",
+        body: "Questions, patterns, lessons and people, from any page.",
       },
     ],
   },

@@ -14,7 +14,7 @@ export default function NotFound() {
       body="The link may be old or mistyped. Nothing of yours is lost."
       actions={[
         { label: "Go to Arena", href: "/home", primary: true },
-        { label: "Browse problems", href: "/practice" },
+        { label: "Browse questions", href: "/practice" },
         { label: "Home page", href: "/welcome" },
       ]}
     />

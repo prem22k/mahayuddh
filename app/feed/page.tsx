@@ -1,22 +1,19 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { Suspense, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { ChevronDown, Plus } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { DiscussComposer } from "@/components/feed/DiscussComposer";
 import { FeedComposer } from "@/components/feed/FeedComposer";
-import { FeedEventCard, timeAgo, type ProblemMeta } from "@/components/feed/FeedEventCard";
+import { FeedEventCard, feedActionCls, timeAgo, type ProblemMeta } from "@/components/feed/FeedEventCard";
 import { DiscussionCard } from "@/components/feed/DiscussionCard";
-import {
-  SquadWeekBanner,
-  SquadWeekRail,
-  useSquadPulse,
-} from "@/components/feed/SquadWeekRail";
+import { SquadWeekRail, useSquadPulse } from "@/components/feed/SquadWeekRail";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { FeedListSkeleton, FeedSkeleton } from "@/components/skeletons/FeedSkeleton";
-import { UnderlineTabs } from "@/components/ui/ProblemRow";
+import { SheetHeading, SwitchTabs, sheetCls } from "@/components/ui/Paper";
+import { Button } from "@/components/ui/Button";
 import {
   getDiscussions,
   getPlatformPosts,
@@ -36,20 +33,12 @@ import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const PAGE_SIZE = 20;
 
-const TAB_LABELS = ["Squad", "Following", "Global", "Updates"] as const;
-type TabLabel = (typeof TAB_LABELS)[number];
-const TAB_TO_SCOPE: Record<TabLabel, FeedScope> = {
-  Squad: "squad",
-  Following: "following",
-  Global: "global",
-  Updates: "platform",
-};
-const SCOPE_TO_TAB: Record<FeedScope, TabLabel> = {
-  squad: "Squad",
-  following: "Following",
-  global: "Global",
-  platform: "Updates",
-};
+const TABS: { value: FeedScope; label: string }[] = [
+  { value: "squad", label: "Squad" },
+  { value: "following", label: "Following" },
+  { value: "global", label: "Global" },
+  { value: "platform", label: "Updates" },
+];
 
 // Stable empty values: a fresh [] per render would re-run every memo.
 const NO_EVENTS: RankedFeedEvent[] = [];
@@ -59,9 +48,20 @@ const NO_DISCUSSIONS: Discussion[] = [];
 const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
 
 export default function FeedPage() {
+  return (
+    <Suspense fallback={<FeedSkeleton />}>
+      <Feed />
+    </Suspense>
+  );
+}
+
+function Feed() {
   const { user, profile, loading: authLoading } = useAuth();
   const invalidate = useInvalidate();
-  const [tab, setTab] = useState<FeedScope>("squad");
+  const router = useRouter();
+  const asked = useSearchParams().get("tab");
+  const tab: FeedScope = TABS.find((t) => t.value === asked)?.value ?? "squad";
+  const setTab = (t: FeedScope) => router.replace(t === "squad" ? "/feed" : `/feed?tab=${t}`, { scroll: false });
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [composerOpen, setComposerOpen] = useState(false);
   const [discussOpen, setDiscussOpen] = useState(false);
@@ -155,7 +155,7 @@ export default function FeedPage() {
   const activeData = tab === "platform" ? platformQuery.data : feedQuery.data;
   const loadError =
     activeError && activeData === undefined
-      ? dataErrorMessage(activeError, "Couldn't load feed. Retry.")
+      ? dataErrorMessage(activeError, "Couldn't load the feed.")
       : null;
 
   const handleRetry = () => {
@@ -188,178 +188,138 @@ export default function FeedPage() {
   if (authLoading) return <FeedSkeleton />;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="type-display-md text-text-primary max-md:text-[28px] max-md:leading-[31px]">
-          Feed
-        </h1>
-        <p className="mt-1 text-xs text-text-secondary md:text-[15px] md:leading-6">
-          What {squadLabel} has been up to.
-        </p>
-        <div className="mt-4 md:mt-5">
-          <UnderlineTabs
-            tabs={TAB_LABELS}
-            value={SCOPE_TO_TAB[tab]}
-            onChange={(v) => setTab(TAB_TO_SCOPE[v as TabLabel])}
-          />
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1040px]">
+      {/* The top bar already says Feed. */}
+      <h1 className="sr-only">Feed</h1>
+      <SwitchTabs label="Whose posts" tabs={TABS} value={tab} onChange={setTab} />
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)]">
-        <section aria-label="Activity feed" className="flex min-w-0 flex-col gap-3 md:gap-4">
-          {squadId && <SquadWeekBanner squadId={squadId} pulse={pulse} stats={stats} />}
-
-          <div className="hidden items-center gap-3 rounded-lg border border-hairline bg-surface p-4 md:flex">
-            <Avatar
-              name={profile?.username ?? "You"}
-              src={profile?.avatar_url}
-              size="md"
-              className="h-9 w-9"
-            />
+      <div
+        role="tabpanel"
+        id={`panel-${tab}`}
+        aria-labelledby={`tab-${tab}`}
+        className={`${sheetCls} ${squadId ? "lg:grid lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}
+      >
+        <section aria-label="Activity feed" className="min-w-0">
+          <div className="flex items-center gap-3 px-4 py-4 sm:px-8">
+            <Avatar name={profile?.username ?? "You"} src={profile?.avatar_url} size="md" />
             <button
               type="button"
               onClick={openComposer}
-              className="min-w-0 flex-1 truncate rounded-md border border-hairline bg-well px-4 py-2.5 text-left text-sm text-text-tertiary transition-colors hover:border-hairline-strong hover:text-text-secondary"
+              className="min-h-[44px] min-w-0 flex-1 truncate rounded-md border border-hairline-strong bg-well px-4 text-left text-[15px] text-text-secondary transition-colors hover:text-text-primary"
             >
-              Share a solve, teach something, or ask for help…
-            </button>
-            <button
-              type="button"
-              onClick={openComposer}
-              className="h-10 shrink-0 rounded-md border border-hairline bg-surface-raised px-4 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay active:scale-[0.98]"
-            >
-              Post
+              Write a post for {tab === "global" ? "everyone" : squadLabel}…
             </button>
           </div>
 
-          {loadError && <ErrorCard message={loadError} onRetry={handleRetry} />}
+          <div className="border-t border-hairline-strong">
+            {loadError && (
+              <div className="px-4 py-4 sm:px-8">
+                <ErrorCard message={loadError} onRetry={handleRetry} />
+              </div>
+            )}
 
-          {loading ? (
-            <FeedListSkeleton />
-          ) : tab === "platform" ? (
-            <div className="flex flex-col gap-3 md:gap-4">
-              {platform.length === 0 ? (
-                <EmptyState
-                  heading="No announcements right now"
-                  body="Contests, product changes and maintenance notices land here, nothing else does."
-                />
-              ) : (
-                platform.map((p) => (
-                  <article
-                    key={p.id}
-                    className="flex flex-col gap-1.5 rounded-lg border border-hairline bg-surface p-3 md:p-4"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-text-tertiary">
-                        {p.kind}
-                      </span>
-                      {p.pinned && (
-                        <span className="rounded-xs border border-primary/20 bg-primary-tint px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">
-                          Pinned
-                        </span>
-                      )}
-                      <span className="ml-auto text-xs text-text-tertiary">{timeAgo(p.created_at)}</span>
-                    </div>
-                    <p className="text-sm font-semibold text-text-primary">{p.title}</p>
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-text-secondary">
-                      {p.body_md}
-                    </p>
-                    {p.href && (
-                      <a
-                        href={p.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center self-start text-sm font-medium text-text-primary underline decoration-hairline-strong underline-offset-[3px] hover:decoration-text-primary md:min-h-0"
-                      >
-                        Open
-                      </a>
-                    )}
-                  </article>
-                ))
-              )}
-            </div>
-          ) : noSquad ? (
-            <EmptyState
-              heading="Join or start a squad to see your people here"
-              body="Solves, challenges and approaches from your squad land here on their own."
-              action={
-                <Link
-                  href="/squad"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover"
-                >
-                  Start a squad
-                </Link>
-              }
-            />
-          ) : events.length === 0 && discussions.length === 0 ? (
-            <EmptyState
-              heading={tab === "following" ? "Nobody followed yet" : "Quiet, for now"}
-              body={
-                tab === "following"
-                  ? "Follow people from their profile to see their solves here."
-                  : tab === "global"
-                    ? "Nothing public yet. Global posts need a problem, a pattern, and something for the reader to try."
-                    : "Solves, challenges, and completions land here on their own. Start today's battle."
-              }
-              action={
-                <Link
-                  href={tab === "following" ? "/leaderboard" : "/home"}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover"
-                >
-                  {tab === "following" ? "Find people" : "Go to today's battle"}
-                </Link>
-              }
-            />
-          ) : (
-            <div className="flex flex-col gap-3 md:gap-4">
-              {visibleEvents.map((ev) => (
-                <FeedEventCard
-                  key={ev.id}
-                  ev={ev}
-                  meta={ev.problem_slug ? catalog.get(ev.problem_slug) : undefined}
-                  viewerId={user?.id ?? null}
-                  onChanged={() => void invalidate("ranked-feed", "discussions", "home-squad", "squad-pulse")}
-                />
-              ))}
-
-              {visibleCount < events.length && (
-                <div className="flex justify-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                    className="flex h-10 w-full items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-raised px-6 text-sm font-medium text-text-secondary transition-colors hover:border-hairline-strong hover:text-text-primary md:w-auto md:bg-transparent md:text-xs md:hover:bg-surface-raised"
-                  >
-                    Show older
-                    <ChevronDown className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                  </button>
+            {loading ? (
+              <FeedListSkeleton />
+            ) : loadError ? null : tab === "platform" ? (
+              platform.length === 0 ? (
+                <div className="px-4 sm:px-8">
+                  <EmptyState
+                    heading="No announcements right now"
+                    body="Contests, product changes and maintenance notices show up here, nothing else."
+                  />
                 </div>
-              )}
-
-              {discussions.length > 0 && (
-                <>
-                  {discussions.slice(0, visibleCount).map((d) => (
-                    <DiscussionCard key={d.id} d={d} />
+              ) : (
+                <div className="divide-y divide-hairline">
+                  {platform.map((p) => (
+                    <article key={p.id} className="px-4 py-4 sm:px-8">
+                      <h2 className="text-[15px] font-semibold leading-6 text-text-primary">{p.title}</h2>
+                      <p className="text-sm leading-5 text-text-secondary">
+                        {p.kind}, <span className="tnum">{timeAgo(p.created_at)}</span>
+                        {p.pinned && <span className="ml-2 bg-primary-tint px-1 text-text-primary">Pinned</span>}
+                      </p>
+                      <p className="mt-2 max-w-[62ch] whitespace-pre-wrap text-[15px] leading-6 text-text-primary [overflow-wrap:anywhere]">
+                        {p.body_md}
+                      </p>
+                      {p.href && (
+                        <a href={p.href} target="_blank" rel="noopener noreferrer" className={feedActionCls}>
+                          Open
+                        </a>
+                      )}
+                    </article>
                   ))}
-                </>
-              )}
-            </div>
-          )}
+                </div>
+              )
+            ) : noSquad ? (
+              <div className="px-4 sm:px-8">
+                <EmptyState
+                  heading="Join or start a squad to see your people here"
+                  body="Solves, challenges and approaches from your squad show up here on their own."
+                  action={
+                    <Link href="/squad" className={emptyLink}>
+                      Start a squad
+                    </Link>
+                  }
+                />
+              </div>
+            ) : events.length === 0 && discussions.length === 0 ? (
+              <div className="px-4 sm:px-8">
+                <EmptyState
+                  heading={tab === "following" ? "Nothing from people you follow" : "Quiet, for now"}
+                  body={
+                    tab === "following"
+                      ? "Follow people from their profile to see their solves here."
+                      : tab === "global"
+                        ? "Nothing public yet. A public post needs a question, a pattern, and something for the reader to try."
+                        : "Solves and challenges show up here on their own. Start with today's question."
+                  }
+                  action={
+                    <Link href={tab === "following" ? "/leaderboard" : "/home"} className={emptyLink}>
+                      {tab === "following" ? "Find people" : "Go to today's question"}
+                    </Link>
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <div className="divide-y divide-hairline">
+                  {visibleEvents.map((ev) => (
+                    <FeedEventCard
+                      key={ev.id}
+                      ev={ev}
+                      meta={ev.problem_slug ? catalog.get(ev.problem_slug) : undefined}
+                      viewerId={user?.id ?? null}
+                      onChanged={() => void invalidate("ranked-feed", "discussions", "home-squad", "squad-pulse")}
+                    />
+                  ))}
+                </div>
+
+                {visibleCount < events.length && (
+                  <div className="border-t border-hairline px-4 py-3 sm:px-8">
+                    <Button variant="secondary" className="h-11 max-md:w-full" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
+                      Show older
+                    </Button>
+                  </div>
+                )}
+
+                {discussions.length > 0 && (
+                  <div className={events.length > 0 ? "border-t border-hairline-strong" : ""}>
+                    <div className="px-4 pt-5 sm:px-8">
+                      <SheetHeading title="Discussions" />
+                    </div>
+                    <div className="divide-y divide-hairline">
+                      {discussions.slice(0, visibleCount).map((d) => (
+                        <DiscussionCard key={d.id} d={d} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </section>
 
         {squadId && <SquadWeekRail squadId={squadId} pulse={pulse} stats={stats} />}
       </div>
-
-      {/* Phones post from a floating button (Stitch mobile frame); it rides
-          above the solve capsule. */}
-      <button
-        type="button"
-        onClick={openComposer}
-        aria-label="Post to feed"
-        className="fixed bottom-[calc(136px+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary shadow-lifted transition-transform hover:bg-primary-hover active:scale-95 md:hidden"
-      >
-        <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden />
-        Post
-      </button>
 
       {composerOpen && (
         <FeedComposer
@@ -387,3 +347,6 @@ export default function FeedPage() {
     </div>
   );
 }
+
+const emptyLink =
+  "inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline";

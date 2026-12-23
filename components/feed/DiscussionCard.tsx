@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Reply } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { PatternChip } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -14,8 +13,8 @@ import {
 } from "@/lib/data/feed";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
-import { feedActionCls, timeAgo } from "@/components/feed/FeedEventCard";
+import { titleFromSlug } from "@/lib/format";
+import { feedActionCls, feedRowCls, timeAgo } from "@/components/feed/FeedEventCard";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const NO_REPLIES: DiscussionReply[] = [];
@@ -56,88 +55,81 @@ export function DiscussionCard({ d }: { d: Discussion }) {
   const count = d.reply_count ?? 0;
 
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-3 transition-colors hover:border-hairline-strong md:p-4">
-      <div className="flex min-w-0 items-start gap-2 md:gap-3">
-        <Avatar name={name} src={d.author?.avatar_url} size="md" className="md:h-9 md:w-9" />
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-tertiary">
-            <span className="text-sm font-semibold text-text-primary">{name}</span>
-            <span>· {timeAgo(d.created_at)}</span>
-            <span>· {d.visibility === "global" ? "Global" : "Squad"}</span>
-          </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm font-medium leading-6 text-text-primary">
-            {d.body_md}
-          </p>
+    <article className={feedRowCls}>
+      <Avatar name={name} src={d.author?.avatar_url} size="md" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
+          <span className="font-semibold text-text-primary">{name}</span> asked about{" "}
+          <Link
+            href={`/practice/${d.problem_slug}`}
+            onClick={() => track("feed_action", { via: "open_problem_from_discussion" })}
+            className="font-medium text-text-primary underline-offset-[3px] hover:underline"
+          >
+            {titleFromSlug(d.problem_slug)}
+          </Link>
+        </p>
+        <p className="flex flex-wrap items-center gap-x-4 text-sm leading-5 text-text-secondary">
+          <span className="tnum">
+            {timeAgo(d.created_at)}, {d.visibility === "global" ? "everyone can see this" : "squad only"}
+          </span>
+          {d.pattern_tags.map((t) => (
+            <PatternChip key={t} label={t} />
+          ))}
+        </p>
+        <p className="mt-2 max-w-[62ch] whitespace-pre-wrap font-display text-base leading-7 text-text-primary [overflow-wrap:anywhere]">
+          {d.body_md}
+        </p>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={feedActionCls}>
+            {open ? "Hide replies" : "Reply"}
+          </button>
+          <span className="text-sm text-text-secondary tnum">
+            {count} {count === 1 ? "reply" : "replies"}
+          </span>
         </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2 md:pl-12">
-        <Link
-          href={`/practice/${d.problem_slug}`}
-          onClick={() => track("feed_action", { via: "open_problem_from_discussion" })}
-          className="inline-flex h-6 items-center rounded-xs border border-hairline bg-well px-2 font-mono text-xs text-text-secondary transition-colors hover:text-text-primary"
-        >
-          {d.problem_slug}
-        </Link>
-        {d.pattern_tags.map((t) => (
-          <PatternChip key={t} label={t} className="rounded-xs px-2" />
-        ))}
+        {open && (
+          <div className="mt-2">
+            {repliesQuery.isLoading && replies.length === 0 ? (
+              <p className="text-sm text-text-secondary">Loading replies…</p>
+            ) : repliesQuery.error && replies.length === 0 ? (
+              <p role="alert" className="text-sm text-error">
+                Couldn&apos;t load replies.{" "}
+                <button type="button" onClick={() => void repliesQuery.refresh()} className={feedActionCls}>
+                  Try again
+                </button>
+              </p>
+            ) : (
+              replies.length > 0 && (
+                <ul className="divide-y divide-hairline border-t border-hairline">
+                  {replies.map((r) => (
+                    <li key={r.id} className="py-3">
+                      <p className="text-sm leading-5 text-text-secondary">
+                        <span className="font-semibold text-text-primary">{r.author?.username ?? "someone"}</span>, {timeAgo(r.created_at)}
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-[15px] leading-6 text-text-primary [overflow-wrap:anywhere]">{r.body_md}</p>
+                    </li>
+                  ))}
+                </ul>
+              )
+            )}
+            <form onSubmit={reply} className="flex items-center gap-2 pt-2">
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Add what you tried…"
+                aria-label="Reply"
+                className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-tertiary focus:border-text-tertiary"
+              />
+              <Button type="submit" variant="secondary" disabled={busy || draft.trim().length === 0} className="h-11">
+                Send
+              </Button>
+            </form>
+            {error && <p role="alert" className="mt-1 text-sm text-error">{error}</p>}
+          </div>
+        )}
       </div>
-
-      <div className="flex items-center justify-between gap-2 md:border-t md:border-hairline md:pt-2">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className={cn(
-            feedActionCls,
-            "border-hairline bg-surface-raised text-text-primary hover:border-hairline-strong md:border-transparent md:bg-transparent md:text-text-secondary md:hover:bg-surface-raised md:hover:text-text-primary"
-          )}
-        >
-          <Reply className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          {open ? "Hide replies" : "Reply"}
-        </button>
-        <span className="font-mono text-xs text-text-tertiary tnum">
-          {count} {count === 1 ? "reply" : "replies"}
-        </span>
-      </div>
-
-      {open && (
-        <div className="space-y-2 border-l border-hairline pl-3 md:ml-12">
-          {repliesQuery.isLoading && replies.length === 0 ? (
-            <p className="text-xs text-text-tertiary">Loading replies…</p>
-          ) : repliesQuery.error && replies.length === 0 ? (
-            <p className="text-xs text-error">Couldn&apos;t load replies.</p>
-          ) : (
-            replies.map((r) => (
-              <div key={r.id}>
-                <p className="text-xs text-text-tertiary">
-                  @{r.author?.username ?? "someone"} · {timeAgo(r.created_at)}
-                </p>
-                <p className="whitespace-pre-wrap text-sm leading-6 text-text-primary">{r.body_md}</p>
-              </div>
-            ))
-          )}
-          <form onSubmit={reply} className="flex items-center gap-2 pt-1">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Add what you tried…"
-              aria-label="Reply"
-              className="h-10 min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-disabled focus:border-hairline-strong focus:outline-hidden md:min-h-0"
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={busy || draft.trim().length === 0}
-              className="min-h-[44px] md:min-h-0"
-            >
-              Reply
-            </Button>
-          </form>
-          {error && <p className="text-xs text-error">{error}</p>}
-        </div>
-      )}
     </article>
   );
 }

@@ -69,6 +69,7 @@ To read an order, you look the number up in the other table, the way you'd look 
         "Thinking every row must be pointed at. Zoya is student 5 and no order has that number. Item 6, Brownie, is in no order either.",
       ],
     },
+    {"kind": "recipe", "heading": "The pattern", "same": ["Find the number you start from.", "Find the column that holds that number.", "Read the row, and follow the next number if you need to."], "decide": ["Start with", "Look in"], "rows": [{"question": "What did Kabir order?", "picks": ["Kabir's id in students", "orders.student_id"]}, {"question": "Who ordered a Dosa?", "picks": ["Dosa's id in items", "orders.item_id"]}, {"question": "What does order 7 cost each?", "picks": ["order 7's item_id", "items.id"]}]},
     {
       kind: "sqltask",
       heading: "Your turn",

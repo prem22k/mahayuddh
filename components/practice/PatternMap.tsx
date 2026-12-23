@@ -57,7 +57,7 @@ function Node({ entry: e, isNext }: { entry: RoadmapEntry; isNext: boolean }) {
           <span className="h-1 flex-1 overflow-hidden rounded-full bg-hairline-strong" aria-hidden>
             <span className="block h-full rounded-full bg-verified" style={{ width: `${pct}%` }} />
           </span>
-          <span className="font-mono text-[11px] leading-4 tnum">
+          <span className="text-[11px] leading-4 tnum">
             {e.progress.solved}/{e.progress.total}
           </span>
         </span>
@@ -69,7 +69,7 @@ function Node({ entry: e, isNext }: { entry: RoadmapEntry; isNext: boolean }) {
   if (!e.written) return <span className={cn(cls, "border-dashed border-hairline-strong text-text-tertiary")}>{body}</span>;
   return (
     <Link
-      href={`/primers/${e.slug}`}
+      href={`/practice/patterns/${e.slug}`}
       title={e.blurb}
       className={cn(
         cls,

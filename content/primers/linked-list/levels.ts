@@ -122,6 +122,47 @@ Press Next and watch where each friend stands.`,
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The middle card is one question. Many others about chains are solved the same way. Three steps never change, and you choose three things.",
+        same: [
+          "Put your fingers on the starting cards.",
+          "Move along one turn at a time. If you are about to rewrite a card, first note where it pointed.",
+          "Stop when the front finger runs out of cards, and give the answer.",
+        ],
+        decide: [
+          "Fingers",
+          "Each turn",
+          "Answer",
+        ],
+        rows: [
+          {
+            question: "What number is on the middle card?",
+            picks: [
+              "two, both on the first card",
+              "one moves 1 card, the other moves 2",
+              "the slow finger's card",
+            ],
+          },
+          {
+            question: "What number is on the last card?",
+            picks: [
+              "one, on the first card",
+              "move 1 card",
+              "the card with nothing after it",
+            ],
+          },
+          {
+            question: "Make the hunt run backwards",
+            picks: [
+              "one on this card, one on the card before",
+              "rewrite this card to point back, then move on",
+              "the old last card is now first",
+            ],
+          },
+        ],
+      },
+      {
         kind: "text",
         heading: "Why keep things in a chain at all?",
         body: `Suppose Meera wants to add a new card between the fridge card and the clock card. She rewrites the fridge card to point to the new hiding place, and writes on the new card "look behind the clock". No other card changes, even if there are a thousand of them.
@@ -152,20 +193,58 @@ The price is that you can't jump to the 500th card. You have to follow 499 links
     intro: "Here you change the links themselves: turn a whole linked list around, without making a copy of it.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `A linked list is a chain of **nodes**. Each node holds a value and a **link** called \`next\`, which leads to the following node. The last node's \`next\` is empty. You are given only the first node, called the head.
-
-The list is 1, 2, 3, 4, 5. **Make it run 5, 4, 3, 2, 1, and return the new head.**
-
-You could copy the values into an array and write them back backwards. That needs extra room as big as the list. Turning the links needs room for only three names.`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A linked list is a chain of **nodes**. Each node holds a value and a **link** called `next`, which leads to the following node. The first node is the **head**. Almost every question uses three steps.",
+        same: [
+          "**Place names** on the starting nodes. Add a spare node in front, called a **dummy**, if the head could change.",
+          "**Each turn**, save any link you are about to overwrite, do the work, move the names on.",
+          "**Finish** when the leading name runs out. Join the pieces and return the right node.",
+        ],
+        decide: [
+          "Names",
+          "Each turn",
+          "Finish",
+        ],
+        rows: [
+          {
+            question: "Turn the list around",
+            picks: [
+              "node before, this node, saved next",
+              "save, point back, move on",
+              "return the node before",
+            ],
+          },
+          {
+            question: "Find the middle",
+            picks: [
+              "slow and fast",
+              "slow moves 1, fast moves 2",
+              "return slow",
+            ],
+          },
+          {
+            question: "Remove the nth node from the end",
+            picks: [
+              "dummy, a lead and a trail",
+              "give lead n nodes of head start, then move both",
+              "link past the node after trail",
+            ],
+          },
+          {
+            question: "Join two sorted lists",
+            picks: [
+              "dummy, last node, two front nodes",
+              "attach the smaller front node",
+              "hang on the rest, return `dummy.next`",
+            ],
+          },
+        ],
       },
       {
         kind: "text",
-        heading: "One link at a time",
-        body: `Walk along the list and make each node point backwards. There is one trap. The moment you change a node's \`next\`, you lose the only way to reach the rest of the list. So you save it first.
-
-Three names are enough. \`curr\` is the node you are turning. \`prev\` is the first node of the part already turned. \`nxt\` holds the rest of the list while you make the change.`,
+        heading: "Fill in the first row",
+        body: "The list is 1, 2, 3, 4, 5. **Make it run 5, 4, 3, 2, 1, and return the new head.**\n\nThe names are `prev`, the first node of the part already turned, `curr`, the node you are turning, and `nxt`, which holds the rest of the list. There is one trap. The moment you change a node's `next`, you lose the only way to reach the rest. So you save it first.",
       },
       {
         kind: "graph",
@@ -260,20 +339,27 @@ Three names are enough. \`curr\` is the node you are turning. \`prev\` is the fi
       },
       {
         kind: "text",
+        heading: "A second row",
+        body: "**Remove the 2nd node from the end of 1, 2, 3, 4, 5.** Same steps, new choices.\n\nPut a dummy before 1, and put `lead` and `trail` on it. Move `lead` 2 nodes, to the node 2. Now move both until `lead` is on the last node, 5. `trail` is then on 3. Point 3 at 5, and the 4 is gone: 1, 2, 3, 5.\n\nThe dummy matters when the node to remove is the head, because there is still a node before it.",
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Are you looking for a place, or changing links? For a place, think of two names at different speeds or a fixed gap apart.",
+          "Could the first node change or be removed? Then start with a dummy and return `dummy.next`.",
+          "Which link will you overwrite, and what would you lose? Save that node first.",
+          "Is it two jobs or more? Find the middle, cut, turn a half, and merge are pieces you can chain.",
+          "Try it on 0, 1 and 2 nodes before you trust it.",
+        ],
+      },
+      {
+        kind: "text",
         heading: "How much work is it?",
         body: `Each node is visited once, and each visit is a few small actions. A list twice as long takes about twice the work. This is written **O(n)**, said "order n".
 
 The extra memory is three names, whether the list has five nodes or five million. That is written **O(1)**: it does not grow with the list.`,
-      },
-      {
-        kind: "list",
-        heading: "Other questions, same habits",
-        items: [
-          "**Find the middle.** Move `slow` one node and `fast` two nodes each turn. When `fast` can't go on, `slow` is in the middle.",
-          "**Remove the 2nd node from the end.** Give one name a head start of 2 nodes, then move both together. When the front one runs off, the back one is on the node to remove. Stop one earlier so you can change the link before it.",
-          "**Merge two sorted lists.** Start with a spare node in front of the answer, called a **dummy**. Keep attaching the smaller of the two front nodes after it. Return `dummy.next`.",
-          "**Why the dummy helps.** Every real node now has a node before it, so adding or removing the first one needs no special code.",
-        ],
       },
       {
         kind: "list",
@@ -397,7 +483,7 @@ In the picture a = 2, b = 2 and c = 4.`,
       },
       {
         kind: "code",
-        heading: "Three moves in one question",
+        heading: "Chaining the moves",
         intro: "**Reorder 1, 2, 3, 4, 5 into 1, 5, 2, 4, 3**: front, back, front, back. You can't walk backwards, so make the back half run backwards first. Find the middle, cut there and reverse the second half, then take one node from each half in turn.",
         code: "reorder-list",
         notes: [
@@ -411,6 +497,57 @@ In the picture a = 2, b = 2 and c = 4.`,
           },
           { part: "n1, n2", text: "save both onward links before either one is overwritten." },
         ],
+      },
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "The harder questions chain the basic moves, or find a chain where you did not expect one.",
+        same: [
+          "Place the names.",
+          "Save, work, move on.",
+          "Finish by joining the pieces or returning a node.",
+        ],
+        decide: [
+          "Names",
+          "Each turn",
+          "Finish",
+        ],
+        rows: [
+          {
+            question: "Turn the list around in groups of k",
+            picks: [
+              "dummy, node before the group, reversing names",
+              "count k ahead, then turn those k links",
+              "stop at a short group",
+            ],
+          },
+          {
+            question: "Sort a linked list",
+            picks: [
+              "slow, fast, then merging names",
+              "cut in half, sort each half, merge",
+              "0 or 1 node is already sorted",
+            ],
+          },
+          {
+            question: "Find the repeated number in an array",
+            picks: [
+              "slow and fast, holding box numbers",
+              "follow one link or two",
+              "second meeting is the answer",
+            ],
+          },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Turning in groups",
+        body: "**Turn 1, 2, 3, 4, 5 around in groups of 2.** First look 2 nodes ahead. If they exist, turn them, then join the group to both sides. The group's old first node is now its end, so it becomes the node before the next group.\n\nThe result is 2, 1, 4, 3, 5. The 5 has no partner, and counting first means you never touch it.\n\nSorting uses the same joining skill. Split at the middle, sort each half by the same method, and merge. A function that calls itself like this uses **recursion**.",
+      },
+      {
+        kind: "text",
+        heading: "A chain hidden in an array",
+        body: "**The array 1, 3, 4, 2, 2 holds numbers from 1 to 4, and one is repeated. Which?** You may not change it.\n\nRead each value as a link: from box `i` go to box `nums[i]`. From box 0 you visit 0, 1, 3, 2, 4, and then 2 again. That is a loop starting at 2. Two boxes, 3 and 4, both lead into box 2, because both hold the value 2. So the start of the loop is the repeated number, and the two walks from above find it.",
       },
       {
         kind: "list",

@@ -76,6 +76,22 @@ This inner query mentions \`s.id\` from the outer one. So think of it as running
       ],
     },
     {
+      kind: "recipe",
+      heading: "The pattern",
+      intro: "When you need one answer before you can ask your question, do this.",
+      same: [
+        "Write the inner question as its own query and run it.",
+        "Put it in brackets inside the outer query.",
+        "Choose the word that fits what the inner query gives back.",
+      ],
+      decide: ["Inner query gives", "Outer test"],
+      rows: [
+        { question: "Which items cost more than average?", picks: ["one number", "`price >` it"] },
+        { question: "Which students have had a meal?", picks: ["a list of ids", "`id IN` it"] },
+        { question: "Which items has nobody ordered?", picks: ["any order for this item", "`NOT EXISTS` it"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Show the **name** and **price** of the most expensive item. Use a subquery.",

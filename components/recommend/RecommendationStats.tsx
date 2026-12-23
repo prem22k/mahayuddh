@@ -46,15 +46,15 @@ export function RecommendationStats() {
   if (statsQ.error && !statsQ.data) {
     return (
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs leading-5 text-text-secondary">
+        <p className="text-sm text-text-secondary">
           {dataErrorMessage(statsQ.error, "Couldn't read your history here.")}
         </p>
         <Button
           variant="secondary"
-          className="shrink-0 border border-hairline"
+          className="h-11 shrink-0"
           onClick={() => void statsQ.refresh()}
         >
-          Retry
+          Try again
         </Button>
       </div>
     );
@@ -62,14 +62,14 @@ export function RecommendationStats() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs leading-5 text-text-secondary">{summary}</p>
+      <p className="text-sm text-text-secondary">{summary}</p>
 
       {overall && signals.length > 0 && (
         <ul className="space-y-1.5">
           {signals.map((s) => (
-            <li key={s.signal} className="flex items-center gap-3 text-xs leading-5">
+            <li key={s.signal} className="flex items-center gap-3 text-sm">
               <span className="w-32 shrink-0 truncate text-text-secondary">{label(s.signal)}</span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-hairline bg-well">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-overlay">
                 {/* Width is the measured rate, never a rounded-up vibe. With
                     fewer than five presentations the bar is left empty and the
                     count says why. */}
@@ -78,7 +78,7 @@ export function RecommendationStats() {
                   style={{ width: `${(s.rate ?? 0) * 100}%` }}
                 />
               </div>
-              <span className="w-16 shrink-0 text-right font-mono text-text-tertiary tnum">
+              <span className="w-16 shrink-0 text-right text-text-tertiary tnum">
                 {s.accepted}/{s.presented}
               </span>
             </li>
@@ -87,7 +87,7 @@ export function RecommendationStats() {
       )}
 
       {overall && (
-        <p className="text-xs leading-4 text-text-tertiary">
+        <p className="text-sm text-text-tertiary">
           A recommendation can carry several reasons, so each is credited with all of them.
           Numbers under five presentations are not yet evidence of anything.
         </p>

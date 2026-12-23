@@ -91,8 +91,3 @@ export function formatSpeedup(fromSec: number, toSec: number): string | null {
   const words = m > 0 ? (s > 0 ? `${m}m ${s}s` : `${m}m`) : `${s}s`;
   return `${words} faster`;
 }
-
-/** Short serial for an artifact id, in the same shape as challenge tickets. */
-export function serialOf(id: string): string {
-  return `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
-}

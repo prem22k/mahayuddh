@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { Code, Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { CodeBlock } from "@/components/approach/CodeBlock";
+import { approachSection } from "@/components/approach/ApproachParts";
 
 /**
- * Stitch reveal-code panel. With `spoiler` the code stays collapsed until the
- * reader opts in (Bible §12: learning is not short-circuited by a peek); the
- * public projection passes spoiler={false} because a shared approach is meant
- * to be read.
+ * With `spoiler` the code stays collapsed until the reader opts in (Bible §12:
+ * learning is not short-circuited by a peek); the public page passes
+ * spoiler={false} because a shared approach is meant to be read.
  */
 export function ApproachCode({
   code,
@@ -17,44 +17,34 @@ export function ApproachCode({
 }: {
   code: string;
   spoiler: boolean;
-  /** Reader has no status row for this problem: say so beside the spoiler. */
+  /** Reader has no status row for this question: say so beside the spoiler. */
   unattempted?: boolean;
 }) {
   const [revealed, setRevealed] = useState(!spoiler);
   const lines = code.split("\n").length;
 
   return (
-    <section aria-label="Code" className="overflow-hidden rounded-xl border border-hairline bg-well">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface/40 p-3 md:p-4">
-        <span className="inline-flex items-center gap-1.5 rounded-xs border border-hairline bg-well px-2 py-0.5 font-mono text-xs font-medium leading-4 text-text-secondary tnum">
-          <Code className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-          Code · {lines} {lines === 1 ? "line" : "lines"}
-        </span>
+    <section className={approachSection}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="type-title text-text-primary">
+          Code <span className="font-sans text-sm font-normal text-text-secondary tnum">{lines} {lines === 1 ? "line" : "lines"}</span>
+        </h2>
         {spoiler && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
             aria-expanded={revealed}
             onClick={() => setRevealed((r) => !r)}
-            className="inline-flex h-8 min-h-[44px] items-center gap-1.5 rounded-md border border-hairline bg-surface-overlay px-3 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-raised md:min-h-0"
+            className="h-11 md:h-10"
           >
-            {revealed ? (
-              <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-            ) : (
-              <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-            )}
             {revealed ? "Hide code" : "Reveal code"}
-          </button>
+          </Button>
         )}
       </div>
       {revealed ? (
-        <CodeBlock
-          code={code}
-          label="solution"
-          copyLabel="Copy code"
-          className="rounded-none border-0 border-t border-hairline"
-        />
+        <CodeBlock code={code} label="solution" copyLabel="Copy code" className="mt-3" />
       ) : (
-        <p className="border-t border-hairline px-3 py-3 text-sm leading-6 text-text-tertiary md:px-4">
+        <p className="mt-2 text-sm leading-5 text-text-secondary">
           Hidden so you solve it first. Read it after your own attempt.
           {unattempted && " You have not attempted this yet."}
         </p>

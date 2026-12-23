@@ -35,7 +35,7 @@ for (const track of TRACKS) {
     });
     for (const lesson of lessons) {
       it(lesson.slug, () => {
-        for (const b of lesson.blocks) {
+        for (const b of [lesson, ...Object.values(lesson.levels ?? {})].flatMap((l) => l.blocks)) {
           checkBlock(b, `${DIR}${track.slug}/code`);
           if (b.kind === "table") assert.ok(run(track.setup, `select * from ${b.table}`).rows.length > 0, b.table);
           if (b.kind === "sql") assert.doesNotThrow(() => run(track.setup, b.query), b.query);

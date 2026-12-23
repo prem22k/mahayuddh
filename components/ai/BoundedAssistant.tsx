@@ -50,7 +50,7 @@ const COPY: Record<
   "explain-mistake": {
     title: "What did I miss?",
     blurb:
-      "Points at the concept your write-up skipped. It does not show you the fix — that is the part you still have to do.",
+      "Points at the concept your write-up skipped. It does not show you the fix. That is the part you still have to do.",
     cta: "Find the gap",
     inputLabel: "Your scratchpad",
     placeholder: "What you tried, where you got stuck…",
@@ -58,7 +58,7 @@ const COPY: Record<
   "explain-back": {
     title: "Explain it back",
     blurb:
-      "Say the approach out loud. This responds to your reasoning — what held up, and the one assumption you did not state.",
+      "Say the approach out loud. This responds to your reasoning: what held up, and the one assumption you did not state.",
     cta: "Check my reasoning",
     inputLabel: "Your explanation",
     placeholder: "In your own words, as if explaining to someone else…",
@@ -152,23 +152,18 @@ export function BoundedAssistant({
   };
 
   return (
-    <section
-      aria-label={copy.title}
-      className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-4"
-    >
+    <section aria-label={copy.title} className="flex flex-col gap-3 py-5 first:pt-0">
       <SarathiHeader title={copy.title} blurb={copy.blurb} />
 
       <label className="block">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-          {copy.inputLabel}
-        </span>
+        <span className="text-sm font-medium text-text-secondary">{copy.inputLabel}</span>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
           maxLength={8000}
           placeholder={copy.placeholder}
-          className="mt-1.5 w-full rounded-md border border-hairline bg-well p-3 text-sm leading-6 text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden"
+          className="mt-1 w-full rounded-md border border-hairline-strong bg-well p-3 text-[15px] leading-6 text-text-primary placeholder:text-text-tertiary"
         />
       </label>
 
@@ -176,7 +171,7 @@ export function BoundedAssistant({
         type="button"
         onClick={ask}
         disabled={disabled}
-        className="inline-flex h-11 items-center gap-1.5 self-start rounded-md border border-hairline bg-surface-raised px-3 text-xs font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay disabled:cursor-not-allowed disabled:opacity-40 md:h-9"
+        className="inline-flex h-11 items-center gap-2 self-start rounded-md bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-text-disabled"
       >
         {busy && <Spinner className="h-3 w-3" />}
         {busy ? "Asking…" : copy.cta}
@@ -188,25 +183,25 @@ export function BoundedAssistant({
         and people report bugs and stop using the thing.
       */}
       {refusal && (
-        <p role="status" className="rounded-md border border-primary/25 bg-primary-tint p-3 text-xs leading-[18px] text-primary">
+        <p role="status" className="text-[15px] leading-6 text-text-primary">
           {refusal}
         </p>
       )}
 
       {answer && (
         <div className="space-y-2">
-          <p className="whitespace-pre-wrap rounded-md border border-hairline bg-well p-3 text-sm leading-6 text-text-secondary">
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-6 text-text-primary">
+            <span className="font-semibold">Sarathi: </span>
             {answer}
           </p>
           {stripped && (
-            <p className="text-[11px] leading-4 text-text-tertiary">
-              Code was removed from that answer — this feature explains, it does not
-              hand over an implementation.
+            <p className="text-sm text-text-secondary">
+              Code was removed from that answer. Sarathi explains, it does not write the solution for you.
             </p>
           )}
           {feature === "interview-sim" && (
-            <p className="text-[11px] leading-4 text-text-tertiary">
-              One at a time. Answer that question first — then come back for the next.
+            <p className="text-sm text-text-secondary">
+              One at a time. Answer that question first, then come back for the next.
             </p>
           )}
         </div>

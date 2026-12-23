@@ -80,6 +80,7 @@ Press Next and watch how many hooks are still possible.`,
           { word: "Branch", meaning: "A node together with everything hanging below it." },
           { word: "None", meaning: "The word for \"no node here\". C++ writes `nullptr` and Java writes `null`." },
           { word: "Loop", meaning: "A way to repeat the same steps for as long as something stays true." },
+          { word: "Function", meaning: "A named set of steps. You hand it something, and it **returns** (hands back) an answer." },
         ],
       },
       {
@@ -95,6 +96,31 @@ Press Next and watch how many hooks are still possible.`,
           {
             part: "The last return",
             text: "happens when you step into an empty place. If the coat existed, it would have been there.",
+          },
+        ],
+      },
+      {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Finding a coat is one question. Others use the same three steps with different choices.",
+        same: [
+          "Start at the top hook.",
+          "Compare the numbers to choose a side. Never look down the other side.",
+          "Stop when you have your answer or reach an empty place.",
+        ],
+        decide: ["Which way", "When to stop"],
+        rows: [
+          {
+            question: "Where is coat 60?",
+            picks: ["smaller goes left, bigger goes right", "at 60, or at an empty place"],
+          },
+          {
+            question: "Where should a new coat 65 hang?",
+            picks: ["smaller goes left, bigger goes right", "at the empty place: hang it there"],
+          },
+          {
+            question: "Which is the smallest ticket?",
+            picks: ["always left", "when there is nothing more on the left"],
           },
         ],
       },
@@ -133,23 +159,56 @@ But if coats arrive as 10, 20, 30, 40, each one hangs to the right of the last. 
     ],
   },
   intermediate: {
-    intro: "You are handed a tree and asked whether it really follows the rule. The obvious check is not enough.",
+    intro: "In a binary search tree every comparison tells you where to look. This level shows the steps that never change, the four things you choose, and the check people most often get wrong.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: `A **binary tree** has nodes with a value and up to two children, \`left\` and \`right\`. It is a **binary search tree** when, at every node, **all** values in the left branch are smaller and **all** values in the right branch are larger.
-
-The root is 8, with 4 and 12 under it. Under 4 are 2 and 6, and under 6 are 5 and 9. Under 12 are 10 and 14. **Is this a binary search tree?**`,
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **binary tree** has nodes with a value and up to two children, `left` and `right`. It is a **binary search tree** when, at every node, **all** values in the left branch are smaller and **all** values in the right branch are larger. A **branch** is a node with everything below it. Visiting the left branch, then the node, then the right branch is called **in-order**, and it lists the values from smallest to largest.",
+        same: [
+          "Start at the root.",
+          "Use the rule, smaller on the left and bigger on the right, to decide which side can matter.",
+          "Go only there, and stop at an empty place.",
+        ],
+        decide: ["Go", "Carry", "At a node", "Answer"],
+        rows: [
+          {
+            question: "Is a value in the tree?",
+            picks: ["one side", "nothing", "compare the value", "yes when equal, no at an empty place"],
+          },
+          {
+            question: "Does the whole tree obey the rule?",
+            picks: [
+              "both sides",
+              "a lowest and highest allowed value",
+              "is the value strictly between them?",
+              "yes if no node fails",
+            ],
+          },
+          {
+            question: "Add up the values from 35 to 65",
+            picks: [
+              "only sides that can hold such values",
+              "the two ends of the range",
+              "add the value if it is inside",
+              "the total",
+            ],
+          },
+          {
+            question: "The kth smallest value",
+            picks: [
+              "in sorted order",
+              "how many are still to count",
+              "count down by 1",
+              "the value where the count ends",
+            ],
+          },
+        ],
       },
       {
         kind: "text",
-        heading: "Pass down a range",
-        body: `Instead of looking upward from a node, tell each node what it is allowed to be.
-
-The root may be anything. Step left from 8, and everything from there must be below 8. Step right from 4, and everything from there must be above 4, and still below 8. So the node 6 must be between 4 and 8, and its right child must be between 6 and 8.
-
-Each step moves one of the two limits. The other comes along unchanged.`,
+        heading: "One row in full: checking the rule",
+        body: "The root is 8, with 4 and 12 under it. Under 4 are 2 and 6, and under 6 are 5 and 9. Under 12 are 10 and 14. **Is this a binary search tree?**\n\nLooking only at a node and its parent is not enough. So tell each node what it is allowed to be.\n\nThe root may be anything. Step left from 8, and everything from there must be below 8. Step right from 4, and everything from there must be above 4, and still below 8. Each step moves one limit and keeps the other.",
       },
       {
         kind: "graph",
@@ -238,20 +297,27 @@ Each step moves one of the two limits. The other comes along unchanged.`,
       },
       {
         kind: "text",
+        heading: "A second row: adding up a range",
+        body: "Take the tree with 50 at the top, 30 and 70 under it, then 20, 40, 60 and 80. **What do the values from 35 to 65 add up to?**\n\n50 is inside, so add it and look both ways. 30 is below 35, so its whole left branch is too: skip 20 and go right to 40, which counts. 70 is above 65, so skip 80 and go left to 60, which counts. The total is 50 + 40 + 60 = 150.\n\nThe steps are the same. The rule told you which branches could not matter.",
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Does it promise a binary search tree? If not, the comparisons tell you nothing.",
+          "Is it about one value or one place? Then walk one path.",
+          "Is it about order, such as smallest, next or kth? Then visit in sorted order.",
+          "Does it need every node, or a whole range? Visit both sides, but skip a branch the rule says can't matter.",
+          "Does the shape change? Let each call return the root of its branch and attach it again.",
+        ],
+      },
+      {
+        kind: "text",
         heading: "How much work is it?",
         body: `Validating looks at every node once: **O(n)**, so twice the nodes is about twice the work.
 
 Searching or adding walks one path down, which costs **O(h)**, where h is the height of the tree. A balanced tree has a height near log n: about 20 for a million nodes. A chain has a height of n.`,
-      },
-      {
-        kind: "list",
-        heading: "What else the order gives you",
-        items: [
-          "**Find where two values split.** Walk down while both are smaller, or both bigger. Where that stops is their lowest shared ancestor.",
-          "**Read the values in sorted order.** Visit the left branch, then the node, then the right branch. This is called **in-order**.",
-          "**Add a value.** Search for it, and put a new node in the empty place where you fall off.",
-          "**Skip whole branches.** If a node is below the range you want, its left branch is too.",
-        ],
       },
       {
         kind: "list",
@@ -265,7 +331,7 @@ Searching or adding walks one path down, which costs **O(h)**, where h is the he
     ],
   },
   advanced: {
-    intro: "Why the limits catch every broken tree, how sorted order lets you stop early, and how to delete without breaking the rule.",
+    intro: "Why the limits catch every broken tree, how to stop early and change the shape safely, and the two ideas behind the hardest questions.",
     blocks: [
       {
         kind: "text",
@@ -321,7 +387,7 @@ To stop early, keep your own **stack**, a pile where you add and remove only at 
       },
       {
         kind: "code",
-        heading: "The kth smallest",
+        heading: "Stop early in sorted order",
         code: "kth-smallest",
         notes: [
           { part: "Inner loop", text: "slides to the smallest value not yet taken." },
@@ -331,7 +397,7 @@ To stop early, keep your own **stack**, a pile where you add and remove only at 
       },
       {
         kind: "code",
-        heading: "Delete a value",
+        heading: "Change the shape: hand the branch back",
         intro: "A leaf, or a node with one child, is removed by putting the child in its place. A node with two children can't be lifted out. Copy in the **successor**, the smallest value of its right branch, then delete that value down there.",
         code: "delete-node",
         notes: [
@@ -341,6 +407,60 @@ To stop early, keep your own **stack**, a pile where you add and remove only at 
             text: "is bigger than everything on the left, and no bigger than anything on the right, so the rule still holds.",
           },
         ],
+      },
+      {
+        kind: "recipe",
+        heading: "Harder questions, same four choices",
+        intro: "The last one gives you a plain tree and asks you to find the parts that obey the rule.",
+        same: [
+          "Start at the root.",
+          "Use the rule to choose sides, or check it where it is not promised.",
+          "Stop at empty places.",
+        ],
+        decide: ["Go", "Carry", "At a node", "Answer"],
+        rows: [
+          {
+            question: "Drop every value outside a range",
+            picks: [
+              "one side if the node is outside, else both",
+              "the two ends of the range",
+              "return the node, or what survives below it",
+              "the new root",
+            ],
+          },
+          {
+            question: "Hand out the values one at a time",
+            picks: [
+              "in sorted order, paused between calls",
+              "a stack of nodes",
+              "take the top, then stack its right branch's left edge",
+              "the value taken",
+            ],
+          },
+          {
+            question: "Two values were swapped: put them back",
+            picks: [
+              "in sorted order",
+              "the previous node",
+              "is the previous value bigger?",
+              "swap the two values found",
+            ],
+          },
+          {
+            question: "Biggest total of any branch that obeys the rule",
+            picks: ["both sides first", "nothing", "use four facts from each child", "the best total seen"],
+          },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Finding two swapped values",
+        body: "Read a good tree in order and the values only go up. Swap two and you see a drop. In 1, 2, 3, 4, 5, swapping 2 and 4 gives 1, 4, 3, 2, 5. There are two drops: 4 to 3, and 3 to 2. The wrong values are the **bigger** one of the first drop, 4, and the **smaller** one of the last drop, 2.\n\nIf the swapped values were next to each other, such as 1, 3, 2, 4, there is one drop and both come from it.",
+      },
+      {
+        kind: "text",
+        heading: "Reports from below",
+        body: "When nothing promises the rule, a node must ask its children first. Each branch reports four things: does it obey the rule, its smallest value, its largest, and its total.\n\nThe node's branch obeys the rule when both children's do, the left largest is below the node, and the right smallest is above it. An empty branch obeys, with total 0, smallest infinity and largest minus infinity, so both comparisons pass.",
       },
       {
         kind: "check",

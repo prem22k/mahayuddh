@@ -34,7 +34,7 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "flex h-9 items-center gap-1 rounded-md bg-well p-1",
+        "flex h-9 items-center gap-1 rounded-md bg-surface-overlay p-1",
         wrap && "h-auto flex-wrap rounded-xl",
         className
       )}
@@ -50,9 +50,9 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-sm px-3 font-medium transition-colors md:min-h-0",
-              size === "sm" ? "py-1.5 text-[11px]" : "py-2 text-xs",
+              size === "sm" ? "py-1.5 text-[13px]" : "py-2 text-sm",
               active
-                ? "bg-surface-overlay text-text-primary"
+                ? "bg-surface text-text-primary shadow-xs ring-1 ring-hairline-strong"
                 : "text-text-secondary hover:text-text-primary"
             )}
           >

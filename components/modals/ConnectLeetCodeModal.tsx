@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Zap, CircleHelp, Check, Copy, ArrowRight, ExternalLink, Bookmark } from "lucide-react";
+import { X, Check } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { syncUserProfileStats } from "@/lib/data/profiles";
@@ -117,7 +117,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
       }
 
       await leetcodeSynced();
-      setSuccess(`Connected @${trimmed}. Synced your solved stats, rating and last 100 accepted problems.`);
+      setSuccess(`Connected @${trimmed}. Synced your solved stats, rating and last 100 accepted questions.`);
       await triggerConfetti();
 
       const alreadyVerified =
@@ -180,7 +180,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
         return;
       }
 
-      setSuccess(`Imported ${json.imported ?? 0} solved problems. Your full history is now synced!`);
+      setSuccess(`Imported ${json.imported ?? 0} solved questions. Your full history is now synced!`);
       setPassword("");
       setSessionCookie("");
       try {
@@ -228,7 +228,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
         setError("Couldn't remove the stored session. Try again.");
         return;
       }
-      setSuccess("Stored LeetCode session removed. Your squads, notes, and history are untouched — only the evidence badge is gone.");
+      setSuccess("Stored LeetCode session removed. Your squads, notes, and history are untouched. Only the evidence badge is gone.");
       await leetcodeSynced();
     } catch {
       setError("Couldn't remove the stored session. Try again.");
@@ -243,10 +243,20 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
     { value: "session", label: "Session" },
   ] as const;
   const inputCls =
-    "h-11 w-full rounded-md border border-hairline bg-well px-3 font-mono text-sm text-text-primary placeholder:text-text-disabled focus:border-hairline-strong focus:outline-hidden md:h-10";
-  const labelCls = "mb-1.5 block text-xs font-medium text-text-secondary";
-  const cardCls = "space-y-2.5 rounded-lg border border-hairline bg-well p-4";
-  const inlineLink = "text-text-primary underline decoration-hairline-strong underline-offset-2 hover:decoration-text-primary";
+    "h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-disabled md:h-10";
+  const labelCls = "mb-1.5 block text-sm font-semibold text-text-primary";
+  const subHead = "text-[15px] font-semibold leading-6 text-text-primary";
+  const steps = "list-decimal space-y-1 pl-5 text-sm leading-5 text-text-secondary";
+  const inlineLink = "font-semibold text-pattern underline-offset-[3px] hover:underline";
+  const textButton =
+    "inline-flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline disabled:cursor-wait md:min-h-0";
+  const onVerifiedClose = async () => {
+    await triggerConfetti();
+    onConnected?.();
+    setTimeout(() => {
+      onClose();
+    }, 1500);
+  };
 
   return (
     <ModalShell
@@ -259,17 +269,15 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-semibold tracking-tight text-text-primary">
-            Sync LeetCode status
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-text-secondary">
+          <h2 className="type-title text-text-primary">Sync LeetCode status</h2>
+          <p className="mt-1 text-sm leading-5 text-text-secondary">
             Optional. Mahayuddh works fully without LeetCode. Connecting adds contest stats; verifying your handle makes your solves count as verified.
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-overlay hover:text-text-primary md:h-9 md:w-9"
+          className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-secondary hover:bg-surface-raised hover:text-text-primary"
           aria-label="Close"
         >
           <X className="h-4 w-4" strokeWidth={1.5} />
@@ -291,191 +299,114 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
         {error && <FormAlert tone="error">{error}</FormAlert>}
         {success && <FormAlert tone="success">{success}</FormAlert>}
 
-        {/* ── Tab 1: Instant Handle Connect ── */}
-        {activeTab === "handle" && (
-          <div className="space-y-4">
-            {!justConnectedHandle && !forbiddenHandle && profile?.leetcode_username && (
-              profile.leetcode_verified_at ? (
-                <div className="flex items-center gap-1.5 text-xs text-text-secondary">
-                  <Check className="h-3.5 w-3.5 shrink-0 text-verified" strokeWidth={1.5} aria-hidden />
-                  <span>@{profile.leetcode_username} is verified as yours.</span>
-                </div>
-              ) : (
-                <VerifyLeetCodePanel
-                  handle={profile.leetcode_username}
-                  onVerified={async () => {
-                    await triggerConfetti();
-                    onConnected?.();
-                    setTimeout(() => {
-                      onClose();
-                    }, 1500);
-                  }}
-                />
-              )
-            )}
-
-            {justConnectedHandle ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-text-primary">
-                    One more step: prove it&apos;s yours
-                  </h3>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={onClose}
-                    className="h-8 px-2.5 text-xs text-text-secondary"
-                  >
-                    Later
-                  </Button>
-                </div>
-                <VerifyLeetCodePanel
-                  handle={justConnectedHandle}
-                  onVerified={async () => {
-                    await triggerConfetti();
-                    onConnected?.();
-                    setTimeout(() => {
-                      onClose();
-                    }, 1500);
-                  }}
-                />
-              </div>
-            ) : (
-              <>
-                {forbiddenHandle && (
-                  <VerifyLeetCodePanel
-                    handle={forbiddenHandle}
-                    onVerified={async () => {
-                      setForbiddenHandle(null);
-                      setError(null);
-                      await triggerConfetti();
-                      onConnected?.();
-                      setTimeout(() => {
-                        onClose();
-                      }, 1500);
-                    }}
-                  />
-                )}
-
-                <form onSubmit={handleInstantSync} className="space-y-4">
-                  <p className="text-xs leading-5 text-text-secondary">
-                    Syncs your <span className="text-text-primary">contest rating, global rank, daily streak, and last 100 accepted problems</span>.
-                  </p>
-
-                  <div>
-                    <label htmlFor="lc-handle" className={labelCls}>
-                      LeetCode username
-                    </label>
-                    <div className="relative">
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-text-tertiary"
-                      >
-                        leetcode.com/
-                      </span>
-                      <input
-                        id="lc-handle"
-                        type="text"
-                        value={username}
-                        onChange={(e) => {
-                          setUsername(e.target.value);
-                          setError(null);
-                          setForbiddenHandle(null);
-                        }}
-                        placeholder="your_handle"
-                        className={cn(inputCls, "pl-[112px]")}
-                        required
-                        autoFocus
-                        autoComplete="off"
-                        spellCheck={false}
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="full"
-                    loading={submitting}
-                    disabled={!username.trim()}
-                    className="h-11 md:h-10"
-                  >
-                    Connect and sync stats
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                  </Button>
-                </form>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* ── Tab 2: 1-Click Browser Sync (Zero-Friction) ── */}
-        {activeTab === "bookmarklet" && (
-          <div className="space-y-3">
-            <div className="rounded-lg border border-hairline bg-surface p-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-                <Zap className="h-3.5 w-3.5 text-text-secondary" strokeWidth={1.5} aria-hidden />
-                No passwords · full history sync
-              </p>
-              <p className="mt-1 text-[11px] leading-4 text-text-secondary">
-                Imports every problem you&apos;ve solved into your sheets, straight from a
-                browser tab where you&apos;re signed in to LeetCode.
-              </p>
-            </div>
-
-            {/* Method A: Drag Bookmarklet */}
-            <div className={cardCls}>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-                <Bookmark className="h-3.5 w-3.5 text-text-secondary" strokeWidth={1.5} aria-hidden />
-                Option 1: drag to your bookmarks bar
-              </p>
-              <p className="text-[11px] leading-4 text-text-secondary">
-                Drag this button to your bookmarks bar once. Then click it while you&apos;re on LeetCode.
-              </p>
-              <div className="pt-1">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a
-                  href={bookmarkletCode}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert("Drag this button to your browser bookmarks bar (Ctrl+Shift+B)!");
-                  }}
-                  className="inline-flex h-10 cursor-grab items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover active:cursor-grabbing"
-                  title="Drag me to your bookmarks toolbar!"
-                >
-                  <Zap className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                  <span>Sync to Mahayuddh</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Method B: Console Snippet */}
-            <div className={cardCls}>
+        {activeTab === "handle" &&
+          (justConnectedHandle ? (
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-                  <ExternalLink className="h-3.5 w-3.5 text-text-secondary" strokeWidth={1.5} aria-hidden />
-                  Option 2: console snippet
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopySnippet}
-                  className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-md border border-hairline px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:h-8"
-                >
-                  {copiedSnippet ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-                      <span>Copy script</span>
-                    </>
-                  )}
+                <h3 className={subHead}>One more step: prove it&apos;s yours</h3>
+                <button type="button" onClick={onClose} className={textButton}>
+                  Later
                 </button>
               </div>
+              <VerifyLeetCodePanel handle={justConnectedHandle} onVerified={onVerifiedClose} />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {forbiddenHandle && (
+                <VerifyLeetCodePanel
+                  handle={forbiddenHandle}
+                  onVerified={async () => {
+                    setForbiddenHandle(null);
+                    setError(null);
+                    await onVerifiedClose();
+                  }}
+                />
+              )}
 
-              <ol className="list-decimal space-y-1 pl-4 text-[11px] leading-4 text-text-tertiary">
+              <form onSubmit={handleInstantSync} className="space-y-3">
+                <div>
+                  <label htmlFor="lc-handle" className={labelCls}>
+                    LeetCode username
+                  </label>
+                  <input
+                    id="lc-handle"
+                    type="text"
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setError(null);
+                      setForbiddenHandle(null);
+                    }}
+                    placeholder="your_handle"
+                    className={inputCls}
+                    required
+                    autoFocus
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <p className="mt-1.5 text-sm leading-5 text-text-secondary">
+                    Syncs your contest rating, global rank, daily streak, and last 100 accepted questions.
+                  </p>
+                </div>
+                <Button
+                  type="submit"
+                  size="full"
+                  loading={submitting}
+                  disabled={!username.trim()}
+                  className="h-11 md:h-10"
+                >
+                  Connect and sync stats
+                </Button>
+              </form>
+
+              {!forbiddenHandle &&
+                profile?.leetcode_username &&
+                (profile.leetcode_verified_at ? (
+                  <p className="flex items-center gap-1.5 border-t border-hairline pt-3 text-sm text-text-secondary">
+                    <Check className="h-4 w-4 shrink-0 text-verified" strokeWidth={2} aria-hidden />
+                    <span>@{profile.leetcode_username} is verified as yours.</span>
+                  </p>
+                ) : (
+                  <VerifyLeetCodePanel
+                    handle={profile.leetcode_username}
+                    onVerified={onVerifiedClose}
+                    className="border-t border-hairline pt-3"
+                  />
+                ))}
+            </div>
+          ))}
+
+        {activeTab === "bookmarklet" && (
+          <div className="space-y-4">
+            <p className="text-sm leading-5 text-text-secondary">
+              Imports every question you&apos;ve solved into your sheets, straight from a browser tab where you&apos;re
+              signed in to LeetCode. No password needed. Pick one way.
+            </p>
+
+            <div className="space-y-2">
+              <h3 className={subHead}>With a bookmark</h3>
+              <ol className={steps}>
+                <li>Drag the button below to your bookmarks bar. You only do this once.</li>
+                <li>Open LeetCode.</li>
+                <li>Click the bookmark.</li>
+              </ol>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a
+                href={bookmarkletCode}
+                onClick={(e) => {
+                  e.preventDefault();
+                  alert("Drag this button to your browser bookmarks bar (Ctrl+Shift+B)!");
+                }}
+                className="inline-flex h-11 cursor-grab items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover active:cursor-grabbing md:h-10"
+                title="Drag me to your bookmarks toolbar!"
+              >
+                Sync to Mahayuddh
+              </a>
+            </div>
+
+            <div className="space-y-2 border-t border-hairline pt-4">
+              <h3 className={subHead}>Or with a script</h3>
+              <ol className={steps}>
                 <li>Copy the script.</li>
                 <li>
                   Open{" "}
@@ -485,58 +416,54 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
                   in another tab.
                 </li>
                 <li>
-                  Press <kbd className="kbd">F12</kbd>, open <span className="text-text-secondary">Console</span>,
-                  paste, and press <kbd className="kbd">Enter</kbd>.
+                  Press <kbd className="kbd">F12</kbd>, open Console, paste, and press <kbd className="kbd">Enter</kbd>.
                 </li>
               </ol>
+              <Button type="button" variant="secondary" onClick={handleCopySnippet} className="h-11 md:h-10">
+                {copiedSnippet ? "Copied" : "Copy script"}
+              </Button>
             </div>
           </div>
         )}
 
-        {/* ── Tab 3: Session Cookie Sync ── */}
         {activeTab === "session" && (
           <form onSubmit={handleSessionSync} className="space-y-4">
-            <p className="text-xs leading-5 text-text-secondary">
-              Paste your <span className="font-mono text-text-primary">LEETCODE_SESSION</span> cookie
-              from your browser&apos;s DevTools to import your full history.
+            <p className="text-sm leading-5 text-text-secondary">
+              Paste your <code className="font-mono text-text-primary">LEETCODE_SESSION</code> cookie from your
+              browser&apos;s DevTools to import your full history.
             </p>
 
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label htmlFor="lc-session" className="text-xs font-medium text-text-secondary">
+                <label htmlFor="lc-session" className="text-sm font-semibold text-text-primary">
                   Session cookie
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowCookieGuide(!showCookieGuide)}
                   aria-expanded={showCookieGuide}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 text-[11px] font-medium text-text-secondary underline decoration-hairline-strong underline-offset-2 hover:text-text-primary md:min-h-0"
+                  className={textButton}
                 >
-                  <CircleHelp className="h-3 w-3" strokeWidth={1.5} aria-hidden />
-                  <span>How to find it</span>
+                  How to find it
                 </button>
               </div>
 
               {showCookieGuide && (
-                <div className="mb-2.5 space-y-1.5 rounded-lg border border-hairline bg-well p-3 text-[11px] leading-4 text-text-secondary">
-                  <p className="font-semibold text-text-primary">How to get your session cookie</p>
-                  <ol className="list-decimal space-y-1 pl-4 text-text-tertiary">
-                    <li>
-                      Open{" "}
-                      <a href="https://leetcode.com" target="_blank" rel="noreferrer" className={inlineLink}>
-                        leetcode.com
-                      </a>{" "}
-                      and sign in.
-                    </li>
-                    <li>
-                      Press <kbd className="kbd">F12</kbd>, then <span className="text-text-secondary">Application</span> →{" "}
-                      <span className="text-text-secondary">Cookies</span>.
-                    </li>
-                    <li>
-                      Copy the value of <code className="font-mono text-text-primary">LEETCODE_SESSION</code>.
-                    </li>
-                  </ol>
-                </div>
+                <ol className={cn(steps, "mb-3")}>
+                  <li>
+                    Open{" "}
+                    <a href="https://leetcode.com" target="_blank" rel="noreferrer" className={inlineLink}>
+                      leetcode.com
+                    </a>{" "}
+                    and sign in.
+                  </li>
+                  <li>
+                    Press <kbd className="kbd">F12</kbd>, then Application, then Cookies.
+                  </li>
+                  <li>
+                    Copy the value of <code className="font-mono text-text-primary">LEETCODE_SESSION</code>.
+                  </li>
+                </ol>
               )}
 
               <input
@@ -545,7 +472,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
                 value={sessionCookie}
                 onChange={(e) => setSessionCookie(e.target.value)}
                 placeholder="eyJhbGciOi..."
-                className={inputCls}
+                className={cn(inputCls, "font-mono")}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -553,29 +480,22 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
 
             <Button
               type="submit"
-              variant="primary"
               size="full"
               loading={submitting}
               disabled={!sessionCookie.trim()}
               className="h-11 md:h-10"
             >
               Import history via cookie
-              <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
             </Button>
           </form>
         )}
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hairline pt-4">
-        <p className="text-[11px] leading-4 text-text-tertiary">
+        <p className="text-sm leading-5 text-text-secondary">
           Stored a session for history import? You can remove it any time.
         </p>
-        <button
-          type="button"
-          onClick={handleRemoveSession}
-          disabled={removingSession}
-          className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-medium text-text-secondary underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-error disabled:cursor-wait md:min-h-0"
-        >
+        <button type="button" onClick={handleRemoveSession} disabled={removingSession} className={textButton}>
           {removingSession ? "Removing…" : "Remove stored session"}
         </button>
       </div>

@@ -69,6 +69,22 @@ export const lesson: LearnLesson = {
       ],
     },
     {
+      kind: "recipe",
+      heading: "The pattern",
+      intro: "When the answer needs a list you do not have yet, build the list first.",
+      same: [
+        "Say in words what one line of the small list is.",
+        "Write that query and give it a name with `WITH`.",
+        "Ask your question of the named list.",
+      ],
+      decide: ["One line of the list", "Question to ask it"],
+      rows: [
+        { question: "Which students spent over 100 rupees?", picks: ["one student and their total", "is the total above 100?"] },
+        { question: "Which items sold 3 or more units?", picks: ["one item and its units", "are the units 3 or more?"] },
+        { question: "Who ordered the most times?", picks: ["one student and their count", "is it the largest count?"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Use `WITH` to count each student's orders. Then show the **student_id** and the count, in that order, only for students with 2 or more orders. Any row order is fine.",

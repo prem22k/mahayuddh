@@ -7,8 +7,10 @@ import { getMyContentImpact, getForkChain, type ImpactRow, type ForkLink } from 
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { ErrorCard, Skeleton } from "@/components/ui/States";
+import { ruled } from "@/components/ui/Paper";
 import { useCachedQuery } from "@/lib/cache/query";
 
+const link = "font-semibold text-pattern underline-offset-[3px] hover:underline";
 const NO_ROWS: ImpactRow[] = [];
 const NO_CHAIN: ForkLink[] = [];
 
@@ -59,9 +61,9 @@ export function MyImpact() {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-2" aria-label="Checking what your writing has done">
-        <Skeleton className="h-[76px] w-full rounded-xl" />
-        <Skeleton className="h-[76px] w-full rounded-xl" />
+      <div className={ruled} aria-label="Checking what your writing has done">
+        <Skeleton className="my-3 h-12 w-full rounded-md" />
+        <Skeleton className="my-3 h-12 w-full rounded-md" />
       </div>
     );
   }
@@ -72,16 +74,13 @@ export function MyImpact() {
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-hairline bg-surface p-4 md:p-6">
-        <p className="text-[15px] font-medium leading-6 text-text-primary">Nothing of yours has been copied yet.</p>
+      <div>
+        <p className="text-[15px] font-semibold leading-6 text-text-primary">Nothing of yours has been copied yet.</p>
         <p className="mt-1 max-w-reading text-sm leading-6 text-text-secondary">
-          Publish an approach or a lesson and this will show who picked it up — and whether they
-          went on to solve the problem.
+          Publish an approach or a lesson and this will show who picked it up, and whether they went on to solve
+          the question.
         </p>
-        <Link
-          href="/notebook"
-          className="mt-4 inline-flex h-9 min-h-[44px] items-center rounded-md border border-hairline bg-surface-raised px-3 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-overlay md:min-h-0"
-        >
+        <Link href="/notebook" className={`mt-1 inline-flex min-h-[44px] items-center text-sm ${link}`}>
           Write something
         </Link>
       </div>
@@ -93,90 +92,67 @@ export function MyImpact() {
   return (
     <div className="flex flex-col gap-4">
       {totalCompletions > 0 && (
-        <p className="text-sm leading-6 text-text-secondary">
+        <p className="text-[15px] leading-6 text-text-primary">
           {totalCompletions === 1
-            ? "One developer solved a problem after copying something of yours."
-            : `${totalCompletions} developers solved a problem after copying something of yours.`}
+            ? "One developer solved a question after copying something of yours."
+            : `${totalCompletions} developers solved a question after copying something of yours.`}
         </p>
       )}
 
-      <ul className="flex flex-col gap-2">
+      <ul className={ruled}>
         {rows.map((r) => (
-          <li
-            key={`${r.source_type}:${r.source_id}`}
-            className="rounded-xl border border-hairline bg-surface px-4 py-3.5"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="font-mono text-[11px] font-medium leading-4 text-text-tertiary">
-                  {r.source_type === "primer"
-                    ? "Lesson"
+          <li key={`${r.source_type}:${r.source_id}`} className="flex items-start justify-between gap-4 py-3.5">
+            <div className="min-w-0">
+              <Link
+                href={
+                  r.source_type === "primer"
+                    ? `/primers/${r.slug ?? ""}`
                     : r.source_type === "approach"
-                      ? "Approach"
-                      : "Resource"}
-                </div>
-                <Link
-                  href={
-                    r.source_type === "primer"
-                      ? `/primers/${r.slug ?? ""}`
-                      : r.source_type === "approach"
-                        ? `/approach/${r.source_id}`
-                        : `/vault`
-                  }
-                  className="mt-0.5 block text-[15px] font-semibold leading-[22px] tracking-[-0.01em] text-text-primary transition-colors hover:text-pattern"
-                >
-                  {r.label}
-                </Link>
-              </div>
-              <div className="flex shrink-0 gap-4">
-                <div className="text-right">
-                  <div className="font-mono text-lg font-medium leading-6 text-text-primary tnum">{r.forks}</div>
-                  <div className="text-xs leading-4 text-text-tertiary">copies</div>
-                </div>
-                <div className="text-right">
-                  <div
-                    className={`font-mono text-lg font-medium leading-6 tnum ${r.completions > 0 ? "text-text-primary" : "text-text-tertiary"}`}
-                  >
-                    {r.completions}
-                  </div>
-                  <div className="text-xs leading-4 text-text-tertiary">solved</div>
-                </div>
-              </div>
+                      ? `/approach/${r.source_id}`
+                      : `/vault`
+                }
+                className={`block break-words text-[15px] leading-6 ${link}`}
+              >
+                {r.label}
+              </Link>
+              <p className="text-sm leading-5 text-text-secondary">
+                {r.source_type === "primer" ? "Lesson" : r.source_type === "approach" ? "Approach" : "Resource"}.{" "}
+                {r.headline}
+              </p>
             </div>
-            <p className="mt-2 border-t border-hairline pt-2 text-xs leading-5 text-text-tertiary">{r.headline}</p>
+            <p className="shrink-0 text-right text-sm leading-6 text-text-secondary tnum">
+              <span className="block">
+                <span className="font-semibold text-text-primary">{r.forks}</span> copies
+              </span>
+              <span className="block">
+                <span className="font-semibold text-text-primary">{r.completions}</span> solved
+              </span>
+            </p>
           </li>
         ))}
       </ul>
 
       {/* The chain: who took your writing, and who took theirs. */}
       {chain.length > 0 && (
-        <section className="rounded-xl border border-hairline bg-surface px-4 py-3.5">
-          <h3 className="text-sm font-medium leading-5 text-text-primary">Who took it further</h3>
-          <ul className="mt-2 flex flex-col gap-1.5">
+        <section>
+          <h3 className="type-title text-text-primary">Who took it further</h3>
+          <ul className={`mt-3 ${ruled}`}>
             {chain.slice(0, 6).map((c) => (
-              <li key={`${c.fork_id}`} className="text-sm leading-6 text-text-tertiary">
-                <Link
-                  href={profileHref(c.forker_username)}
-                  className="font-medium text-text-secondary hover:text-text-primary"
-                >
+              <li key={`${c.fork_id}`} className="break-words py-3 text-sm leading-6 text-text-secondary">
+                <Link href={profileHref(c.forker_username)} className={link}>
                   @{c.forker_username}
                 </Link>{" "}
-                copied <span className="text-text-secondary">{c.source_label}</span>
-                {c.solved_at ? (
-                  <span className="text-text-secondary"> and solved it {c.solved_relative}</span>
-                ) : (
-                  <span> — no solve logged yet</span>
-                )}
+                copied <span className="text-text-primary">{c.source_label}</span>
+                {c.solved_at ? <span> and solved it {c.solved_relative}</span> : <span>, no solve logged yet</span>}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <p className="max-w-reading text-xs leading-5 text-text-tertiary">
-        A copy is somebody agreeing your writing was worth taking. A solve is them
-        then solving the problem, within 30 days. The two are not the same thing,
-        so they are not counted as one.
+      <p className="max-w-reading text-sm leading-5 text-text-secondary">
+        A copy is somebody agreeing your writing was worth taking. A solve is them then solving the question, within
+        30 days. The two are not the same thing, so they are not counted as one.
       </p>
     </div>
   );

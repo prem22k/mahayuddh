@@ -1,19 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, useRef } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import {
-  Search,
-  ChevronDown,
-  ChevronRight,
-  MoreHorizontal,
-  Route,
-  Users,
-  ArrowUpRight,
-} from "lucide-react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+  deleteCustomList,
   getSheetWithCatalog,
   getSquadProblemStatuses,
   setProblemStatus,
@@ -21,33 +14,37 @@ import {
   getUserStatusesBySlugs,
   toStatusMap,
 } from "@/lib/data/sheets";
+import { PINNED_SHEETS } from "@/lib/data/sheetProgress";
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { categoryProgress, matchesCategory, type CategoryProgress } from "@/lib/statusMap";
-import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
-import { ProblemLink } from "@/components/ui/ProblemLink";
-import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { SheetSkeleton } from "@/components/skeletons/SheetSkeleton";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { ProblemStatusCell } from "@/components/matrix/ProblemStatusCell";
-import { MatrixCell, MatrixLegendSwatch } from "@/components/matrix/MatrixCell";
-import { SplitBar } from "@/components/matrix/SplitBar";
 import { logProblemEvent } from "@/lib/data/problemEvents";
 import { getVerifiedSolvers } from "@/lib/data/squadActivity";
-import { getActiveSquadId, getSquadMemberIds } from "@/lib/data/squads";
+import { getActiveSquadMembers } from "@/lib/data/squads";
 import { track } from "@/lib/analytics";
-import { CustomList, ListProblem, Problem, TriState } from "@/types/database";
+import { ListProblem, Problem, TriState } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
-
-const STATUS_FILTERS = ["All", "Solved", "Attempted", "To do"] as const;
-type StatusFilter = (typeof STATUS_FILTERS)[number];
+import { QuestionRow } from "@/components/matrix/QuestionRow";
+import { SquadTable } from "@/components/matrix/SquadTable";
+import { Crumbs } from "@/components/learn/Crumbs";
+import { Button } from "@/components/ui/Button";
+import { Progress, ruled, sheetCls, sheetPad, SwitchTabs } from "@/components/ui/Paper";
+import { FilterChips } from "@/components/ui/ProblemRow";
+import { EmptyState, ErrorCard, Skeleton } from "@/components/ui/States";
 
 const NO_PROBLEMS: ListProblem[] = [];
 const NO_CATALOG = new Map<string, Problem>();
 const NO_STATUSES: Record<string, TriState> = {};
-const NO_SQUAD_SOLVERS: Record<string, number> = {};
 const NO_VIEWER_VERIFIED: Record<string, boolean> = {};
-const NO_SQUAD_VERIFIED: Record<string, number> = {};
+type StatusFilter = "All" | "Solved" | "Attempted" | "To do";
+const STATUS_FILTERS: StatusFilter[] = ["All", "Solved", "Attempted", "To do"];
+type Tab = "questions" | "squad";
+
+const h1Cls = "font-display text-[28px]/[34px] font-semibold tracking-[-0.015em] text-text-primary md:text-[34px]";
+const linkCls = "text-sm font-semibold text-pattern underline-offset-[3px] hover:underline";
 const NO_PROGRESS: CategoryProgress = { total: 0, solved: 0, verified: 0 };
 
 function SheetContent() {
@@ -62,14 +59,19 @@ function SheetContent() {
   const [selectedCategory, setSelectedCategory] = useState(initialCat || "All");
   const [selectedTopic, setSelectedTopic] = useState(initialTopic || "");
   const [searchQuery, setSearchQuery] = useState("");
-  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
-  const [showAllCategories, setShowAllCategories] = useState(false);
-  const [showSquad, setShowSquad] = useState(false);
-  const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
-  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
 
   const { user } = useAuth();
   const userId = user?.id ?? null;
+  const router = useRouter();
+  const tab: Tab = userId && searchParams.get("tab") === "squad" ? "squad" : "questions";
+  const showSquad = tab === "squad";
+  const setTab = (next: Tab) => {
+    const q = new URLSearchParams(searchParams.toString());
+    if (next === "squad") q.set("tab", "squad");
+    else q.delete("tab");
+    router.replace(q.size ? `?${q}` : window.location.pathname, { scroll: false });
+  };
   const invalidate = useInvalidate();
   const { activeProblem, startSolving } = useSolving();
 
@@ -90,32 +92,22 @@ function SheetContent() {
   );
 
   const list = sheetQuery.data?.list ?? null;
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const removeList = async () => {
+    if (!list || !window.confirm(`Delete "${list.title}"? The list goes for everyone who has the link. Your solves stay.`)) return;
+    const gone = await deleteCustomList(list.id).catch(() => false);
+    setDeleteFailed(!gone);
+    if (!gone) return;
+    void invalidate("my-lists");
+    router.push("/practice/sheets");
+  };
+  const about = PINNED_SHEETS.find((s) => s.slug === list?.slug)?.about ?? list?.description;
   const problems = sheetQuery.data?.problems ?? NO_PROBLEMS;
   const catalogBySlug = sheetQuery.data?.catalogBySlug ?? NO_CATALOG;
   const statuses = myStatuses.data ?? NO_STATUSES;
 
-  // Squad overlay: distinct solvers per problem from shared statuses. When
-  // the read fails (or RLS scopes it away) the toggle stays honest about it
-  // instead of rendering confident zeros.
-  const squadSolversQuery = useCachedQuery(
-    userId && showSquad && problems.length > 0 ? ["sheet-squad-statuses", slug] : null,
-    async () => {
-      const squadId = await getActiveSquadId(userId as string);
-      const memberIds = squadId ? await getSquadMemberIds(squadId) : [userId as string];
-      const rows = await getSquadProblemStatuses(problems.map((p) => p.title_slug), memberIds);
-      const counts: Record<string, Set<string>> = {};
-      for (const r of rows) {
-        if (r.status !== "solved") continue;
-        (counts[r.problem_slug] ??= new Set()).add(r.user_id);
-      }
-      return Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, v.size]));
-    }
-  );
-
-  // Verified overlay: LeetCode-sourced solve/revisit events per slug. Loaded
-  // for the viewer always (personal cells), and for the whole active squad
-  // when the squad overlay is on. Failures keep the honest fallback: every
-  // solved cell renders self-reported, never emerald.
+  // Verified means a LeetCode-sourced solve or revisit event. A solved mark
+  // without one stays self-reported.
   const viewerVerifiedQuery = useCachedQuery(
     userId && problems.length > 0 ? ["sheet-verified-solvers", slug] : null,
     async () => {
@@ -129,32 +121,26 @@ function SheetContent() {
     }
   );
 
-  const squadVerifiedQuery = useCachedQuery(
-    userId && showSquad && problems.length > 0 ? ["squad-verified-solvers", slug] : null,
+  // Squad tab: only the active squad's members and their shared statuses.
+  const squadQuery = useCachedQuery(
+    userId && showSquad && problems.length > 0 ? ["sheet-squad-table", slug] : null,
     async () => {
       const slugs = problems.map((p) => p.title_slug);
-      const squadId = await getActiveSquadId(userId as string);
-      const memberIds = squadId ? await getSquadMemberIds(squadId) : [userId as string];
-      const map = await getVerifiedSolvers(slugs, memberIds);
-      return Object.fromEntries([...map.entries()].map(([k, v]) => [k, v.size]));
+      const members = await getActiveSquadMembers();
+      const ids = [userId as string, ...members.map((m) => m.id)];
+      const [rows, verified] = await Promise.all([
+        getSquadProblemStatuses(slugs, ids),
+        getVerifiedSolvers(slugs, ids),
+      ]);
+      const statusByKey: Record<string, "solved" | "attempted"> = {};
+      for (const r of rows) statusByKey[`${r.user_id}:${r.problem_slug}`] = r.status;
+      return { members, statusByKey, verified };
     }
   );
 
-  const squadSolvers = squadSolversQuery.data ?? NO_SQUAD_SOLVERS;
   const viewerVerified = viewerVerifiedQuery.data ?? NO_VIEWER_VERIFIED;
-  const squadVerified = squadVerifiedQuery.data ?? NO_SQUAD_VERIFIED;
-
-  const squadError = squadSolversQuery.error
-    ? "Couldn't load squad progress. Cells show your progress."
-    : null;
 
   const loading = sheetQuery.isLoading || (userId !== null && myStatuses.isLoading);
-
-  useEffect(() => {
-    return () => {
-      if (highlightTimer.current) clearTimeout(highlightTimer.current);
-    };
-  }, []);
 
   // Refresh status when the dock marks a problem done. Payloads are
   // validated — junk events are ignored, never merged.
@@ -256,29 +242,6 @@ function SheetContent() {
     });
   };
 
-  const toggleCategoryCollapse = (category: string) => {
-    setCollapsedCategories((prev) => ({
-      ...prev,
-      [category]: !prev[category],
-    }));
-  };
-
-  const jumpToRow = (problemSlug: string) => {
-    // A collapsed group has no rows to scroll to: open it first.
-    const category = problems.find((p) => p.title_slug === problemSlug)?.category;
-    if (category && collapsedCategories[category]) {
-      setCollapsedCategories((prev) => ({ ...prev, [category]: false }));
-    }
-    setHighlightedSlug(problemSlug);
-    if (highlightTimer.current) clearTimeout(highlightTimer.current);
-    highlightTimer.current = setTimeout(() => setHighlightedSlug(null), 2000);
-    requestAnimationFrame(() => {
-      document
-        .getElementById(`sheet-row-${problemSlug}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  };
-
   const topicSet = (slug: string): string[] =>
     catalogBySlug.get(slug)?.topics ?? [];
 
@@ -290,20 +253,16 @@ function SheetContent() {
   const isVerifiedSolve = (slug: string) =>
     statuses[slug] === "solved" && Boolean(viewerVerified[slug]);
 
-  // Metrics computation across entire sheet
+  // Metrics across the whole list.
   const totalCount = problems.length;
   const solvedCount = problems.filter((p) => statuses[p.title_slug] === "solved").length;
   const verifiedCount = problems.filter((p) => isVerifiedSolve(p.title_slug)).length;
-  const percentage = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
-
-  // Breakdown by difficulty
-  const easyProblems = problems.filter((p) => p.difficulty === "Easy");
-  const mediumProblems = problems.filter((p) => p.difficulty === "Medium");
-  const hardProblems = problems.filter((p) => p.difficulty === "Hard");
-
-  const easySolved = easyProblems.filter((p) => statuses[p.title_slug] === "solved").length;
-  const mediumSolved = mediumProblems.filter((p) => statuses[p.title_slug] === "solved").length;
-  const hardSolved = hardProblems.filter((p) => statuses[p.title_slug] === "solved").length;
+  const byDifficulty = (["Easy", "Medium", "Hard"] as const)
+    .map((d) => {
+      const all = problems.filter((p) => p.difficulty === d);
+      return { d, total: all.length, solved: all.filter((p) => statuses[p.title_slug] === "solved").length };
+    })
+    .filter((x) => x.total > 0);
 
   // Filtered problems
   const filteredProblems = problems.filter((problem) => {
@@ -354,9 +313,9 @@ function SheetContent() {
   if (loading) return <SheetSkeleton />;
   if (sheetQuery.error && !sheetQuery.data) {
     return (
-      <div className="max-w-2xl py-6">
+      <div className="mx-auto max-w-[1040px] py-6">
         <ErrorCard
-          message="Couldn't load this sheet. Check your connection and retry."
+          message="Couldn't load this list. Check your connection and try again."
           onRetry={() => {
             void sheetQuery.refresh();
             void myStatuses.refresh();
@@ -367,570 +326,224 @@ function SheetContent() {
   }
 
   const title = list?.title || slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const filtering = statusFilter !== "All" || selectedCategory !== "All" || searchQuery !== "" || selectedTopic !== "";
   const clearFilters = () => {
     setStatusFilter("All");
     setSelectedCategory("All");
+    setSelectedTopic("");
     setSearchQuery("");
   };
-  const shownGroups = showAllCategories ? problemsByCategory : problemsByCategory.slice(0, 8);
+  // With nothing filtered, only the first unfinished topic starts open.
+  const firstUnfinished = categoryNames.find((c) => {
+    const p = progressByCategory.get(c);
+    return p != null && p.solved < p.total;
+  }) ?? categoryNames[0];
+  const isOpen = (category: string) => openTopics[category] ?? (filtering || category === firstUnfinished);
 
-  return (
-    <div className="space-y-6 md:space-y-8">
-      {/* Heading + progress summary */}
-      <section className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-6">
-        <div className="min-w-0">
-          {list && (
-            <span className="mb-2.5 inline-flex items-center gap-2 rounded-xs border border-hairline bg-surface px-2 py-0.5">
-              <Route className="h-3.5 w-3.5 text-pattern" strokeWidth={1.5} aria-hidden />
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary">
-                {list.is_curated ? "Curated roadmap" : "Custom sheet"}
-              </span>
-            </span>
-          )}
-          <h1 className="type-display-md text-text-primary">{title}</h1>
-          <p className="mt-1 max-w-xl text-sm leading-snug text-text-secondary md:text-[15px] md:leading-6">
-            {list?.description || "A structured path through the problems that cover the core patterns."}
-          </p>
-        </div>
-        <div className="w-full shrink-0 rounded-lg border border-hairline bg-surface p-3.5 md:w-80 md:p-4">
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <span className="flex items-baseline gap-2">
-              <span className="font-display text-[28px] font-semibold leading-none tracking-[-0.02em] text-text-primary tnum">
-                {solvedCount}
-                <span className="hidden md:inline"> of {totalCount}</span>
-              </span>
-              <span className="text-sm text-text-secondary md:hidden">of {totalCount} solved</span>
-            </span>
-            <span className="font-mono text-xs font-medium text-text-secondary tnum">
-              {percentage}% complete
-            </span>
-          </div>
-          <SplitBar
-            total={totalCount}
-            verified={verifiedCount}
-            selfReported={solvedCount - verifiedCount}
-            label={`${title} progress`}
-            className="mb-2.5 h-2"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hairline pt-2 font-mono text-[11px] text-text-tertiary md:border-0 md:pt-0">
-            <DifficultyTally pips={1} label="Easy" solved={easySolved} total={easyProblems.length} />
-            <DifficultyTally pips={2} label="Med" solved={mediumSolved} total={mediumProblems.length} />
-            <DifficultyTally pips={3} label="Hard" solved={hardSolved} total={hardProblems.length} />
-          </div>
-          {solvedCount > 0 && (
-            <p className="mt-2 flex items-center gap-3 font-mono text-[11px] text-text-tertiary tnum">
-              <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-verified" aria-hidden />
-                {verifiedCount} verified
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-text-secondary" aria-hidden />
-                {solvedCount - verifiedCount} self-reported
-              </span>
-            </p>
-          )}
-        </div>
-      </section>
+  const squadData = squadQuery.data;
+  const people = squadData
+    ? [{ id: userId as string, name: "You", you: true }, ...squadData.members.map((m) => ({ id: m.id, name: m.username, you: false }))]
+    : [];
 
-      {/* Matrix overview */}
-      <section
-        aria-label="Progress by category"
-        className="rounded-lg border border-hairline bg-surface p-3.5 md:p-6"
-      >
-        <div className="mb-3.5 flex items-start justify-between gap-4 md:mb-6 md:items-center md:border-b md:border-hairline md:pb-4">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold leading-6 tracking-[-0.01em] text-text-primary md:text-lg md:leading-[26px]">
-              Category Matrix
+  const questions = (
+    <>
+      {problemsByCategory.map((group) => {
+        const progress = progressByCategory.get(group.category) ?? NO_PROGRESS;
+        const open = isOpen(group.category);
+        const hubTopic = hubTopicFor(group.category, group.problems);
+        const panel = `topic-${group.category.replace(/\W+/g, "-")}`;
+        return (
+          <section key={group.category} aria-label={group.category} className="border-b border-hairline">
+            <h2>
+              <button
+                type="button"
+                onClick={() => setOpenTopics((prev) => ({ ...prev, [group.category]: !open }))}
+                aria-expanded={open}
+                aria-controls={panel}
+                className="flex min-h-[56px] w-full items-center gap-3 py-3 text-left"
+              >
+                <ChevronRight className={cn("h-4 w-4 shrink-0 text-text-tertiary transition-transform", open && "rotate-90")} aria-hidden />
+                <span className="type-title min-w-0 flex-1 text-text-primary">{group.category}</span>
+                <span className="shrink-0 text-sm text-text-secondary tnum">
+                  {progress.solved} of {progress.total}
+                </span>
+              </button>
             </h2>
-            <p className="mt-0.5 text-[11px] leading-4 text-text-secondary md:text-xs">
-              <span className="md:hidden">Tap a cell to jump to its problem.</span>
-              <span className="hidden md:inline">
-                Click any cell to jump to its problem. Hover for details
-                {showSquad ? " and squad solvers." : "."}
-              </span>
-            </p>
-          </div>
-          <span className="shrink-0 font-mono text-[11px] text-text-tertiary tnum md:text-xs">
-            {showAllCategories || problemsByCategory.length <= 8
-              ? `${problemsByCategory.length} categories`
-              : `Showing 8 of ${problemsByCategory.length}`}
-          </span>
-        </div>
-
-        {problemsByCategory.length === 0 ? (
-          <p className="py-6 text-center text-sm leading-6 text-text-tertiary">
-            No problems match these filters.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2.5 md:gap-3">
-            {shownGroups.map((group) => {
-              const { solved: groupSolved, total: groupTotal } = progressByCategory.get(group.category) ?? NO_PROGRESS;
-              const complete = groupTotal > 0 && groupSolved === groupTotal;
-              const active = selectedCategory === group.category;
-              return (
-                <div
-                  key={group.category}
-                  className="flex flex-col gap-1.5 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] md:items-center md:gap-4 md:py-1"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory(active ? "All" : group.category)}
-                    aria-pressed={active}
-                    title={active ? "Show all categories" : `Filter to ${group.category}`}
-                    className={cn(
-                      "-mx-2 flex min-h-[44px] items-center justify-between gap-2 rounded-md px-2 text-left transition-colors md:min-h-9",
-                      active ? "bg-surface-overlay" : "hover:bg-surface-raised"
-                    )}
-                  >
-                    <span className="truncate text-xs font-medium leading-4 text-text-primary md:text-sm md:leading-5">
-                      {group.category}
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 font-mono text-[11px] tnum md:text-xs",
-                        active ? "text-text-primary" : complete ? "text-text-primary" : "text-text-secondary"
-                      )}
-                    >
-                      {groupSolved}/{groupTotal}
-                    </span>
-                  </button>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {group.problems.map((p) => (
-                      <MatrixCell
-                        key={p.title_slug}
-                        title={p.title}
-                        number={`No. ${numberOf(p)}`}
-                        difficulty={p.difficulty}
-                        status={statuses[p.title_slug] || "unsolved"}
-                        verified={Boolean(viewerVerified[p.title_slug])}
-                        squadCount={showSquad ? squadSolvers[p.title_slug] : undefined}
-                        squadVerifiedCount={showSquad ? squadVerified[p.title_slug] : undefined}
-                        onOpen={() => jumpToRow(p.title_slug)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {problemsByCategory.length > 8 && (
-          <div className="mt-3 md:mt-4 md:flex md:justify-center md:border-t md:border-hairline md:pt-3">
-            <button
-              type="button"
-              onClick={() => setShowAllCategories((v) => !v)}
-              aria-expanded={showAllCategories}
-              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-raised/80 px-3 text-xs font-medium leading-4 text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:min-h-8 md:w-auto md:border-transparent md:bg-transparent md:text-[13px]"
-            >
-              <ChevronDown
-                className={cn("h-4 w-4 transition-transform duration-200", showAllCategories && "rotate-180")}
-                strokeWidth={1.5}
-              />
-              {showAllCategories ? "Show fewer categories" : `+ Show all ${problemsByCategory.length} categories`}
-            </button>
-          </div>
-        )}
-
-        {/* Legend */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-hairline pt-3 font-mono text-[11px] text-text-tertiary md:mt-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 md:gap-x-5">
-            <MatrixLegendSwatch label="Verified" kind="verified" />
-            <MatrixLegendSwatch label="Self-reported" kind="solved" />
-            <MatrixLegendSwatch label="Attempted" kind="attempted" />
-            <MatrixLegendSwatch label="To do" kind="todo" />
-          </div>
-          {showSquad && !squadError && (
-            <span className="flex items-center gap-1.5 text-text-secondary">
-              <Users className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-              Squad solves tagged on cells
-            </span>
-          )}
-        </div>
-      </section>
-
-      {/* Toolbar */}
-      <section className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-4">
-        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
-          <div className="relative md:w-[280px]">
-            <Search
-              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"
-              strokeWidth={1.5}
-              aria-hidden
-            />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search this sheet"
-              aria-label="Search this sheet"
-              className="h-10 min-h-[44px] w-full rounded-md border border-hairline bg-well pl-9 pr-3 text-sm text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden md:h-9 md:min-h-0 md:text-[13px] md:placeholder:text-text-disabled"
-            />
-          </div>
-          <StatusFilterControl value={statusFilter} onChange={setStatusFilter} />
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={showSquad}
-          onClick={() => setShowSquad((v) => !v)}
-          className="flex min-h-[44px] items-center gap-2.5 self-start rounded-md px-1 transition-colors hover:bg-surface-raised md:min-h-9 md:self-auto md:px-2"
-        >
-          <span className="text-[13px] font-medium leading-5 text-text-secondary">Show squad</span>
-          <span
-            className={cn(
-              "flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
-              showSquad ? "justify-end bg-text-primary" : "border border-hairline-strong bg-well"
-            )}
-          >
-            <span
-              className={cn(
-                "h-4 w-4 rounded-full shadow-xs",
-                showSquad ? "bg-canvas" : "h-3.5 w-3.5 bg-text-secondary"
-              )}
-            />
-          </span>
-        </button>
-      </section>
-      {(selectedCategory !== "All" || squadError) && (
-        <div className="-mt-2 space-y-1 md:-mt-4">
-          {selectedCategory !== "All" && (
-            <p className="text-xs leading-4 text-text-tertiary">
-              Showing {selectedCategory} ·{" "}
-              <button
-                type="button"
-                onClick={() => setSelectedCategory("All")}
-                className="font-medium text-text-primary underline decoration-hairline-strong underline-offset-[3px] hover:decoration-text-primary"
-              >
-                Clear
-              </button>
-            </p>
-          )}
-          {squadError && (
-            <p role="status" className="text-xs leading-4 text-text-tertiary">{squadError}</p>
-          )}
-        </div>
-      )}
-
-      {/* Grouped problem list */}
-      <div className="flex flex-col gap-3 md:gap-4">
-        {problemsByCategory.length === 0 ? (
-          <EmptyState
-            heading="No problems match these filters"
-            body="Try a different search or clear the filters to see the whole sheet."
-            action={
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex h-10 min-h-[44px] items-center justify-center rounded-md px-3 text-sm font-medium leading-5 text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:min-h-0"
-              >
-                Clear filters
-              </button>
-            }
-          />
-        ) : (
-          problemsByCategory.map((group) => {
-            const isCollapsed = Boolean(collapsedCategories[group.category]);
-            const {
-              solved: groupSolved,
-              verified: groupVerified,
-              total: groupTotal,
-            } = progressByCategory.get(group.category) ?? NO_PROGRESS;
-            const groupPct = groupTotal > 0 ? Math.round((groupSolved / groupTotal) * 100) : 0;
-            const hubTopic = hubTopicFor(group.category, group.problems);
-
-            return (
-              <section
-                key={group.category}
-                aria-label={group.category}
-                className={cn(
-                  "rounded-lg border border-hairline bg-surface transition-colors",
-                  isCollapsed && "hover:border-hairline-strong"
+            {open && (
+              <div id={panel} className="pb-4 sm:pl-7">
+                {hubTopic && (
+                  <Link href={`/patterns/${encodeURIComponent(hubTopic)}`} className={cn(linkCls, "mb-2 inline-flex min-h-[44px] items-center md:min-h-0")}>
+                    About {group.category}
+                  </Link>
                 )}
-              >
-                <div
-                  className={cn(
-                    "flex items-center justify-between gap-2 rounded-t-lg px-3 md:px-5",
-                    isCollapsed
-                      ? "rounded-b-lg py-1.5 md:py-2"
-                      : "border-b border-hairline bg-surface-raised/40 py-1.5 md:py-2.5"
-                  )}
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
-                    <button
-                      type="button"
-                      onClick={() => toggleCategoryCollapse(group.category)}
-                      aria-expanded={!isCollapsed}
-                      className="flex min-h-[44px] min-w-0 items-center gap-2 text-left md:gap-3"
-                    >
-                      <ChevronRight
-                        className={cn(
-                          "h-5 w-5 shrink-0 transition-transform duration-200",
-                          isCollapsed ? "text-text-tertiary" : "rotate-90 text-text-secondary"
-                        )}
-                        strokeWidth={1.5}
-                      />
-                      <span
-                        className={cn(
-                          "truncate font-display font-semibold text-text-primary",
-                          isCollapsed ? "text-sm md:text-base" : "text-sm md:text-[17px]"
-                        )}
-                      >
-                        {group.category}
-                      </span>
-                    </button>
-                    {hubTopic && (
-                      <PatternChip
-                        label="Pattern hub"
-                        href={`/patterns/${encodeURIComponent(hubTopic)}`}
-                        className="h-5 shrink-0 rounded-xs px-2 font-mono text-[10px] md:text-[11px]"
-                      />
-                    )}
-                    <span className="shrink-0 font-mono text-xs text-text-tertiary tnum">
-                      {groupSolved} of {groupTotal}
-                      <span className="hidden md:inline"> solved</span>
-                    </span>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2 md:gap-3">
-                    <SplitBar
-                      total={groupTotal}
-                      verified={groupVerified}
-                      selfReported={groupSolved - groupVerified}
-                      label={`${group.category} progress`}
-                      className="hidden h-1.5 w-24 sm:flex"
-                    />
-                    <span className="hidden w-9 text-right font-mono text-xs text-text-secondary tnum sm:inline">
-                      {groupPct}%
-                    </span>
-                    {/* Bulk actions live behind the overflow menu: bulk
-                        self-marking weakens proof, so it never gets top billing. */}
-                    <details className="relative shrink-0">
-                      <summary className="flex h-9 min-h-[44px] w-9 cursor-pointer list-none items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-overlay hover:text-text-primary md:min-h-0 [&::-webkit-details-marker]:hidden">
-                        <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
-                        <span className="sr-only">Section actions</span>
-                      </summary>
-                      <div className="popover-panel absolute right-0 top-full z-20 mt-1 min-w-[160px] p-1">
-                        <button
-                          type="button"
-                          onClick={() => handleBatchToggleTopic(group.category, "solved")}
-                          className="flex min-h-[44px] w-full items-center rounded-sm px-3 text-left text-sm font-medium leading-5 text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary md:min-h-9"
-                        >
-                          Mark solved
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleBatchToggleTopic(group.category, "unsolved")}
-                          className="flex min-h-[44px] w-full items-center rounded-sm px-3 text-left text-sm font-medium leading-5 text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary md:min-h-9"
-                        >
-                          Reset
-                        </button>
-                      </div>
-                    </details>
-                  </div>
-                </div>
-
-                {!isCollapsed && (
-                  <ul className="divide-y divide-hairline">
-                    {group.problems.map((problem) => {
-                      const currentStatus = statuses[problem.title_slug] || "unsolved";
-                      const verified = Boolean(viewerVerified[problem.title_slug]);
-                      const isCurrentActive = activeProblem?.slug === problem.title_slug;
-                      const highlighted = highlightedSlug === problem.title_slug;
-                      const squadCount = showSquad ? squadSolvers[problem.title_slug] : undefined;
-                      const actionLabel = isCurrentActive
-                        ? "Solving"
-                        : currentStatus === "solved"
-                          ? "Practice"
-                          : currentStatus === "attempted"
-                            ? "Resume"
-                            : "Start battle";
-
-                      return (
-                        <li
-                          key={problem.id}
-                          id={`sheet-row-${problem.title_slug}`}
-                          className={cn(
-                            "group flex scroll-mt-24 items-center gap-2.5 px-3 py-1.5 transition-colors last:rounded-b-lg md:gap-3.5 md:px-5 md:py-2",
-                            highlighted ? "bg-surface-overlay" : "hover:bg-surface-raised/60"
-                          )}
-                        >
+                <ul className={ruled}>
+                  {group.problems.map((problem) => {
+                    const status = statuses[problem.title_slug] || "unsolved";
+                    const verified = Boolean(viewerVerified[problem.title_slug]);
+                    return (
+                      <QuestionRow
+                        key={problem.id}
+                        lead={
                           <ProblemStatusCell
-                            status={currentStatus}
+                            status={status}
                             verified={verified}
                             onToggle={(next) => handleToggle(problem.title_slug, next)}
                             size="sm"
                             slug={problem.title_slug}
                           />
-
-                          <div className="min-w-0 flex-1 md:flex md:items-center md:gap-3.5">
-                            {/* Meta line on mobile; flows inline before the title on desktop. */}
-                            <div className="flex min-w-0 items-center gap-2 overflow-hidden md:contents">
-                              <span className="shrink-0 font-mono text-xs text-text-tertiary tnum md:w-16">
-                                No. {numberOf(problem)}
-                              </span>
-                              <DifficultyBadgeNew difficulty={problem.difficulty} size="sm" className="md:hidden" />
-                              <RowStatusNote status={currentStatus} verified={verified} />
-                              {squadCount != null && (
-                                <span className="truncate text-[11px] leading-4 text-text-tertiary md:hidden">
-                                  · {squadCount} solved
-                                </span>
-                              )}
-                            </div>
-                            <Link
-                              href={`/practice/${problem.title_slug}`}
-                              className={cn(
-                                "block min-w-0 truncate text-sm font-medium leading-5 transition-colors md:text-[15px] md:leading-6",
-                                currentStatus === "unsolved" && !isCurrentActive
-                                  ? "text-text-primary md:text-text-secondary md:group-hover:text-text-primary"
-                                  : "text-text-primary",
-                                "hover:underline"
-                              )}
-                            >
-                              {problem.title}
-                            </Link>
-                            <DifficultyBadgeNew difficulty={problem.difficulty} className="hidden md:inline-flex" />
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1 md:gap-5">
-                            {squadCount != null && (
-                              <span className="hidden items-center gap-1.5 text-xs font-medium leading-4 text-text-secondary md:flex">
-                                <Users className="h-[15px] w-[15px] text-text-tertiary" strokeWidth={1.5} aria-hidden />
-                                {squadCount} solved
-                                {squadVerified[problem.title_slug] != null && (
-                                  <span className="text-text-tertiary">
-                                    · {squadVerified[problem.title_slug]} verified
-                                  </span>
-                                )}
-                              </span>
-                            )}
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => handleStartSolving(problem)}
-                                aria-label={`${actionLabel}: ${problem.title}`}
-                                className={cn(
-                                  "inline-flex h-8 min-h-[44px] items-center gap-1 rounded-xs border px-2.5 text-xs font-medium leading-4 transition-[color,border-color,background-color,opacity] md:min-h-8 md:px-3",
-                                  // Mobile keeps the row for the title: solved rows open via the chevron.
-                                  currentStatus === "solved" && !isCurrentActive && "hidden md:inline-flex",
-                                  isCurrentActive
-                                    ? "border-hairline-strong bg-surface-overlay text-text-primary"
-                                    : "border-hairline bg-surface-raised text-text-secondary hover:border-hairline-strong hover:text-text-primary",
-                                  currentStatus === "unsolved" &&
-                                    !isCurrentActive &&
-                                    "md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-                                )}
-                              >
-                                {actionLabel === "Start battle" ? (
-                                  <>
-                                    <span className="md:hidden">Start</span>
-                                    <span className="hidden md:inline">Start battle</span>
-                                    <ArrowUpRight className="hidden h-3.5 w-3.5 md:block" strokeWidth={1.5} aria-hidden />
-                                  </>
-                                ) : (
-                                  actionLabel
-                                )}
-                              </button>
-                              <ProblemLink
-                                slug={problem.title_slug}
-                                title={`Open ${problem.title} on LeetCode`}
-                                className="hidden rounded-md p-2 text-text-tertiary transition-colors hover:bg-surface-overlay hover:text-text-primary md:inline-flex"
-                              />
-                              <Link
-                                href={`/practice/${problem.title_slug}`}
-                                aria-label={`Open ${problem.title}`}
-                                className="flex h-11 w-8 items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-text-primary md:hidden"
-                              >
-                                <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                              </Link>
-                            </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
-}
-
-function DifficultyTally({
-  pips,
-  label,
-  solved,
-  total,
-}: {
-  pips: 1 | 2 | 3;
-  label: string;
-  solved: number;
-  total: number;
-}) {
-  return (
-    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap tnum">
-      <span className="flex items-center gap-0.5" aria-hidden>
-        {[1, 2, 3].map((i) => (
-          <span
-            key={i}
-            className={cn("h-1 w-1 rounded-full", i <= pips ? "bg-text-secondary" : "bg-hairline-strong")}
-          />
-        ))}
-      </span>
-      {label} <span className="text-text-secondary">{solved}/{total}</span>
-    </span>
-  );
-}
-
-/** Mobile meta-line tag; desktop reads the same state from the glyph. */
-function RowStatusNote({ status, verified }: { status: TriState; verified: boolean }) {
-  if (status === "unsolved") return null;
-  return (
-    <span
-      className={cn(
-        "min-w-0 truncate text-[10px] leading-4 md:hidden",
-        status === "solved" && verified ? "text-verified" : status === "solved" ? "text-text-tertiary" : "text-text-secondary"
-      )}
-    >
-      {status === "solved" ? (verified ? "Verified" : "Self-reported") : "Attempted"}
-    </span>
-  );
-}
-
-function StatusFilterControl({
-  value,
-  onChange,
-}: {
-  value: StatusFilter;
-  onChange: (v: StatusFilter) => void;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label="Filter by status"
-      className="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:gap-0 md:rounded-md md:border md:border-hairline md:bg-surface md:p-0.5"
-    >
-      {STATUS_FILTERS.map((o) => {
-        const active = value === o;
-        return (
-          <button
-            key={o}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(o)}
-            className={cn(
-              "flex h-8 min-h-[44px] items-center rounded-full border px-3 text-xs font-medium leading-4 transition-colors md:h-7 md:min-h-0 md:rounded-xs md:border-0 md:text-[13px]",
-              active
-                ? "border-hairline-strong bg-surface-overlay text-text-primary md:shadow-xs"
-                : "border-hairline text-text-secondary hover:text-text-primary"
+                        }
+                        slug={problem.title_slug}
+                        title={problem.title}
+                        difficulty={problem.difficulty}
+                        detail={
+                          <>
+                            <span className="tnum">No. {numberOf(problem)}</span>
+                            {status === "solved" && <span>{verified ? "Verified on LeetCode" : "Marked by you"}</span>}
+                            {status === "attempted" && <span>Attempted</span>}
+                          </>
+                        }
+                        action={
+                          activeProblem?.slug === problem.title_slug
+                            ? "Solving"
+                            : status === "solved"
+                              ? "Practise"
+                              : status === "attempted"
+                                ? "Resume"
+                                : "Start"
+                        }
+                        onAction={() => handleStartSolving(problem)}
+                      />
+                    );
+                  })}
+                </ul>
+                {/* Bulk marking is tucked away: it is weak proof and hard to undo. */}
+                <details className="mt-2">
+                  <summary className="flex min-h-[44px] cursor-pointer items-center text-sm text-text-secondary md:min-h-[32px]">
+                    Mark the whole topic
+                  </summary>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button variant="secondary" className="min-h-[44px] md:min-h-0" onClick={() => handleBatchToggleTopic(group.category, "solved")}>
+                      Mark all {progress.total} solved
+                    </Button>
+                    <Button variant="ghost" className="min-h-[44px] md:min-h-0" onClick={() => handleBatchToggleTopic(group.category, "unsolved")}>
+                      Clear all {progress.total} marks
+                    </Button>
+                  </div>
+                </details>
+              </div>
             )}
-          >
-            {o}
-          </button>
+          </section>
         );
       })}
+    </>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1040px] space-y-5">
+      <header>
+        <Crumbs trail={[["Practice", "/practice"], ["Lists", "/practice/sheets"]]} />
+        <h1 className={h1Cls}>{title}</h1>
+        {about && <p className="mt-1 max-w-[62ch] text-[15px] leading-6 text-text-secondary">{about}</p>}
+        <p className="mt-2 text-sm leading-5 text-text-secondary tnum">
+          <span className="font-semibold text-text-primary">
+            {solvedCount} of {totalCount} solved
+          </span>
+          {solvedCount > 0 && `, ${verifiedCount} verified on LeetCode`}
+          {byDifficulty.length > 0 && `. ${byDifficulty.map((x) => `${x.d} ${x.solved}/${x.total}`).join(", ")}`}
+        </p>
+        <Progress value={solvedCount} total={totalCount} label={`${title} progress`} className="mt-2 max-w-[420px]" />
+        {userId && list?.created_by === userId && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm leading-5 text-text-secondary">
+            Anyone with the link can open this list.
+            <button type="button" onClick={() => void removeList()} className="inline-flex min-h-[44px] items-center font-semibold text-error underline-offset-[3px] hover:underline">
+              {deleteFailed ? "Couldn't delete it. Try again" : "Delete this list"}
+            </button>
+          </p>
+        )}
+      </header>
+
+      <div>
+        {userId && (
+          <SwitchTabs<Tab>
+            label="View"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "questions", label: "Questions", hint: `${totalCount} in this list` },
+              { value: "squad", label: "With your squad", hint: "Who solved what" },
+            ]}
+          />
+        )}
+        <div
+          className={cn(userId ? sheetCls : "rounded-lg border border-hairline-strong bg-surface shadow-lifted", sheetPad)}
+          role={userId ? "tabpanel" : undefined}
+          id={userId ? `panel-${tab}` : undefined}
+          aria-labelledby={userId ? `tab-${tab}` : undefined}
+        >
+          {totalCount === 0 ? (
+            <EmptyState
+              heading="No questions in this list"
+              body="Pick another list to practise."
+              action={<Link href="/practice/sheets" className={linkCls}>All lists</Link>}
+            />
+          ) : (
+            <>
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by title or number"
+                  aria-label="Search this list"
+                  className="h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-tertiary md:h-10 md:max-w-[320px]"
+                />
+                <FilterChips label="Filter by status" options={STATUS_FILTERS} value={statusFilter} onChange={(v) => setStatusFilter(v as StatusFilter)} />
+              </div>
+              {(selectedCategory !== "All" || selectedTopic) && (
+                <p className="mt-3 text-sm text-text-secondary">
+                  Showing {[selectedCategory !== "All" && selectedCategory, selectedTopic].filter(Boolean).join(", ")}.{" "}
+                  <button type="button" onClick={clearFilters} className={cn(linkCls, "min-h-[44px] md:min-h-0")}>
+                    Show all topics
+                  </button>
+                </p>
+              )}
+              <div className="mt-5">
+                {problemsByCategory.length === 0 ? (
+                  <EmptyState
+                    heading="No questions match"
+                    body="Try a different search or clear the filters."
+                    action={
+                      <Button variant="secondary" onClick={clearFilters}>
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : tab === "questions" ? (
+                  <div className="border-t border-hairline">{questions}</div>
+                ) : squadQuery.error && !squadData ? (
+                  <ErrorCard message="Couldn't load squad progress." onRetry={() => void squadQuery.refresh()} />
+                ) : !squadData ? (
+                  <Skeleton className="h-64 w-full" />
+                ) : squadData.members.length === 0 ? (
+                  <EmptyState
+                    heading="No squadmates yet"
+                    body="Join a squad, or invite someone to yours, to see who solved what."
+                    action={<Link href="/squad" className={linkCls}>Go to Squad</Link>}
+                  />
+                ) : (
+                  <SquadTable
+                    people={people}
+                    groups={problemsByCategory}
+                    // Your own column follows the live marks, not the cached squad read.
+                    statusOf={(id, s) => (id === userId ? statuses[s] : squadData.statusByKey[`${id}:${s}`]) ?? "unsolved"}
+                    isVerified={(id, s) => Boolean(squadData.verified.get(s.toLowerCase())?.has(id))}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

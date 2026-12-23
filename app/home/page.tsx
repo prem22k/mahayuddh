@@ -2,18 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { LearnNext } from "@/components/learn/LearnNext";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeftRight,
-  ExternalLink,
-  LifeBuoy,
-  Medal,
-  PenLine,
-  Play,
-  RotateCcw,
-  Swords,
-  TrendingUp,
-} from "lucide-react";
 import {
   getSquadMembers,
   getSquadName,
@@ -24,10 +14,7 @@ import {
   getOwnFailedAttempt,
   getFirstIncomingChallenge,
   type SquadActivityMember,
-  type SquadStreak,
   type TodaySlugTime,
-  type IncomingChallenge,
-  type OwnFailedAttempt,
 } from "@/lib/data/squadActivity";
 import { getAllProblems, getUserStatusesBySlugs, toStatusMap } from "@/lib/data/sheets";
 import { getIncomingSuggestionCount } from "@/lib/data/suggestions";
@@ -48,36 +35,18 @@ import {
   ProblemHistory,
 } from "@/lib/dailyBattle";
 import { squadTodayKey } from "@/lib/squadDays";
+import { taught } from "@/lib/hints";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving, useSolvingTimer } from "@/components/providers/SolvingProvider";
-import { Pass } from "@/components/pass/Pass";
 import { Button } from "@/components/ui/Button";
 import { VerifiedBadge, SelfReportedBadge } from "@/components/ui/Badge";
 import { ErrorCard } from "@/components/ui/States";
 import { ArenaSkeleton } from "@/components/skeletons/ArenaSkeleton";
-import {
-  ARENA_PASS_CLASS,
-  ARENA_STUB_CLASS,
-  ArenaStub,
-  InProgressChip,
-  PassBadges,
-  PassTitle,
-  PassUnavailable,
-  UnavailableStub,
-  SquadSolvedLine,
-  WhyThisOne,
-} from "@/components/arena/ArenaPass";
-import { UpNextCard } from "@/components/arena/UpNextCard";
+import { SquadSolvedLine, TodayTitle, TodayUnavailable, WhyThisOne } from "@/components/arena/Today";
+import { UpNext } from "@/components/arena/UpNextCard";
+import { ruled } from "@/components/ui/Paper";
 import { SquadFeed } from "@/components/arena/SquadFeed";
-import {
-  ChallengeLoop,
-  GoalLoop,
-  RailHeading,
-  RailNote,
-  ReviewLoop,
-  StreakLoop,
-  SyncRow,
-} from "@/components/arena/WaitingOnYou";
+import { ChallengeRowItem, GoalRow, LinkRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { ListProblem, TriState, FeedEvent } from "@/types/database";
 import { useCachedQuery } from "@/lib/cache/query";
@@ -96,17 +65,6 @@ function relDayLabel(iso: string): string {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   return `${days} days ago`;
-}
-
-/** "4m ago" for the rail's sync line; null when the account never synced. */
-function syncAgo(iso: string | null): string | null {
-  if (!iso) return null;
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
 }
 
 /** True when the member logged a solve on the newest (today's) grid column. */
@@ -295,7 +253,6 @@ export default function ArenaPage() {
     }
   );
   const squadMembers = squadActivity.data?.members ?? NO_MEMBERS;
-  const squadName = squadActivity.data?.name ?? null;
   const todayTimes = squadActivity.data?.times ?? NO_TIMES;
   const solvedTodayIds = squadActivity.data?.solved ?? NO_IDS;
   const squadStreak = squadActivity.data?.streak ?? null;
@@ -338,7 +295,6 @@ export default function ArenaPage() {
   const upNextTitle = upNext?.title ?? "Two Sum";
   const upNextDifficulty = upNext?.difficulty ?? "Easy";
   const upNextPattern = upNext?.category ?? "Arrays & Hashing";
-  const upNextNo = upNext ? `No. ${upNext.order_index}` : "No. 1";
 
   // Caller's most recent failed attempt on the up-next problem (revenge line).
   const failedAttempt =
@@ -391,7 +347,6 @@ export default function ArenaPage() {
     () => new Map(squadMembers.map((m) => [m.id, m] as const)),
     [squadMembers]
   );
-  const solvedCount = solvedTodayIds.size;
   const fastestEntry = useMemo(() => {
     let best: { id: string; bestSec: number } | null = null;
     for (const [id, t] of Object.entries(todayTimes)) {
@@ -425,8 +380,6 @@ export default function ArenaPage() {
     name: m.username,
     solved: solvedTodayIn(weekGrid, m.id),
   }));
-  const streakAlive =
-    hasSquad && streakMembers.length > 0 && streakMembers.every((m) => m.solved);
   const rankedToday = useMemo(
     () =>
       Object.entries(todayTimes)
@@ -464,8 +417,6 @@ export default function ArenaPage() {
     day: "numeric",
     month: "long",
   });
-  const stubNow = new Date();
-  const stubDate = `${String(stubNow.getDate()).padStart(2, "0")} ${stubNow.toLocaleDateString(undefined, { month: "short" }).toUpperCase()} ${stubNow.getFullYear()}`;
   const reviewCount = reviewReasons.length;
   // One per rail card that is actually waiting on the caller.
   const openLoops = !incomingLoaded
@@ -492,260 +443,178 @@ export default function ArenaPage() {
 
   if (loading || authLoading) return <ArenaSkeleton />;
 
-  const stub = (
-    <ArenaStub
-      serial={pickNo}
-      expiry={stubDate}
-      faction={hasSquad ? squadName : null}
-      squad={
-        hasSquad && squadMembers.length > 0
-          ? {
-              solved: solvedCount,
-              total: squadMemberIds.length,
-              people: squadMembers.map((m) => ({
-                name: m.username,
-                done: solvedTodayIds.has(m.id),
-              })),
-            }
-          : null
-      }
-    />
+  const waiting = (
+    <aside
+      aria-labelledby="waiting-h"
+      className="border-t border-hairline-strong bg-surface-raised px-4 py-6 sm:px-8 lg:border-l lg:border-t-0 lg:px-7 lg:py-9"
+    >
+      <h2 id="waiting-h" className="type-title text-text-primary">
+        {openLoops === 0 ? "All caught up" : "Waiting on you"}
+      </h2>
+      {activityError && (
+        <div className="mt-3">
+          <ErrorCard message={activityError} onRetry={() => void retryActivity()} />
+        </div>
+      )}
+      <ul className={`mt-3 ${ruled}`}>
+        {!incomingLoaded ? (
+          <WaitingSkeleton />
+        ) : (
+          incomingChallenge && (
+            <ChallengeRowItem
+              waiting={incomingCount}
+              challenge={{
+                fromName: incomingChallenge.fromName,
+                problemTitle: incomingChallenge.problemTitle,
+                beat: incomingChallenge.beatSec != null ? formatDuration(incomingChallenge.beatSec) : null,
+                due: challengeDue,
+              }}
+            />
+          )
+        )}
+        {hasSquad ? (
+          <>
+            <StreakRow days={squadStreak ? squadStreak.days : null} error={activityError != null} members={streakMembers} callerId={user?.id ?? null} />
+            <GoalRow
+              goal={goal ? { title: goal.goal.title, done: goal.done, target: goal.target, daysRemaining: goal.daysRemaining } : null}
+            />
+          </>
+        ) : (
+          <LinkRow href="/squad" title="Invite your friends" body="Get the same question every day and keep a streak together." />
+        )}
+        <ReviewRowItem count={reviewCount} />
+        {!profile?.last_synced_at && (
+          <LinkRow href="/profile?tab=practice" title="Connect LeetCode" body="Your solves are checked and come in on their own." />
+        )}
+      </ul>
+    </aside>
+  );
+
+  const heading = (note: string) => (
+    <p className="text-[15px] leading-6 text-text-secondary">
+      <span className="font-semibold text-text-primary">Today&apos;s question</span>, {todayLabel}. {note}
+    </p>
+  );
+  const help = taught(pickSlug);
+  const about = {
+    title: pickTitle,
+    slug: pickSlug,
+    no: pickNo,
+    difficulty: pickDifficulty,
+    pattern: help?.title ?? pickPattern,
+    patternHref: help?.hints.split("#")[0],
+  };
+
+  const today = !computed ? (
+    loadError ? (
+      <TodayUnavailable
+        title="Today's question couldn't load"
+        body="The list of questions didn't come through. Check your connection and try again."
+        action={
+          <Button variant="secondary" className="h-11" onClick={handleRetryLoad}>
+            Try again
+          </Button>
+        }
+      />
+    ) : (
+      <TodayUnavailable
+        title="No question today"
+        body="Your lists have no questions to pick from yet."
+        action={
+          <Button variant="secondary" className="h-11" onClick={() => router.push("/practice")}>
+            Open Practice
+          </Button>
+        }
+      />
+    )
+  ) : solvedToday ? (
+    <>
+      {heading("Done. The next one comes at midnight.")}
+      <TodayTitle {...about} badge={callerVerified ? <VerifiedBadge /> : <SelfReportedBadge />} />
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="type-numeral-xl text-text-primary">{heroTime}</span>
+        <span className={callerRank > 0 ? "text-[15px] font-semibold leading-6 text-verified" : "text-[15px] leading-6 text-text-secondary"}>{rankLine}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button className="h-11" onClick={() => router.push(`/practice/${pickSlug}#explain`)}>
+          Write how you solved it
+        </Button>
+        <Link href={`/challenges?problem=${pickSlug}&title=${encodeURIComponent(pickTitle)}`} className={quietLink}>
+          {challengeTime ? `Dare a friend to beat ${challengeTime}` : "Challenge a friend"}
+        </Link>
+        <Link href={`/practice/${pickSlug}/compare`} className={quietLink}>
+          Compare with your squad
+        </Link>
+      </div>
+    </>
+  ) : isRunningThis ? (
+    <>
+      {heading("Your timer is running.")}
+      <TodayTitle {...about} />
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="type-numeral-xl text-text-primary">{fmtClock(seconds)}</span>
+        {fastest && (
+          <span className="text-[15px] leading-6 text-text-secondary">
+            Time to beat: <span className="font-semibold text-text-primary tnum">{fastest.time}</span> by {fastest.handle}
+          </span>
+        )}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button className="h-11" onClick={() => router.push(`/practice/${pickSlug}`)}>
+          Back to the question
+        </Button>
+        <Link href={help?.hints ?? "/stuck"} className={quietLink}>
+          {help ? "Get hints" : "I\u2019m stuck"}
+        </Link>
+      </div>
+    </>
+  ) : (
+    <>
+      {heading("A new one comes at midnight.")}
+      <TodayTitle {...about} />
+      <SquadSolvedLine hasSquad={hasSquad} avatars={avatarPeople} solverNames={solvers.map((m) => m.username)} total={squadMemberIds.length} fastest={fastest} />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button size="lg" className="font-semibold max-sm:w-full" onClick={handleStart}>
+          Start the timer and solve it
+        </Button>
+        <a href={`https://leetcode.com/problems/${pickSlug}/`} target="_blank" rel="noopener noreferrer" className={quietLink}>
+          Only open it on LeetCode
+        </a>
+        {help && (
+          <Link href={help.hints} className={quietLink}>
+            Get hints
+          </Link>
+        )}
+      </div>
+      <WhyThisOne reasons={reasons} />
+    </>
   );
 
   return (
-    <div className="flex flex-col gap-6 select-none md:gap-8">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="type-display-md text-text-primary">Arena</h1>
-          {hasSquad && squadName && (
-            <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-text-tertiary md:hidden">
-              <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-              <span className="truncate">{squadName}</span>
-            </span>
-          )}
-        </div>
-        <p className="text-[13px] leading-5 text-text-secondary md:text-[15px] md:leading-6">
-          {todayLabel} · <span className="max-md:text-text-tertiary">New pick at midnight</span>
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-[1040px] flex-col gap-5">
+      {/* The top bar already says Arena. */}
+      <h1 className="sr-only">Arena</h1>
 
       <LearnNext />
 
-      {/* With no pick the Pass itself carries the error; otherwise a later
+      {/* With no question the page itself carries the error; otherwise a later
           step of the load failed and the banner stays. */}
-      {loadError && computed && (
-        <ErrorCard message={loadError} onRetry={handleRetryLoad} />
-      )}
+      {loadError && computed && <ErrorCard message={loadError} onRetry={handleRetryLoad} />}
 
-      {/* Phone/tablet order: pass, waiting on you, up next, squad. Desktop: a
-          focal column with the rail beside it. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
-        <div className="contents lg:col-span-8 lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
-          {!computed ? (
-            <Pass
-              className={`order-1 ${ARENA_PASS_CLASS}`}
-              stubClassName={ARENA_STUB_CLASS}
-              body={
-                loadError ? (
-                  <PassUnavailable
-                    title="Today's pick couldn't load"
-                    body="The problem list didn't come through, so there's nothing to pick from yet. Check your connection and retry."
-                    action={
-                      <Button variant="secondary" className="h-11 border border-hairline" onClick={handleRetryLoad}>
-                        <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                        Retry
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <PassUnavailable
-                    title="No pick today"
-                    body="Your sheets have no problems to pick from yet."
-                    action={
-                      <Button
-                        variant="secondary"
-                        className="h-11 border border-hairline"
-                        onClick={() => {
-                          router.push("/practice");
-                        }}
-                      >
-                        Open Practice
-                      </Button>
-                    }
-                  />
-                )
-              }
-              stub={<UnavailableStub expiry={stubDate} />}
-            />
-          ) : solvedToday ? (
-            <Pass
-              className={`order-1 ${ARENA_PASS_CLASS}`}
-              stubClassName={ARENA_STUB_CLASS}
-              body={
-                <div className="flex flex-col gap-5 md:gap-6">
-                  <div className="flex flex-col gap-3">
-                    <PassBadges
-                      difficulty={pickDifficulty}
-                      pattern={pickPattern}
-                      no={pickNo}
-                      leading={callerVerified ? <VerifiedBadge /> : <SelfReportedBadge />}
-                    />
-                    <PassTitle>{pickTitle}</PassTitle>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="type-mono-display text-text-primary tnum max-md:text-[40px] max-md:leading-10">
-                        {heroTime}
-                      </span>
-                      <span
-                        className={
-                          callerRank > 0
-                            ? "inline-flex items-center gap-1 text-xs font-medium text-verified"
-                            : "text-xs font-medium text-text-secondary"
-                        }
-                      >
-                        {callerRank > 0 && <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />}
-                        {rankLine}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                    <Button
-                      variant="secondary"
-                      className="h-11 border border-hairline"
-                      onClick={() => {
-                        router.push(`/practice/${pickSlug}#explain`);
-                      }}
-                    >
-                      <PenLine className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                      Explain your approach
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="h-11 border border-hairline"
-                      onClick={() => {
-                        router.push(`/challenges?problem=${pickSlug}&title=${encodeURIComponent(pickTitle)}`);
-                      }}
-                    >
-                      <Medal className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                      {challengeTime ? `Challenge a teammate to beat ${challengeTime}` : "Challenge a teammate"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="h-11"
-                      onClick={() => {
-                        router.push(`/practice/${pickSlug}/compare`);
-                      }}
-                    >
-                      <ArrowLeftRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                      Compare with your squad
-                    </Button>
-                  </div>
-                </div>
-              }
-              stub={stub}
-            />
-          ) : isRunningThis ? (
-            <Pass
-              className={`order-1 ${ARENA_PASS_CLASS}`}
-              stubClassName={ARENA_STUB_CLASS}
-              body={
-                <div className="flex flex-col gap-5 md:gap-6">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <InProgressChip clock={fmtClock(seconds)} />
-                      <span className="font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary tnum">
-                        No. {pickNo}
-                      </span>
-                    </div>
-                    <PassTitle>{pickTitle}</PassTitle>
-                    {fastest && (
-                      <p className="rounded-md border border-hairline bg-well p-3 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary">
-                        Benchmark to beat:{" "}
-                        <span className={fastest.verified ? "text-verified" : "text-text-primary"}>
-                          {fastest.time}
-                        </span>{" "}
-                        ({fastest.handle})
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      className="w-full font-semibold md:w-auto"
-                      onClick={() => {
-                        router.push(`/practice/${pickSlug}`);
-                      }}
-                    >
-                      <Play className="h-4 w-4" strokeWidth={2} aria-hidden />
-                      Resume
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="h-12 w-full border border-hairline md:w-auto"
-                      onClick={() => {
-                        router.push("/stuck");
-                      }}
-                    >
-                      <LifeBuoy className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                      Stuck?
-                    </Button>
-                  </div>
-                </div>
-              }
-              stub={stub}
-            />
-          ) : (
-            <Pass
-              className={`order-1 ${ARENA_PASS_CLASS}`}
-              stubClassName={ARENA_STUB_CLASS}
-              body={
-                <div className="flex flex-col gap-4 md:gap-6">
-                  <div className="flex flex-col gap-3">
-                    <PassBadges difficulty={pickDifficulty} pattern={pickPattern} no={pickNo} />
-                    <PassTitle>{pickTitle}</PassTitle>
-                    <WhyThisOne reasons={reasons} />
-                  </div>
-                  <SquadSolvedLine
-                    hasSquad={hasSquad}
-                    avatars={avatarPeople}
-                    solverNames={solvers.map((m) => m.username)}
-                    fastest={fastest}
-                  />
-                  <div className="flex flex-col gap-1 pt-1 md:flex-row md:items-center md:gap-3">
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      className="w-full font-semibold md:w-auto"
-                      onClick={handleStart}
-                    >
-                      <Swords className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
-                      Start battle
-                    </Button>
-                    <a
-                      href={`https://leetcode.com/problems/${pickSlug}/`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:h-12 md:text-sm"
-                    >
-                      Open on LeetCode
-                      <ExternalLink className="h-4 w-4 max-md:h-3.5 max-md:w-3.5 max-md:text-text-tertiary" strokeWidth={1.5} aria-hidden />
-                    </a>
-                  </div>
-                </div>
-              }
-              stub={stub}
-            />
-          )}
-
-          <UpNextCard
-            className="order-3"
+      <div className="overflow-hidden rounded-lg border border-hairline-strong bg-surface shadow-lifted">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_336px]">
+          <section aria-label="Today's question" data-tour="today" className="flex flex-col justify-center gap-6 px-4 py-7 sm:px-8 lg:px-10 lg:py-11">
+            {today}
+          </section>
+          {waiting}
+        </div>
+        <div className="grid gap-x-12 gap-y-9 border-t border-hairline-strong px-4 py-7 sm:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-10 lg:py-9">
+          <UpNext
             slug={upNextSlug}
             title={upNextTitle}
-            no={upNextNo}
             difficulty={upNextDifficulty}
-            pattern={upNextPattern}
+            pattern={taught(upNextSlug)?.title ?? upNextPattern}
             revenge={revenge}
-            hint={`Easiest unsolved starter${upNextList.length > 1 ? " — skip any time" : ""}.`}
             canSkip={upNextList.length > 1}
             onStart={() =>
               startSolving({
@@ -758,93 +627,11 @@ export default function ArenaPage() {
             }
             onSkip={() => setUpNextIndex((i) => i + 1)}
           />
-
-          <SquadFeed className="order-4" events={feed.slice(0, 3)} />
+          <SquadFeed events={feed.slice(0, 3)} />
         </div>
-
-        {/* Rail */}
-        <aside className="order-2 flex min-w-0 flex-col gap-2.5 lg:col-span-4 lg:gap-3" aria-label="Waiting on you">
-          <RailHeading openLoops={openLoops} />
-
-          <div className="flex flex-col gap-2 lg:gap-3">
-            {activityError && (
-              <ErrorCard message={activityError} onRetry={() => void retryActivity()} />
-            )}
-
-            <ChallengeLoop
-              loaded={incomingLoaded}
-              waiting={incomingCount}
-              challenge={
-                incomingChallenge
-                  ? {
-                      fromName: incomingChallenge.fromName,
-                      fromAvatar: incomingChallenge.fromAvatar,
-                      problemTitle: incomingChallenge.problemTitle,
-                      difficulty: incomingChallenge.difficulty,
-                      beat:
-                        incomingChallenge.beatSec != null
-                          ? formatDuration(incomingChallenge.beatSec)
-                          : null,
-                      due: challengeDue,
-                    }
-                  : null
-              }
-            />
-
-            <StreakLoop
-              hasSquad={hasSquad}
-              days={squadStreak ? squadStreak.days : null}
-              alive={streakAlive}
-              error={activityError != null}
-              members={streakMembers}
-              callerId={user?.id ?? null}
-              callerSolved={callerSolvedToday}
-            />
-
-            <GoalLoop
-              goal={
-                goal
-                  ? {
-                      title: goal.goal.title,
-                      done: goal.done,
-                      target: goal.target,
-                      pct: goal.pct,
-                      daysRemaining: goal.daysRemaining,
-                      participants: goal.participants,
-                      memberCount: goal.memberCount,
-                    }
-                  : null
-              }
-            />
-
-            <ReviewLoop reasons={reviewReasons} />
-
-            <SyncRow syncedAgo={syncAgo(profile?.last_synced_at ?? null)} />
-
-            {!hasSquad && (
-              <RailNote
-                title="Practicing solo"
-                body="Invite your people to start the streak."
-                action={
-                  <Button variant="ghost" className="min-h-[44px] px-0 hover:bg-transparent" onClick={() => router.push("/squad")}>
-                    Invite
-                  </Button>
-                }
-              />
-            )}
-            {!profile?.last_synced_at && (
-              <RailNote
-                body="Connect LeetCode to verify your solves."
-                action={
-                  <Button variant="ghost" className="min-h-[44px] px-0 hover:bg-transparent" onClick={() => router.push("/squad")}>
-                    Connect LeetCode
-                  </Button>
-                }
-              />
-            )}
-          </div>
-        </aside>
       </div>
     </div>
   );
 }
+
+const quietLink = "inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline";

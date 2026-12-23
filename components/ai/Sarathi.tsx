@@ -53,17 +53,9 @@ export function SarathiAvatar({ size = "md" }: { size?: "sm" | "md" }) {
 
 export function SarathiHeader({ title, blurb }: { title: ReactNode; blurb?: ReactNode }) {
   return (
-    <header className="flex items-start gap-3">
-      <SarathiAvatar />
-      <div className="min-w-0 space-y-0.5">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold leading-5 text-text-primary">
-          {title}
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-primary">
-            {GUIDE_NAME}
-          </span>
-        </p>
-        {blurb && <p className="text-xs leading-[18px] text-text-secondary">{blurb}</p>}
-      </div>
+    <header>
+      <h3 className="font-display text-lg font-semibold leading-7 text-text-primary">{title}</h3>
+      {blurb && <p className="text-[15px] leading-6 text-text-secondary">{blurb}</p>}
     </header>
   );
 }

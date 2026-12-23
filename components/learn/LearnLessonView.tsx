@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, ExternalLink } from "lucide-react";
 import { LessonBlocks, lessonReadMinutes } from "@/components/primers/LessonBlocks";
+import { LevelTabs, useLessonLevel } from "@/components/primers/LevelTabs";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { SqlSetup } from "@/components/learn/SqlBlocks";
+import { ruled, SheetHeading } from "@/components/ui/Paper";
 import { useLearnProgress } from "@/components/learn/useLearnProgress";
 import { useInvalidate } from "@/lib/cache/query";
 import { markPrimerRead } from "@/lib/data/primerProgress";
@@ -14,16 +16,19 @@ import type { LearnLessonDoc, LearnOutline } from "@/lib/learn";
 import { chapterId, learnKey, PATTERNS, saveCourse } from "@/lib/learnProgress";
 import { cn } from "@/lib/utils";
 
-export function LearnLessonView({ track, lesson, setup = "" }: { track: LearnOutline; lesson: LearnLessonDoc; setup?: string }) {
+export function LearnLessonView({ track, lesson, setup = "", practice }: { track: LearnOutline; lesson: LearnLessonDoc; setup?: string; practice?: string }) {
   const router = useRouter();
   const invalidate = useInvalidate();
   const { user, isDone } = useLearnProgress();
+  const [level, setLevel] = useLessonLevel();
+  const beginner = { intro: lesson.summary, blocks: lesson.blocks };
+  const shown = !lesson.levels || level === "beginner" ? beginner : lesson.levels[level];
   const all = track.parts.flatMap((p) => p.lessons);
   const at = all.findIndex((l) => l.slug === lesson.slug);
   const prev = all[at - 1];
   const next = all[at + 1];
   const part = track.parts.find((p) => p.lessons.some((l) => l.slug === lesson.slug)) ?? track.parts[0];
-  const nextHref = next ? `/learn/${track.slug}/${next.slug}` : track.slug === "sql" ? "/learn/sql/practice" : `/learn/${PATTERNS}`;
+  const nextHref = next ? `/learn/${track.slug}/${next.slug}` : track.slug === "sql" ? "/practice/sql" : `/learn/${PATTERNS}`;
   useEffect(() => saveCourse(track.slug), [track.slug]);
 
   // Moving on is never held up by saving: a failed save only leaves the tick off.
@@ -54,7 +59,7 @@ export function LearnLessonView({ track, lesson, setup = "" }: { track: LearnOut
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-4 w-4 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-              about {lessonReadMinutes({ intro: lesson.summary, blocks: lesson.blocks })} min read
+              about {lessonReadMinutes(shown)} min read
             </span>
             {isDone(track.slug, lesson.slug) && (
               <span className="inline-flex items-center gap-1 font-medium text-verified">
@@ -65,34 +70,51 @@ export function LearnLessonView({ track, lesson, setup = "" }: { track: LearnOut
           </p>
         </header>
 
+        <div>
+          {lesson.levels && <LevelTabs level={level} onChange={setLevel} />}
         <div
           id="lesson-sheet"
-          className="flex flex-col gap-12 rounded-lg border border-hairline-strong bg-surface px-4 py-8 shadow-lifted sm:px-8 md:gap-14 md:px-12 md:py-12"
+          {...(lesson.levels && { role: "tabpanel", "aria-labelledby": `level-${level}` })}
+          className={cn(
+            "flex flex-col gap-12 rounded-lg border border-hairline-strong bg-surface px-4 py-8 shadow-lifted sm:px-8 md:gap-14 md:px-12 md:py-12",
+            lesson.levels && "max-md:rounded-t-none"
+          )}
         >
-          <p className="text-[17px] leading-[27px] text-text-secondary">{lesson.summary}</p>
+          <p className="text-[17px] leading-[27px] text-text-secondary">{shown.intro}</p>
           <SqlSetup value={setup}>
-            <LessonBlocks lesson={{ intro: lesson.summary, blocks: lesson.blocks }} />
+            {/* Keyed so a figure or question starts fresh when the level changes. */}
+            <LessonBlocks key={level} lesson={shown} />
           </SqlSetup>
-          {lesson.practice && (
-            <section aria-labelledby="practice-h" className="flex flex-col gap-4">
-              <h2 id="practice-h" className="type-title text-text-primary">
-                Now try these
-              </h2>
-              <ol className="divide-y divide-hairline border-y border-hairline">
-                {lesson.practice.map((q) => (
-                  <li key={q.href}>
-                    <a href={q.href} target="_blank" rel="noopener noreferrer" className="group flex items-start justify-between gap-4 py-3.5">
-                      <span>
-                        <span className="block text-base font-semibold leading-6 text-text-primary group-hover:text-pattern">{q.title}</span>
-                        <span className="block text-[15px] leading-6 text-text-secondary">{q.note}</span>
-                      </span>
-                      <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-text-tertiary" strokeWidth={1.75} aria-label="Opens in a new tab" />
-                    </a>
-                  </li>
-                ))}
-              </ol>
+          {(lesson.practice || practice) && (
+            <section aria-labelledby="practice-h">
+              <SheetHeading id="practice-h" title="Now try these" note={practice && "The practice page has hints for each one, so you're never stuck for long."} />
+              {lesson.practice && (
+                <ol className={cn("mt-4", ruled)}>
+                  {lesson.practice.map((q) => (
+                    <li key={q.href}>
+                      <a
+                        href={q.hints ?? q.href}
+                        {...(!q.hints && { target: "_blank", rel: "noopener noreferrer" })}
+                        className="group flex items-start justify-between gap-4 py-3.5"
+                      >
+                        <span>
+                          <span className="block text-base font-semibold leading-6 text-text-primary group-hover:text-pattern">{q.title}</span>
+                          <span className="block text-[15px] leading-6 text-text-secondary">{q.note}</span>
+                        </span>
+                        {!q.hints && <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-text-tertiary" strokeWidth={1.75} aria-label="Opens in a new tab" />}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {practice && (
+                <Link href={practice} className="mt-4 inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline">
+                  All practice questions for {part.title.toLowerCase()}
+                </Link>
+              )}
             </section>
           )}
+        </div>
         </div>
 
         <nav aria-label="Lessons" className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">

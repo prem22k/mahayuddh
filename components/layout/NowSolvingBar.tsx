@@ -2,17 +2,12 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   Play,
   Pause,
-  RotateCcw,
   X,
   Check,
-  ArrowUp,
   MoreHorizontal,
-  Shuffle,
-  Search,
 } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { ProblemLink } from "@/components/ui/ProblemLink";
@@ -24,6 +19,8 @@ import {
 } from "@/components/providers/SolvingProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { toggleProblemStatus, setProblemStatus } from "@/lib/data/sheets";
+import { useInvalidate } from "@/lib/cache/query";
+import { joinTabElection } from "@/lib/tabLeader";
 import { track } from "@/lib/analytics";
 import { startBattle, heartbeatBattle, endBattle, verifyBattle, type SolvedQuestion } from "@/lib/data/battles";
 import { logProblemEvent } from "@/lib/data/problemEvents";
@@ -33,16 +30,13 @@ import { StuckLadder } from "@/components/battle/StuckLadder";
 import { detectRevengeCompletion } from "@/lib/data/revenge";
 import {
   QuestionPicker,
-  RandomDifficultySegmented,
   useQuestionCatalog,
-  pickRandomProblem,
   loadPickerFilters,
   savePickerFilters,
-  loadRandomDifficulty,
-  saveRandomDifficulty,
   type PickerFilters,
 } from "./QuestionPicker";
-import { problemUrl } from "@/components/ui/ProblemLink";
+import { Button } from "@/components/ui/Button";
+import { OPEN_PICKER } from "@/lib/questionPicker";
 import type { ListProblem } from "@/types/database";
 
 interface NowSolvingBarProps {
@@ -78,7 +72,6 @@ interface VerificationNotice {
 export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   void onSearchOpen;
   const { user, profile } = useAuth();
-  const reading = /^\/(learn|primers)(\/|$)/.test(usePathname() ?? "");
   // The shell can mount before auth resolves. Until it has, a solve or fail
   // would skip the write (no user) yet still end the battle, so the ending
   // actions stay locked.
@@ -99,6 +92,11 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   // deltas, frozen while paused). Never derived from Date.now() here, so
   // clock jumps cannot invent solving time.
   const elapsedSec = seconds;
+  const invalidate = useInvalidate();
+  // The history row exists now: anything on screen that lists tries reads again.
+  const refreshTries = useCallback(() => {
+    for (const key of ["battles-for-slug", "problem-timeline", "slug-events", "my-statuses"]) void invalidate(key);
+  }, [invalidate]);
 
   const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
   const [scratchpadNote, setScratchpadNote] = useState("");
@@ -128,20 +126,16 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
     savePickerFilters(next);
   }, []);
 
-  // Difficulty for the random button only
-  const [randomDifficulty, setRandomDifficultyState] = useState<string>("");
-  useEffect(() => {
-    setFiltersState(loadPickerFilters());
-    setRandomDifficultyState(loadRandomDifficulty());
-  }, []);
-  const setRandomDifficulty = useCallback((next: string) => {
-    setRandomDifficultyState(next);
-    saveRandomDifficulty(next);
-  }, []);
+  useEffect(() => setFiltersState(loadPickerFilters()), []);
 
-  const isIdle = !activeProblem;
-  const catalog = useQuestionCatalog(isIdle, user?.id ?? null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  // The whole catalogue is thousands of rows, so it's read when the dialog opens.
+  const catalog = useQuestionCatalog(isPickerOpen, user?.id ?? null);
+  useEffect(() => {
+    const open = () => setIsPickerOpen(true);
+    window.addEventListener(OPEN_PICKER, open);
+    return () => window.removeEventListener(OPEN_PICKER, open);
+  }, []);
 
   // LeetCode verification states
   const [verificationNotice, setVerificationNotice] = useState<VerificationNotice | null>(null);
@@ -232,9 +226,8 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   // The per-second tick lives in the provider (performance.now()
   // accumulation); this component only re-renders from `seconds`.
 
-  // Multi-tab leader election: only one tab heartbeats. Tabs announce over a
-  // BroadcastChannel and the lowest id wins; others suppress heartbeats but
-  // keep counting locally so a leader handoff never loses time.
+  // Only one tab heartbeats; the others keep counting locally, so a leader
+  // handoff never loses time.
   // A page restored from the back/forward cache gets a fresh channel (epoch).
   const [electionEpoch, setElectionEpoch] = useState(0);
   useEffect(() => {
@@ -250,49 +243,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
       setIsHeartbeatLeader(true);
       return;
     }
-    const tabId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const peers = new Set<string>([tabId]);
-    let closed = false;
-    const channel = new BroadcastChannel("mahayuddh_battle_heartbeat");
-    // Posting on a closed channel throws InvalidStateError. The page keeps
-    // running for a moment after pagehide (the ping interval used to fire into
-    // a channel beforeunload had already closed), so every send is guarded.
-    const send = (msg: { type: "hello" | "ping" | "bye"; id: string }) => {
-      if (closed) return;
-      try {
-        channel.postMessage(msg);
-      } catch {
-        // closed underneath us
-      }
-    };
-    const elect = () => {
-      if (closed) return;
-      const leader = Array.from(peers).sort()[0];
-      setIsHeartbeatLeader(leader === tabId);
-    };
-    channel.onmessage = (ev: MessageEvent) => {
-      const msg = ev.data as { type?: string; id?: string } | null;
-      if (!msg || typeof msg.id !== "string") return;
-      if (msg.type === "hello" || msg.type === "ping") {
-        peers.add(msg.id);
-        send({ type: "hello", id: tabId });
-        elect();
-      } else if (msg.type === "bye") {
-        peers.delete(msg.id);
-        elect();
-      }
-    };
-    send({ type: "hello", id: tabId });
-    const ping = setInterval(() => send({ type: "ping", id: tabId }), 5000);
-    const t = setTimeout(elect, 600);
-    const shutdown = () => {
-      if (closed) return;
-      send({ type: "bye", id: tabId });
-      closed = true;
-      clearInterval(ping);
-      clearTimeout(t);
-      channel.close();
-    };
+    const shutdown = joinTabElection("mahayuddh_battle_heartbeat", setIsHeartbeatLeader);
     window.addEventListener("pagehide", shutdown);
     return () => {
       window.removeEventListener("pagehide", shutdown);
@@ -321,11 +272,17 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   // Heartbeat duration every 15s while solving (plan Step 7: persist every 15s).
   // Sends the accumulated value, only from the leader tab. A 410/expired
   // response stops the timer and tells the truth instead of counting silently.
+  // The ref keeps the ticking clock out of the deps: with it there, the effect
+  // restarted every second and sent every second.
+  const elapsedRef = useRef(elapsedSec);
+  useEffect(() => {
+    elapsedRef.current = elapsedSec;
+  }, [elapsedSec]);
   useEffect(() => {
     if (!isPlaying || !battleId || !isHeartbeatLeader || sessionExpired) return;
     let stopped = false;
     const send = () => {
-      heartbeatBattle(battleId, { duration_sec: elapsedSec })
+      heartbeatBattle(battleId, { duration_sec: elapsedRef.current })
         .then((res) => {
           if (stopped) return;
           if (res.expired) {
@@ -341,7 +298,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
       stopped = true;
       clearInterval(t);
     };
-  }, [isPlaying, battleId, isHeartbeatLeader, sessionExpired, elapsedSec, setIsPlaying]);
+  }, [isPlaying, battleId, isHeartbeatLeader, sessionExpired, setIsPlaying]);
 
   // A battle that has ended (solved or failed) leaves the dock. Before this the
   // problem stayed loaded after a solve, so the dock sat on "Solved" and a
@@ -430,11 +387,12 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
         if (endedBattleId) {
           endBattle(endedBattleId, "solved", { duration_sec: duration, evidence })
             .then((res) => {
-              if (res.error) logClientEvent();
+              if (res.error) return logClientEvent();
             })
-            .catch(logClientEvent);
+            .catch(logClientEvent)
+            .then(refreshTries);
         } else {
-          logClientEvent();
+          logClientEvent().then(refreshTries);
         }
         // Squad activity: solves generate feed without requiring prose (§50).
         logFeedEvent({
@@ -494,7 +452,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [activeProblem, setIsPlaying, user, battleId, elapsedSec, profile?.active_squad_id, clearBattle]);
+  }, [activeProblem, setIsPlaying, user, battleId, elapsedSec, profile?.active_squad_id, clearBattle, refreshTries]);
 
   const handleFail = useCallback(async () => {
     if (!activeProblem || !user || submittingRef.current) return;
@@ -542,6 +500,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
           durationSec: duration,
         }).catch(() => {});
       }
+      refreshTries();
       track("battle_failed", { problem_slug: problem.slug });
       // No feed event: failed battles stay private until revenge (Phase 3).
       setIsPlaying(false);
@@ -554,7 +513,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [activeProblem, user, battleId, elapsedSec, setIsPlaying, clearBattle]);
+  }, [activeProblem, user, battleId, elapsedSec, setIsPlaying, clearBattle, refreshTries]);
 
   const handleAbandon = useCallback(async () => {
     if (!activeProblem || submittingRef.current) return;
@@ -761,11 +720,11 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   }, [checkTick, activeProblem, user, battleId, isHeartbeatLeader, runVerification]);
 
   const handleStartProblem = useCallback(
-    (p: ListProblem) => {
+    (p: ListProblem, via: "list" | "lucky") => {
       const slug = p.title_slug.toLowerCase();
       track("picker_started", {
         problem_slug: slug,
-        via: "list",
+        via,
         difficulty: filters.difficulty || "any",
         topic: filters.category || "any",
       });
@@ -782,30 +741,6 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
     [filters, startSolving]
   );
 
-  const handleRandomQuestion = useCallback(() => {
-    const choice = pickRandomProblem(catalog.problems, catalog.statusMap, randomDifficulty);
-    if (!choice) {
-      setIsPickerOpen(true);
-      return;
-    }
-    const slug = choice.title_slug.toLowerCase();
-    const url = problemUrl(slug);
-    window.open(url, "_blank", "noopener,noreferrer");
-    track("picker_started", {
-      problem_slug: slug,
-      via: "lucky",
-      difficulty: randomDifficulty || "any",
-    });
-    startSolving({
-      id: choice.order_index,
-      title: choice.title,
-      slug,
-      difficulty: choice.difficulty,
-      category: choice.category,
-      openedOnLeetCode: true,
-    });
-  }, [catalog.problems, catalog.statusMap, randomDifficulty, startSolving]);
-
   return (
     <>
       <QuestionPicker
@@ -817,222 +752,88 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
         onStart={handleStartProblem}
       />
 
-      {/* ── REVENGE COMPLETE (Step 17). A solve that answers a recorded failure
-          is a different event from a solve: it closes a loop the user opened. ── */}
+      {/* A solve that answers a recorded failure: it closes something the person left open. */}
       {revengeResult && (
-        <div className="fixed bottom-24 left-1/2 z-160 w-104 max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-2 rounded-xl border border-verified/30 bg-surface-raised p-4 shadow-overlay">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-xs font-medium uppercase tracking-wide text-verified">
-                Revenge complete
-              </div>
-              <div className="mt-0.5 truncate text-sm font-semibold text-text-primary">
-                {revengeResult.title}
-              </div>
-              <div className="mt-1 font-mono text-xs text-text-secondary">
-                {revengeResultLabel(revengeResult)}
-              </div>
-              {revengeResult.improved ? (
-                <div className="mt-0.5 text-xs text-verified">
-                  Beat your own failure.
-                </div>
-              ) : (
-                <div className="mt-0.5 text-xs text-text-tertiary">
-                  Solved. Durations were not both recorded, so there is no speed to claim.
-                </div>
-              )}
-            </div>
-            <button
-              onClick={() => setRevengeResult(null)}
-              className="shrink-0 rounded-md p-1 text-text-secondary transition-colors hover:text-text-primary"
-              aria-label="Dismiss"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="flex items-center gap-2 pt-1">
-            <Link
-              href={`/practice/${revengeResult.problemSlug}#explain`}
-              onClick={() => setRevengeResult(null)}
-              className="rounded-md border border-hairline bg-surface-overlay px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:brightness-110"
-            >
-              Write up what changed
+        <BarNote title={`You came back and solved ${revengeResult.title}`} onClose={() => setRevengeResult(null)}>
+          <p className="text-[15px] leading-6 text-text-secondary tnum">{revengeResultLabel(revengeResult)}</p>
+          <div className={noteActions}>
+            <Link href={`/practice/${revengeResult.problemSlug}#explain`} onClick={() => setRevengeResult(null)} className={noteLink}>
+              Write what you did differently
             </Link>
-            <Link
-              href="/practice"
-              onClick={() => setRevengeResult(null)}
-              className="rounded-md border border-hairline bg-surface-overlay px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:brightness-110"
-            >
-              Next battle
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* ── CONGRATULATION CARD (Section C1) ── */}
-      {outcome?.kind === "solved" && !revengeResult && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed z-160 left-1/2 -translate-x-1/2 w-104 max-w-[calc(100vw-2rem)] rounded-xl border border-verified/30 bg-surface-raised p-4 shadow-overlay bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] md:bottom-24"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium uppercase tracking-wide text-verified">
-                {outcome.evidence === "leetcode" ? "Verified on LeetCode" : "Solved"}
-              </div>
-              {outcome.otherSolved && outcome.otherSolved.length > 0 ? (
-                <>
-                  <div className="mt-0.5 text-sm font-semibold text-text-primary">
-                    You solved {1 + outcome.otherSolved.length} questions while you were away
-                  </div>
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-semibold text-text-primary tnum">
-                      {formatTime(outcome.seconds)}
-                    </span>
-                    <span className="text-xs text-text-tertiary">on the clock</span>
-                  </div>
-                  <div className="mt-0.5 truncate text-xs text-text-secondary">
-                    {outcome.title}
-                  </div>
-                  <div className="mt-3 space-y-1.5 border-t border-hairline pt-2">
-                    <div className="text-xs text-text-tertiary">Also solved:</div>
-                    {outcome.otherSolved.map((s) => (
-                      <div key={s.slug} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-text-primary">{s.title}</span>
-                        {s.difficulty && <DifficultyBadgeNew difficulty={s.difficulty} size="sm" />}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="mt-0.5 truncate text-sm font-semibold text-text-primary">
-                    You solved {outcome.title}
-                  </div>
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-semibold text-text-primary tnum">
-                      {formatTime(outcome.seconds)}
-                    </span>
-                    <span className="text-xs text-text-tertiary">on the clock</span>
-                  </div>
-                </>
-              )}
-            </div>
             <button
-              onClick={() => setOutcome(null)}
-              className="shrink-0 rounded-md p-1 text-text-secondary transition-colors hover:text-text-primary"
-              aria-label="Dismiss"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-3 flex items-center gap-2 pt-1">
-            <button
+              type="button"
               onClick={() => {
-                setOutcome(null);
+                setRevengeResult(null);
                 setIsPickerOpen(true);
               }}
-              className="rounded-md border border-hairline bg-surface-overlay px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-raised"
+              className={noteLink}
             >
               Next question
             </button>
           </div>
-        </div>
+        </BarNote>
       )}
 
-      {/* ── VERIFICATION NOTICE CARD (Section C2 & C3) ── */}
-      {verificationNotice && activeProblem && !revengeResult && !outcome && (
-        <div
-          role="region"
-          aria-label="Solve verification"
-          className="fixed z-160 left-1/2 -translate-x-1/2 w-104 max-w-[calc(100vw-2rem)] rounded-xl border border-hairline bg-surface-raised p-4 shadow-overlay bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] md:bottom-24"
+      {outcome?.kind === "solved" && !revengeResult && (
+        <BarNote
+          live
+          title={outcome.otherSolved?.length ? `You solved ${1 + outcome.otherSolved.length} questions while you were away` : `You solved ${outcome.title}`}
+          onClose={() => setOutcome(null)}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              {verificationNotice.kind === "others_only" &&
-                verificationNotice.solvedOthers &&
-                verificationNotice.solvedOthers.length > 0 && (
-                  <div className="mb-3 rounded-lg border border-verified/30 bg-surface-overlay p-3">
-                    <div className="text-xs font-medium uppercase tracking-wide text-verified">
-                      Verified on LeetCode
-                    </div>
-                    <div className="mt-0.5 text-sm font-semibold text-text-primary">
-                      You solved {verificationNotice.solvedOthers.length} question
-                      {verificationNotice.solvedOthers.length === 1 ? "" : "s"} while you were away
-                    </div>
-                    <div className="mt-2 space-y-1">
-                      {verificationNotice.solvedOthers.map((s) => (
-                        <div key={s.slug} className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate text-text-primary">{s.title}</span>
-                          {s.difficulty && <DifficultyBadgeNew difficulty={s.difficulty} size="sm" />}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              <h3 className="text-sm font-semibold text-text-primary">
-                Did you solve {verificationNotice.title}?
-              </h3>
-              <p className="mt-1 text-xs text-text-secondary leading-relaxed">
-                {verificationNotice.needsVerify ? (
-                  `@${verificationNotice.username || "your account"} isn't verified as yours yet, so we can't check LeetCode for you. Verify it once and future solves check themselves.`
-                ) : !verificationNotice.linked ? (
-                  "Your LeetCode account isn't linked, so we can't check for you. Link it and future solves verify on their own."
-                ) : verificationNotice.reachable === false ? (
-                  "We couldn't reach LeetCode to check. You can check again, or tell us how it went."
-                ) : (
-                  <>
-                    We couldn&apos;t find an accepted submission from{" "}
-                    {verificationNotice.username || "your account"} on LeetCode since you started.
-                    Make sure you submitted while signed in as{" "}
-                    {verificationNotice.username || "the account linked here"}, the account linked
-                    here.
-                  </>
-                )}
-              </p>
-            </div>
-            <button
-              onClick={() => setVerificationNotice(null)}
-              className="shrink-0 rounded-md p-1 text-text-secondary transition-colors hover:text-text-primary"
-              aria-label="Dismiss"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-1 border-t border-hairline">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="type-numeral-xl text-text-primary">{formatTime(outcome.seconds)}</span>
+            {outcome.evidence === "leetcode" && <span className="text-[15px] font-semibold leading-6 text-verified">Checked with LeetCode</span>}
+          </p>
+          {!!outcome.otherSolved?.length && <SolvedList items={[{ slug: "this", title: outcome.title }, ...outcome.otherSolved]} />}
+          <div className={noteActions}>
             <button
               type="button"
+              onClick={() => {
+                setOutcome(null);
+                setIsPickerOpen(true);
+              }}
+              className={noteLink}
+            >
+              Next question
+            </button>
+          </div>
+        </BarNote>
+      )}
+
+      {verificationNotice && activeProblem && !revengeResult && !outcome && (
+        <BarNote title={`Did you solve ${verificationNotice.title}?`} onClose={() => setVerificationNotice(null)}>
+          <p className="text-[15px] leading-6 text-text-secondary">
+            {verificationNotice.needsVerify
+              ? `We can't check LeetCode for you yet, because @${verificationNotice.username || "your account"} isn't confirmed as yours. Confirm it once, and we'll check your solves from then on.`
+              : !verificationNotice.linked
+                ? "Your LeetCode account isn't connected, so we can't check for you. Connect it, and we'll check your solves from then on."
+                : verificationNotice.reachable === false
+                  ? "We couldn't reach LeetCode to check. Try again, or tell us how it went."
+                  : `We didn't find an accepted answer from ${verificationNotice.username || "your account"} on LeetCode since you started. Were you signed in there as ${verificationNotice.username || "the account connected here"}?`}
+          </p>
+          {verificationNotice.kind === "others_only" && !!verificationNotice.solvedOthers?.length && (
+            <div className="mt-3">
+              <p className="text-[15px] font-semibold leading-6 text-text-primary">You did solve these while you were away:</p>
+              <SolvedList items={verificationNotice.solvedOthers} />
+            </div>
+          )}
+          <div className={noteActions}>
+            <Button
+              className="h-11 md:h-10"
               onClick={() => {
                 setVerificationNotice(null);
                 void handleComplete("none");
               }}
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary hover:bg-primary-hover transition-colors"
             >
-              I solved it
-            </button>
+              Yes, I solved it
+            </Button>
             {verificationNotice.linked && !verificationNotice.needsVerify && (
-              <button
-                type="button"
-                onClick={() => void runVerification()}
-                disabled={isVerifying || cooldownSec > 0}
-                className="rounded-md border border-hairline bg-surface-overlay px-3 py-1.5 text-xs font-medium text-text-primary hover:border-hairline-strong hover:bg-surface-raised transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {cooldownSec > 0
-                  ? `Try again in ${cooldownSec}s`
-                  : isVerifying
-                  ? "Checking…"
-                  : "Check again"}
+              <button type="button" onClick={() => void runVerification()} disabled={isVerifying || cooldownSec > 0} className={noteLink}>
+                {cooldownSec > 0 ? `Check again in ${cooldownSec}s` : isVerifying ? "Checking…" : "Check again"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setVerificationNotice(null)}
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-colors"
-            >
-              Still working on it
+            <button type="button" onClick={() => setVerificationNotice(null)} className={noteLink}>
+              Not yet
             </button>
             <button
               type="button"
@@ -1040,31 +841,20 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                 setVerificationNotice(null);
                 setStuckOpen(true);
               }}
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-pattern hover:bg-pattern-tint transition-colors"
+              className={noteLink}
             >
               I&apos;m stuck
             </button>
-            {!verificationNotice.linked && (
-              <Link
-                href="/profile#leetcode"
-                className="ml-auto text-xs font-medium text-primary hover:underline"
-              >
-                Link LeetCode
-              </Link>
-            )}
-            {verificationNotice.needsVerify && (
-              <Link
-                href="/profile#leetcode"
-                className="ml-auto text-xs font-medium text-primary hover:underline"
-              >
-                Verify LeetCode
+            {(!verificationNotice.linked || verificationNotice.needsVerify) && (
+              <Link href="/profile#leetcode" className={noteLink}>
+                {verificationNotice.needsVerify ? "Confirm LeetCode" : "Connect LeetCode"}
               </Link>
             )}
           </div>
-        </div>
+        </BarNote>
       )}
 
-      {/* ── I'm Stuck ladder (Step 18). Real request, four levels, enforced. ── */}
+      {/* A real request for help: four levels, enforced. */}
       {stuckOpen && activeProblem && (
         <StuckLadder
           problemSlug={activeProblem.slug}
@@ -1077,64 +867,40 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
         />
       )}
 
-      {/* ── Scratchpad Popover ─────────────────────────── */}
       {isScratchpadOpen && activeProblem && (
-        <div className="popover-panel fixed bottom-24 right-6 z-150 w-96 max-w-[calc(100vw-3rem)] p-4">
-          <div className="flex items-center justify-between border-b border-hairline pb-2">
-            <span className="pl-1 text-xs font-semibold text-text-primary">
-              Notes • {activeProblem.title}
-            </span>
-            <button
-              onClick={() => setIsScratchpadOpen(false)}
-              className="rounded-md p-1 text-text-secondary transition-colors hover:text-text-primary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-3">
-            <textarea
-              value={scratchpadNote}
-              onChange={(e) => handleSaveNote(e.target.value)}
-              placeholder="Write your intuition, time/space complexity, or edge cases..."
-              rows={4}
-              className="w-full resize-none rounded-md border border-hairline bg-well p-2.5 font-mono text-xs text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden"
-            />
-            <div className="mt-2 flex items-center justify-between pl-1 text-xs text-text-tertiary">
-              <span>Saved on this device for this problem</span>
-              <button
-                onClick={() => setIsScratchpadOpen(false)}
-                className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
+        <BarNote title={`Notes on ${activeProblem.title}`} onClose={() => setIsScratchpadOpen(false)}>
+          <textarea
+            value={scratchpadNote}
+            onChange={(e) => handleSaveNote(e.target.value)}
+            aria-label={`Notes on ${activeProblem.title}`}
+            placeholder="What did you try? What did you notice?"
+            rows={6}
+            className="w-full resize-none rounded-md border border-hairline-strong bg-surface p-3 text-[15px] leading-6 text-text-primary placeholder:text-text-tertiary"
+          />
+          <p className="mt-1.5 text-sm leading-5 text-text-secondary">Saved on this device as you type.</p>
+        </BarNote>
       )}
 
-      {/* ── Solve dock S1 (active) / idle one-liner ── */}
       {sessionExpired && activeProblem && (
         <div className="solve-dock-wrap select-none">
-          <div className="card flex items-center justify-between gap-3 border border-error/30">
-            <p className="text-sm leading-6 text-text-primary">
-              Session expired, restart the battle to keep time honestly.
-            </p>
-            <button
+          <div role="alert" className="solve-dock h-auto flex-wrap justify-between py-3">
+            <p className="text-[15px] leading-6 text-text-primary">This timer&apos;s session expired. Start again so your time is right.</p>
+            <Button
+              className="h-11 md:h-10"
               onClick={() => {
                 setSessionExpired(false);
                 clearBattle();
               }}
-              className="inline-flex min-h-[44px] shrink-0 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
             >
-              Restart battle
-            </button>
+              Start again
+            </Button>
           </div>
         </div>
       )}
       <div className="solve-dock-wrap select-none">
         {activeProblem ? (
           <>
-            {/* Desktop S1 dock */}
+            {/* Laptop */}
             <div className="solve-dock hidden justify-between md:flex" aria-busy={submitting}>
               <div className="flex shrink-0 items-center gap-3 pl-1">
                 <span
@@ -1144,7 +910,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                   )}
                   aria-hidden
                 />
-                <span className="font-mono text-xl font-medium leading-none tracking-tight text-text-primary tnum">
+                <span className="font-display text-[22px] font-semibold leading-none text-text-primary tnum">
                   {formatTime(elapsedSec)}
                 </span>
               </div>
@@ -1156,15 +922,12 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                   </span>
                 ) : (
                   <>
-                    <span className="truncate text-sm font-semibold text-text-primary">
+                    <span className="truncate text-[15px] font-semibold text-text-primary">
                       {activeProblem.title}
                     </span>
                     {activeProblem.difficulty && (
                       <DifficultyBadgeNew difficulty={activeProblem.difficulty} size="sm" />
                     )}
-                    <span className="hidden shrink-0 font-mono text-xs text-text-tertiary tnum lg:block">
-                      No. {activeProblem.id}
-                    </span>
                   </>
                 )}
               </div>
@@ -1172,22 +935,20 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   onClick={() => setIsScratchpadOpen(!isScratchpadOpen)}
-                  className="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
-                  title="Open scratchpad for this problem"
+                  className="flex h-8 items-center rounded-md px-2.5 text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
                 >
                   Notes
                 </button>
                 <button
                   onClick={() => setStuckOpen((v) => !v)}
-                  className="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-pattern transition-colors hover:bg-pattern-tint"
-                  title="Open the Stuck hint ladder"
+                  className="flex h-8 items-center rounded-md px-2.5 text-sm font-semibold text-pattern transition-colors hover:bg-pattern-tint"
                 >
-                  Stuck?
+                  I&apos;m stuck
                 </button>
                 <button
                   onClick={() => setIsPlaying(!isPlaying)}
                   className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
-                  aria-label={isPlaying ? "Pause battle" : "Resume battle"}
+                  aria-label={isPlaying ? "Pause the timer" : "Start the timer again"}
                 >
                   {isPlaying ? (
                     <Pause className="h-4 w-4" strokeWidth={1.75} />
@@ -1210,9 +971,9 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                 <button
                   onClick={() => handleComplete()}
                   disabled={submitting || !canEnd}
-                  className="h-9 min-w-[112px] rounded-md bg-primary px-4 text-[13px] font-medium text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-wait disabled:bg-surface-overlay disabled:text-text-secondary"
+                  className="h-9 min-w-[112px] rounded-md bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-wait disabled:bg-surface-overlay disabled:text-text-secondary"
                 >
-                  {submitting ? "Saving…" : saveError ? "Retry solve" : "Submit solve"}
+                  {submitting ? "Saving…" : saveError ? "Try saving again" : "I solved it"}
                 </button>
                 <BattleMenu
                   onFail={handleFail}
@@ -1223,7 +984,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               </div>
             </div>
 
-            {/* Mobile S3 capsule: the timer stays in reach; the title opens the rest. */}
+            {/* Phone: the timer stays in reach; the title opens the rest. */}
             <div className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
               {capsuleMenuOpen && (
                 <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex flex-col p-2">
@@ -1243,7 +1004,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                     }}
                     className="flex min-h-[44px] items-center rounded-md px-3 text-left text-sm text-pattern hover:bg-pattern-tint"
                   >
-                    Stuck?
+                    I&apos;m stuck
                   </button>
                   <button
                     onClick={() => {
@@ -1263,7 +1024,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                     disabled={submitting || !canEnd}
                     className="flex min-h-[44px] items-center rounded-md px-3 text-left text-sm text-text-secondary hover:bg-surface-overlay hover:text-text-primary disabled:opacity-40"
                   >
-                    Mark failed
+                    I couldn&apos;t solve it
                   </button>
                   <button
                     onClick={() => {
@@ -1273,7 +1034,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                     disabled={submitting || !canEnd}
                     className="flex min-h-[44px] items-center rounded-md px-3 text-left text-sm text-text-secondary hover:bg-surface-overlay hover:text-text-primary disabled:opacity-40"
                   >
-                    Abandon
+                    Stop, don&apos;t count this one
                   </button>
                   <button
                     onClick={() => {
@@ -1282,7 +1043,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                     }}
                     className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-left text-sm text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" /> Reset timer
+                    Set the timer back to zero
                   </button>
                 </div>
               )}
@@ -1294,27 +1055,27 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                   )}
                   aria-hidden
                 />
-                <span className="shrink-0 font-mono text-[15px] font-medium text-text-primary tnum">
+                <span className="shrink-0 text-[15px] font-medium text-text-primary tnum">
                   {formatTime(elapsedSec)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCapsuleMenuOpen((v) => !v)}
                   aria-expanded={capsuleMenuOpen}
-                  aria-label={`${activeProblem.title}: battle options`}
+                  aria-label={`${activeProblem.title}: more options`}
                   className={cn(
                     "flex min-h-[44px] min-w-0 flex-1 items-center justify-center truncate px-1 text-sm",
                     saveError ? "text-error" : "text-text-secondary"
                   )}
                 >
                   <span className="truncate" role={saveError ? "alert" : undefined}>
-                    {saveError ? "Not saved, tap ✓ to retry" : activeProblem.title}
+                    {saveError ? "Not saved. Tap the tick to try again" : activeProblem.title}
                   </span>
                 </button>
                 <button
                   onClick={() => handleComplete()}
                   disabled={submitting || !canEnd}
-                  aria-label={submitting ? "Saving solve" : saveError ? "Retry solve" : "Submit solve"}
+                  aria-label={submitting ? "Saving" : saveError ? "Try saving again" : "I solved it"}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-wait disabled:bg-surface-overlay disabled:text-text-secondary"
                 >
                   {submitting ? (
@@ -1336,9 +1097,9 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
             >
               <span className="flex min-w-0 items-center gap-3 text-sm">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-text-tertiary" aria-hidden />
-                <span className="shrink-0 font-medium text-text-secondary">Attempt logged</span>
+                <span className="shrink-0 font-medium text-text-secondary">Saved as not solved</span>
                 <span className="truncate text-text-primary">{outcome.title}</span>
-                <span className="shrink-0 font-mono text-xs text-text-tertiary tnum">
+                <span className="shrink-0 text-xs text-text-tertiary tnum">
                   {formatTime(outcome.seconds)}
                 </span>
               </span>
@@ -1348,83 +1109,69 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                   setOutcome(null);
                   setIsPickerOpen(true);
                 }}
-                className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-hairline px-3 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay"
+                className="flex h-9 shrink-0 items-center gap-2 rounded-md border border-hairline px-3 text-sm font-semibold text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay"
               >
-                Next battle
-                <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Next question
               </button>
             </div>
             {/* Mobile failed outcome line */}
             <div role="status" aria-live="polite" className="solve-capsule md:hidden">
               <span className="h-2 w-2 shrink-0 rounded-full bg-text-tertiary" aria-hidden />
-              <span className="shrink-0 text-sm font-medium text-text-secondary">Attempt logged</span>
+              <span className="shrink-0 text-sm font-medium text-text-secondary">Saved as not solved</span>
               <span className="min-w-0 flex-1 truncate text-sm text-text-primary">{outcome.title}</span>
-              <span className="shrink-0 pr-3 font-mono text-xs text-text-tertiary tnum">
+              <span className="shrink-0 pr-3 text-xs text-text-tertiary tnum">
                 {formatTime(outcome.seconds)}
               </span>
             </div>
           </>
-        ) : reading ? null : (
-          <div className="relative pointer-events-auto flex flex-col items-center w-full max-w-[360px] md:max-w-[760px]">
-            {/* Desktop idle row */}
-            <div className="solve-dock solve-dock-idle hidden justify-between items-center pl-4 pr-2 md:flex">
-              <div className="flex shrink-0 items-center gap-3 pl-1">
-                <button
-                  type="button"
-                  onClick={() => setIsPickerOpen(true)}
-                  className="flex h-9 items-center gap-2 rounded-md border border-hairline px-3 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay"
-                >
-                  <Search className="h-3.5 w-3.5 text-text-tertiary" strokeWidth={1.75} />
-                  Choose a question
-                </button>
-              </div>
-              <div className="flex shrink-0 items-center gap-2.5">
-                <RandomDifficultySegmented
-                  value={randomDifficulty}
-                  onChange={setRandomDifficulty}
-                />
-                <button
-                  type="button"
-                  onClick={handleRandomQuestion}
-                  className="flex h-9 items-center gap-2 rounded-md border border-hairline px-3 text-sm font-medium text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay"
-                >
-                  <Shuffle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Random question
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile idle capsule */}
-            <div className="solve-capsule md:hidden">
-              <button
-                type="button"
-                onClick={() => setIsPickerOpen(true)}
-                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-start truncate px-1 text-sm text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <span className="truncate">Choose a question</span>
-              </button>
-              <RandomDifficultySegmented
-                value={randomDifficulty}
-                onChange={setRandomDifficulty}
-                isMobile
-              />
-              <button
-                type="button"
-                onClick={handleRandomQuestion}
-                aria-label="Random question"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline text-text-primary transition-colors hover:border-hairline-strong hover:bg-surface-overlay"
-              >
-                <Shuffle className="h-4 w-4" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-        )}
+        ) : null}
       </div>
     </>
   );
 }
 
-/** The dock's overflow: the battle endings that aren't a solve. */
+const noteActions = "mt-3 flex flex-wrap items-center gap-x-5 gap-y-1";
+const noteLink =
+  "inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline disabled:text-text-disabled disabled:no-underline";
+
+/** A slip of paper above the timer bar: one thing to say, and what to do about it. */
+function BarNote({ title, live, onClose, children }: { title: string; live?: boolean; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div
+      role={live ? "status" : "region"}
+      aria-label={live ? undefined : title}
+      className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-160 w-[440px] max-w-[calc(100vw-2rem)] -translate-x-1/2 px-5 pb-3 pt-4 md:bottom-24"
+    >
+      <div className="mb-1.5 flex items-start justify-between gap-3">
+        <h3 className="type-title min-w-0 text-text-primary">{title}</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="-mr-2.5 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
+        >
+          <X className="h-5 w-5" strokeWidth={1.75} />
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SolvedList({ items }: { items: { slug: string; title: string; difficulty?: string | null }[] }) {
+  return (
+    <ul className="mt-2 divide-y divide-hairline border-y border-hairline">
+      {items.map((s) => (
+        <li key={s.slug} className="flex items-center justify-between gap-3 py-2 text-[15px] leading-6 text-text-primary">
+          <span className="min-w-0 truncate">{s.title}</span>
+          {s.difficulty && <DifficultyBadgeNew difficulty={s.difficulty} size="sm" />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The other ways to finish: not solved, or not counted. */
 function BattleMenu({
   onFail,
   onAbandon,
@@ -1466,7 +1213,7 @@ function BattleMenu({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label="More battle options"
+        aria-label="More options"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -1475,14 +1222,14 @@ function BattleMenu({
         <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
       </button>
       {open && (
-        <div role="menu" className="popover-panel absolute bottom-11 right-0 flex w-44 flex-col p-2">
+        <div role="menu" className="popover-panel absolute bottom-11 right-0 flex w-60 flex-col p-2">
           <button
             role="menuitem"
             onClick={choose(onFail)}
             disabled={busy}
             className="rounded-md px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-overlay hover:text-text-primary disabled:opacity-40"
           >
-            Mark failed
+            I couldn&apos;t solve it
           </button>
           <button
             role="menuitem"
@@ -1490,14 +1237,14 @@ function BattleMenu({
             disabled={busy}
             className="rounded-md px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-overlay hover:text-text-primary disabled:opacity-40"
           >
-            Abandon
+            Stop, don&apos;t count this one
           </button>
           <button
             role="menuitem"
             onClick={choose(onReset)}
             className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Reset timer
+            Set the timer back to zero
           </button>
         </div>
       )}

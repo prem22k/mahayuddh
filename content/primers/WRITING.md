@@ -23,7 +23,7 @@ A lesson has the same idea at three levels. The reader picks one and may never o
 
 ## Length
 
-Beginner 600 to 900 words, intermediate and advanced 450 to 750. Seven to eleven blocks each. Every level has at least one stepped picture and at least one `check` question.
+Beginner 700 to 1,000 words, intermediate and advanced 700 to 950. Eight to twelve blocks each. Every level has at least one stepped picture and at least one `check` question.
 
 ## Blocks
 
@@ -51,3 +51,24 @@ Rewrite each `note` in the pattern's `ladder` (in `primer.ts`) as one plain sent
 
     npm run -s test:primers
     node scripts/check-primer-code.mjs <slug>
+
+## Teach the pattern, not one solution
+
+Someone who finishes a lesson must be able to solve questions they haven't seen. A lesson that walks through one famous question and stops doesn't do that.
+
+- Every level has a `recipe` block: the steps that never change, the choices you make, and those choices filled in for several **different** questions (2 or more for beginner, 3 or more for the other two). In the beginner level the steps and questions are everyday ones.
+- In the intermediate level the recipe comes **first**. Then one row is worked in full with a picture and code. Then a second row is worked in a few sentences, showing what changed. Then an ordered list, "When you meet a new question": the questions to ask yourself, in order, that lead from a new problem to its choices.
+- In the advanced level the recipe shows harder questions fitting the same choices, and the text explains the ones that need a new idea.
+- Name blocks after the pattern, not after a question. "The pattern", not "House robber".
+
+## guide.ts
+
+One file for each pattern, typed `PatternGuide`. The model is `sliding-window/guide.ts`. It drives the practice page: a learner opens a question and reveals, one at a time, what points to the pattern, what they have to decide, and the one new idea.
+
+- `same` and `decide` match the intermediate recipe.
+- There is one entry for every question in the `ladder`, and nothing else.
+- `picks` answers each `decide` for that question, in words. No code, except a name or a short expression in backticks.
+- `extra` explains the idea a learner would be missing if they only knew the recipe. If the question needs nothing more, leave it out. Never write "use a trick" or name a method without explaining it.
+- Everything a question needs must be in the lesson, its `picks` or its `extra`.
+
+    SLUG=<slug> node --no-warnings --experimental-strip-types --test tests/primers/guides.test.mjs

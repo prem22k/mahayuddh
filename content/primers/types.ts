@@ -125,8 +125,42 @@ export type LessonBlock =
    * that change data, look is the query run after both to compare the tables.
    */
   | { kind: "sqltask"; heading: string; task: string; hint?: string; answer: string; ordered?: boolean; look?: string }
+  /**
+   * The pattern itself: the steps that never change, and the choices that do,
+   * filled in for several different questions. picks follow decide's order.
+   */
+  | { kind: "recipe"; heading: string; intro?: string; same: string[]; decide: string[]; rows: { question: string; picks: string[] }[] }
   /** One question with a single right answer (an index into options). */
   | { kind: "check"; question: string; options: string[]; answer: number; why: string };
+
+/**
+ * How a pattern solves every one of its practice questions, in guide.ts beside
+ * the lesson. It teaches the pattern, not answers: no code, and no line that
+ * hands over a finished solution.
+ */
+export interface PatternGuide {
+  /** What this pattern is for, in one or two plain sentences. */
+  use: string;
+  /** Things in a new question that point at this pattern. */
+  signs: string[];
+  /** The steps that are the same in every question, in order. */
+  same: string[];
+  /** The choices you make for each question: a short name, and the question to ask yourself. */
+  decide: { name: string; ask: string }[];
+  /** One entry for every practice question, by slug. */
+  questions: Record<string, QuestionGuide>;
+}
+
+export interface QuestionGuide {
+  /** What the question asks, retold in one or two short sentences of our own. */
+  about: string;
+  /** The words or facts in it that point at the pattern. */
+  spot: string;
+  /** One answer for each of the guide's choices, in the same order. */
+  picks: string[];
+  /** The one idea it needs beyond the usual steps, explained. Left out when there is none. */
+  extra?: string;
+}
 
 export interface Lesson {
   /** What this level covers, in one or two plain sentences. */

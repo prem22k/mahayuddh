@@ -84,9 +84,8 @@ export function DiscussComposer({
   };
 
   const inputCls =
-    "w-full min-h-[44px] rounded-md border border-hairline bg-well px-3 py-2.5 text-sm text-text-primary placeholder:text-text-disabled focus:border-hairline-strong focus:outline-hidden";
-  const labelCls =
-    "mb-1.5 block text-sm font-medium text-text-primary max-md:font-mono max-md:text-xs max-md:uppercase max-md:tracking-[0.06em] max-md:text-text-tertiary";
+    "w-full min-h-[44px] rounded-md border border-hairline-strong bg-well px-3 py-2.5 text-[15px] leading-6 text-text-primary placeholder:text-text-tertiary focus:border-text-tertiary";
+  const labelCls = "mb-1.5 block text-sm font-semibold text-text-primary";
 
   return (
     <ModalShell
@@ -98,13 +97,13 @@ export function DiscussComposer({
       panelClassName="flex max-h-[92dvh] flex-col overflow-hidden p-0 md:max-h-[calc(100dvh-32px)]"
     >
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-4 pb-2.5 pt-6 md:px-6 md:pb-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline-strong px-4 pb-2.5 pt-6 md:px-6 md:pb-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">
+            <h2 className="type-title text-text-primary">
               Start a discussion
             </h2>
-            <p className="mt-0.5 text-xs leading-5 text-text-secondary">
-              Problem-linked and pattern-linked, or it won&apos;t be findable later.
+            <p className="mt-0.5 text-sm leading-5 text-text-secondary">
+              Name the question and its pattern, so people can find it later.
             </p>
           </div>
           <button
@@ -119,12 +118,12 @@ export function DiscussComposer({
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 md:space-y-5 md:px-6 md:py-4">
           <label className="block">
-            <span className={labelCls}>Problem slug</span>
+            <span className={labelCls}>Question, as it appears in its link</span>
             <input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="two-sum"
-              className={`${inputCls} font-mono`}
+              className={inputCls}
             />
           </label>
 
@@ -144,14 +143,14 @@ export function DiscussComposer({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={5}
-              placeholder="Try solving it without the hash map first — what breaks?"
-              className="w-full resize-y rounded-md border border-hairline bg-well px-3 py-2.5 text-[15px] leading-6 text-text-primary placeholder:text-text-disabled focus:border-hairline-strong focus:outline-hidden max-md:text-sm"
+              placeholder="Try solving it without the hash map first. What breaks?"
+              className={`${inputCls} resize-y`}
             />
           </label>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-text-tertiary max-md:font-mono max-md:uppercase max-md:tracking-[0.06em]">
+              <span className="text-sm font-semibold text-text-primary">
                 Who sees it
               </span>
               <SegmentedControl
@@ -166,9 +165,9 @@ export function DiscussComposer({
               />
             </div>
             {globalBlocked && (
-              <p className="text-xs leading-5 text-primary">
+              <p className="text-sm leading-5 text-text-primary">
                 Posting to Everyone needs 3 logged solves. You have {solveCount}. Your squad
-                feed is open now —{" "}
+                feed is open now:{" "}
                 <Link href="/practice" className="underline underline-offset-4">
                   solve something
                 </Link>
@@ -180,23 +179,18 @@ export function DiscussComposer({
           {/* The verdict is shown as guidance, not as an error. It is a preview of
               a rule the database will apply for real. */}
           {!verdict.ok && body.length > 0 && (
-            <p className="text-xs leading-5 text-text-secondary">{draftMessage(verdict)}</p>
+            <p className="text-sm leading-5 text-text-secondary">{draftMessage(verdict)}</p>
           )}
 
           {error && (
-            <div role="alert" className="rounded-md border border-error/30 bg-error-tint px-3 py-2 text-xs leading-5 text-error">
+            <div role="alert" className="rounded-md bg-error-tint px-3 py-2 text-sm leading-5 text-error">
               {error}
             </div>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 border-t border-hairline bg-surface-raised p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:justify-end md:bg-surface md:px-6 md:pb-4">
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onClose}
-            className="h-11 flex-1 border border-hairline bg-surface md:h-10 md:flex-none md:border-transparent md:bg-transparent"
-          >
+        <div className="flex shrink-0 items-center justify-end gap-3 border-t border-hairline-strong p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:px-6 md:pb-4">
+          <Button variant="ghost" type="button" onClick={onClose} className="h-11">
             Cancel
           </Button>
           <Button
@@ -204,7 +198,7 @@ export function DiscussComposer({
             type="submit"
             disabled={!verdict.ok || globalBlocked || busy}
             loading={busy}
-            className="h-11 flex-2 font-semibold md:h-10 md:flex-none md:px-6 md:font-medium"
+            className="h-11 px-6 font-semibold max-md:flex-1"
           >
             {!busy && "Post"}
           </Button>

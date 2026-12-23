@@ -45,6 +45,10 @@ export function isPublicSharePath(pathname: string): boolean {
   // first lesson loses them; saving progress is what the account is for.
   const isLearnPath = p === "/learn" || p.startsWith("/learn/");
 
+  // Practice by pattern and by SQL topic is reading too: our own hints, no
+  // account data. /practice/<question>, /review and /sheets stay signed in.
+  const isPracticeSetPath = p === "/practice" || p === "/practice/sql" || /^\/practice\/(patterns|sql)\/[^/]+$/.test(p);
+
   // Step 3's public landing. Every share surface in the product sends somebody
   // here, and §42 says a share link has to show context before it asks for an
   // account — "here is a login form" is not context.
@@ -75,6 +79,7 @@ export function isPublicSharePath(pathname: string): boolean {
     isPublicRecapPath ||
     isPublicPrimerPath ||
     isLearnPath ||
+    isPracticeSetPath ||
     isPublicSeasonPath ||
     isWelcomePath ||
     isLegalPath ||

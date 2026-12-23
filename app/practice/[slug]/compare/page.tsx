@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, BookOpen, Check, ChevronRight, Copy, ExternalLink, Info, Zap } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getApproachesForProblem } from "@/lib/data/approaches";
 import { getCatalogBySlugs } from "@/lib/data/problems";
@@ -25,10 +25,10 @@ import { useSolving } from "@/components/providers/SolvingProvider";
 import { ErrorCard } from "@/components/ui/States";
 import { CompareSkeleton } from "@/components/skeletons/CompareSkeleton";
 import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
-import { PatternChip } from "@/components/ui/Badge";
+import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { Crumbs } from "@/components/learn/Crumbs";
+import { ruled, sheetPad } from "@/components/ui/Paper";
 import { problemUrl } from "@/components/ui/ProblemLink";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
 import type { Approach, Difficulty, ProblemEvent, Profile } from "@/types/database";
 
@@ -66,9 +66,8 @@ function authorName(a: Approach): string {
 }
 
 /**
- * Approach comparison (06): grouped by technique, code collapsed until you
- * explicitly open it. No winners, no scores — differences only. Solve times
- * are shown as facts on each card; nothing ranks one approach above another.
+ * Approach comparison (06): a table of times, then your write-up beside a squad
+ * member's, code hidden until you ask. No winners, no scores: differences only.
  */
 export default function ComparePage() {
   const params = useParams<{ slug: string }>();
@@ -78,7 +77,7 @@ export default function ComparePage() {
   const invalidate = useInvalidate();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+  const otherRef = useRef<HTMLDivElement>(null);
 
   // Every read below goes through the client cache (lib/cache/query.tsx): a
   // revisit renders from cache at once and refreshes in the background; the
@@ -146,7 +145,7 @@ export default function ComparePage() {
     catalogQ.isLoading || approachesQ.isLoading || ownTimelineQ.isLoading || slugEventsQ.isLoading;
   const loadError =
     approachesQ.error && approachesQ.data === undefined
-      ? dataErrorMessage(approachesQ.error, "Couldn't load approaches.")
+      ? dataErrorMessage(approachesQ.error, "Couldn't load the write-ups.")
       : null;
   const handleRetryLoad = () => {
     void catalogQ.refresh();
@@ -164,7 +163,11 @@ export default function ComparePage() {
   if (loading) return <CompareSkeleton />;
 
   if (loadError) {
-    return <ErrorCard message={loadError} onRetry={handleRetryLoad} />;
+    return (
+      <div className="mx-auto max-w-[1040px]">
+        <ErrorCard message={loadError} onRetry={handleRetryLoad} />
+      </div>
+    );
   }
 
   const title = problem?.title ?? slug;
@@ -172,9 +175,10 @@ export default function ComparePage() {
   const comparison = buildComparison(approaches);
   const allRows = comparison.groups.flatMap((g) => g.rows);
   const diffs = crossGroupDifferences(allRows);
-  const selected =
-    allRows.find((r) => r.approach.id === selectedId) ?? allRows[0] ?? null;
-  const selectedIndex = selected ? allRows.indexOf(selected) : 0;
+  // Yours on the left (or the first one), a squad member's on the right.
+  const left = allRows.find((r) => r.approach.user_id === user?.id) ?? allRows[0] ?? null;
+  const others = allRows.filter((r) => r !== left);
+  const right = others.find((r) => r.approach.id === selectedId) ?? others[0] ?? null;
   const stats = authorStats(slugEvents);
 
   const startBattle = () => {
@@ -262,8 +266,8 @@ export default function ComparePage() {
   const firstMateName = firstMate ? authorName(firstMate.approach) : null;
   const rematchLabel =
     firstMateName && firstMateName !== "member"
-      ? `Challenge ${firstMateName} to a rematch`
-      : "Challenge to a rematch";
+      ? `Challenge ${firstMateName}`
+      : "Send a challenge";
 
   const cardStat = (row: CompareRow) => {
     const s = stats.get(row.approach.user_id) ?? null;
@@ -273,256 +277,167 @@ export default function ComparePage() {
     return { bestSec: s?.bestSec ?? null, verified: s?.verified ?? false, caption };
   };
 
-  // Mobile swipe track: the segmented control and the scroll position stay in
-  // step, so either can be used to move between cards.
-  const scrollToCard = (id: string) => {
+  const show = (id: string) => {
     setSelectedId(id);
-    const el = trackRef.current;
-    const i = allRows.findIndex((r) => r.approach.id === id);
-    const card = el?.children[i] as HTMLElement | undefined;
-    const first = el?.children[0] as HTMLElement | undefined;
-    // Offsets are measured from the first card so the track's side padding
-    // (which keeps the snap gutter) doesn't skew the target.
-    if (el && card && first) el.scrollTo({ left: card.offsetLeft - first.offsetLeft, behavior: "smooth" });
+    // On a phone the two write-ups stack, so bring the chosen one into view.
+    requestAnimationFrame(() => otherRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   };
-  const onTrackScroll = () => {
-    const el = trackRef.current;
-    if (!el) return;
-    const base = (el.children[0] as HTMLElement | undefined)?.offsetLeft ?? 0;
-    let best = 0;
-    let bestDist = Infinity;
-    Array.from(el.children).forEach((c, i) => {
-      const d = Math.abs((c as HTMLElement).offsetLeft - base - el.scrollLeft);
-      if (d < bestDist) {
-        bestDist = d;
-        best = i;
-      }
-    });
-    const id = allRows[best]?.approach.id;
-    if (id && id !== selectedId) setSelectedId(id);
-  };
+
+  const nameOf = (row: CompareRow) => (row.approach.user_id === user?.id ? "You" : authorName(row.approach));
 
   return (
-    <div className="space-y-5 md:space-y-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex min-w-0 items-center gap-2 font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary"
-      >
-        <Link
-          href="/practice"
-          className="inline-flex min-h-[44px] shrink-0 items-center transition-colors hover:text-text-primary md:min-h-0"
-        >
-          Practice
-        </Link>
-        <span aria-hidden>/</span>
-        <Link
-          href={`/practice/${slug}`}
-          className="inline-flex min-h-[44px] min-w-0 items-center transition-colors hover:text-text-primary md:min-h-0"
-        >
-          <span className="truncate">{title}</span>
-        </Link>
-        <span aria-hidden>/</span>
-        <span className="shrink-0 text-text-secondary">Compare</span>
-      </nav>
-
-      {!attempted && (
-        <div className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-tint font-mono text-sm text-primary" aria-hidden>
-              !
+    <div className="mx-auto flex max-w-[1040px] flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <Crumbs
+          trail={[
+            ["Practice", "/practice"],
+            [title, `/practice/${slug}`],
+          ]}
+        />
+        <h1 className="break-words font-display text-[28px]/[34px] font-semibold tracking-[-0.015em] text-text-primary md:text-[34px]/[40px]">
+          How your squad solved {title}
+        </h1>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+          {comparison.total > 0 && (
+            <span className="tnum">
+              {comparison.total} {comparison.total === 1 ? "write-up" : "write-ups"}, {comparison.techniqueCount}{" "}
+              {comparison.techniqueCount === 1 ? "technique" : "different techniques"}
             </span>
-            <div>
-              <p className="text-sm font-medium leading-5 text-text-primary">
-                You haven&apos;t attempted this problem yet.
-              </p>
-              <p className="mt-0.5 text-xs leading-[18px] text-text-secondary">
-                Squad approaches are open any time. A timed attempt of your own first makes them easier to learn from.
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="secondary"
-            onClick={startBattle}
-            className="h-11 shrink-0 border border-hairline text-xs md:h-9"
-          >
-            Start battle first
-          </Button>
-        </div>
-      )}
-
-      <header className="flex flex-col justify-between gap-4 border-b border-hairline pb-5 md:flex-row md:items-end md:pb-6">
-        <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            {problem && (
-              <span className="inline-flex h-6 items-center rounded-xs bg-surface-overlay px-2 font-mono text-xs text-text-secondary tnum">
-                No. {problem.question_id}
-              </span>
-            )}
-            {topic && <PatternChip label={topic} href={`/patterns/${encodeURIComponent(topic)}`} />}
-            {problem && <span className="text-xs text-text-tertiary">· {problem.difficulty}</span>}
-          </div>
-          <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-text-primary md:text-[32px]">
-            How your squad solved {title}
-          </h1>
-          <p className="mt-1 text-xs leading-5 text-text-secondary md:text-sm">
-            <span className="font-mono tnum">{comparison.total}</span>{" "}
-            {comparison.total === 1 ? "approach" : "approaches"} ·{" "}
-            <span className="font-mono tnum">{comparison.techniqueCount}</span> distinct{" "}
-            {comparison.techniqueCount === 1 ? "technique" : "techniques"}
-          </p>
-        </div>
-        <a
-          href={problemUrl(slug)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden h-8 shrink-0 items-center gap-1.5 self-start rounded-sm border border-hairline bg-surface px-3 text-xs text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:inline-flex md:self-auto"
-        >
-          View on LeetCode
-          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-        </a>
+          )}
+          {problem && <DifficultyBadgeNew difficulty={problem.difficulty} />}
+          {topic && <PatternChip label={topic} href={`/patterns/${encodeURIComponent(topic)}`} />}
+          <a href={problemUrl(slug)} target="_blank" rel="noopener noreferrer" className={linkCls}>
+            Open on LeetCode
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          </a>
+        </p>
       </header>
 
-      {!isComparable(comparison.total) ? (
-        comparison.total === 0 ? (
-          <div className="mx-auto max-w-md space-y-4 rounded-lg border border-hairline bg-surface p-6 text-center md:p-10">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-hairline bg-surface-overlay text-text-secondary">
-              <BookOpen className="h-6 w-6" strokeWidth={1.5} aria-hidden />
-            </span>
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold leading-6 text-text-primary">
-                Nobody in your squad has shared an approach yet
-              </h2>
-              <p className="text-sm leading-6 text-text-secondary">
-                Yours could be the first. Approaches appear here when their author chooses squad or public.
+      <div className="overflow-hidden rounded-lg border border-hairline-strong bg-surface shadow-lifted">
+        {!attempted && (
+          <div className="flex flex-col gap-3 border-b border-hairline-strong bg-surface-raised px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <div>
+              <p className="text-[15px] font-semibold leading-6 text-text-primary">You haven&apos;t tried this one yet.</p>
+              <p className="text-sm text-text-secondary">
+                You can read your squad&apos;s write-ups any time. Trying it first makes them easier to learn from.
               </p>
             </div>
-            <Link
-              href={`/practice/${slug}#explain`}
-              className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover md:h-10"
-            >
-              Explain your approach
-            </Link>
+            <Button variant="secondary" onClick={startBattle} className="h-11 shrink-0">
+              Try it first
+            </Button>
+          </div>
+        )}
+
+        {!isComparable(comparison.total) ? (
+          <div className={sheetPad}>
+            {comparison.total === 0 ? (
+              <>
+                <h2 className="type-title text-text-primary">Nobody in your squad has shared a write-up yet</h2>
+                <p className="mt-1 max-w-[56ch] text-[15px] leading-6 text-text-secondary">
+                  Yours could be the first. A write-up shows here when its author shares it with the squad or makes it public.
+                </p>
+                <Link href={`/practice/${slug}?tab=writeup`} className={cn(goldLink, "mt-4")}>
+                  Write how you solved it
+                </Link>
+              </>
+            ) : (
+              <SingleApproach row={allRows[0]} mine={allRows[0]?.approach.user_id === user?.id} slug={slug} />
+            )}
           </div>
         ) : (
-          <SingleApproach row={allRows[0]} mine={allRows[0]?.approach.user_id === user?.id} slug={slug} />
-        )
-      ) : (
-        <div className="space-y-5 md:space-y-8">
-          {diffs.length > 0 && (
-            <section
-              aria-labelledby="differ-heading"
-              className="relative overflow-hidden rounded-lg border border-hairline bg-surface p-4 md:p-5"
-            >
-              <div className="mb-2.5 flex items-center gap-2 md:mb-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary md:h-2 md:w-2" aria-hidden />
-                <h2
-                  id="differ-heading"
-                  className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-tertiary md:text-xs"
-                >
-                  Where they differ
-                </h2>
-              </div>
-              <ul className="space-y-2 text-xs leading-normal text-text-secondary md:text-sm md:leading-relaxed">
-                {diffs.slice(0, 3).map((d, i) => (
-                  <li key={i} className="flex items-start gap-2 md:gap-2.5">
-                    <span className="mt-0.5 font-mono text-[11px] text-primary tnum md:text-xs">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span>{d}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {/* Mobile: a swipe track with a jump control. */}
-          <section aria-label="Squad approaches" className="space-y-3 md:hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold leading-4 text-text-primary">Squad approaches</span>
-              <span className="font-mono text-[11px] text-text-tertiary tnum">
-                Card {selectedIndex + 1} of {allRows.length}
-              </span>
-            </div>
-            <SegmentedControl
-              label="Approach"
-              value={selected?.approach.id ?? ""}
-              onChange={scrollToCard}
-              // Always wrap: 44px phone tap targets don't fit the fixed-height row.
-              wrap
-              options={allRows.map((r) => {
-                const name = r.approach.user_id === user?.id ? "You" : authorName(r.approach);
-                const t = formatDuration(stats.get(r.approach.user_id)?.bestSec);
-                return { value: r.approach.id, label: t ? `${name} (${t})` : name };
-              })}
-            />
-            <div
-              ref={trackRef}
-              onScroll={onTrackScroll}
-              className="relative -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 pt-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
-            >
-              {allRows.map((row) => (
-                <ApproachCard
-                  key={row.approach.id}
-                  row={row}
-                  mine={row.approach.user_id === user?.id}
-                  attempted={attempted}
-                  stat={cardStat(row)}
-                  showTechnique
-                  className="w-[85%] shrink-0 snap-start scroll-ml-4"
-                />
-              ))}
-            </div>
-          </section>
-
-          {/* Desktop: grouped columns by technique. */}
-          <div className="hidden space-y-8 md:block">
-            {comparison.groups.map((group) => (
-              <section key={group.technique} aria-label={group.label} className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5 border-b border-hairline pb-2.5">
-                  <h2 className="text-base font-semibold leading-6 text-text-primary">{group.label}</h2>
-                  <span className="inline-flex h-6 items-center rounded-full bg-pattern-tint px-2 font-mono text-xs text-pattern tnum">
-                    {group.rows.length} {group.rows.length === 1 ? "person" : "people"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  {group.rows.map((row) => (
-                    <ApproachCard
-                      key={row.approach.id}
-                      row={row}
-                      mine={row.approach.user_id === user?.id}
-                      attempted={attempted}
-                      stat={cardStat(row)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          <footer className="flex flex-col gap-2.5 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:gap-3 md:pt-6">
-            <Button
-              variant="secondary"
-              onClick={() => void openRematch()}
-              loading={challengeBusy}
-              className="h-11 w-full border border-hairline sm:w-auto md:h-10"
-            >
-              {!challengeBusy && (
+          <>
+            <section aria-label="Times" className={sheetPad}>
+              <h2 className="type-title text-text-primary">Times</h2>
+              <table className="mt-3 w-full table-fixed border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-hairline text-sm text-text-secondary">
+                    <th scope="col" className="py-2 font-medium">Person</th>
+                    <th scope="col" className="hidden py-2 font-medium md:table-cell">Technique</th>
+                    <th scope="col" className="hidden w-40 py-2 font-medium md:table-cell">Time complexity</th>
+                    <th scope="col" className="hidden w-40 py-2 font-medium md:table-cell">Space complexity</th>
+                    <th scope="col" className="w-24 py-2 pr-2 text-right font-medium">Solved in</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline border-b border-hairline">
+                  {allRows.map((row) => {
+                    const stat = cardStat(row);
+                    const mine = row.approach.user_id === user?.id;
+                    const shown = row === left || row === right;
+                    return (
+                      <tr key={row.approach.id} className={cn(mine && "bg-primary-tint")}>
+                        <th scope="row" className="py-2 pl-2 pr-2 font-normal">
+                          {shown ? (
+                            <span className="block truncate text-[15px] font-semibold leading-6 text-text-primary">
+                              {nameOf(row)}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => show(row.approach.id)}
+                              className="block min-h-[44px] max-w-full truncate text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
+                              aria-label={`Show ${nameOf(row)}'s write-up`}
+                            >
+                              {nameOf(row)}
+                            </button>
+                          )}
+                          <span className="block text-sm text-text-secondary">
+                            {stat.caption}
+                            {stat.verified && <span className="text-verified">, verified</span>}
+                          </span>
+                        </th>
+                        <td className="hidden py-2 text-sm text-text-secondary md:table-cell">
+                          {TECHNIQUE_LABEL[row.technique]}
+                        </td>
+                        <td className="hidden py-2 text-sm text-text-primary md:table-cell">{row.time ?? "-"}</td>
+                        <td className="hidden py-2 text-sm text-text-primary md:table-cell">{row.space ?? "-"}</td>
+                        <td className="py-2 pr-2 text-right text-[15px] font-semibold text-text-primary tnum">
+                          {formatDuration(stat.bestSec) ?? "-"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {others.length > 1 && (
+                <p className="mt-2 text-sm text-text-secondary">Pick a name to see that write-up.</p>
+              )}
+              {diffs.length > 0 && (
                 <>
-                  <Zap className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
-                  {rematchLabel}
+                  <h2 className="type-title mt-8 text-text-primary">Where they differ</h2>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-6 text-text-secondary">
+                    {diffs.slice(0, 3).map((d, i) => (
+                      <li key={i}>{d}</li>
+                    ))}
+                  </ul>
                 </>
               )}
-            </Button>
-            <Link
-              href={`/practice/${slug}`}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium leading-5 text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:h-10"
-            >
-              <ArrowLeft className="hidden h-4 w-4 sm:block" strokeWidth={1.5} aria-hidden />
-              Back to problem
-            </Link>
-          </footer>
-        </div>
-      )}
+            </section>
+
+            <div className="grid border-t border-hairline-strong md:grid-cols-2">
+              {left && (
+                <ApproachColumn key={left.approach.id} row={left} name={nameOf(left)} attempted={attempted} />
+              )}
+              {right && (
+                <div
+                  ref={otherRef}
+                  className="min-w-0 border-t border-hairline-strong bg-surface-raised md:border-l md:border-t-0"
+                >
+                  <ApproachColumn key={right.approach.id} row={right} name={nameOf(right)} attempted={attempted} />
+                </div>
+              )}
+            </div>
+
+            <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-hairline-strong px-4 py-5 sm:px-8">
+              <Button onClick={() => void openRematch()} loading={challengeBusy} className="h-11 max-sm:w-full">
+                {rematchLabel}
+              </Button>
+              <Link href={`/practice/${slug}`} className={linkCls}>
+                Back to the question
+              </Link>
+            </footer>
+          </>
+        )}
+      </div>
       {challengeOpen && (
         <SendChallengeModal
           profiles={modalProfiles}
@@ -536,7 +451,7 @@ export default function ComparePage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-hairline bg-surface-raised px-4 py-3 text-sm font-medium text-text-primary"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-sm font-medium text-text-primary shadow-lifted"
         >
           {toast}
         </div>
@@ -544,6 +459,11 @@ export default function ComparePage() {
     </div>
   );
 }
+
+const linkCls =
+  "inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-pattern underline-offset-[3px] hover:underline";
+const goldLink =
+  "inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover";
 
 /** Unique, neutral differences across the whole set. */
 function crossGroupDifferences(rows: CompareRow[]): string[] {
@@ -560,62 +480,43 @@ function crossGroupDifferences(rows: CompareRow[]): string[] {
 function SingleApproach({ row, mine, slug }: { row: CompareRow | undefined; mine: boolean; slug: string }) {
   const name = row ? authorName(row.approach) : "member";
   return (
-    <div className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-surface p-4 md:p-6">
-      <p className="flex items-center gap-2 text-sm leading-5 text-text-secondary">
-        <Info className="h-4 w-4 shrink-0 text-pattern" strokeWidth={1.5} aria-hidden />
+    <>
+      <h2 className="type-title text-text-primary">
         {mine
-          ? "Only your approach is shared so far."
+          ? "Only your write-up is shared so far"
           : name === "member"
-            ? "Only one approach so far."
-            : `Only ${name} has shared an approach so far.`}
-      </p>
-      <p className="text-sm leading-6 text-text-primary">
+            ? "Only one write-up so far"
+            : `Only ${name} has shared a write-up so far`}
+      </h2>
+      <p className="mt-1 text-[15px] leading-6 text-text-secondary">
         {mine
-          ? "Nothing to compare against yet. Squad mates' approaches land here when they share them."
-          : "Nothing to compare against yet. Yours could be the second."}
+          ? "Nothing to compare yet. Write-ups from your squad show up here when they share them."
+          : "Nothing to compare yet. Yours could be the second."}
       </p>
       {mine ? (
-        <Link
-          href={`/practice/${slug}`}
-          className="inline-flex h-11 items-center justify-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:h-10"
-        >
-          Back to problem
+        <Link href={`/practice/${slug}`} className={cn(linkCls, "mt-2")}>
+          Back to the question
         </Link>
       ) : (
-        <Link
-          href={`/practice/${slug}#explain`}
-          className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover md:h-10"
-        >
+        <Link href={`/practice/${slug}?tab=writeup`} className={cn(goldLink, "mt-4")}>
           Write yours
         </Link>
       )}
-    </div>
+    </>
   );
 }
 
-function ApproachCard({
-  row,
-  mine,
-  attempted,
-  stat,
-  showTechnique = false,
-  className,
-}: {
-  row: CompareRow;
-  mine: boolean;
-  attempted: boolean;
-  stat: { bestSec: number | null; verified: boolean; caption: string };
-  showTechnique?: boolean;
-  className?: string;
-}) {
+/** One person's write-up, as a page of the sheet. */
+function ApproachColumn({ row, name, attempted }: { row: CompareRow; name: string; attempted: boolean }) {
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState(false);
   const a = row.approach;
-  const username = authorName(a);
-  const displayName = username === "member" ? "A squad mate" : username;
   const lines = a.code ? a.code.split("\n").length : 0;
-  const time = formatDuration(stat.bestSec);
-  const avatar = a.author?.avatar_url ?? a.author_profile?.avatar_url ?? null;
+  const details = [
+    ["Key detail", a.key_detail],
+    ["Edge cases handled", a.edge_cases],
+    ["Mistakes and retries", a.mistakes],
+  ].filter((d): d is [string, string] => Boolean(d[1]));
 
   const copy = async () => {
     if (!a.code) return;
@@ -629,175 +530,62 @@ function ApproachCard({
   };
 
   return (
-    <article
-      className={cn(
-        "flex min-w-0 flex-col justify-between rounded-lg bg-surface p-4 transition-colors md:p-5",
-        mine
-          ? "border-2 border-hairline-strong hover:border-text-tertiary"
-          : "border border-hairline hover:border-hairline-strong",
-        className
-      )}
-    >
+    <article className={cn("flex min-w-0 flex-col gap-3", sheetPad)}>
       <div>
-        <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3 md:pb-4">
-          <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
-            <Avatar name={displayName} src={avatar} size="md" className="md:h-10 md:w-10 md:text-sm" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
-                <h3 className="truncate text-xs font-semibold leading-4 text-text-primary md:text-sm md:leading-5">
-                  {displayName}
-                </h3>
-                {mine && (
-                  <span className="inline-flex h-5 items-center rounded-xs border border-primary/20 bg-primary-tint px-1.5 font-mono text-[11px] font-medium text-primary">
-                    You
-                  </span>
-                )}
-                {stat.verified && (
-                  <span
-                    className="inline-flex h-5 items-center gap-1 rounded-xs border border-verified/20 bg-verified-tint px-1.5 text-[11px] font-medium text-verified"
-                    title="Solve matched an accepted LeetCode submission"
-                  >
-                    <Check className="h-3 w-3" strokeWidth={2} aria-hidden />
-                    <span className="hidden md:inline">Verified</span>
-                    <span className="sr-only md:hidden">Verified</span>
-                  </span>
-                )}
-              </div>
-              <p className="truncate font-mono text-[10px] leading-4 text-text-tertiary md:text-xs">
-                {showTechnique ? TECHNIQUE_LABEL[row.technique] : stat.caption}
-              </p>
-            </div>
-          </div>
-          {time && (
-            <div className="shrink-0 text-right font-mono text-base font-semibold leading-6 text-text-primary tnum md:text-xl md:leading-7">
-              {time}
-            </div>
-          )}
-        </div>
-
-        <div className="border-b border-hairline py-3 md:py-4">
-          <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-text-tertiary md:mb-1.5 md:text-[11px]">
-            Core idea
-          </p>
-          <p className="text-xs leading-normal text-text-primary md:text-sm md:leading-5">“{a.core_idea}”</p>
-        </div>
-
-        {(row.time || row.space) && (
-          <p className="flex items-center justify-between gap-4 border-b border-hairline py-2 font-mono text-xs tnum md:justify-start md:py-3">
-            {row.time && (
-              <span>
-                <span className="text-text-tertiary">Time: </span>
-                <span className="font-medium text-text-primary">{row.time}</span>
-              </span>
-            )}
-            {row.time && row.space && (
-              <span aria-hidden className="hidden text-hairline-strong md:inline">
-                ·
-              </span>
-            )}
-            {row.space && (
-              <span>
-                <span className="text-text-tertiary">Space: </span>
-                <span className="font-medium text-text-primary">{row.space}</span>
-              </span>
-            )}
-          </p>
-        )}
-
-        {(a.key_detail || a.edge_cases || a.mistakes) && (
-          <div className="space-y-1.5 py-3 text-xs md:space-y-2">
-            {a.key_detail && <Disclosure label="Key detail" body={a.key_detail} />}
-            {a.edge_cases && <Disclosure label="Edge cases handled" body={a.edge_cases} />}
-            {a.mistakes && <Disclosure label="Mistakes & retries" body={a.mistakes} />}
-          </div>
-        )}
+        <h2 className="type-title break-words text-text-primary">
+          {name === "You" ? "Your way" : name === "member" ? "A squad member's way" : `${name}'s way`}
+        </h2>
+        <p className="text-sm text-text-secondary">
+          {TECHNIQUE_LABEL[row.technique]}
+          {row.time && `, time ${row.time}`}
+          {row.space && `, space ${row.space}`}
+        </p>
       </div>
-
-      <div className="mt-3 border-t border-hairline pt-3 md:mt-4 md:pt-4">
-        {a.code ? (
-          showCode ? (
-            <div className="overflow-hidden rounded-md border border-hairline bg-well">
-              <div className="flex items-center justify-between gap-2 border-b border-hairline bg-surface px-3 py-1 font-mono text-xs text-text-tertiary">
-                <span className="tnum">
-                  {lines} {lines === 1 ? "line" : "lines"}
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={copy}
-                    className="inline-flex h-11 items-center gap-1 rounded-sm px-2 text-[11px] transition-colors hover:text-text-primary md:h-7"
-                    aria-label="Copy code"
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowCode(false)}
-                    className="inline-flex h-11 items-center rounded-sm px-2 text-[11px] transition-colors hover:text-text-primary md:h-7"
-                  >
-                    Hide
-                  </button>
-                </div>
-              </div>
-              <pre className="overflow-x-auto p-3 font-mono text-xs leading-5 text-text-secondary">
-                <code>
-                  {a.code.split("\n").map((line, i) => (
-                    <span key={i} className="block whitespace-pre">
-                      <span className="mr-3 inline-block w-5 select-none text-right text-text-tertiary tnum">
-                        {i + 1}
-                      </span>
-                      {line}
-                    </span>
-                  ))}
-                </code>
-              </pre>
+      <p className="break-words text-[15px] leading-6 text-text-primary">{a.core_idea}</p>
+      {details.length > 0 && (
+        <dl className={ruled}>
+          {details.map(([label, body]) => (
+            <div key={label} className="py-3">
+              <dt className="text-sm font-semibold text-text-primary">{label}</dt>
+              <dd className="break-words text-sm text-text-secondary">{body}</dd>
             </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2 md:rounded-md md:border md:border-hairline md:bg-well md:p-3">
-              <div className="min-w-0 space-y-0.5">
-                <div className="font-mono text-xs text-text-tertiary tnum md:text-text-secondary">
-                  {lines} {lines === 1 ? "line" : "lines"}
-                </div>
-                {!attempted && (
-                  <div className="text-[11px] leading-4 text-primary">You haven&apos;t attempted this yet.</div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCode(true)}
-                className="inline-flex h-11 shrink-0 items-center rounded-sm border border-hairline bg-surface-overlay px-3 text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover md:h-8"
-              >
-                Reveal code
-              </button>
+          ))}
+        </dl>
+      )}
+      {a.code ? (
+        showCode ? (
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-2 text-sm text-text-secondary">
+              <span className="tnum">
+                {lines} {lines === 1 ? "line" : "lines"}
+              </span>
+              <span className="flex gap-4">
+                <button type="button" onClick={copy} className={linkCls}>
+                  {copied ? "Copied" : "Copy code"}
+                </button>
+                <button type="button" onClick={() => setShowCode(false)} className={linkCls}>
+                  Hide code
+                </button>
+              </span>
             </div>
-          )
+            <pre className="overflow-x-auto rounded-md bg-well p-3 font-mono text-[13px] leading-5 text-text-primary">
+              <code>{a.code}</code>
+            </pre>
+          </div>
         ) : (
-          <p className="text-xs leading-4 text-text-tertiary">No code shared with this approach.</p>
-        )}
-        <Link
-          href={`/approach/${a.id}`}
-          className="mt-2 inline-flex min-h-[44px] items-center gap-0.5 text-xs font-medium leading-4 text-text-secondary transition-colors hover:text-text-primary md:mt-3 md:min-h-0"
-        >
-          Read in full
-          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
-        </Link>
-      </div>
+          <div>
+            {!attempted && <p className="text-sm text-text-secondary">You haven&apos;t tried this yet.</p>}
+            <button type="button" onClick={() => setShowCode(true)} className={linkCls}>
+              Show the code ({lines} {lines === 1 ? "line" : "lines"})
+            </button>
+          </div>
+        )
+      ) : (
+        <p className="text-sm text-text-secondary">No code shared.</p>
+      )}
+      <Link href={`/approach/${a.id}`} className={cn(linkCls, "self-start")}>
+        Read it all
+      </Link>
     </article>
-  );
-}
-
-function Disclosure({ label, body }: { label: string; body: string }) {
-  return (
-    <details className="group rounded-xs border border-hairline bg-well">
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-medium text-text-secondary transition-colors hover:text-text-primary md:min-h-0 [&::-webkit-details-marker]:hidden">
-        {label}
-        <ChevronRight
-          className="h-3.5 w-3.5 shrink-0 text-text-tertiary transition-transform duration-200 group-open:rotate-90"
-          strokeWidth={1.5}
-        />
-      </summary>
-      <p className="border-t border-hairline px-3 pb-2.5 pt-1.5 leading-relaxed text-text-secondary">{body}</p>
-    </details>
   );
 }

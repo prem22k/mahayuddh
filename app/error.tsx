@@ -20,7 +20,7 @@ export default function ErrorPage({
     <ErrorScreen
       variant="inline"
       title="Something broke on this page"
-      body="Your battles, squads and notes are safe. Try again; if it keeps happening, reload."
+      body="Your solves, squads and notes are safe. Try again, and if it keeps happening, reload the page."
       detail={error.digest ? `Ref ${error.digest}` : undefined}
       actions={[
         { label: "Try again", onClick: reset, primary: true },

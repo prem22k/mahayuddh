@@ -66,6 +66,18 @@ A database **index** is the same thing for a column: a sorted copy of its values
       why: "WHERE picks single rows first, and only those rows are grouped. HAVING tests the groups afterwards.",
     },
     {
+      kind: "recipe",
+      heading: "The steps for placing each part",
+      intro: "Read a question and put each piece of it where it runs.",
+      same: ["Start with the tables (FROM and JOIN).", "Test single rows with WHERE.", "Group, then test the groups with HAVING.", "Pick the columns, sort, and cut with LIMIT."],
+      decide: ["WHERE", "GROUP BY", "HAVING", "ORDER BY and LIMIT"],
+      rows: [
+        { question: "Students with 2 or more orders since 4 August", picks: ["date from 4 August", "by student", "count at least 2", "none"] },
+        { question: "The two most sold items by quantity", picks: ["none", "by item", "none", "total high to low, keep 2"] },
+        { question: "Cities with at least 2 students", picks: ["city is known", "by city", "count at least 2", "none"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Count only orders with a quantity of 1. For each **student_id** with at least 2 such orders, show the id and the number of them as `orders_count`, highest count first, then by student_id.",

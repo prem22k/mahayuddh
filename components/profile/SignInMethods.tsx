@@ -2,18 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { UserIdentity } from "@supabase/supabase-js";
-import { Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
-import { outlineAction } from "@/components/settings/SettingsCard";
+import { SettingsRow, outlineAction } from "@/components/settings/SettingsCard";
 import { PROVIDER_MARKS } from "@/components/auth/ProviderMarks";
 import { providerLabel } from "@/components/auth/SocialSignIn";
 import { isOAuthProviderId, orderedProviders, type OAuthProviderId } from "@/lib/auth/providers";
 import { useCachedQuery } from "@/lib/cache/query";
 
 /**
- * Profile → Account → Sign-in methods.
+ * Profile → Account: the sign-in rows.
  *
  * Lists every way into this account (email + password, GitHub, Google, ...),
  * connects another provider to it (Supabase manual identity linking), and
@@ -22,7 +21,7 @@ import { useCachedQuery } from "@/lib/cache/query";
  * the emailed reset link, so the change always proves ownership of the email.
  *
  * Same-email accounts link automatically (once email confirmation is on);
- * this card is how someone attaches a provider whose email differs.
+ * this list is how someone attaches a provider whose email differs.
  */
 
 const LINK_RESULTS: Record<string, string> = {
@@ -90,7 +89,7 @@ export function SignInMethods() {
   }, []);
 
   if (!user || identities === null) {
-    return <p className="py-3 text-xs text-text-tertiary">Loading sign-in methods…</p>;
+    return <p className="py-3.5 text-sm text-text-secondary">Loading sign-in methods…</p>;
   }
 
   const linkedProviders = new Set(identities.map((i) => i.provider));
@@ -166,137 +165,127 @@ export function SignInMethods() {
   };
 
   return (
-    <div className="py-2.5 md:py-3.5">
-      <p className="text-[11px] font-medium leading-4 text-text-tertiary md:text-xs">Sign-in methods</p>
-
-      <ul className="mt-2 space-y-2">
-        {identities.map((identity) => {
-          const isEmail = identity.provider === "email";
-          const known = isOAuthProviderId(identity.provider);
-          const Mark = known ? PROVIDER_MARKS[identity.provider as OAuthProviderId] : null;
-          const label = isEmail ? "Email and password" : known ? providerLabel(identity.provider as OAuthProviderId) : identity.provider;
-          const detail = isEmail ? user.email ?? null : identityDetail(identity);
-          const confirming = confirmUnlink === identity.identity_id;
-          return (
-            <li
-              key={identity.identity_id}
-              className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-well px-3 py-2"
-            >
-              <span className="flex min-w-0 items-center gap-2.5">
-                {Mark ? (
-                  <Mark className="h-4 w-4 shrink-0" />
-                ) : (
-                  <Mail className="h-4 w-4 shrink-0 text-text-secondary" strokeWidth={1.5} aria-hidden />
-                )}
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-text-primary">{label}</span>
-                  {detail && <span className="block truncate text-xs text-text-tertiary">{detail}</span>}
-                </span>
+    <>
+      {identities.map((identity) => {
+        const isEmail = identity.provider === "email";
+        const known = isOAuthProviderId(identity.provider);
+        const Mark = known ? PROVIDER_MARKS[identity.provider as OAuthProviderId] : null;
+        const label = isEmail ? "Email and password" : known ? providerLabel(identity.provider as OAuthProviderId) : identity.provider;
+        const detail = isEmail ? user.email ?? null : identityDetail(identity);
+        const confirming = confirmUnlink === identity.identity_id;
+        return (
+          <SettingsRow
+            key={identity.identity_id}
+            label={
+              <span className="flex items-center gap-2">
+                {Mark && <Mark className="h-4 w-4 shrink-0" />}
+                {label}
               </span>
-              {!isEmail && canUnlink && (
-                confirming ? (
-                  <span className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void unlink(identity)}
-                      disabled={busy !== null}
-                      className={`${outlineAction} border-error/40 text-error hover:text-error`}
-                    >
-                      {busy === `unlink:${identity.identity_id}` ? "Disconnecting…" : "Disconnect"}
-                    </button>
-                    <button type="button" onClick={() => setConfirmUnlink(null)} className={outlineAction}>
-                      Keep
-                    </button>
-                  </span>
-                ) : (
+            }
+            caption={detail ? `Sign-in method: ${detail}` : "Sign-in method"}
+          >
+            {!isEmail && canUnlink && (
+              confirming ? (
+                <>
                   <button
                     type="button"
-                    onClick={() => setConfirmUnlink(identity.identity_id)}
+                    onClick={() => void unlink(identity)}
                     disabled={busy !== null}
-                    className={outlineAction}
-                    aria-label={`Disconnect ${label}`}
+                    className={`${outlineAction} border-error/40 text-error`}
                   >
-                    Disconnect
+                    {busy === `unlink:${identity.identity_id}` ? "Disconnecting…" : "Disconnect"}
                   </button>
-                )
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {connectable.length > 0 && (
-        <div className="mt-3">
-          <p className="mb-2 text-xs text-text-secondary">Connect another way to sign in</p>
-          <div className="flex flex-wrap gap-2">
-            {connectable.map((p) => {
-              const Mark = PROVIDER_MARKS[p];
-              return (
+                  <button type="button" onClick={() => setConfirmUnlink(null)} className={outlineAction}>
+                    Keep
+                  </button>
+                </>
+              ) : (
                 <button
-                  key={p}
                   type="button"
-                  onClick={() => void connect(p)}
+                  onClick={() => setConfirmUnlink(identity.identity_id)}
                   disabled={busy !== null}
                   className={outlineAction}
-                  aria-label={`Connect ${providerLabel(p)}`}
+                  aria-label={`Disconnect ${label}`}
                 >
-                  <Mark className="h-3.5 w-3.5" />
-                  {busy === `connect:${p}` ? "Opening…" : providerLabel(p)}
+                  Disconnect
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              )
+            )}
+          </SettingsRow>
+        );
+      })}
+
+      {connectable.length > 0 && (
+        <SettingsRow label="Connect another way to sign in">
+          {connectable.map((p) => {
+            const Mark = PROVIDER_MARKS[p];
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => void connect(p)}
+                disabled={busy !== null}
+                className={outlineAction}
+                aria-label={`Connect ${providerLabel(p)}`}
+              >
+                <Mark className="h-4 w-4" />
+                {busy === `connect:${p}` ? "Opening…" : providerLabel(p)}
+              </button>
+            );
+          })}
+        </SettingsRow>
       )}
 
-      <div className="mt-3">
-        {hasPassword ? (
+      {hasPassword ? (
+        <SettingsRow label="Password" caption="We email you a link to change it.">
           <button type="button" onClick={() => void sendReset()} disabled={busy !== null} className={outlineAction}>
             {busy === "reset" ? "Sending…" : "Change password"}
           </button>
-        ) : passwordOpen ? (
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void setNewPassword();
-            }}
-          >
-            <input
-              type="password"
-              autoComplete="new-password"
-              aria-label="New password"
-              placeholder="At least 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              autoFocus
-              className="h-11 min-w-0 flex-1 rounded-md border border-hairline bg-well px-3 text-sm text-text-primary md:h-9"
-            />
-            <Button type="submit" variant="primary" loading={busy === "password"}>
-              Set password
-            </Button>
-            <button type="button" onClick={() => setPasswordOpen(false)} className={outlineAction}>
-              Cancel
-            </button>
-          </form>
-        ) : (
-          oauthCount > 0 && (
+        </SettingsRow>
+      ) : passwordOpen ? (
+        <form
+          className="flex flex-wrap items-center gap-2 py-3.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void setNewPassword();
+          }}
+        >
+          <input
+            type="password"
+            autoComplete="new-password"
+            aria-label="New password"
+            placeholder="At least 8 characters"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            autoFocus
+            className="h-11 w-full min-w-0 rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary sm:w-72 md:h-10"
+          />
+          <Button type="submit" variant="primary" loading={busy === "password"} className="h-11 md:h-10">
+            Set password
+          </Button>
+          <button type="button" onClick={() => setPasswordOpen(false)} className={outlineAction}>
+            Cancel
+          </button>
+        </form>
+      ) : (
+        oauthCount > 0 && (
+          <SettingsRow label="Password" caption="Add one to sign in with your email too.">
             <button type="button" onClick={() => setPasswordOpen(true)} className={outlineAction}>
               Set a password
             </button>
-          )
-        )}
-      </div>
+          </SettingsRow>
+        )
+      )}
 
       {message && (
         <p
           role={message.tone === "error" ? "alert" : "status"}
-          className={`mt-3 text-xs leading-5 ${message.tone === "error" ? "text-error" : "text-verified"}`}
+          className={`py-2.5 text-sm leading-5 ${message.tone === "error" ? "text-error" : "text-verified"}`}
         >
           {message.text}
         </p>
       )}
-    </div>
+    </>
   );
 }

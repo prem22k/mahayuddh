@@ -87,7 +87,7 @@ export function ProblemRow({
     >
       <StatusGlyph status={status} />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap">
-        <span className="shrink-0 font-mono text-xs text-text-tertiary tnum">{number}</span>
+        <span className="shrink-0 text-xs text-text-tertiary tnum">{number}</span>
         <Link
           href={href}
           className="min-w-0 truncate text-[15px] font-medium leading-6 text-text-primary after:absolute after:inset-0 after:rounded-lg focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-text-primary/70"
@@ -106,7 +106,7 @@ export function ProblemRow({
         {bestTime && (
           <span
             className={cn(
-              "font-mono text-sm font-medium tnum",
+              "text-sm font-medium tnum",
               status === "verified" ? "text-verified" : "text-text-primary"
             )}
           >
@@ -212,7 +212,7 @@ export function UnderlineTabs({
             {t}
             {count != null && " "}
             {count != null && (
-              <span className="font-mono text-xs font-medium text-text-tertiary tnum">{count}</span>
+              <span className="text-xs font-medium text-text-tertiary tnum">{count}</span>
             )}
           </button>
         );

@@ -59,6 +59,18 @@ SELECT picks columns. To pick rows, you add a test. The database reads the table
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps every time",
+      intro: "To pick some rows, you add one step: a test. You decide three things.",
+      same: ["Pick the table after `FROM`.", "Write a test after `WHERE`. It is tried on one row at a time.", "Name the columns to show after `SELECT`."],
+      decide: ["Column to test", "The test", "Columns to show"],
+      rows: [
+        { question: "Who is in year 2?", picks: ["`year`", "equal to 2", "`name`"] },
+        { question: "Which things cost under 30 rupees?", picks: ["`price`", "less than 30", "`name` and `price`"] },
+        { question: "Which orders were for more than 1 thing?", picks: ["`quantity`", "more than 1", "all of them"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Show the **name** and **price** of every item that costs more than 20 rupees.",

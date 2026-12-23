@@ -62,6 +62,43 @@ In this table the date is stored as text. It still sorts correctly, because the 
       why: "Text is compared from the left, so the day is looked at first. No error appears, only a wrong order. Keep dates as year-month-day.",
     },
     {
+      "kind": "recipe",
+      "heading": "The pattern behind it",
+      "intro": "A date question is like marking days on a calendar. You decide two things.",
+      "same": [
+        "Write dates as year, month, day.",
+        "Say which days you want.",
+        "Compare or count them."
+      ],
+      "decide": [
+        "Which days",
+        "What to do"
+      ],
+      "rows": [
+        {
+          "question": "Orders in the first week of August",
+          "picks": [
+            "1 August to 7 August",
+            "list them"
+          ]
+        },
+        {
+          "question": "How long has a student been ordering?",
+          "picks": [
+            "first and last order",
+            "count the days between"
+          ]
+        },
+        {
+          "question": "What happens the day after each order?",
+          "picks": [
+            "the order's date",
+            "move it forward one day"
+          ]
+        }
+      ]
+    },
+    {
       kind: "sqltask",
       heading: "Your turn: the last two days",
       task: "Show the **id** and **ordered_on** of orders made on or after 6 August 2026, listed by date and then by id.",

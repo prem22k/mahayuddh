@@ -123,6 +123,22 @@ In the picture, an arrow goes from a student to the person above them. A student
         why: "Asha and Chen already have the same leader, so nothing is joined and the count stays 2. Saying 1 means counting a friendship inside one circle as a join.",
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Many questions work like the friend circles. Three steps never change, and you choose three things.",
+        same: [
+          "Everyone starts alone, as their own leader.",
+          "To join two, find both leaders. If they differ, one leader now points to the other.",
+          "Read your answer from the leaders.",
+        ],
+        decide: ["Who is in the groups", "What joins two", "What you answer"],
+        rows: [
+          { question: "How many friend circles are there at college?", picks: ["the students", "a new friendship", "the number of leaders left"] },
+          { question: "Which new phone wire joins two houses that could already call each other?", picks: ["the houses", "each wire, in the order laid", "the first wire whose two ends have the same leader"] },
+          { question: "Can you get from one island to another by the bridges?", picks: ["the islands", "each bridge", "yes if both have the same leader"] },
+        ],
+      },
+      {
         kind: "list",
         heading: "How to spot this kind of question",
         items: [
@@ -145,11 +161,29 @@ In the picture, an arrow goes from a student to the person above them. A student
 
   intermediate: {
     intro:
-      "The redundant cable question: find the first link that joins two things already joined. Two small improvements keep every lookup short.",
+      "The steps that stay the same, the three things you choose for each question, and two small improvements that keep every lookup short.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every union-find question follows the same steps. What differs is the items, which pairs you join, and what you read at the end.",
+        same: [
+          "**Start.** Every item is its own parent.",
+          "**Find.** For a pair, walk up from each one to its root.",
+          "**Unite.** If the roots differ, hang the smaller group under the bigger one.",
+          "**Read** the answer from the groups.",
+        ],
+        decide: ["Items", "Join", "Answer"],
+        rows: [
+          { question: "Which cable is the first one not needed?", picks: ["computers", "each cable, in order", "the first pair that already shares a root"] },
+          { question: "How many cables must move to connect everything?", picks: ["computers", "each cable", "groups − 1, or -1 if fewer than n − 1 cables"] },
+          { question: "Can all the == and != statements be true?", picks: ["letters", "every == pair first", "no != pair shares a root"] },
+          { question: "Which accounts belong to one person?", picks: ["email addresses, numbered", "the emails of one account", "the emails under each root"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "The question",
+        heading: "Fill in the first row",
         body: `Six computers are numbered 1 to 6. Cables are added in this order: [1,2], [3,4], [2,4], [5,6], [4,6], [1,5].
 
 **Which is the first cable that joins two computers that could already reach each other?** It closes a loop, so it is not needed.`,
@@ -157,9 +191,9 @@ In the picture, an arrow goes from a student to the person above them. A student
       {
         kind: "text",
         heading: "Groups as trees",
-        body: `Keep a row of numbers called \`parent\`. \`parent[x]\` is the computer above x. A **root** is its own parent, and it names the group.
+        body: `Keep a row of numbers called \`parent\`. \`parent[x]\` is the item above x. A **root** is its own parent, and it names the group.
 
-**find(x)** walks up to the root. **unite(a, b)** finds both roots and hangs one under the other. If both roots are the same, it returns false. That false is the answer to this question.
+**find(x)** walks up to the root. **unite(a, b)** finds both roots and hangs one under the other. If both roots are the same, it returns false. In our question that false marks the answer.
 
 Two improvements:
 
@@ -221,12 +255,24 @@ Two improvements:
 Memory is two numbers per item, **O(n)**. A full graph search for every cable would cost far more.`,
       },
       {
+        kind: "text",
+        heading: "Now change one row",
+        body: `**How many cables must move so all 6 computers are connected?** The cables are [1,2], [1,3], [2,3], [1,4], [2,4].
+
+First count the cables. Six computers need at least 5, and we have 5, so it can be done. Start with 6 groups. [1,2], [1,3] and [1,4] each join two groups, leaving 3. [2,3] and [2,4] find the same root twice, so those two cables are spare.
+
+The groups are {1,2,3,4}, {5} and {6}. Joining 3 groups takes 2 moves, and there are 2 spare cables to do it with. Same find and unite, a different thing read at the end.`,
+      },
+      {
         kind: "list",
-        heading: "When the question changes",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**How many groups are left?** Start at n and subtract 1 each time unite returns true.",
-          "**Cables to move so all are connected.** You need at least n − 1 cables. Then the answer is groups − 1.",
-          "**Merge accounts that share an email.** Give each email a number and unite the emails of one account.",
+          "Does it only ask what is connected, with links being added and never removed? If it wants a route or a distance, use another pattern.",
+          "Name the items. If they are words or emails, give each a number, or use a map as `parent`.",
+          "Say when two items belong together. It may be indirect: a stone links its row with its column.",
+          "Ask whether the order of joining matters: cheapest first, or all the equal pairs before any check.",
+          "Decide what to read: a failed join, the group count, the members, or whether two share a root.",
         ],
       },
       {
@@ -334,6 +380,27 @@ It is safe because the cheapest link leaving a group can always be part of a bes
 So make two passes: unite every \`==\` first, then test every \`!=\`.
 
 Union-find also **cannot undo a join** cheaply. If links are removed over time, see whether you can read the events backwards, so that each removal becomes an addition.`,
+      },
+      {
+        kind: "recipe",
+        heading: "Harder questions, same choices",
+        intro: "The find and unite code does not change. The new work is choosing the order, or keeping a second set of groups.",
+        same: ["Start with every item alone.", "Join pairs in the order you chose.", "Check the groups at the right moment."],
+        decide: ["Items", "Join", "Answer"],
+        rows: [
+          { question: "When can you first swim from one corner to the other as water rises?", picks: ["grid squares", "lowest squares first, to open neighbours", "the height when both corners share a root"] },
+          { question: "How many links can go while two people can still reach everything?", picks: ["nodes, in two sets of groups", "shared links first, then each person's own", "the links that joined nothing"] },
+          { question: "For many queries: is there a path using only links shorter than a limit?", picks: ["nodes", "links shorter than the limit, smallest limit first", "whether the two query nodes share a root"] },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Choosing the order",
+        body: `**Water rising.** A square opens when the water reaches its height. Sort the squares by height, open one at a time, and join it to its open neighbours. The first moment the two corners share a root is the earliest time.
+
+**Limits.** Links 0 to 1, 1 to 2 and 2 to 3 have lengths 2, 4 and 6. You are asked about nodes 0 and 2 with limit 5, and nodes 0 and 3 with limit 3. Answer limit 3 first: only the length 2 link is in, so no. Then limit 5: add the length 4 link, so yes. Nothing is ever removed. Put each answer back in its query's original place.
+
+**Two people.** Keep two \`parent\` rows. A shared link serves both, so use shared links first. With shared 1 to 2, Alice's own 1 to 2 and 2 to 3, and Bob's own 2 to 3, only Alice's 1 to 2 joins nothing. One link can go. If either person ends with more than one group, the task is impossible.`,
       },
       {
         kind: "check",

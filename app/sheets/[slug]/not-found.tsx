@@ -5,10 +5,10 @@ export default function SheetNotFound() {
     <ErrorScreen
       variant="inline"
       code="404"
-      title="Sheet not found"
-      body="This roadmap or practice sheet doesn't exist."
+      title="List not found"
+      body="This question list doesn't exist."
       actions={[
-        { label: "All sheets", href: "/practice#sheets-heading", primary: true },
+        { label: "All lists", href: "/practice/sheets", primary: true },
         { label: "Go to Arena", href: "/home" },
       ]}
     />

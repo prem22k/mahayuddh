@@ -3,8 +3,7 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/ui/Avatar";
-import { StatusGlyph } from "@/components/ui/ProblemRow";
+import { SheetHeading } from "@/components/ui/Paper";
 import { Skeleton } from "@/components/ui/States";
 import { getActiveSquadMembers } from "@/lib/data/squads";
 import { getSquadProblemStatuses } from "@/lib/data/sheets";
@@ -28,7 +27,7 @@ interface MemberRow {
 }
 
 /**
- * "Your squad on this problem" (Stitch rail). Real rows only: the active
+ * "Your squad on this question". Real rows only: the active
  * squad's members, their status on this slug, and their best measured time
  * from the public event log. No squad → an honest prompt, never sample people.
  */
@@ -36,7 +35,6 @@ export function SquadOnProblem({
   slug,
   userId,
   username,
-  avatarUrl,
   selfStatus,
   selfBestSec,
   selfVerified,
@@ -45,7 +43,6 @@ export function SquadOnProblem({
   slug: string;
   userId: string | null;
   username: string | null;
-  avatarUrl?: string | null;
   selfStatus: TriState;
   selfBestSec: number | null;
   selfVerified: boolean;
@@ -130,7 +127,7 @@ export function SquadOnProblem({
       verified:
         selfVerified ||
         ownSolves.some((e) => (e.metadata as { source?: string })?.source === "leetcode"),
-      caption: selfSolved ? (selfBest != null ? "Personal best" : "Solved") : null,
+      caption: selfSolved ? (selfBest != null ? "Your best" : "Solved") : null,
     };
     const rank = (r: MemberRow) =>
       r.status === "solved" ? (r.bestSec != null ? 0 : 1) : r.status === "attempted" ? 2 : 3;
@@ -140,155 +137,79 @@ export function SquadOnProblem({
     // "Fastest" only means something when there are two times to compare.
     const timedCount = all.filter((r) => r.bestSec != null).length;
     if (timedCount >= 2 && all[0].bestSec != null && !all[0].self) {
-      all[0] = { ...all[0], caption: "Fastest in squad" };
+      all[0] = { ...all[0], caption: "Fastest in your squad" };
     }
     return all;
   }, [members, statuses, events, userId, username, selfStatus, selfBestSec, selfVerified]);
 
   const solved = rows.filter((r) => r.status === "solved").length;
-  const pct = rows.length ? Math.round((solved / rows.length) * 100) : 0;
   const solo = members != null && members.length === 0;
 
   return (
-    <section
-      aria-labelledby="squad-problem-heading"
-      className="flex flex-col gap-3 md:rounded-lg md:border md:border-hairline md:bg-surface md:p-4"
-    >
-      <div className="flex items-center justify-between gap-3 md:border-b md:border-hairline md:pb-3">
-        <div className="min-w-0">
-          <h2
-            id="squad-problem-heading"
-            className="text-base font-semibold leading-6 text-text-primary"
+    <section aria-labelledby="squad-problem-heading" className="flex flex-col gap-3">
+      <SheetHeading
+        id="squad-problem-heading"
+        title="Your squad on this question"
+        note={members && !solo ? `${solved} of ${rows.length} solved it.` : undefined}
+      />
+      {!userId ? (
+        <p className="text-[15px] leading-6 text-text-secondary">Log in to see how your squad did.</p>
+      ) : squadQ.error && squadQ.data === undefined ? (
+        <p role="alert" className="text-[15px] leading-6 text-text-secondary">
+          Couldn&apos;t load your squad. Reload to try again.
+        </p>
+      ) : !members ? (
+        <div className="space-y-2" aria-hidden>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : solo ? (
+        <p className="text-[15px] leading-6 text-text-secondary">
+          Join a squad to see who else has solved this, and how fast.{" "}
+          <Link
+            href="/squad"
+            className="inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline md:min-h-0"
           >
-            Your squad on this problem
-          </h2>
-          {members && !solo && (
-            <p className="text-xs font-medium leading-4 text-text-tertiary">
-              <span className="font-mono tnum">{solved}</span> of{" "}
-              <span className="font-mono tnum">{rows.length}</span> solved
-            </p>
-          )}
-        </div>
-        {members && !solo && (
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-raised md:hidden" aria-hidden>
-              <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
-            </div>
-            <span className="font-mono text-xs font-medium text-text-secondary tnum md:text-verified">
-              {pct}%
-            </span>
-          </div>
-        )}
-      </div>
-
-      <div className="rounded-lg border border-hairline bg-surface md:rounded-none md:border-0 md:bg-transparent">
-        {!userId ? (
-          <p className="p-3 text-sm leading-6 text-text-secondary md:p-0">
-            Log in to see how your squad did on this problem.
-          </p>
-        ) : squadQ.error && squadQ.data === undefined ? (
-          <p className="p-3 text-sm leading-6 text-text-secondary md:p-0">
-            Couldn&apos;t load your squad. Reload to try again.
-          </p>
-        ) : !members ? (
-          <div className="space-y-2 p-3 md:p-0" aria-hidden>
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : solo ? (
-          <div className="space-y-2 p-3 md:p-0">
-            <p className="text-sm leading-6 text-text-secondary">
-              Join a squad to see who else has solved this, and how fast.
-            </p>
-            <Link
-              href="/squad"
-              className="inline-flex min-h-[44px] items-center text-sm font-medium leading-5 text-text-primary underline decoration-hairline-strong underline-offset-[3px] hover:decoration-text-primary md:min-h-0"
-            >
-              Find a squad
-            </Link>
-          </div>
-        ) : (
-          <ul className="divide-y divide-hairline">
-            {rows.map((r) => (
-              <SquadRow key={r.id} row={r} avatarUrl={r.self ? avatarUrl : null} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function SquadRow({ row, avatarUrl }: { row: MemberRow; avatarUrl?: string | null }) {
-  const time = formatDuration(row.bestSec);
-  const notYet = row.status === "unsolved";
-  return (
-    <li
-      className={cn(
-        "flex min-h-14 items-center justify-between gap-3 px-3 py-2 md:px-0",
-        row.self &&
-          "bg-surface-raised/70 md:-mx-4 md:border-l-2 md:border-l-primary md:px-4",
-        notYet && "opacity-60"
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Avatar
-          name={row.name}
-          src={avatarUrl}
-          size="md"
-          className={cn(row.self && "bg-primary text-on-primary md:bg-surface-overlay md:text-text-secondary")}
-        />
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span
-              className={cn(
-                "truncate text-sm leading-5",
-                row.self ? "font-semibold text-text-primary" : "font-medium",
-                !row.self && (notYet ? "text-text-tertiary" : "text-text-primary")
-              )}
-            >
-              {row.self ? "You" : row.name}
-            </span>
-            {row.self && row.name !== "You" && (
-              <span className="shrink-0 rounded-xs bg-primary-tint px-1.5 font-mono text-[10px] font-medium uppercase leading-4 text-primary">
-                {row.name}
-              </span>
-            )}
-          </div>
-          {row.caption && (
-            <span
-              className={cn(
-                "block truncate text-[11px] leading-4 md:text-[11px]",
-                row.self ? "text-primary md:text-text-secondary" : "text-text-tertiary"
-              )}
-            >
-              {row.caption}
-            </span>
-          )}
-        </div>
-      </div>
-      {row.status === "solved" ? (
-        <div className="flex shrink-0 items-center gap-2">
-          {time && (
-            <span
-              className={cn(
-                "font-mono text-sm tnum",
-                row.self ? "font-semibold text-primary" : "font-medium text-text-primary"
-              )}
-            >
-              {time}
-            </span>
-          )}
-          <StatusGlyph status={row.verified ? "verified" : "self-reported"} />
-        </div>
-      ) : row.status === "attempted" ? (
-        <span className="shrink-0 rounded-xs border border-hairline bg-well px-2 py-0.5 text-xs font-medium leading-4 text-text-secondary">
-          Attempted
-        </span>
+            Find a squad
+          </Link>
+        </p>
       ) : (
-        <span className="shrink-0 text-xs font-medium leading-4 text-text-tertiary">Not yet</span>
+        <table className="w-full table-fixed border-collapse text-left">
+          <thead>
+            <tr className="border-b border-hairline text-sm text-text-secondary">
+              <th scope="col" className="py-2 font-medium">Person</th>
+              <th scope="col" className="w-[36%] py-2 font-medium">Status</th>
+              <th scope="col" className="w-20 py-2 text-right font-medium">Best</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-hairline border-b border-hairline">
+            {rows.map((r) => (
+              <tr key={r.id} className={cn(r.self && "bg-primary-tint")}>
+                <th scope="row" className="py-3 pl-2 pr-2 font-normal">
+                  <span className="block truncate text-[15px] font-semibold leading-6 text-text-primary">
+                    {r.self ? "You" : r.name}
+                  </span>
+                  {r.caption && <span className="block text-sm text-text-secondary">{r.caption}</span>}
+                </th>
+                <td className="py-3 text-sm">
+                  {r.status === "solved" ? (
+                    <>
+                      <span className="text-verified">Solved</span>
+                      {!r.verified && <span className="block text-text-secondary">Self-reported</span>}
+                    </>
+                  ) : (
+                    <span className="text-text-secondary">{r.status === "attempted" ? "Tried" : "Not yet"}</span>
+                  )}
+                </td>
+                <td className="py-3 pr-2 text-right text-[15px] text-text-primary tnum">
+                  {formatDuration(r.bestSec) ?? <span className="text-text-tertiary">-</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </li>
+    </section>
   );
 }

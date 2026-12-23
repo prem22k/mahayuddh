@@ -63,6 +63,18 @@ A question written in SQL is called a **query**. You say what you want, and the 
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps every time",
+      intro: "Every question about one table starts the same way. You decide two things.",
+      same: ["Find the table that holds what you want.", "Name the columns after `SELECT`, with commas between them.", "Name the table after `FROM`."],
+      decide: ["Which table", "Which columns, in what order"],
+      rows: [
+        { question: "What is on the menu, and what does each thing cost?", picks: ["`items`", "`name`, then `price`"] },
+        { question: "Where does each student come from?", picks: ["`students`", "`name`, then `city`"] },
+        { question: "What day was each order, and how many were bought?", picks: ["`orders`", "`ordered_on`, then `quantity`"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "The canteen wants a printed menu. Show the **name** and **price** of every item, in that order.",

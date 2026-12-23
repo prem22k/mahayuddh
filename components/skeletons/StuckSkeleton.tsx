@@ -1,52 +1,40 @@
 import { Skeleton } from "@/components/ui/States";
+import { sheetCls } from "@/components/ui/Paper";
 import { LoadingStatus, Repeat, SkeletonHeading, SkeletonLine } from "./parts";
 
-/** StuckBoard while requests load: tabs, the ladder strip, the queue and the rail. */
+/** StuckBoard while requests load: two tabs, ruled rows and the steps beside them. */
 export function StuckBoardSkeleton() {
   return (
-    <div className="flex flex-col gap-6 md:gap-8" aria-hidden>
-      <div className="flex gap-6 border-b border-hairline">
-        <Repeat count={2}>
-          {(i) => (
-            <div key={i} className="flex min-h-[44px] items-center gap-2 pb-2.5 pt-1 md:min-h-0">
-              <Skeleton className={`h-3.5 rounded-xs ${i ? "w-24" : "w-20"}`} />
-              <Skeleton className="h-4 w-6 rounded-full" />
-            </div>
-          )}
-        </Repeat>
+    <div aria-hidden>
+      <div className="flex items-end gap-1 md:gap-1.5 md:pl-6">
+        <Repeat count={2}>{(i) => <Skeleton key={i} className="h-[52px] flex-1 rounded-b-none rounded-t-lg md:w-36 md:flex-none" />}</Repeat>
       </div>
-
-      <div className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-3.5 md:gap-2.5 md:border-0 md:bg-transparent md:p-0">
-        <div className="flex items-center justify-between gap-4">
-          <SkeletonLine className="h-4" bar="h-2.5" width="w-28" />
-          <SkeletonLine className="hidden h-4 md:flex" bar="h-2.5" width="w-48" />
-        </div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-4">
-          <Repeat count={4}>{(i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />}</Repeat>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-8 lg:gap-6">
+      <div className={`${sheetCls} lg:grid lg:grid-cols-[minmax(0,1fr)_300px]`}>
+        <div className="min-w-0 divide-y divide-hairline">
           <Repeat count={3}>
             {(i) => (
-              <div key={i} className="flex items-center justify-between gap-4 rounded-lg border border-hairline bg-surface p-4">
-                <div className="flex min-w-0 flex-1 items-center gap-4">
-                  <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <SkeletonLine className="h-6" bar="h-3.5" width={i % 2 ? "w-1/2" : "w-2/3"} />
-                    <SkeletonLine className="h-4" bar="h-2.5" width="w-40" />
-                  </div>
+              <div key={i} className="flex items-start gap-3 px-4 py-4 sm:px-8">
+                <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <SkeletonLine className="h-6" bar="h-3.5" width={i % 2 ? "w-1/2" : "w-2/3"} />
+                  <SkeletonLine className="h-5" bar="h-2.5" width="w-44 max-w-full" />
                 </div>
-                <Skeleton className="h-6 w-20 shrink-0 rounded-xs" />
+                <Skeleton className="h-10 w-16 shrink-0 rounded-md" />
               </div>
             )}
           </Repeat>
         </div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
-          <div className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-4">
-            <SkeletonLine className="h-5" width="w-32" />
-            <Repeat count={3}>{(i) => <SkeletonLine key={i} className="h-4" bar="h-2.5" width={i === 2 ? "w-3/4" : "w-full"} />}</Repeat>
+        <div className="border-t border-hairline-strong bg-surface-raised px-4 py-6 sm:px-8 lg:border-l lg:border-t-0 lg:px-6 lg:py-8">
+          <SkeletonLine className="h-7" bar="h-4" width="w-32" />
+          <div className="mt-3 divide-y divide-hairline border-y border-hairline">
+            <Repeat count={4}>
+              {(i) => (
+                <div key={i} className="py-3">
+                  <SkeletonLine className="h-6" width="w-28" />
+                  <SkeletonLine className="h-5" bar="h-2.5" width="w-4/5" />
+                </div>
+              )}
+            </Repeat>
           </div>
         </div>
       </div>
@@ -57,9 +45,9 @@ export function StuckBoardSkeleton() {
 /** The whole /stuck route: breadcrumb heading plus the board. */
 export function StuckSkeleton() {
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-4">
       <LoadingStatus label="Loading requests" />
-      <SkeletonHeading crumb="w-40" title="w-56" subtitle="w-72 max-w-full" />
+      <SkeletonHeading crumb="w-20" title="w-56" subtitle="w-72 max-w-full" />
       <StuckBoardSkeleton />
     </div>
   );

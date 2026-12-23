@@ -2,13 +2,13 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Plus, Copy, Check, Search, GitFork } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { MyImpact } from "@/components/impact/MyImpact";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
-import { PatternChip } from "@/components/ui/Badge";
-import { Avatar } from "@/components/ui/Avatar";
+import { ruled, SheetHeading, sheetCls, sheetPad, SwitchTabs } from "@/components/ui/Paper";
+import { FilterChips } from "@/components/ui/ProblemRow";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { NotebookSkeleton } from "@/components/skeletons/NotebookSkeleton";
 import { NoteReader, type NoteProblem } from "@/components/notebook/NoteReader";
@@ -39,52 +39,10 @@ const NO_SHARED: NotebookNoteSummary[] = [];
 const NO_VAULT: SharedResource[] = [];
 const NO_CATALOG_ROWS: Problem[] = [];
 
-/** Stitch filter chip: bordered pill, indigo dot for pattern filters, 44px hit area on mobile. */
-function FilterChip({
-  label,
-  active,
-  dot,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  dot?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className="group flex min-h-[44px] shrink-0 items-center md:min-h-0"
-    >
-      <span
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium leading-4 transition-colors",
-          active
-            ? "border-hairline-strong bg-surface-overlay text-text-primary"
-            : "border-hairline bg-surface text-text-secondary group-hover:bg-surface-raised group-hover:text-text-primary"
-        )}
-      >
-        {dot && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-pattern" />}
-        {label}
-      </span>
-    </button>
-  );
-}
-
-function CountChip({ n, active }: { n: number; active: boolean }) {
-  return (
-    <span
-      className={cn(
-        "rounded-xs px-1.5 font-mono text-[11px] leading-4 tnum",
-        active ? "bg-surface-raised text-text-secondary" : "bg-well text-text-tertiary"
-      )}
-    >
-      ({n})
-    </span>
-  );
-}
+const TAB_VALUES: Tab[] = ["mine", "vault", "shared", "impact"];
+const linkCls = "text-sm font-semibold text-pattern underline-offset-[3px] hover:underline";
+const fieldCls =
+  "w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-tertiary";
 
 export default function NotebookPage() {
   const { user, profile } = useAuth();
@@ -137,12 +95,12 @@ export default function NotebookPage() {
   const selectedLoading = noteDetailQuery.isLoading;
 
   // /vault redirects here (Step 4 + Step 13): deep-link straight to the tab.
+  // Changing tab writes it back to the address.
   // Read from window in an effect rather than useSearchParams, which would
   // force the whole page behind a Suspense boundary during static prerender.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("tab") === "vault") {
-      setTab("vault");
-    }
+    const asked = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    if (asked && TAB_VALUES.includes(asked)) setTab(asked);
   }, []);
 
   const slugKey = useMemo(
@@ -281,447 +239,264 @@ export default function NotebookPage() {
 
   const selected = notes.find((n) => n.id === selectedId) ?? null;
 
+  // Phones show the list or the open note, never both.
+  const [reading, setReading] = useState(false);
   const selectNote = (id: string) => {
     setSelectedId(id);
-    // Below lg the reader expands inside the tapped card: keep its top in view.
-    if (window.innerWidth < 1024) {
-      requestAnimationFrame(() =>
-        document.getElementById(`note-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
-      );
+    setReading(true);
+    if (window.innerWidth < 1024) window.scrollTo({ top: 0 });
+  };
+
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    window.history.replaceState(null, "", next === "mine" ? window.location.pathname : `?tab=${next}`);
+  };
+
+  const writeNew = () => {
+    openNew();
+    setShowEditor(true);
+  };
+
+  const deleteOpen = async (id: string) => {
+    if (window.confirm("Delete this note?")) {
+      await deleteNote(id);
+      if (selectedId === id) setSelectedId(null);
+      setReading(false);
+      void myNotesQuery.refresh();
+      await invalidate("my-notes", "shared-with-me", "note-by-id");
+    }
+  };
+
+  const copyTemplate = async (id: string) => {
+    try {
+      await copyVaultToNotebook(id);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+      void myNotesQuery.refresh();
+      await invalidate("my-notes");
+    } catch {
+      // logged-out: templates still stay readable
     }
   };
 
   if (loading) return <NotebookSkeleton />;
 
-  const tabs: { id: Tab; label: React.ReactNode; count?: number }[] = [
-    { id: "mine", label: "My notes", count: notes.length },
-    { id: "vault", label: "Vault" },
-    {
-      id: "shared",
-      label: (
-        <>
-          <span className="md:hidden">Shared</span>
-          <span className="hidden md:inline">Shared with me</span>
-        </>
-      ),
-      count: shared.length,
-    },
-    { id: "impact", label: "Impact" },
+  const tabs: { value: Tab; label: string; hint: string }[] = [
+    { value: "mine", label: "My notes", hint: `${notes.length} ${notes.length === 1 ? "note" : "notes"}` },
+    { value: "vault", label: "Templates", hint: `${vault.length} to copy` },
+    { value: "shared", label: "Shared", hint: `${shared.length} with you` },
+    { value: "impact", label: "Impact", hint: "Who used yours" },
   ];
 
-  const newNoteButton = (
-    <Button
-      variant="primary"
-      onClick={() => {
-        openNew();
-        setShowEditor(true);
-      }}
-      className="min-h-[44px] shrink-0 font-semibold md:min-h-0"
-    >
-      <Plus className="h-4 w-4" strokeWidth={1.5} />
-      New note
-    </Button>
-  );
-
-  const searchField = (
-    <label className="relative block min-w-0 flex-1 lg:w-72 lg:flex-none">
-      <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"
-        strokeWidth={1.5}
-      />
-      <span className="sr-only">Search your notes</span>
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search your notes"
-        className="h-10 w-full rounded-md border border-hairline bg-well pl-9 pr-3 text-sm leading-5 text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden"
-      />
-    </label>
-  );
-
-  const noteReaderProps = (n: NotebookNoteSummary) => ({
-    note: n,
-    body: n.id === selectedId ? selectedBody : undefined,
-    loading: n.id === selectedId && selectedLoading,
-    problem: problemFor(n.problem_slug),
-    isOwner: user?.id === n.owner_id,
-    onEdit: () => {
-      openEdit(n);
-      setShowEditor(true);
-    },
-    onDelete: async () => {
-      if (window.confirm("Delete this note?")) {
-        await deleteNote(n.id);
-        if (selectedId === n.id) setSelectedId(null);
-        void myNotesQuery.refresh();
-        await invalidate("my-notes", "shared-with-me", "note-by-id");
-      }
-    },
-    onRetryBody: () => void noteDetailQuery.refresh(),
-    shareName,
-    onShareNameChange: setShareName,
-    onShare: () => handleShare(n.id),
-    formError,
-  });
-
   return (
-    <div className="flex flex-col gap-4">
-      {/* Heading row: title + count and tabs on the left, search + the one
-          gold action on the right (desktop); search row below tabs on mobile. */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-hairline">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <h1 className="type-display-md text-text-primary">Notebook</h1>
-            <span className="rounded-xs border border-hairline bg-surface-raised px-2 py-0.5 font-mono text-xs font-medium leading-4 tracking-[0.06em] text-text-tertiary tnum">
-              {notes.length} {notes.length === 1 ? "note" : "notes"}
-            </span>
-          </div>
-          <div
-            role="tablist"
-            aria-label="Notebook sections"
-            className="-mx-4 flex gap-6 overflow-x-auto px-4 [box-shadow:inset_0_-1px_0_var(--color-hairline)] scrollbar-none lg:mx-0 lg:overflow-visible lg:px-0 lg:[box-shadow:none]"
-          >
-            {tabs.map((t) => {
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(t.id)}
-                  className={cn(
-                    "flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm font-medium leading-5 transition-colors",
-                    active
-                      ? "border-text-primary text-text-primary"
-                      : "border-transparent text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  {t.label}
-                  {t.count != null && <CountChip n={t.count} active={active} />}
-                </button>
-              );
-            })}
-          </div>
+    <div className="mx-auto max-w-[1040px]">
+      <h1 className="sr-only">Notebook</h1>
+      {loadError && (
+        <div className="mb-4">
+          <ErrorCard message={loadError} onRetry={handleRetry} />
         </div>
-        <div className="flex items-center gap-2 lg:gap-3 lg:pb-3">
-          {tab === "mine" ? searchField : <span className="flex-1 lg:hidden" />}
-          {newNoteButton}
-        </div>
-      </div>
+      )}
 
-      {loadError && <ErrorCard message={loadError} onRetry={handleRetry} />}
+      <SwitchTabs<Tab> label="Notebook sections" tabs={tabs} value={tab} onChange={changeTab} />
 
-      {tab === "mine" && (
-        <div className="flex flex-col gap-4">
-          {patternOptions.length > 1 && (
-            <div
-              role="group"
-              aria-label="Filter notes by pattern"
-              className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0"
-            >
-              <span className="mr-1 hidden font-mono text-xs font-medium leading-4 text-text-tertiary md:inline">
-                Filter
-              </span>
-              {patternOptions.map((o) => (
-                <FilterChip
-                  key={o}
-                  label={o === "All" ? `All (${notes.length})` : o}
-                  active={patternFilter === o}
-                  dot={o !== "All"}
-                  onClick={() => setPatternFilter(o)}
-                />
-              ))}
+      <div className={sheetCls} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "mine" &&
+          (notes.length === 0 ? (
+            <div className={sheetPad}>
+              <EmptyState
+                heading="Your notebook is empty"
+                body="Write down what a question taught you, or copy a template and make it yours."
+                action={<Button onClick={writeNew}>Write the first note</Button>}
+              />
             </div>
-          )}
-
-          {notes.length === 0 ? (
-            <EmptyState
-              heading="Your notebook is empty"
-              body="Write what a problem taught you — or copy a squad template and make it yours."
-              action={
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    openNew();
-                    setShowEditor(true);
-                  }}
-                >
-                  Write the first note
-                </Button>
-              }
-            />
-          ) : filteredNotes.length === 0 ? (
-            <EmptyState
-              heading="Nothing matches that filter"
-              body="Try a different search, or clear the pattern filter."
-              action={
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setQuery("");
-                    setPatternFilter("All");
-                  }}
-                >
-                  Clear filters
-                </Button>
-              }
-            />
           ) : (
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-              <ul className="flex flex-col gap-2">
-                {filteredNotes.map((n) => {
-                  const active = n.id === selectedId;
-                  const problem = problemFor(n.problem_slug);
-                  const tag = (n.pattern_tags ?? [])[0];
-                  return (
-                    <li key={n.id} id={`note-${n.id}`} className="scroll-mt-20">
-                      <div
-                        className={cn(
-                          "relative overflow-hidden rounded-xl border transition-colors",
-                          active
-                            ? "border-hairline-strong bg-surface-raised lg:bg-surface-overlay"
-                            : "border-hairline bg-surface hover:bg-surface-raised"
-                        )}
+            <div className="lg:grid lg:min-h-[520px] lg:grid-cols-[320px_minmax(0,1fr)]">
+              {/* Left page: the list. */}
+              <div className={cn("min-w-0 px-4 py-5 lg:rounded-bl-lg lg:border-r lg:border-hairline-strong lg:bg-surface-raised", reading && "max-lg:hidden")}>
+                <Button onClick={writeNew} className="min-h-[44px] w-full font-semibold md:min-h-0">
+                  New note
+                </Button>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search your notes"
+                  aria-label="Search your notes"
+                  className={cn(fieldCls, "mt-3 h-11 md:h-10")}
+                />
+                {patternOptions.length > 1 && (
+                  <div className="mt-3">
+                    <FilterChips label="Filter notes by pattern" options={patternOptions} value={patternFilter} onChange={setPatternFilter} />
+                  </div>
+                )}
+                {filteredNotes.length === 0 ? (
+                  <EmptyState
+                    heading="No notes match"
+                    body="Try a different search or clear the filter."
+                    action={
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setQuery("");
+                          setPatternFilter("All");
+                        }}
                       >
-                        {active && (
-                          <span
-                            aria-hidden
-                            className="absolute inset-x-0 top-0 h-0.5 bg-pattern lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[3px]"
-                          />
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => selectNote(n.id)}
-                          aria-current={active}
-                          aria-expanded={active}
-                          className="block min-h-[44px] w-full px-3.5 pb-3 pt-3.5 text-left"
-                        >
-                          <span className="flex items-start justify-between gap-2">
-                            <span
-                              className={cn(
-                                "min-w-0 text-[15px] font-semibold leading-[22px] tracking-[-0.01em]",
-                                active ? "text-text-primary" : "text-text-secondary"
-                              )}
-                            >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <ul className={cn(ruled, "mt-3")}>
+                    {filteredNotes.map((n) => {
+                      const active = n.id === selectedId;
+                      const problem = problemFor(n.problem_slug);
+                      return (
+                        <li key={n.id}>
+                          <button
+                            type="button"
+                            onClick={() => selectNote(n.id)}
+                            aria-current={active}
+                            className="block min-h-[44px] w-full py-3 text-left"
+                          >
+                            <span className={cn("break-words text-[15px] font-semibold leading-6 text-text-primary", active && "rounded-sm lg:bg-primary-tint lg:px-1")}>
                               {n.title}
                             </span>
-                            {n.fork_from ? (
-                              <GitFork className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" strokeWidth={1.5} aria-hidden />
-                            ) : (
-                              <span className="shrink-0 font-mono text-[11px] leading-5 text-text-tertiary lg:hidden">
-                                {shortAgo(n.updated_at)}
-                              </span>
-                            )}
-                          </span>
-                          {problem && (
-                            <span className="mt-1 block truncate text-xs leading-4 text-text-tertiary">
-                              {problem.number && <span className="font-mono tnum">No. {problem.number} · </span>}
-                              {problem.title}
+                            {problem && <span className="block truncate text-sm text-text-secondary">{problem.title}</span>}
+                            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] leading-5 text-text-secondary">
+                              <span>{shortAgo(n.updated_at)}</span>
+                              <VisibilityTag visibility={n.visibility} />
+                              {n.fork_from && <span className="truncate">From @{n.fork_from}</span>}
                             </span>
-                          )}
-                          <span className="mt-2.5 flex items-center justify-between gap-2 lg:mt-3 lg:border-t lg:border-hairline lg:pt-2">
-                            <span className="flex min-w-0 flex-wrap items-center gap-2">
-                              {tag && <PatternChip label={tag} />}
-                              {n.fork_from && (
-                                <span className="truncate font-mono text-[11px] leading-4 text-text-tertiary">
-                                  Forked from @{n.fork_from}
-                                </span>
-                              )}
-                              <VisibilityTag visibility={n.visibility} className="font-mono text-[11px]" />
-                            </span>
-                            <span
-                              className={cn(
-                                "shrink-0 font-mono text-[11px] leading-4 text-text-tertiary",
-                                !n.fork_from && "hidden lg:inline"
-                              )}
-                            >
-                              {shortAgo(n.updated_at)}
-                            </span>
-                          </span>
-                        </button>
-                        {active && (
-                          <div className="px-3.5 pb-3.5 lg:hidden">
-                            <NoteReader {...noteReaderProps(n)} idPrefix="note-inline" variant="inline" />
-                          </div>
-                        )}
-                      </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              {/* Right page: the open note. */}
+              <div className={cn("min-w-0", sheetPad, "lg:px-10", !reading && "max-lg:hidden")}>
+                <button type="button" onClick={() => setReading(false)} className={cn(linkCls, "mb-3 inline-flex min-h-[44px] items-center gap-1.5 lg:hidden")}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden />
+                  All notes
+                </button>
+                {selected ? (
+                  <NoteReader
+                    key={selected.id}
+                    note={selected}
+                    body={selectedBody}
+                    loading={selectedLoading}
+                    problem={problemFor(selected.problem_slug)}
+                    isOwner={user?.id === selected.owner_id}
+                    onEdit={() => {
+                      openEdit(selected);
+                      setShowEditor(true);
+                    }}
+                    onDelete={() => void deleteOpen(selected.id)}
+                    onRetryBody={() => void noteDetailQuery.refresh()}
+                    shareName={shareName}
+                    onShareNameChange={setShareName}
+                    onShare={() => handleShare(selected.id)}
+                    formError={formError}
+                  />
+                ) : (
+                  <p className="text-[15px] leading-6 text-text-secondary">Choose a note to read it.</p>
+                )}
+              </div>
+            </div>
+          ))}
+
+        {tab === "vault" && (
+          <div className={sheetPad}>
+            <SheetHeading title="Templates" note="Copy one to get a private note you can edit. It keeps the author's name." />
+            {vaultOptions.length > 1 && (
+              <div className="mt-4">
+                <FilterChips label="Filter templates by category" options={vaultOptions} value={vaultFilter} onChange={setVaultFilter} />
+              </div>
+            )}
+            {vault.length === 0 ? (
+              <EmptyState heading="No templates yet" body="Templates and guides shared by the squad show up here." />
+            ) : filteredVault.length === 0 ? (
+              <EmptyState
+                heading="Nothing in that category"
+                body="Try a different category."
+                action={
+                  <Button variant="secondary" onClick={() => setVaultFilter("All")}>
+                    Clear filter
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className={cn(ruled, "mt-4")}>
+                {filteredVault.slice(0, 30).map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3.5">
+                    <div className="min-w-0">
+                      <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">{r.title}</p>
+                      <p className="text-sm text-text-secondary">
+                        {r.category}, by @{r.author_profile?.username || "squad"}
+                      </p>
+                    </div>
+                    <Button variant="secondary" className="min-h-[44px] md:min-h-0" onClick={() => void copyTemplate(r.id)}>
+                      {copiedId === r.id ? "Copied" : "Copy to my notebook"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {tab === "shared" && (
+          <div className={sheetPad}>
+            <SheetHeading title="Shared with me" note="Squad notes and notes sent to you. You can't edit these." />
+            {shared.length === 0 ? (
+              <EmptyState heading="Nothing shared with you yet" body="Squad notes and notes sent to you show up here, with the writer's name." />
+            ) : (
+              <ul className={cn(ruled, "mt-4")}>
+                {shared.map((n) => {
+                  const problem = problemFor(n.problem_slug);
+                  return (
+                    <li key={n.id} className="py-3.5">
+                      <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">{n.title}</p>
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
+                        <span>From @{n.owner?.username || "squad"}</span>
+                        <span>{shortAgo(n.updated_at)}</span>
+                        <VisibilityTag visibility={n.visibility} />
+                        {(n.pattern_tags ?? []).slice(0, 1).map((t) => (
+                          <span key={t}>{t}</span>
+                        ))}
+                      </p>
+                      {problem && n.problem_slug && (
+                        <Link href={`/practice/${n.problem_slug}`} className={cn(linkCls, "inline-flex min-h-[44px] items-center md:min-h-0")}>
+                          {problem.number ? `No. ${problem.number}: ` : ""}
+                          {problem.title}
+                        </Link>
+                      )}
                     </li>
                   );
                 })}
               </ul>
-
-              <div className="hidden lg:block">
-                {selected ? (
-                  <NoteReader {...noteReaderProps(selected)} idPrefix="note-pane" variant="pane" />
-                ) : (
-                  <div className="rounded-xl border border-hairline bg-surface p-6">
-                    <p className="text-sm leading-6 text-text-secondary">Select a note to read it.</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === "vault" && (
-        <div className="flex flex-col gap-4">
-          {vaultOptions.length > 1 && (
-            <div
-              role="group"
-              aria-label="Filter vault by category"
-              className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0"
-            >
-              <span className="mr-1 hidden font-mono text-xs font-medium leading-4 text-text-tertiary md:inline">
-                Filter
-              </span>
-              {vaultOptions.map((o) => (
-                <FilterChip
-                  key={o}
-                  label={o === "All" ? `All (${vault.length})` : o}
-                  active={vaultFilter === o}
-                  onClick={() => setVaultFilter(o)}
-                />
-              ))}
-            </div>
-          )}
-          {vault.length === 0 ? (
-            <EmptyState
-              heading="Vault is empty"
-              body="Shared templates and guides from the squad will land here."
-            />
-          ) : filteredVault.length === 0 ? (
-            <EmptyState
-              heading="Nothing in that category"
-              body="Try a different vault filter."
-              action={
-                <Button variant="ghost" onClick={() => setVaultFilter("All")}>
-                  Clear filter
-                </Button>
-              }
-            />
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {filteredVault.slice(0, 30).map((r) => (
-                <li
-                  key={r.id}
-                  className="flex min-h-[56px] flex-col gap-3 rounded-xl border border-hairline bg-surface px-3.5 py-3 transition-colors hover:bg-surface-raised sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-[15px] font-semibold leading-[22px] tracking-[-0.01em] text-text-primary">
-                      {r.title}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] leading-4 text-text-tertiary">
-                      <span className="rounded-xs border border-hairline bg-well px-1.5 py-0.5 text-text-secondary">
-                        {r.category}
-                      </span>
-                      <span>by @{r.author_profile?.username || "squad"}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await copyVaultToNotebook(r.id);
-                        setCopiedId(r.id);
-                        setTimeout(() => setCopiedId(null), 2000);
-                        void myNotesQuery.refresh();
-                        await invalidate("my-notes");
-                      } catch {
-                        // logged-out: vault rows still stay readable
-                      }
-                    }}
-                    title="Private editable copy with attribution"
-                    className="inline-flex h-9 min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start rounded-md border border-hairline bg-surface-raised px-3 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-overlay sm:self-auto md:min-h-0"
-                  >
-                    {copiedId === r.id ? (
-                      <Check className="h-4 w-4 text-verified" strokeWidth={1.5} />
-                    ) : (
-                      <Copy className="h-4 w-4" strokeWidth={1.5} />
-                    )}
-                    {copiedId === r.id ? "Copied" : "Copy to my notebook"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {tab === "shared" && (
-        <div className="flex flex-col gap-4">
-          {shared.length === 0 ? (
-            <EmptyState
-              heading="Nothing shared with you yet"
-              body="Squad notes and 1:1 shares appear here — with attribution to whoever taught you."
-            />
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {shared.map((n) => {
-                const problem = problemFor(n.problem_slug);
-                const owner = n.owner?.username || "squad";
-                return (
-                  <li key={n.id} className="rounded-xl border border-hairline bg-surface px-3.5 py-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 text-[15px] font-semibold leading-[22px] tracking-[-0.01em] text-text-primary">
-                        {n.title}
-                      </div>
-                      <span className="shrink-0 font-mono text-[11px] leading-5 text-text-tertiary">
-                        {shortAgo(n.updated_at)}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs leading-4 text-text-tertiary">
-                      <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                        <Avatar name={owner} src={n.owner?.avatar_url} size="sm" className="h-5 w-5 text-[9px]" />
-                        From @{owner}
-                      </span>
-                      {(n.pattern_tags ?? []).slice(0, 1).map((t) => (
-                        <PatternChip key={t} label={t} />
-                      ))}
-                      <VisibilityTag visibility={n.visibility} />
-                      <span>Read-only</span>
-                      {problem && n.problem_slug && (
-                        <Link
-                          href={`/practice/${n.problem_slug}`}
-                          className="inline-flex min-h-[44px] items-center font-mono text-text-primary underline decoration-hairline-strong underline-offset-[3px] hover:decoration-text-primary md:min-h-0"
-                        >
-                          {problem.number ? `No. ${problem.number} · ` : ""}
-                          {problem.title}
-                        </Link>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* Loop C (§56): does your writing change what anybody does? A fourth tab
-          rather than another card, because it is a different question from
-          "what have I written". */}
-      {tab === "impact" && (
-        <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-lg font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">Your impact</h2>
-            <p className="mt-0.5 text-sm leading-6 text-text-secondary">
-              Who copied what you wrote, and whether they went on to solve it.
-            </p>
+            )}
           </div>
-          <MyImpact />
-        </section>
-      )}
+        )}
+
+        {tab === "impact" && (
+          <div className={sheetPad}>
+            <SheetHeading title="Your impact" note="Who copied what you wrote, and whether they went on to solve it." />
+            <div className="mt-4">
+              <MyImpact />
+            </div>
+          </div>
+        )}
+      </div>
 
       {showEditor && (
-        <ModalShell label={editing ? "Edit note" : "New note"} onClose={() => setShowEditor(false)}>
+        <ModalShell label={editing ? "Edit note" : "New note"} onClose={() => setShowEditor(false)} maxWidthClass="max-w-[560px]">
           <form onSubmit={handleSave} className="space-y-4">
             <h3 className="type-title text-text-primary">{editing ? "Edit note" : "New note"}</h3>
             {editing?.fork_from && (
-              <p className="text-xs leading-5 text-text-tertiary">
-                Forked from @{editing.fork_from} — your copy, your edits.
-              </p>
+              <p className="text-sm text-text-secondary">Copied from @{editing.fork_from}. This copy is yours to edit.</p>
             )}
             {formError && (
               <p role="alert" className="text-sm leading-5 text-error">
@@ -729,7 +504,7 @@ export default function NotebookPage() {
               </p>
             )}
             <div>
-              <label htmlFor="note-title" className="mb-1 block text-sm font-medium leading-5 text-text-primary">
+              <label htmlFor="note-title" className="mb-1 block text-sm font-semibold text-text-primary">
                 Title
               </label>
               <input
@@ -739,11 +514,11 @@ export default function NotebookPage() {
                 placeholder="What did this teach you?"
                 maxLength={120}
                 required
-                className="h-10 w-full rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden"
+                className={cn(fieldCls, "h-11 md:h-10")}
               />
             </div>
             <div>
-              <label htmlFor="note-body" className="mb-1 block text-sm font-medium leading-5 text-text-primary">
+              <label htmlFor="note-body" className="mb-1 block text-sm font-semibold text-text-primary">
                 Note
               </label>
               <textarea
@@ -751,33 +526,28 @@ export default function NotebookPage() {
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={8}
-                placeholder="Markdown: what did you learn? Code fences welcome."
-                className="w-full resize-y rounded-md border border-hairline bg-well p-3 font-mono text-sm leading-6 text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden"
+                placeholder="What did you learn? Markdown and code blocks work."
+                className={cn(fieldCls, "resize-y py-3 leading-6")}
               />
             </div>
             <div className="space-y-1.5">
-              <div
-                role="group"
-                aria-label="Visibility"
-                className="flex h-9 w-fit items-center gap-1 rounded-md border border-hairline bg-well p-1"
-              >
+              <div role="group" aria-label="Who can see it" className="flex w-fit gap-1 rounded-md border border-hairline bg-well p-1">
                 {(["private", "squad", "public"] as NoteVisibility[]).map((v) => (
                   <button
                     key={v}
                     type="button"
                     aria-pressed={visibility === v}
                     onClick={() => setVisibility(v)}
-                    className={`flex h-full min-h-[44px] items-center rounded-sm px-3 text-sm font-medium leading-5 transition-colors md:min-h-0 ${
+                    className={cn(
+                      "flex min-h-[44px] items-center rounded-sm px-3 text-sm font-medium md:min-h-[32px]",
                       visibility === v ? "bg-surface-overlay text-text-primary" : "text-text-secondary"
-                    }`}
+                    )}
                   >
                     {visibilityLabel(v)}
                   </button>
                 ))}
               </div>
-              <p className="text-xs leading-4 text-text-tertiary">
-                Private by default. Sharing is intentional and reversible.
-              </p>
+              <p className="text-sm text-text-secondary">Private by default. Sharing is intentional and reversible.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary" loading={saving}>
@@ -790,14 +560,14 @@ export default function NotebookPage() {
             {editing && user?.id === editing.owner_id && (
               <div className="flex items-center gap-2 border-t border-hairline pt-4">
                 <label htmlFor="note-share-editor" className="sr-only">
-                  Share 1:1 with
+                  Share with one person
                 </label>
                 <input
                   id="note-share-editor"
                   value={shareName}
                   onChange={(e) => setShareName(e.target.value)}
-                  placeholder="Share 1:1 with @username"
-                  className="h-10 flex-1 rounded-md border border-hairline bg-well px-3 text-sm text-text-primary placeholder:text-text-tertiary focus:border-hairline-strong focus:outline-hidden"
+                  placeholder="Share with @username"
+                  className={cn(fieldCls, "h-11 min-w-0 flex-1 md:h-10")}
                 />
                 <Button type="button" variant="secondary" onClick={() => handleShare(editing.id)}>
                   Share

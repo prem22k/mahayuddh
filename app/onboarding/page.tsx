@@ -3,11 +3,12 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { ruled } from "@/components/ui/Paper";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
-import { authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
+import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
 import { OBJECTIVES } from "@/lib/objectives";
 import { useInvalidate } from "@/lib/cache/query";
@@ -62,6 +63,59 @@ async function api<T = Record<string, unknown>>(
   } catch {
     return { ok: false, status: 0, error: "Couldn't reach the server. Try again." };
   }
+}
+
+const SQUAD_CHOICES = [
+  { value: "create", label: "Start a squad", hint: "Create a squad and invite your teammates." },
+  { value: "join", label: "Join with a code", hint: "Enter an 8-character invite code from a squad." },
+  { value: "solo", label: "Practise solo for now", hint: "Start on your own. You can join or create a squad anytime." },
+] as const;
+
+/** A choice written on a ruled row; the chosen one is highlighted. */
+const rowCls = (on: boolean) =>
+  cn("flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left sm:px-8", on ? "bg-primary-tint" : "hover:bg-surface-raised");
+
+function ChoiceText({ label, hint }: { label: string; hint: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block text-[15px] font-semibold leading-6 text-text-primary">{label}</span>
+      <span className="block text-sm leading-5 text-text-secondary">{hint}</span>
+    </span>
+  );
+}
+
+function Question({ title, note }: { title: string; note: string }) {
+  return (
+    <div className="mb-5">
+      <h1 className={authHeadingCls}>{title}</h1>
+      <p className="mt-1 text-[15px] leading-6 text-text-secondary">{note}</p>
+    </div>
+  );
+}
+
+function ErrorLine({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <div role="alert" className="mt-2">
+      <AuthAlert tone="error">{message}</AuthAlert>
+    </div>
+  );
+}
+
+/** The foot of the page: Back on the left, the way forward on the right. */
+function StepActions({ onBack, backDisabled, children }: { onBack?: () => void; backDisabled?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="-mx-4 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-hairline-strong px-4 pt-4 sm:-mx-8 sm:px-8">
+      {onBack ? (
+        <Button type="button" variant="secondary" size="lg" onClick={onBack} disabled={backDisabled} className="h-11">
+          Back
+        </Button>
+      ) : (
+        <span />
+      )}
+      <div className="flex items-center gap-2">{children}</div>
+    </div>
+  );
 }
 
 export default function OnboardingPage() {
@@ -293,7 +347,7 @@ export default function OnboardingPage() {
       } else if (squadChoice === "join") {
         const code = inviteCode.trim().toUpperCase();
         if (!/^[A-Z0-9]{8}$/.test(code)) {
-          setErrorMsg("Invite code looks wrong — 8 letters/digits.");
+          setErrorMsg("Invite code looks wrong. It is 8 letters or digits.");
           return;
         }
         setIsSubmitting(true);
@@ -329,224 +383,131 @@ export default function OnboardingPage() {
   }
 
   // A focused first screen: no app chrome (AppShell renders /onboarding bare),
-  // just the brand and the setup card.
+  // just the logo and one question per page of the sheet.
+  const busy = isSubmitting || finishing;
+  const skipCls = "h-11 text-text-secondary hover:text-text-primary";
+  const nextCls = "h-11 min-w-[112px]";
+
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-text-primary">
-      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center border-b border-hairline bg-surface/80 px-4 backdrop-blur-sm md:hidden">
-        <Wordmark />
-      </header>
-      <div className="flex flex-1 flex-col items-center px-4 pb-12 pt-5 md:justify-center md:py-16">
-        <Wordmark size="lg" className="mb-6 hidden md:inline-flex" textClassName="text-2xl" />
-        <div className="mx-auto w-full max-w-[560px]">
-          <div className="w-full rounded-xl border border-hairline bg-surface p-4 shadow-[inset_0_1px_0_var(--edge-highlight)] md:p-6">
-            {/* Step indicator and Skip setup */}
-            <div className="mb-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-text-tertiary tnum">
-                  Step {step} of 4
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSkipSetup}
-                  disabled={finishing || isSubmitting}
-                  className="-mr-2 inline-flex min-h-[44px] items-center px-2 text-xs text-text-secondary transition-colors hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0"
-                >
-                  Skip setup
-                </button>
-              </div>
-              <div
-                role="progressbar"
-                aria-valuenow={step}
-                aria-valuemin={1}
-                aria-valuemax={4}
-                aria-label={`Step ${step} of 4`}
-                className="mt-3 h-1 w-full overflow-hidden rounded-full bg-surface-overlay"
-              >
-                <div
-                  className="h-full bg-primary transition-all duration-300"
-                  style={{ width: `${(step / 4) * 100}%` }}
-                />
-              </div>
+    <main className="flex min-h-screen flex-col items-center bg-canvas px-4 pb-12 pt-6 text-text-primary md:justify-center md:py-16">
+      <Wordmark size="lg" className="mb-5 min-h-[44px]" textClassName="text-2xl" />
+      <div className="w-full max-w-[560px] rounded-lg border border-hairline-strong bg-surface px-4 pb-4 shadow-lifted sm:px-8">
+        <div className="-mx-4 mb-6 flex items-center justify-between gap-3 border-b border-hairline px-4 py-1 sm:-mx-8 sm:px-8">
+          <p role="status" className="text-sm text-text-secondary tnum">
+            Step {step} of 4
+          </p>
+          <button
+            type="button"
+            onClick={handleSkipSetup}
+            disabled={busy}
+            className="inline-flex min-h-[44px] items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Skip setup
+          </button>
+        </div>
+
+        {step === 1 && (
+          <form onSubmit={handleStep1}>
+            <Question title="What should we call you?" note="This is how your squad sees you." />
+            <label htmlFor="username" className={authLabelCls}>
+              Your name
+            </label>
+            <input
+              ref={step1InputRef}
+              id="username"
+              name="username"
+              type="text"
+              maxLength={30}
+              value={usernameDraft}
+              onChange={(e) => {
+                setUsernameDraft(e.target.value);
+                setErrorMsg(null);
+              }}
+              placeholder="Meera Rao"
+              className={authInputCls}
+              required
+            />
+            <ErrorLine message={errorMsg} />
+            <StepActions>
+              <Button type="submit" size="lg" loading={busy} disabled={busy || !usernameDraft.trim()} className={nextCls}>
+                Continue
+              </Button>
+            </StepActions>
+          </form>
+        )}
+
+        {step === 2 && (
+          <form onSubmit={handleStep2}>
+            <Question title="Where are you starting from?" note="It decides the first page you see. Everything stays open to you." />
+
+            <div className={cn(ruled, "-mx-4 sm:-mx-8")}>
+              {START_POINTS.map((s) => {
+                const on = start === s.value;
+                return (
+                  <button key={s.value} type="button" aria-pressed={on} onClick={() => setStart(on ? "" : s.value)} className={rowCls(on)}>
+                    <ChoiceText label={s.label} hint={s.hint} />
+                    {on && <Check className="h-5 w-5 shrink-0 text-text-primary" strokeWidth={2} aria-hidden />}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Step 1: Your name */}
-            {step === 1 && (
-              <form onSubmit={handleStep1} className="transition-opacity duration-200 motion-reduce:transition-none">
-                <div className="mb-6">
-                  <h1 className="font-display text-2xl font-semibold tracking-tight text-text-primary">
-                    What should we call you?
-                  </h1>
-                  <p className="mt-1 text-sm text-text-secondary">
-                    This is how your squad sees you.
-                  </p>
-                </div>
-
-                <div>
-                  <label htmlFor="username" className={authLabelCls}>
-                    Your name
-                  </label>
-                  <input
-                    ref={step1InputRef}
-                    id="username"
-                    name="username"
-                    type="text"
-                    maxLength={30}
-                    value={usernameDraft}
-                    onChange={(e) => {
-                      setUsernameDraft(e.target.value);
+            <h2 className="type-title mt-6 text-text-primary">What are you practising for?</h2>
+            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">You can change it later in your profile.</p>
+            <div className="flex flex-wrap gap-2">
+              {OBJECTIVES.map((o) => {
+                const isSelected = objective === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    onClick={() => {
+                      setObjective(isSelected ? "" : o.value);
                       setErrorMsg(null);
                     }}
-                    placeholder="Meera Rao"
-                    className={authInputCls}
-                    required
-                  />
-                  {errorMsg && (
-                    <p role="alert" className="mt-1.5 text-xs text-error">
-                      {errorMsg}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-8 flex flex-col-reverse gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-end">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={isSubmitting || finishing}
-                    disabled={isSubmitting || finishing || !usernameDraft.trim()}
-                    className="h-11 w-full min-w-[100px] md:h-10 sm:w-auto"
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "inline-flex min-h-[44px] cursor-pointer items-center rounded-md border px-3 text-sm transition-colors md:min-h-[36px]",
+                      isSelected
+                        ? "border-text-primary bg-primary-tint font-semibold text-text-primary"
+                        : "border-hairline-strong text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+                    )}
                   >
-                    Continue
-                  </Button>
-                </div>
-              </form>
-            )}
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+            <ErrorLine message={errorMsg} />
 
-            {/* Step 2: Your starting point and goal */}
-            {step === 2 && (
-              <form onSubmit={handleStep2} className="transition-opacity duration-200 motion-reduce:transition-none">
-                <div className="mb-6">
-                  <h1 className="font-display text-2xl font-semibold tracking-tight text-text-primary">
-                    Where are you starting from?
-                  </h1>
-                  <p className="mt-1 text-sm text-text-secondary">It decides the first page you see. Everything stays open to you.</p>
-                </div>
+            <StepActions onBack={handleBack} backDisabled={busy}>
+              <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep2} disabled={busy} className={skipCls}>
+                Skip
+              </Button>
+              <Button type="submit" size="lg" loading={busy} disabled={busy} className={nextCls}>
+                Continue
+              </Button>
+            </StepActions>
+          </form>
+        )}
 
-                <div className="flex flex-col gap-2">
-                  {START_POINTS.map((s) => {
-                    const on = start === s.value;
-                    return (
-                      <button
-                        key={s.value}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setStart(on ? "" : s.value)}
-                        className={cn(
-                          "flex min-h-[60px] items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-left transition-colors",
-                          on ? "border-pattern bg-pattern-tint" : "border-hairline-strong hover:bg-surface-raised"
-                        )}
-                      >
-                        <span>
-                          <span className="block text-[15px] font-semibold leading-6 text-text-primary">{s.label}</span>
-                          <span className="block text-[13px] leading-5 text-text-secondary">{s.hint}</span>
-                        </span>
-                        {on && <Check className="h-5 w-5 shrink-0 text-pattern" strokeWidth={2} aria-hidden />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <h2 className="mt-6 text-base font-semibold leading-6 text-text-primary">What are you practising for?</h2>
-                <p className="mb-3 mt-0.5 text-[13px] leading-5 text-text-secondary">You can change it later in your profile.</p>
-                <div className="flex flex-wrap gap-2">
-                  {OBJECTIVES.map((o) => {
-                    const isSelected = objective === o.value;
-                    return (
-                      <button
-                        key={o.value}
-                        type="button"
-                        onClick={() => {
-                          setObjective(isSelected ? "" : o.value);
-                          setErrorMsg(null);
-                        }}
-                        aria-pressed={isSelected}
-                        className={cn(
-                          "inline-flex h-11 cursor-pointer items-center rounded-full border px-4 text-xs font-medium transition-colors md:h-10",
-                          isSelected
-                            ? "border-hairline-strong bg-surface-overlay text-text-primary"
-                            : "border-hairline bg-transparent text-text-secondary hover:bg-surface-raised hover:text-text-primary"
-                        )}
-                      >
-                        {isSelected && (
-                          <Check className="mr-1.5 h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                        )}
-                        {o.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {errorMsg && (
-                  <p role="alert" className="mt-2 text-xs text-error">
-                    {errorMsg}
-                  </p>
-                )}
-
-                <div className="mt-8 flex flex-col-reverse gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleBack}
-                    disabled={isSubmitting || finishing}
-                    className="h-11 w-full md:h-10 sm:w-auto"
-                  >
-                    Back
-                  </Button>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={handleSkipStep2}
-                      disabled={isSubmitting || finishing}
-                      className="h-11 w-full text-text-secondary hover:text-text-primary md:h-10 sm:w-auto"
-                    >
-                      Skip
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      loading={isSubmitting || finishing}
-                      disabled={isSubmitting || finishing}
-                      className="h-11 w-full min-w-[100px] md:h-10 sm:w-auto"
-                    >
-                      Continue
-                    </Button>
-                  </div>
-                </div>
-              </form>
-            )}
-
-            {/* Step 3: LeetCode (optional) */}
-            {step === 3 && (
-              <form onSubmit={handleStep3} className="transition-opacity duration-200 motion-reduce:transition-none">
-                <div className="mb-6">
-                  <h1 className="font-display text-2xl font-semibold tracking-tight text-text-primary">
-                    Connect LeetCode
-                  </h1>
-                  <p className="mt-1 text-sm text-text-secondary">
-                    Optional. Link your LeetCode to sync your stats. Prove it&apos;s yours and your solves get checked automatically.
-                  </p>
-                </div>
+        {step === 3 && (
+          <form onSubmit={handleStep3}>
+            <Question
+              title="Connect LeetCode"
+              note="Optional. Link your LeetCode to sync your stats. Prove it's yours and your solves get checked automatically."
+            />
 
                 {profile?.leetcode_username ? (
-                  <div className="rounded-lg border border-hairline bg-well p-4">
-                    <p className="flex items-center gap-2 text-sm font-medium text-verified">
+                  <div className="border-t border-hairline pt-3">
+                    <p className="flex items-center gap-2 text-[15px] font-semibold text-verified">
                       <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
                       Connected @{profile.leetcode_username}
                     </p>
-                    <p className="mt-1 text-xs text-text-secondary">
+                    <p className="mt-1 text-sm text-text-secondary">
                       {profile.leetcode_verified_at
-                        ? "Your LeetCode account is connected and verifies your daily battle solves."
-                        : "Prove it's yours so your battle solves get checked. You can also do this later from Profile."}
+                        ? "Your LeetCode account is connected and checks your daily question solves."
+                        : "Prove it's yours so your solves get checked. You can also do this later from Profile."}
                     </p>
                     {!profile.leetcode_verified_at && (
                       <VerifyLeetCodePanel
@@ -563,16 +524,10 @@ export default function OnboardingPage() {
                 ) : (
                   <div>
                     <label htmlFor="leetcodeUsername" className={authLabelCls}>
-                      LeetCode username <span className="font-normal text-text-tertiary">(optional)</span>
+                      LeetCode username <span className="font-normal text-text-secondary">(optional)</span>
                     </label>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <div className="relative flex-1">
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 font-mono text-xs text-text-tertiary"
-                        >
-                          @
-                        </span>
+                      <div className="flex-1">
                         <input
                           ref={step3InputRef}
                           id="leetcodeUsername"
@@ -601,7 +556,7 @@ export default function OnboardingPage() {
                           }}
                           disabled={isConnectingLc || Boolean(connectedHandle)}
                           placeholder="username"
-                          className={cn(authInputCls, "pl-7 font-mono")}
+                          className={authInputCls}
                         />
                       </div>
                       <Button
@@ -610,7 +565,7 @@ export default function OnboardingPage() {
                         loading={isConnectingLc}
                         disabled={!lcDraft.trim() || isConnectingLc || Boolean(connectedHandle)}
                         onClick={() => void handleConnectLeetcode()}
-                        className="h-11 shrink-0 md:h-10"
+                        className="h-11 shrink-0"
                       >
                         Connect
                       </Button>
@@ -618,7 +573,7 @@ export default function OnboardingPage() {
 
                     {connectedHandle && (
                       <div className="mt-2.5">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-verified">
+                        <p className="flex items-center gap-1.5 text-sm font-semibold text-verified">
                           <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
                           Connected @{connectedHandle}
                         </p>
@@ -634,11 +589,7 @@ export default function OnboardingPage() {
                       </div>
                     )}
 
-                    {errorMsg && (
-                      <p role="alert" className="mt-1.5 text-xs text-error">
-                        {errorMsg}
-                      </p>
-                    )}
+                    <ErrorLine message={errorMsg} />
 
                     {forbiddenHandle && (
                       <VerifyLeetCodePanel
@@ -655,130 +606,57 @@ export default function OnboardingPage() {
                       />
                     )}
 
-                    <p className="mt-2 text-xs leading-5 text-text-tertiary">
+                    <p className="mt-2 text-sm leading-5 text-text-secondary">
                       Everything works without it.
                     </p>
                   </div>
                 )}
 
-                <div className="mt-8 flex flex-col-reverse gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleBack}
-                    disabled={isSubmitting || finishing || isConnectingLc}
-                    className="h-11 w-full md:h-10 sm:w-auto"
-                  >
-                    Back
-                  </Button>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-                    {!isLcConnected && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={handleSkipStep3}
-                        disabled={isSubmitting || finishing || isConnectingLc}
-                        className="h-11 w-full text-text-secondary hover:text-text-primary md:h-10 sm:w-auto"
-                      >
-                        Skip
-                      </Button>
-                    )}
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      loading={isSubmitting || finishing}
-                      disabled={!isLcConnected || isSubmitting || finishing || isConnectingLc}
-                      className="h-11 w-full min-w-[100px] md:h-10 sm:w-auto"
-                    >
-                      Continue
-                    </Button>
-                  </div>
-                </div>
-              </form>
-            )}
+                <StepActions onBack={handleBack} backDisabled={busy || isConnectingLc}>
+              {!isLcConnected && (
+                <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep3} disabled={busy || isConnectingLc} className={skipCls}>
+                  Skip
+                </Button>
+              )}
+              <Button type="submit" size="lg" loading={busy} disabled={!isLcConnected || busy || isConnectingLc} className={nextCls}>
+                Continue
+              </Button>
+            </StepActions>
+          </form>
+        )}
 
-            {/* Step 4: Your squad */}
-            {step === 4 && (
-              <form onSubmit={handleStep4} className="transition-opacity duration-200 motion-reduce:transition-none">
-                <div className="mb-6">
-                  <h1 className="font-display text-2xl font-semibold tracking-tight text-text-primary">
-                    Practise with people
-                  </h1>
-                  <p className="mt-1 text-sm text-text-secondary">
-                    A squad sees who solved today&apos;s battle and how fast.
-                  </p>
-                </div>
+        {step === 4 && (
+          <form onSubmit={handleStep4}>
+            <Question title="Practise with people" note="A squad sees who solved today's question and how fast." />
 
-                {profile?.active_squad_id ? (
-                  <div className="rounded-lg border border-hairline bg-well p-4">
-                    <p className="text-sm font-medium text-text-primary">
-                      You&apos;re already in a squad
-                    </p>
-                    <p className="mt-1 text-xs text-text-secondary">
-                      Your squad is set up and ready for battle.
-                    </p>
-                  </div>
-                ) : (
-                  <div role="radiogroup" aria-label="Squad choice" className="space-y-3">
-                    {/* Choice 1: Start a squad */}
-                    <div
-                      role="radio"
-                      aria-checked={squadChoice === "create"}
-                      tabIndex={squadChoice === "create" ? 0 : -1}
-                      onClick={() => {
-                        setSquadChoice("create");
-                        setErrorMsg(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.target instanceof HTMLInputElement) return;
-                        if (e.key === " " || e.key === "Enter") {
-                          e.preventDefault();
-                          setSquadChoice("create");
-                          setErrorMsg(null);
-                        } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-                          e.preventDefault();
-                          setSquadChoice("join");
-                          setErrorMsg(null);
-                        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-                          e.preventDefault();
-                          setSquadChoice("solo");
-                          setErrorMsg(null);
-                        }
-                      }}
-                      className={cn(
-                        "cursor-pointer rounded-lg border p-4 transition-colors",
-                        squadChoice === "create"
-                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_var(--edge-highlight)]"
-                          : "border-hairline bg-surface hover:bg-surface-raised/50"
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
-                            squadChoice === "create"
-                              ? "border-primary bg-primary text-on-primary"
-                              : "border-hairline-strong bg-transparent"
-                          )}
-                        >
-                          {squadChoice === "create" && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-on-primary" />
-                          )}
-                        </span>
-                        <div>
-                          <p className="text-sm font-medium text-text-primary">Start a squad</p>
-                          <p className="text-xs text-text-secondary">
-                            Create a squad and invite your teammates.
-                          </p>
-                        </div>
-                      </div>
+            {profile?.active_squad_id ? (
+              <div className="border-t border-hairline pt-3">
+                <p className="text-[15px] font-semibold text-text-primary">You&apos;re already in a squad</p>
+                <p className="mt-1 text-sm text-text-secondary">Your squad is set up and ready.</p>
+              </div>
+            ) : (
+              <div role="radiogroup" aria-label="Squad choice" className={cn(ruled, "-mx-4 sm:-mx-8")}>
+                {SQUAD_CHOICES.map((c) => {
+                  const on = squadChoice === c.value;
+                  return (
+                    <div key={c.value}>
+                      <label className={rowCls(on)}>
+                        <input
+                          type="radio"
+                          name="squadChoice"
+                          value={c.value}
+                          checked={on}
+                          onChange={() => {
+                            setSquadChoice(c.value);
+                            setErrorMsg(null);
+                          }}
+                          className="h-4 w-4 shrink-0 accent-[var(--color-text-primary)]"
+                        />
+                        <ChoiceText label={c.label} hint={c.hint} />
+                      </label>
 
-                      {squadChoice === "create" && (
-                        <div
-                          className="mt-4 border-t border-hairline pt-3"
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                      {on && c.value === "create" && (
+                        <div className="px-4 py-3 sm:px-8">
                           <label htmlFor="squadName" className={authLabelCls}>
                             Squad name
                           </label>
@@ -796,74 +674,12 @@ export default function OnboardingPage() {
                             placeholder="e.g. Night Owls"
                             className={authInputCls}
                           />
-                          {errorMsg && (
-                            <p role="alert" className="mt-1.5 text-xs text-error">
-                              {errorMsg}
-                            </p>
-                          )}
+                          <ErrorLine message={errorMsg} />
                         </div>
                       )}
-                    </div>
 
-                    {/* Choice 2: Join with a code */}
-                    <div
-                      role="radio"
-                      aria-checked={squadChoice === "join"}
-                      tabIndex={squadChoice === "join" ? 0 : -1}
-                      onClick={() => {
-                        setSquadChoice("join");
-                        setErrorMsg(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.target instanceof HTMLInputElement) return;
-                        if (e.key === " " || e.key === "Enter") {
-                          e.preventDefault();
-                          setSquadChoice("join");
-                          setErrorMsg(null);
-                        } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-                          e.preventDefault();
-                          setSquadChoice("solo");
-                          setErrorMsg(null);
-                        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-                          e.preventDefault();
-                          setSquadChoice("create");
-                          setErrorMsg(null);
-                        }
-                      }}
-                      className={cn(
-                        "cursor-pointer rounded-lg border p-4 transition-colors",
-                        squadChoice === "join"
-                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_var(--edge-highlight)]"
-                          : "border-hairline bg-surface hover:bg-surface-raised/50"
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
-                            squadChoice === "join"
-                              ? "border-primary bg-primary text-on-primary"
-                              : "border-hairline-strong bg-transparent"
-                          )}
-                        >
-                          {squadChoice === "join" && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-on-primary" />
-                          )}
-                        </span>
-                        <div>
-                          <p className="text-sm font-medium text-text-primary">Join with a code</p>
-                          <p className="text-xs text-text-secondary">
-                            Enter an 8-character invite code from a squad.
-                          </p>
-                        </div>
-                      </div>
-
-                      {squadChoice === "join" && (
-                        <div
-                          className="mt-4 border-t border-hairline pt-3"
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                      {on && c.value === "join" && (
+                        <div className="px-4 py-3 sm:px-8">
                           <label htmlFor="inviteCode" className={authLabelCls}>
                             Invite code
                           </label>
@@ -880,104 +696,26 @@ export default function OnboardingPage() {
                               setErrorMsg(null);
                             }}
                             placeholder="ABC123XY"
-                            className={cn(authInputCls, "font-mono uppercase tracking-wider")}
+                            className={cn(authInputCls, "font-mono uppercase")}
                           />
-                          {errorMsg && (
-                            <p role="alert" className="mt-1.5 text-xs text-error">
-                              {errorMsg}
-                            </p>
-                          )}
+                          <ErrorLine message={errorMsg} />
                         </div>
                       )}
                     </div>
-
-                    {/* Choice 3: Practise solo for now */}
-                    <div
-                      role="radio"
-                      aria-checked={squadChoice === "solo"}
-                      tabIndex={squadChoice === "solo" ? 0 : -1}
-                      onClick={() => {
-                        setSquadChoice("solo");
-                        setErrorMsg(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === " " || e.key === "Enter") {
-                          e.preventDefault();
-                          setSquadChoice("solo");
-                          setErrorMsg(null);
-                        } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-                          e.preventDefault();
-                          setSquadChoice("create");
-                          setErrorMsg(null);
-                        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-                          e.preventDefault();
-                          setSquadChoice("join");
-                          setErrorMsg(null);
-                        }
-                      }}
-                      className={cn(
-                        "cursor-pointer rounded-lg border p-4 transition-colors",
-                        squadChoice === "solo"
-                          ? "border-hairline-strong bg-surface-raised shadow-[inset_0_1px_0_var(--edge-highlight)]"
-                          : "border-hairline bg-surface hover:bg-surface-raised/50"
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
-                            squadChoice === "solo"
-                              ? "border-primary bg-primary text-on-primary"
-                              : "border-hairline-strong bg-transparent"
-                          )}
-                        >
-                          {squadChoice === "solo" && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-on-primary" />
-                          )}
-                        </span>
-                        <div>
-                          <p className="text-sm font-medium text-text-primary">Practise solo for now</p>
-                          <p className="text-xs text-text-secondary">
-                            Start on your own. You can join or create a squad anytime.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {errorMsg && squadChoice === "solo" && (
-                      <p role="alert" className="mt-1.5 text-xs text-error">
-                        {errorMsg}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <div className="mt-8 flex flex-col-reverse gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleBack}
-                    disabled={isSubmitting || finishing}
-                    className="h-11 w-full md:h-10 sm:w-auto"
-                  >
-                    Back
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={isSubmitting || finishing}
-                    disabled={isSubmitting || finishing}
-                    className="h-11 w-full min-w-[100px] md:h-10 sm:w-auto"
-                  >
-                    Finish
-                  </Button>
-                </div>
-              </form>
+                  );
+                })}
+              </div>
             )}
-          </div>
-        </div>
+            {(squadChoice === "solo" || profile?.active_squad_id) && <ErrorLine message={errorMsg} />}
+
+            <StepActions onBack={handleBack} backDisabled={busy}>
+              <Button type="submit" size="lg" loading={busy} disabled={busy} className={nextCls}>
+                Finish
+              </Button>
+            </StepActions>
+          </form>
+        )}
       </div>
-    </div>
+    </main>
   );
 }

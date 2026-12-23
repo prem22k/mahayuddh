@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Play, Sparkles, X } from "lucide-react";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import {
@@ -16,19 +15,16 @@ import { track } from "@/lib/analytics";
 import { RecommendationStats } from "./RecommendationStats";
 import { Button } from "@/components/ui/Button";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { sheetPad } from "@/components/ui/Paper";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/States";
 
-/** Same card language as the Arena "Up next" card. */
-const CARD = "rounded-lg border border-hairline bg-surface p-4 md:p-6";
+const linkCls =
+  "inline-flex min-h-[44px] items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline";
+const CARD = cn("rounded-lg border border-hairline-strong bg-surface shadow-lifted", sheetPad);
 
 function Header() {
-  return (
-    <div className="flex items-center gap-2">
-      <Sparkles className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} aria-hidden />
-      <h2 className="text-sm font-semibold leading-5 text-text-primary">Next battle</h2>
-    </div>
-  );
+  return <h2 className="type-title text-text-primary">Try next</h2>;
 }
 
 /**
@@ -105,7 +101,7 @@ export function NextBattle({
 
   if (recQ.isLoading) {
     return (
-      <section className={cn(CARD, "flex flex-col gap-4", className)} aria-label="Next battle" aria-busy>
+      <section className={cn(CARD, "flex flex-col gap-3", className)} aria-label="Try next" aria-busy>
         <Header />
         <div className="flex flex-col gap-2 md:flex-row md:items-center" aria-hidden>
           <Skeleton className="h-5 w-48 rounded-xs" />
@@ -126,14 +122,14 @@ export function NextBattle({
   // Only an error with nothing cached blocks the card; cached data stays up.
   if (recQ.error && rec === undefined) {
     return (
-      <section className={cn(CARD, className)} aria-label="Next battle">
+      <section className={cn(CARD, className)} aria-label="Try next">
         <Header />
         <div className="mt-2 flex items-center justify-between gap-3">
-          <p className="text-xs leading-5 text-text-secondary">
+          <p className="text-[15px] leading-6 text-text-secondary">
             {dataErrorMessage(recQ.error, "Couldn't build a recommendation.")}
           </p>
-          <Button variant="secondary" className="shrink-0 border border-hairline" onClick={() => void recQ.refresh()}>
-            Retry
+          <Button variant="secondary" className="h-11 shrink-0" onClick={() => void recQ.refresh()}>
+            Try again
           </Button>
         </div>
       </section>
@@ -143,102 +139,74 @@ export function NextBattle({
   // "Nothing to recommend" is a real answer. Saying it beats padding the card.
   if (!rec || dismissed) {
     return (
-      <div className={cn("space-y-3", className)}>
-        <section className={CARD} aria-label="Next battle">
-          <Header />
-          <p className="mt-2 text-sm leading-6 text-text-secondary">
-            {dismissed
-              ? "Dismissed. Ask again when you want another suggestion."
-              : "Nothing to recommend right now — no problem in your current sheet has a recorded reason to come back to."}
-          </p>
-          {!dismissed && (
-            <Link
-              href="/practice"
-              className="mt-4 inline-flex h-10 items-center rounded-md border border-hairline bg-surface-overlay px-4 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
-            >
-              Browse your sheet
-            </Link>
-          )}
-          {dismissed && (
-            <Button
-              variant="secondary"
-              className="mt-4 border border-hairline"
-              onClick={askAgain}
-            >
+      <section className={cn(CARD, className)} aria-label="Try next">
+        <Header />
+        <p className="mt-1 text-[15px] leading-6 text-text-secondary">
+          {dismissed
+            ? "Skipped. Ask again when you want another suggestion."
+            : "Nothing to suggest right now. No question on your list has a recorded reason to come back to."}
+        </p>
+        {!dismissed && (
+          <Link href="/practice" className={linkCls}>
+            Browse your list
+          </Link>
+        )}
+        {dismissed && (
+          <>
+            <Button variant="secondary" className="mt-3 h-11" onClick={askAgain}>
               Ask again
             </Button>
-          )}
-        </section>
-
-        {/* §24: once somebody has dismissed a suggestion there is something to
-            read back. Before that the card would be an empty promise. */}
-        {dismissed && (
-          <section className={cn(CARD, "space-y-3")} aria-label="Is this helping you?">
-            <h3 className="text-sm font-medium leading-5 text-text-primary">Is this helping you?</h3>
-            <RecommendationStats />
-          </section>
+            {/* §24: once somebody has dismissed a suggestion there is something to
+                read back. Before that it would be an empty promise. */}
+            <div className="mt-6 space-y-3 border-t border-hairline pt-4" aria-label="Is this helping you?">
+              <h3 className="text-[15px] font-semibold text-text-primary">Is this helping you?</h3>
+              <RecommendationStats />
+            </div>
+          </>
         )}
-      </div>
+      </section>
     );
   }
 
   return (
-    <section className={cn(CARD, "flex flex-col gap-4", className)} aria-label="Next battle">
+    <section className={cn(CARD, "flex flex-col gap-3", className)} aria-label="Try next">
       <Header />
 
-      <div className="flex flex-col gap-1 md:flex-row md:flex-wrap md:items-center md:gap-2">
+      <div>
         <Link
           href={`/practice/${rec.problem.titleSlug}`}
-          className="font-display text-lg font-semibold leading-tight text-text-primary transition-colors hover:text-primary md:font-sans md:text-base md:leading-6"
+          className="text-[15px] font-semibold leading-6 text-text-primary underline-offset-[3px] hover:underline"
         >
           {rec.problem.title}
         </Link>
-        <span className="flex flex-wrap items-center gap-2">
+        <span className="flex flex-wrap items-center gap-x-4">
           <DifficultyBadgeNew difficulty={rec.problem.difficulty} size="sm" />
-          {rec.problem.patterns[0] && (
-            <PatternChip label={rec.problem.patterns[0]} className="h-5 px-2 text-[11px]" />
-          )}
+          {rec.problem.patterns[0] && <PatternChip label={rec.problem.patterns[0]} />}
         </span>
       </div>
 
       {/* Every bullet is a measurement. reasonCount is shown rather than hidden
           so a one-reason recommendation does not look like a strong one. */}
-      <ul className="flex flex-col gap-1.5">
+      <ul className="list-disc space-y-1 pl-5 text-sm text-text-secondary">
         {rec.why.map((w) => (
-          <li key={w} className="flex items-start gap-2 text-xs leading-5 text-text-secondary">
-            <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-text-tertiary" />
-            <span>{w}</span>
-          </li>
+          <li key={w}>{w}</li>
         ))}
       </ul>
 
       {rec.blockedBy.length > 0 && (
-        <p className="text-xs leading-5 text-primary">
-          Listed despite unmet prerequisites ({rec.blockedBy.join(", ")}). You can skip it.
+        <p className="text-sm text-text-primary">
+          You may want {rec.blockedBy.join(", ")} first. It is fine to skip that.
         </p>
       )}
 
-      <div className="flex items-center gap-2 pt-1">
-        <Button
-          variant="secondary"
-          className="h-11 shrink-0 border border-hairline md:h-10"
-          onClick={() => void decide("accepted")}
-        >
-          <Play className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
-          {/* The label was a bare text node, so a narrow card broke it across
-              two lines mid-phrase ("Start" / "this"). */}
-          <span className="whitespace-nowrap">Start this</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" className="h-11" onClick={() => void decide("accepted")}>
+          Start this one
         </Button>
-        <Button
-          variant="ghost"
-          className="h-11 shrink-0 md:h-10"
-          onClick={() => void decide("dismissed")}
-          title="Not this one"
-        >
-          <X className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-          <span className="whitespace-nowrap">Not this</span>
+        <Button variant="ghost" className="h-11" onClick={() => void decide("dismissed")}>
+          Not this one
         </Button>
-        <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary tnum">
+        <span className="ml-auto text-sm text-text-secondary tnum">
           {rec.reasonCount} {rec.reasonCount === 1 ? "reason" : "reasons"}
         </span>
       </div>

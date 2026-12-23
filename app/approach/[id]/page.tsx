@@ -2,15 +2,21 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, Check, Copy, NotebookPen, Swords, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { ApproachSkeleton } from "@/components/skeletons/ApproachSkeleton";
 import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
-import { EmptyState, ErrorCard } from "@/components/ui/States";
+import { ErrorCard } from "@/components/ui/States";
 import { ErrorScreen } from "@/components/errors/ErrorScreen";
 import { ShareRow } from "@/components/ui/ShareRow";
-import { ApproachHeaderCard, CoreIdeaCard, ApproachDetails } from "@/components/approach/ApproachParts";
+import { Crumbs } from "@/components/learn/Crumbs";
+import {
+  ApproachHeader,
+  ApproachSteps,
+  ApproachWatchOut,
+  CoreIdea,
+  approachSection,
+  approachSheet,
+} from "@/components/approach/ApproachParts";
 import { ApproachCode } from "@/components/approach/ApproachCode";
 import { pickSolveProof } from "@/components/approach/solveProof";
 import { copyText } from "@/lib/clipboard";
@@ -38,8 +44,8 @@ function prettify(slug: string): string {
     .join(" ");
 }
 
-const deckBtn =
-  "inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-md px-3.5 text-sm font-medium leading-5 transition-colors md:h-9 md:w-auto";
+const action =
+  "inline-flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline md:min-h-0";
 
 /**
  * Approach detail page (plan Step 9: "Approach view page with Copy-to-Notebook").
@@ -169,68 +175,66 @@ export default function ApproachPage() {
   const beat = proof ? formatDuration(proof.seconds) : null;
 
   return (
-    <div className="mx-auto flex max-w-reading flex-col gap-5 md:gap-6">
-      <nav aria-label="Breadcrumb">
-        <Link
-          href={`/practice/${approach.problem_slug}`}
-          className="inline-flex min-h-[44px] items-center text-sm font-medium leading-5 text-text-secondary transition-colors hover:text-text-primary md:min-h-0"
-        >
-          Practice / {problemTitle} / {displayName}&rsquo;s approach
-        </Link>
-      </nav>
-
-      <ApproachHeaderCard
-        username={displayName}
-        avatarUrl={author?.avatar_url}
-        visibility={approach.visibility}
-        createdAt={approach.created_at}
-        forkCount={forkCount}
-        isOwner={isOwner}
-        actions={
-          // Only a public approach has a shareable projection (/a/[id]).
-          approach.visibility === "public" ? (
-            <ShareRow
-              path={`/a/${approach.id}`}
-              artifact={{ kind: "approach", id: approach.id }}
-              text={`@${displayName}'s approach to ${problemTitle} on Mahayuddh.\n${approach.core_idea.split("\n")[0] ?? ""}`.trim()}
-              label="Share"
-              compact
-              className="h-8 bg-well"
-            />
-          ) : undefined
-        }
-        problem={{
-          number: problem?.question_id || null,
-          title: problemTitle,
-          difficulty: problem?.difficulty ?? null,
-          href: `/practice/${approach.problem_slug}`,
-        }}
-        pattern={approach.pattern}
-        proof={proof}
+    <div className="mx-auto flex max-w-[760px] flex-col gap-4">
+      <Crumbs
+        trail={[
+          ["Practice", "/practice"],
+          [problemTitle, `/practice/${approach.problem_slug}`],
+        ]}
       />
 
-      <CoreIdeaCard text={approach.core_idea} />
+      <article className={approachSheet}>
+        <ApproachHeader
+          username={displayName}
+          avatarUrl={author?.avatar_url}
+          visibility={approach.visibility}
+          createdAt={approach.created_at}
+          forkCount={forkCount}
+          isOwner={isOwner}
+          actions={
+            // Only a public approach has a shareable page (/a/[id]).
+            approach.visibility === "public" ? (
+              <ShareRow
+                path={`/a/${approach.id}`}
+                artifact={{ kind: "approach", id: approach.id }}
+                text={`@${displayName}'s approach to ${problemTitle} on Mahayuddh.\n${approach.core_idea.split("\n")[0] ?? ""}`.trim()}
+                label="Share"
+                compact
+                className="h-11 md:h-10"
+              />
+            ) : undefined
+          }
+          problem={{
+            number: problem?.question_id || null,
+            title: problemTitle,
+            difficulty: problem?.difficulty ?? null,
+            href: `/practice/${approach.problem_slug}`,
+          }}
+          pattern={approach.pattern}
+          proof={proof}
+        />
 
-      <ApproachDetails
-        time={approach.complexity_time}
-        space={approach.complexity_space}
-        keyDetail={approach.key_detail}
-        edgeCases={approach.edge_cases}
-        mistakes={approach.mistakes}
-      />
+        <CoreIdea text={approach.core_idea} />
+        <ApproachSteps
+          time={approach.complexity_time}
+          space={approach.complexity_space}
+          keyDetail={approach.key_detail}
+        />
+        {approach.code && <ApproachCode code={approach.code} spoiler unattempted={attempted === false} />}
+        <ApproachWatchOut edgeCases={approach.edge_cases} mistakes={approach.mistakes} />
 
-      {approach.code && <ApproachCode code={approach.code} spoiler unattempted={attempted === false} />}
-
-      <nav
-        aria-label="Next steps"
-        className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface p-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3 md:p-4"
-      >
-        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-          <Link
-            href={`/practice/${approach.problem_slug}/compare`}
-            className={`${deckBtn} border border-hairline bg-surface-raised text-text-primary hover:bg-surface-overlay`}
-          >
-            <ArrowLeftRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+        <nav aria-label="Next steps" className={`${approachSection} flex flex-wrap items-center gap-x-5 gap-y-2`}>
+          {!isOwner && (
+            // The page's one gold action: the competitive next step.
+            <Link
+              href="/challenges"
+              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-5 text-[15px] font-semibold text-on-primary transition-colors hover:bg-primary-hover sm:w-auto md:h-10"
+            >
+              Challenge {firstName}
+              {beat && <span className="ml-1.5 tnum">(beat {beat})</span>}
+            </Link>
+          )}
+          <Link href={`/practice/${approach.problem_slug}/compare`} className={action}>
             {otherCount !== null && otherCount > 0
               ? `Compare with ${otherCount} other ${otherCount === 1 ? "approach" : "approaches"}`
               : "Compare approaches"}
@@ -238,7 +242,7 @@ export default function ApproachPage() {
           {user && (
             <button
               type="button"
-              className={`${deckBtn} text-text-secondary hover:bg-surface-raised hover:text-text-primary`}
+              className={action}
               onClick={async () => {
                 try {
                   await copyApproachToNotebook(approach.id);
@@ -250,13 +254,12 @@ export default function ApproachPage() {
                 }
               }}
             >
-              <NotebookPen className="h-4 w-4" strokeWidth={1.5} aria-hidden />
               {saved ? "Saved to notebook" : "Copy to my notebook"}
             </button>
           )}
           <button
             type="button"
-            className={`${deckBtn} text-text-secondary hover:bg-surface-raised hover:text-text-primary`}
+            className={action}
             onClick={async () => {
               if (await copyText(asText)) {
                 setCopied(true);
@@ -264,109 +267,84 @@ export default function ApproachPage() {
               }
             }}
           >
-            {copied ? (
-              <Check className="h-4 w-4 text-verified" strokeWidth={1.5} />
-            ) : (
-              <Copy className="h-4 w-4" strokeWidth={1.5} />
-            )}
-            {copied ? "Copied" : "Copy"}
+            {copied ? "Copied" : "Copy as text"}
           </button>
-        </div>
-        {!isOwner && (
-          // The screen's one gold element: the competitive next step.
-          <Link
-            href="/challenges"
-            className={`${deckBtn} group border border-primary/40 bg-well text-primary hover:bg-surface-raised`}
-          >
-            <Swords className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-            Challenge {firstName}
-            {beat && (
-              <span className="font-mono text-[11px] font-medium text-text-tertiary tnum group-hover:text-primary">
-                (Beat {beat})
-              </span>
+        </nav>
+
+        {others && others.length > 0 && (
+          <section className={approachSection}>
+            <h2 className="type-title text-text-primary">Other approaches</h2>
+            <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+              {others.slice(0, 4).map((o) => {
+                const name = o.author?.username ?? o.author_profile?.username ?? "unknown";
+                return (
+                  <li key={o.id}>
+                    <Link href={`/approach/${o.id}`} className="group block py-3">
+                      <span className="block break-words text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] group-hover:underline">
+                        @{name}
+                      </span>
+                      <span className="line-clamp-1 text-sm leading-5 text-text-secondary">{o.core_idea}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {others.length > 4 && (
+              <p className="mt-2 text-sm text-text-secondary tnum">+{others.length - 4} more</p>
             )}
-          </Link>
+          </section>
         )}
-      </nav>
 
-      {others && others.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0 rounded-xl border border-hairline bg-well/50 p-3 md:gap-y-2 md:p-4">
-          <span className="text-xs leading-4 text-text-tertiary">Other approaches:</span>
-          {others.slice(0, 4).map((o) => {
-            const name = o.author?.username ?? o.author_profile?.username ?? "unknown";
-            return (
-              <Link
-                key={o.id}
-                href={`/approach/${o.id}`}
-                className="inline-flex min-h-[44px] items-center md:min-h-0"
-              >
-                <span className="inline-flex h-6 items-center gap-1.5 rounded-xs border border-hairline bg-surface px-2 text-xs leading-4 text-text-secondary transition-colors hover:text-text-primary">
-                  <Avatar name={name} src={o.author?.avatar_url} size="sm" className="h-4 w-4 text-[8px]" />
-                  @{name}
-                </span>
-              </Link>
-            );
-          })}
-          {others.length > 4 && (
-            <span className="font-mono text-xs leading-4 text-text-tertiary tnum">+{others.length - 4} more</span>
-          )}
-        </div>
-      )}
-
-      {isOwner && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface p-3 md:p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium leading-5 text-text-secondary">Visibility</span>
-            <div
-              role="group"
-              aria-label="Visibility"
-              className="flex h-9 items-center gap-1 rounded-md border border-hairline bg-well p-1"
-            >
-              {(["private", "squad", "public"] as ApproachVisibility[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={approach.visibility === v}
-                  onClick={async () => {
-                    if (v === "squad" && !profile?.active_squad_id) return;
-                    try {
-                      await approachQuery.setData((current) =>
-                        current ? { ...current, visibility: v } : current
-                      );
-                      await setApproachVisibility(approach.id, v, profile?.active_squad_id ?? null);
-                      void invalidate("approaches-for-problem", "ranked-feed");
-                    } catch {
-                      void approachQuery.refresh();
-                    }
-                  }}
-                  className={`flex h-full min-h-[44px] items-center rounded-sm px-3 text-sm font-medium leading-5 transition-colors md:min-h-0 ${
-                    approach.visibility === v ? "bg-surface-overlay text-text-primary" : "text-text-secondary"
-                  }`}
-                >
-                  {v.charAt(0).toUpperCase() + v.slice(1)}
-                </button>
-              ))}
+        {isOwner && (
+          <section className={`${approachSection} flex flex-wrap items-center justify-between gap-3`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[15px] font-semibold text-text-primary">Who can see it</span>
+              <div role="group" aria-label="Visibility" className="flex gap-1 rounded-md border border-hairline bg-well p-1">
+                {(["private", "squad", "public"] as ApproachVisibility[]).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={approach.visibility === v}
+                    onClick={async () => {
+                      if (v === "squad" && !profile?.active_squad_id) return;
+                      try {
+                        await approachQuery.setData((current) =>
+                          current ? { ...current, visibility: v } : current
+                        );
+                        await setApproachVisibility(approach.id, v, profile?.active_squad_id ?? null);
+                        void invalidate("approaches-for-problem", "ranked-feed");
+                      } catch {
+                        void approachQuery.refresh();
+                      }
+                    }}
+                    className={`flex min-h-[44px] cursor-pointer items-center rounded-sm px-3 text-sm font-semibold md:min-h-8 ${
+                      approach.visibility === v ? "bg-primary-tint text-text-primary" : "text-text-secondary"
+                    }`}
+                  >
+                    {v.charAt(0).toUpperCase() + v.slice(1)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <Button
-            variant="ghost"
-            aria-label="Delete approach"
-            onClick={async () => {
-              if (!window.confirm("Delete this approach?")) return;
-              try {
-                await deleteApproach(approach.id);
-                void invalidate("approaches-for-problem", "ranked-feed");
-                router.push(`/practice/${approach.problem_slug}`);
-              } catch {
-                // keep on page
-              }
-            }}
-            className="min-h-[44px] text-text-tertiary hover:text-error md:min-h-0"
-          >
-            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
-          </Button>
-        </div>
-      )}
+            <Button
+              variant="ghost"
+              onClick={async () => {
+                if (!window.confirm("Delete this approach?")) return;
+                try {
+                  await deleteApproach(approach.id);
+                  void invalidate("approaches-for-problem", "ranked-feed");
+                  router.push(`/practice/${approach.problem_slug}`);
+                } catch {
+                  // keep on page
+                }
+              }}
+              className="h-11 text-error md:h-10"
+            >
+              Delete approach
+            </Button>
+          </section>
+        )}
+      </article>
     </div>
   );
 }

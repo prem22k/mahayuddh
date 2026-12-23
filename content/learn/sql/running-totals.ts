@@ -65,6 +65,42 @@ Plain SUM gives one row. Put OVER after it and it becomes a window function, lik
       ],
     },
     {
+      "kind": "recipe",
+      "heading": "The pattern behind it",
+      "intro": "Like counting coins into a jar, you keep a total as each row arrives. You decide two things.",
+      "same": [
+        "Put the rows in order.",
+        "For each row, look back at the rows before it."
+      ],
+      "decide": [
+        "Order by",
+        "Look at"
+      ],
+      "rows": [
+        {
+          "question": "How many items so far, order by order?",
+          "picks": [
+            "order id",
+            "all rows so far"
+          ]
+        },
+        {
+          "question": "How much has each student had so far?",
+          "picks": [
+            "order id, inside each student",
+            "that student's rows so far"
+          ]
+        },
+        {
+          "question": "Was today busier than the last day with orders?",
+          "picks": [
+            "date, after adding up each day",
+            "only the previous row"
+          ]
+        }
+      ]
+    },
+    {
       kind: "sqltask",
       heading: "Your turn: money so far",
       task: "For every order show its **id**, its cost (quantity times price), and the running total of cost in id order. List by id.",

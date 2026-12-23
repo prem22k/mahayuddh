@@ -10,6 +10,7 @@ import {
   AuthCard,
   AuthFrame,
   PasswordToggle,
+  authHeadingCls,
   authInputCls,
   authLabelCls,
 } from "@/components/auth/AuthChrome";
@@ -93,7 +94,7 @@ function UpdatePasswordForm() {
         }
         if (!revoked) {
           setErrorMsg(
-            "Password updated, but other devices may still be signed in. Please retry — sign in with the new password, then use \"log out everywhere\" again."
+            "Password updated, but other devices may still be signed in. Please retry: sign in with the new password, then use \"log out everywhere\" again."
           );
           setLoading(false);
           return;
@@ -106,24 +107,26 @@ function UpdatePasswordForm() {
     }
   };
 
-  if (checking) return <AuthSkeleton tabs={false} label="Checking your link" />;
+  if (checking) return <AuthSkeleton label="Checking your link" />;
+
+  // The two field checks show under their field; anything else sits by the button.
+  const errorAt =
+    errorMsg === "Use at least 8 characters."
+      ? "new-password"
+      : errorMsg === "The two passwords don't match."
+        ? "confirm-password"
+        : "form";
+  const errorIn = (at: string) => (
+    <div id={`${at}-error`} aria-live="polite" aria-atomic="true" className="mt-1.5 empty:hidden">
+      {errorMsg && errorAt === at && <AuthAlert tone="error">{errorMsg}</AuthAlert>}
+    </div>
+  );
 
   return (
-    <AuthFrame
-      intro={
-        <p className="font-display text-2xl font-semibold leading-tight tracking-tight text-text-primary md:font-sans md:text-[15px] md:font-normal md:leading-6 md:tracking-normal md:text-text-secondary">
-          Practice DSA with your people.
-        </p>
-      }
-    >
-      <div aria-live="polite" aria-atomic="true">
-        {errorMsg && <AuthAlert tone="error">{errorMsg}</AuthAlert>}
-      </div>
+    <AuthFrame>
       <AuthCard>
-        <h1 className="font-display text-xl font-semibold leading-7 tracking-tight">
-          Choose a new password
-        </h1>
-        <p className="mt-1 text-sm leading-6 text-text-secondary">
+        <h1 className={authHeadingCls}>Choose a new password</h1>
+        <p className="mt-1 text-[15px] leading-6 text-text-secondary">
           After this, every other signed-in device is logged out.
         </p>
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -140,11 +143,14 @@ function UpdatePasswordForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
                 className={cn(authInputCls, "pr-11")}
+                aria-invalid={errorAt === "new-password" || undefined}
+                aria-describedby="new-password-error"
                 required
                 minLength={8}
               />
               <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />
             </div>
+            {errorIn("new-password")}
           </div>
           <div>
             <label htmlFor="confirm-password" className={authLabelCls}>
@@ -158,15 +164,17 @@ function UpdatePasswordForm() {
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Same password again"
               className={authInputCls}
+              aria-invalid={errorAt === "confirm-password" || undefined}
+              aria-describedby="confirm-password-error"
               required
               minLength={8}
             />
+            {errorIn("confirm-password")}
           </div>
-          <div className="pt-2">
-            <Button type="submit" variant="primary" size="full" loading={loading} className="h-11 md:h-10">
-              {!loading && "Set password and log out everywhere"}
-            </Button>
-          </div>
+          {errorIn("form")}
+          <Button type="submit" variant="primary" size="full" loading={loading} className="h-auto min-h-[44px] whitespace-normal py-2">
+            {!loading && "Set password and log out everywhere"}
+          </Button>
         </form>
       </AuthCard>
     </AuthFrame>
@@ -175,7 +183,7 @@ function UpdatePasswordForm() {
 
 export default function UpdatePasswordPage() {
   return (
-    <Suspense fallback={<AuthSkeleton tabs={false} label="Loading" />}>
+    <Suspense fallback={<AuthSkeleton label="Loading" />}>
       <UpdatePasswordForm />
     </Suspense>
   );

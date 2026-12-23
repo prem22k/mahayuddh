@@ -7,15 +7,10 @@ export const levels: Record<LessonLevel, Lesson> = {
     blocks: [
       {
         kind: "text",
-        heading: "Do not work it out twice",
-        body: `A friend asks you to add 3 + 4 + 5 + 2 + 6. You count and say 20. Then they ask, "Now add 1 more." You say 21 at once. You did not start over, because you **remembered** the 20.
-
-That habit is the whole idea of this lesson.`,
-      },
-      {
-        kind: "text",
         heading: "A child on the stairs",
-        body: `Anu is at the bottom of a staircase with 6 stairs. With each move she climbs **1 stair or 2 stairs**. **In how many different ways can she reach the top?**
+        body: `This lesson is about one habit: once you work out an answer, **remember it**.
+
+Anu is at the bottom of a staircase with 6 stairs. With each move she climbs **1 stair or 2 stairs**. **In how many different ways can she reach the top?**
 
 For 2 stairs there are two ways: 1 then 1, or one move of 2. For 6 stairs, listing them all by hand gets messy.`,
       },
@@ -78,6 +73,22 @@ Stair 0 holds 1, because there is one way to be at the bottom: do nothing. Stair
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The stairs are one question. Many others are solved the same way. Three steps never change, and you choose three things.",
+        same: [
+          "Say in words what one box holds.",
+          "Write the starting boxes, the ones that need no working.",
+          "Fill the rest from small to big. Look at the last move, and use the boxes already written.",
+        ],
+        decide: ["A box holds", "How to fill it", "Starting boxes"],
+        rows: [
+          { question: "In how many ways can Anu climb the stairs?", picks: ["the ways to reach this stair", "add the two boxes before it", "stair 0 holds 1, stair 1 holds 1"] },
+          { question: "What is the fewest coins that pay exactly this much?", picks: ["the fewest coins for this amount", "try each coin as the last one, look up what is left to pay, and take the smallest, plus 1", "paying 0 takes 0 coins"] },
+          { question: "Jars of money stand in a row and you may not open two neighbours. What is the most you can take?", picks: ["the most from the jars up to here", "the bigger of: leave this jar, or take it and add the best from two jars back", "no jars gives 0, one jar gives its money"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "How much faster is it?",
         body: `For 40 stairs, the row of boxes needs 39 additions. Working everything out from scratch needs hundreds of millions of steps. The price is a little space for the row.`,
@@ -105,22 +116,34 @@ Stair 0 holds 1, because there is one way to be at the bottom: do nothing. Stair
 
   intermediate: {
     intro:
-      "A four step recipe for DP, used on a question where you choose to take or skip each item.",
+      "The steps that every one row DP question shares, the four things you choose, and two questions worked with real numbers.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "DP stands for dynamic programming: solve each small question once, store it, and build from it. `dp` is the row of stored answers and `dp[i]` is box `i`. Every question uses the same four steps.",
+        same: [
+          "**Say** in words what one box holds.",
+          "**Start:** fill the boxes that need no rule.",
+          "**Fill** from small to big. For each box, try every last choice and combine the smaller boxes it leaves.",
+          "**Read** the answer from the right box.",
+        ],
+        decide: ["Box i holds", "Last choice", "Start", "Answer"],
+        rows: [
+          { question: "Most money from houses in a row, never two neighbours", picks: ["the most from the first i houses", "skip house i, or take it and add box i − 2: keep the larger", "box 0 is 0, box 1 is the first house", "the last box"] },
+          { question: "Fewest coins that make an amount", picks: ["the fewest coins for amount i", "which coin was last: the smallest of box i − coin, plus 1", "box 0 is 0, the rest start at amount + 1", "the last box, or −1 if it never changed"] },
+          { question: "Can a text be cut into words from a list?", picks: ["true if the first i letters can be cut", "which word ends at letter i: true if the box before that word is true", "box 0 is true, the rest false", "the last box"] },
+          { question: "Longest increasing run, gaps allowed", picks: ["the best run that ends at item i", "which smaller item came just before: its box, plus 1", "every box is 1", "the largest box anywhere"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "House robber",
+        heading: "Fill in the first row",
         body: `Houses on a street hold \`[4,1,2,7,5,3]\`. Taking from two neighbouring houses sets off the alarm. **What is the most you can take?**
 
-Taking the biggest first is not safe: on \`[2,3,2]\` it gets 3, but the two 2s give 4. Write four things before any code:
+Taking the biggest first is not safe: on \`[2,3,2]\` it gets 3, but the two 2s give 4.
 
-**State:** \`dp[i]\` is the most from the first \`i\` houses.
-
-**Transition** (how one box is built from earlier ones): at house \`i\` you either skip it, giving \`dp[i-1]\`, or take it, giving \`dp[i-2]\` plus its money. Keep the larger.
-
-**Base cases** (boxes you fill without the rule): \`dp[0] = 0\` and \`dp[1] = 4\`.
-
-**Order:** left to right.`,
+The last choice is about house \`i\`. Skip it, and you have \`dp[i-1]\`. Take it, and house \`i-1\` is out, so you have \`dp[i-2]\` plus its money. Keep the larger.`,
       },
       {
         kind: "cells",
@@ -139,7 +162,7 @@ Taking the biggest first is not safe: on \`[2,3,2]\` it gets 3, but the two 2s g
       },
       {
         kind: "code",
-        heading: "The template",
+        heading: "The house row in code",
         code: "house-robber",
         notes: [
           { part: "n + 1 boxes", text: "because box 0 means no houses at all." },
@@ -156,17 +179,24 @@ Taking the biggest first is not safe: on \`[2,3,2]\` it gets 3, but the two 2s g
       },
       {
         kind: "text",
-        heading: "Remembering from the top instead",
-        body: `You can also start from the big question, call smaller ones as needed, and save each answer the first time. That is **memoisation**. It is the same work with a different order. The row (a **table**) avoids very deep chains of calls.`,
+        heading: "Now change the choices",
+        body: `**What is the fewest coins of 2 and 5 that make 9?** Same four steps.
+
+Box \`a\` holds the fewest coins for amount \`a\`. Box 0 is 0. Every other box starts at 10, which is more coins than any real answer, so it means "cannot be done".
+
+Filling upwards, boxes 1 to 9 hold: 10, 1, 10, 2, 1, 3, 2, 4, 3. For box 9 the last coin is a 2, leaving box 7, or a 5, leaving box 4. Both hold 2, so box 9 is 3: that is 5 + 2 + 2.`,
       },
       {
         kind: "list",
-        heading: "Same recipe, different rule",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**Fewest coins for an amount.** `dp[a]` is the best over every coin `c` of `dp[a - c] + 1`.",
-          "**Cheapest way up the stairs.** Take the smaller of the two boxes before, plus this stair's cost.",
-          "**Longest increasing sequence.** `dp[i]` is the best run that ends at item `i`, built from any smaller earlier item.",
-          "**Can a word be split into dictionary words?** Each box holds true or false.",
+          "Does it ask for a most, a fewest, a number of ways, or a yes or no, after a chain of choices?",
+          "Say what one box holds. Try \"the answer for the first i items\".",
+          "Name every possible last choice. Which smaller box does each leave?",
+          "If that box cannot tell you whether a choice is allowed, change its meaning: \"ends at item i\", or two boxes for each i.",
+          "Fewest takes the smallest, ways are added, yes or no needs one yes.",
+          "Fill the start boxes, then decide which box is the answer.",
         ],
       },
       {
@@ -174,7 +204,7 @@ Taking the biggest first is not safe: on \`[2,3,2]\` it gets 3, but the two 2s g
         heading: "Easy mistakes",
         items: [
           "Writing code before you can say in words what `dp[i]` means.",
-          "Mixing up box `i` with item `i`. Box `i` covers the first `i` items.",
+          "Mixing up box `i` with item `i`. Box `i` covers the first `i` items, so its last item is `nums[i - 1]`.",
           "Using 0 to mean \"cannot be done\" in a fewest question. Use a number larger than any real answer.",
         ],
       },
@@ -183,21 +213,26 @@ Taking the biggest first is not safe: on \`[2,3,2]\` it gets 3, but the two 2s g
 
   advanced: {
     intro:
-      "Why the table is right, what goes wrong when the state forgets something, and two other shapes of state.",
+      "Why the boxes are right, and the ideas the harder questions add: richer box meanings, several boxes for each step, and sorting with a fast search.",
     blocks: [
       {
-        kind: "text",
-        heading: "Why it is correct",
-        body: `Every valid answer for the first \`i\` houses either uses house \`i\` or does not. The two cases cover everything and do not overlap. In each, the rest must itself be a best answer for a shorter street, or you could swap in a better one and improve the total. So if the earlier boxes are right, this one is too.
-
-The same check works for any DP: list the possible **last decisions**, and confirm none is missing.`,
+        kind: "recipe",
+        heading: "Harder questions, same choices",
+        same: ["Say what a box holds.", "Fill the start boxes.", "Fill from small to big, trying every last choice.", "Read the answer."],
+        decide: ["Box i holds", "Last choice", "Start", "Answer"],
+        rows: [
+          { question: "Largest product of neighbouring numbers", picks: ["the largest and the smallest product ending at item i", "item i alone, or item i times either box before", "both are the first number", "the largest of the large boxes"] },
+          { question: "Best share profit, with a day of rest after selling", picks: ["the best money on day i when holding, just sold, or free", "buy, sell, or wait", "holding is minus the first price, free is 0, sold cannot happen", "the better of sold and free on the last day"] },
+          { question: "Most pay from jobs that do not overlap", picks: ["the best pay from the first i jobs, sorted by end time", "skip job i, or its pay plus the box for jobs already over when it starts", "box 0 is 0", "the last box"] },
+          { question: "Most envelopes that fit one inside another", picks: ["after sorting: the smallest last height of a chain of each length", "where the next height goes in that list", "the list starts empty", "the length of the list"] },
+        ],
       },
       {
         kind: "text",
-        heading: "When the state forgets something",
-        body: `Now the houses form a **circle**, so the first and last are neighbours. Take \`[5,1,1,5]\`. The straight line table says 10, by taking both 5s, which the circle forbids. The true answer is 6.
+        heading: "Why the boxes are right",
+        body: `Every answer for the first \`i\` houses either uses house \`i\` or does not. The two cases cover everything. In each, the rest must be a best answer for a shorter street, or you could swap in a better one. So check any DP by listing the possible **last choices** and seeing that none is missing.
 
-The state "first \`i\` houses" does not record whether house 1 was taken. Fix it by solving two straight lines, one without the last house and one without the first, and keeping the larger. Each line needs only two numbers, so memory drops to **O(1)**.`,
+A box must also remember enough. Put the houses in a **circle**, so first and last are neighbours. On \`[5,1,1,5]\` the straight row says 10, but the true answer is 6. Solve two straight rows, one without the last house and one without the first, and keep the larger.`,
       },
       { kind: "code", heading: "The circle in code", code: "house-robber-circle", notes: [
         { part: "prev2, prev1", text: "stand for `dp[i-2]` and `dp[i-1]`. Compute the new value before shifting them." },
@@ -205,8 +240,50 @@ The state "first \`i\` houses" does not record whether house 1 was taken. Fix it
       ] },
       {
         kind: "text",
+        heading: "More than one box for each step",
+        body: `Sometimes one number per step is not enough. For the largest product of neighbours in \`[2,-3,-4]\`, the box at −3 must keep the largest, −3, **and** the smallest, −6. Then −4 times −6 gives 24.
+
+Share trading is alike. Each day you are holding a share, have just sold, or are free. Keep one box for each, and write which can turn into which: free can buy, holding can sell, just sold must rest before it is free.`,
+      },
+      {
+        kind: "text",
+        heading: "Sort, then search fast",
+        body: `If items have no useful order, **sort** them so that anything that can come before item \`i\` really is before it. Jobs sort by end time. Then the jobs that are over when job \`i\` starts form the front part of the list. **Binary search**, shown next, finds where it stops.
+
+For an increasing run over 100,000 items, comparing every pair is too slow. Keep a list where place \`k\` holds the smallest last value of any run of length \`k + 1\`. For each new value, find the first entry that is not smaller and replace it, or add the value at the end. A smaller last value is easier to follow. On 3, 7, 4, 5 the list goes 3, then 3, 7, then 3, 4, then 3, 4, 5.`,
+      },
+      {
+        kind: "text",
+        heading: "Finding the spot by halving",
+        body: `**How many entries of a sorted list are smaller than x?** Set \`low\` to 0 and \`high\` to the length of the list. While \`low\` is less than \`high\`, look at place \`mid\`, halfway between, rounded down. If its entry is smaller than x, set \`low\` to \`mid + 1\`. If not, set \`high\` to \`mid\`. The count ends up in \`low\`.
+
+In 2, 5, 8, 9 with x = 8: \`mid\` is 2, holding 8, so \`high\` becomes 2. Then \`mid\` is 1, holding 5, so \`low\` becomes 2. That is also the place of the first entry not smaller than 8.`,
+      },
+      {
+        kind: "text",
+        heading: "Envelopes inside envelopes",
+        body: `One envelope goes inside another only if its width **and** height are both smaller. Sort by width, and for equal widths put the **taller first**. Now look only at heights and find the longest rising run. Two envelopes of equal width cannot both be in it, because their heights fall.
+
+Take (width, height) pairs sorted this way: (2,3), (4,8), (5,9), (5,5), (7,6).`,
+      },
+      {
+        kind: "cells",
+        caption: "Smallest last height of each length",
+        cells: ["", "", ""],
+        cellLabels: ["length 1", "length 2", "length 3"],
+        readouts: ["Height", "Longest"],
+        steps: [
+          { cells: ["3", "", ""], lit: [0], values: ["3", "1"], note: "The list is empty, so add 3." },
+          { cells: ["3", "8", ""], lit: [1], values: ["8", "2"], note: "8 is larger than every entry: add it." },
+          { cells: ["3", "8", "9"], lit: [2], values: ["9", "3"], note: "9 is larger still: add it." },
+          { cells: ["3", "5", "9"], lit: [1], values: ["5", "3"], note: "The first entry not smaller than 5 is 8. Replace it." },
+          { cells: ["3", "5", "6"], lit: [2], values: ["6", "3"], note: "6 replaces 9. Three nest: (2,3), (5,5), (7,6)." },
+        ],
+      },
+      {
+        kind: "text",
         heading: "Where greed fails",
-        body: `**Make 6 with the fewest coins of 1, 3 and 4.** Biggest first gives 4 + 1 + 1, three coins. The table tries every coin as the last one and finds 3 + 3. Its cost is O(amount × number of coins).`,
+        body: `**Make 6 with the fewest coins of 1, 3 and 4.** Biggest first gives 4 + 1 + 1, three coins. The row tries every coin as the last one and finds 3 + 3.`,
       },
       {
         kind: "cells",
@@ -250,8 +327,8 @@ The state "first \`i\` houses" does not record whether house 1 was taken. Fix it
         heading: "Looks like 1D DP, but isn't",
         items: [
           "**You must list every arrangement.** Use backtracking.",
-          "**The state needs two numbers,** such as a place in each of two words. That is 2D DP.",
-          "**One choice is provably always safe.** Use greedy and skip the table.",
+          "**A box needs two numbers,** such as a place in each of two words. That is 2D DP.",
+          "**One choice is provably always safe.** Use greedy and skip the row.",
         ],
       },
     ],

@@ -22,6 +22,7 @@ import { lesson as sortedMaps } from "./sorted-maps.ts";
 import { lesson as handyFunctions } from "./handy-functions.ts";
 import { lesson as whichTool } from "./which-tool.ts";
 import { lesson as recursion } from "./recursion.ts";
+import { lesson as classes } from "./classes.ts";
 import { lesson as nodes } from "./nodes.ts";
 import { lesson as readingAQuestion } from "./reading-a-question.ts";
 import { lesson as firstTen } from "./first-ten.ts";
@@ -34,7 +35,7 @@ export const basics: LearnTrack = {
     { title: "Writing programs", lessons: [firstProgram, variables, numbers, decisions, loops, whileLoops, functions, arrays, strings, grids] },
     { title: "How fast is it?", lessons: [countingSteps, bigO] },
     { title: "The ready-made tools (STL)", lessons: [lists, sorting, pairs, hashMaps, sets, stacksAndQueues, heaps, sortedMaps, handyFunctions, whichTool] },
-    { title: "Two bigger ideas", lessons: [recursion, nodes] },
+    { title: "Three bigger ideas", lessons: [recursion, classes, nodes] },
     { title: "Your first questions", lessons: [readingAQuestion, firstTen] },
   ],
 };

@@ -1,5 +1,7 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { StuckBoard } from "@/components/battle/StuckBoard";
+import { Crumbs } from "@/components/learn/Crumbs";
+import { StuckBoardSkeleton } from "@/components/skeletons/StuckSkeleton";
 
 export const metadata = {
   title: "Stuck requests | Mahayuddh",
@@ -14,25 +16,18 @@ export const metadata = {
  */
 export default function StuckPage() {
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
-      <div className="flex flex-col gap-1">
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-1 flex min-h-[44px] items-center gap-1.5 text-sm font-medium leading-5 text-text-tertiary md:min-h-0"
-        >
-          <Link href="/practice" className="transition-colors hover:text-text-primary">
-            Practice
-          </Link>
-          <span aria-hidden className="text-text-disabled">/</span>
-          <span className="text-text-secondary">Stuck requests</span>
-        </nav>
-        <h1 className="type-display-md text-text-primary">Stuck requests</h1>
-        <p className="text-[15px] leading-6 text-text-secondary">
-          Help at the level someone asked for, no more.
-        </p>
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-4">
+      <Crumbs trail={[["Practice", "/practice"]]} />
+      <div>
+        <h1 className="font-display text-[28px]/[34px] font-semibold tracking-[-0.015em] text-text-primary md:text-[34px]">
+          Stuck requests
+        </h1>
+        <p className="mt-1 text-[15px] leading-6 text-text-secondary">Help at the level someone asked for, no more.</p>
       </div>
 
-      <StuckBoard />
+      <Suspense fallback={<StuckBoardSkeleton />}>
+        <StuckBoard />
+      </Suspense>
     </div>
   );
 }

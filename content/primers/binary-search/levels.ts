@@ -70,6 +70,22 @@ Now look at the middle of what's left. Then again. Each look throws away about h
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The answer sheets are one question. Others work the same way. The steps stay, and you choose two things.",
+        same: [
+          "Look at the middle of what is left.",
+          "Decide which half can't hold what you want, and put it aside.",
+          "Repeat until you find it or nothing is left.",
+        ],
+        decide: ["What you want", "Go right when the middle is"],
+        rows: [
+          { question: "Which sheet has roll number 42?", picks: ["roll number 42", "a smaller roll number"] },
+          { question: "Where is the word \"mango\" in a dictionary?", picks: ["the word mango", "a word that comes before mango"] },
+          { question: "In a price list from cheapest up, is there a pen for 30 rupees?", picks: ["a price of 30", "cheaper than 30"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "How much faster is it?",
         body: `Halving shrinks things very fast. 1,000 sheets take at most 10 looks. A million take at most 20. Doubling the pile adds only one look.
@@ -102,8 +118,26 @@ The catch is that the pile must already be in order. Putting it in order costs w
       "One loop that finds where a yes/no answer changes from no to yes. It finds positions in sorted data, and it also finds the best speed, size or limit.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "Every binary search finds the first yes. What differs is what you search, what you ask, and what you do with the result.",
+        same: [
+          "**Range.** Pick `lo` and `hi` so the answer is sure to be between them.",
+          "**Ask.** At the middle, ask a yes or no question whose answers run no, no, then yes, yes.",
+          "**Halve.** Yes: `hi = mid`. No: `lo = mid + 1`.",
+          "**Stop** when `lo` meets `hi`. That is the first yes.",
+        ],
+        decide: ["Search over", "Yes when", "Answer"],
+        rows: [
+          { question: "Where would 12 go in a sorted row?", picks: ["positions, and one past the end", "the number is at least 12", "that position"] },
+          { question: "Where does the block of 8s start and end?", picks: ["positions, twice", "at least 8, then more than 8", "the first result, and the second minus 1"] },
+          { question: "Slowest eating speed that finishes in time", picks: ["speeds 1 to the biggest pile", "the hours needed fit", "that speed"] },
+          { question: "Smallest ship that moves everything in D days", picks: ["heaviest package to total weight", "the days needed are D or fewer", "that capacity"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Ask a yes or no question",
+        heading: "One row in full",
         body: `In 1, 3, 4, 6, 8, 9, 11, 13, 15, 18, **where would 12 go to keep the order?**
 
 Ask at each position: "is this number at least 12?" The answers run no, no, ..., no, yes, yes. You want the **first yes**.
@@ -135,7 +169,7 @@ Keep a range from \`lo\` to \`hi\` that always contains it. Here \`hi\` starts a
       },
       {
         kind: "text",
-        heading: "Searching for an answer, not a position",
+        heading: "A second row: searching speeds",
         body: `Koko has banana piles of 3, 6, 7 and 11, and 8 hours. Each hour she eats up to \`k\` bananas from one pile. **What is the smallest \`k\` that finishes in time?**
 
 No list of speeds is given, but you can make one: 1 to 11. A speed above 11 is never needed, because 11 already clears any pile in an hour. At speed 3 she needs 10 hours, so no. At speed 4 she needs 8, so yes. Faster never takes longer, so the answers run no, no, no, yes, yes. Same loop.`,
@@ -159,6 +193,18 @@ No list of speeds is given, but you can make one: 1 to 11. A speed above 11 is n
       },
       {
         kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "What am I looking for: a position in sorted data, or a number such as a speed or a size?",
+          "What are the lowest and highest values the answer can take? They are `lo` and `hi`.",
+          "What yes or no question is no for every small candidate and yes for every large one?",
+          "Can I answer it for one candidate with a single pass?",
+          "Do I want the first yes, or the last no? The last no is the first yes minus 1.",
+        ],
+      },
+      {
+        kind: "list",
         heading: "Easy mistakes",
         items: [
           "Mixing two styles: a `hi` one past the end with `hi = mid - 1`. Decide what `hi` means and keep it.",
@@ -173,6 +219,22 @@ No list of speeds is given, but you can make one: 1 to 11. A speed above 11 is n
     intro:
       "What must stay true for halving to be safe, how the loop gets stuck, and how to search a sorted array that has been rotated.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        same: [
+          "Pick a range that holds the answer.",
+          "Halve it with one question at the middle.",
+          "Read the answer where the range closes.",
+        ],
+        decide: ["Search over", "Yes when", "Answer"],
+        rows: [
+          { question: "Smallest value in a rotated sorted row", picks: ["positions", "at most the last value", "the value there"] },
+          { question: "Any peak in an unsorted row", picks: ["positions", "bigger than the next one", "that position"] },
+          { question: "Smallest largest part when cutting a row into k parts", picks: ["biggest number to total", "k parts or fewer are enough", "that limit"] },
+          { question: "Median of two sorted lists", picks: ["how many the shorter list gives the left half", "its next number is at least the other list's last one taken", "the numbers beside the cut"] },
+        ],
+      },
       {
         kind: "text",
         heading: "Two things to prove",
@@ -219,14 +281,20 @@ Ask "is this value at most the last value, 9?" Every item in the first part says
         ],
       },
       {
-        kind: "code",
-        heading: "First and last copy",
-        intro: "For 5, 7, 7, 8, 8, 10 and target 8, the answer is positions 3 and 4.",
-        code: "first-last",
-        notes: [
-          { part: "target + 1", text: "finds the first bigger value for whole numbers. The last copy sits one before it." },
-          { part: "The check", text: "on `start` handles a missing target before any box is read." },
-        ],
+        kind: "text",
+        heading: "A slope is enough for a peak",
+        body: `**Find any number bigger than both neighbours** in 1, 3, 5, 4, 2, 6, 1. Ask at \`mid\`: is it bigger than the next number? The answers are no, no, yes, yes, no, yes, so they change more than once.
+
+Halving still works. A yes means you are going down, so a peak is at \`mid\` or to its left. A no means you are going up, so one is to the right. The range always keeps a peak. Here the checks are at positions 3, 1 and 2, and the answer is position 2, the value 5.`,
+      },
+      {
+        kind: "text",
+        heading: "Halving a cut",
+        body: `**What is the middle value of 1, 3, 8 and 2, 7, 10, 12 together?** Seven numbers, so the left half holds 4. If the short list gives \`i\` of them, the long one gives \`4 - i\`.
+
+Ask: is the short list's next number at least the long list's last taken one? With \`i = 1\`, is 3 at least 10? No, so take more. With \`i = 2\`, is 8 at least 7? Yes. The left half is 1, 3, 2, 7, and its largest, 7, is the median. With an even total, average that with the smallest number on the right.
+
+The cut is right because \`i = 1\` said no: 3 is below 10. So at \`i = 2\`, the short list's last taken number, 3, is not above the long list's next one, 10.`,
       },
       {
         kind: "check",

@@ -8,7 +8,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { runButton } from "@/components/learn/SqlBlocks";
 import { LangTabs, LANGS, useCodeLang } from "@/components/primers/CodeTabs";
 import { createClient } from "@/lib/supabase/client";
-import { errorLine, MAX_CODE_CHARS, newLine, sameOutput, starterCode, type CodeRun } from "@/lib/codeCheck";
+import { boxName, errorLine, MAX_CODE_CHARS, newLine, sameOutput, starterCode, type CodeRun } from "@/lib/codeCheck";
 import { loadPython, runPython } from "@/lib/pythonRunner";
 import type { PrimerCode, PrimerCodeLang } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -27,21 +27,21 @@ async function runOnServer(lang: PrimerCodeLang, code: string): Promise<CodeRun>
 }
 
 /** A place to write the answer in any of the three languages, run it, and see whether it prints the right thing. */
-export function CodeBox({ answer, output }: { answer: PrimerCode; output: string }) {
+export function CodeBox({ answer, output, heading }: { answer: PrimerCode; output: string; heading: string }) {
   const lang = useCodeLang();
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-pattern-tint p-4 md:p-6">
       <LangTabs />
-      <Box key={lang} lang={lang} starter={starterCode(answer, lang)} output={output} />
+      <Box key={lang} lang={lang} starter={starterCode(answer, lang)} output={output} name={boxName(heading)} />
     </div>
   );
 }
 
-function Box({ lang, starter, output }: { lang: PrimerCodeLang; starter: string; output: string }) {
+function Box({ lang, starter, output, name: box }: { lang: PrimerCodeLang; starter: string; output: string; name: string }) {
   const id = useId();
   const path = usePathname();
   const { user, loading } = useAuth();
-  const saved = `mahayuddh_code:${path}:${lang}`;
+  const saved = `mahayuddh_code:${path}:${lang}${box}`;
   const [text, setText] = useState(() => {
     try {
       return localStorage.getItem(saved) ?? starter;

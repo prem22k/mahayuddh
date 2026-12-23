@@ -94,7 +94,7 @@ export function TeacherList({ pattern }: { pattern: string }) {
                   <Avatar
                     name={t.username}
                     src={t.avatar_url}
-                    className="border border-hairline-strong bg-surface-raised font-mono"
+                    className="border border-hairline-strong bg-surface-raised tnum"
                   />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium text-text-primary underline-offset-4 group-hover:underline">

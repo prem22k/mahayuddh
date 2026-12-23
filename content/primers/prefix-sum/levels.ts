@@ -77,6 +77,22 @@ These running scores are called **prefix sums**. A prefix is the front part of a
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "Cricket is one story. The same three steps answer other questions, and you choose two things.",
+        same: [
+          "Write down the sum so far after each item, starting with 0.",
+          "Find the sum just after your part ends, and the sum just before it starts.",
+          "Take the second away from the first.",
+        ],
+        decide: ["What you add up", "What you take away"],
+        rows: [
+          { question: "How many runs came in overs 3 to 5?", picks: ["runs in each over", "score after over 5, minus score after over 2"] },
+          { question: "How much rain fell from day 4 to day 10?", picks: ["rain on each day", "total after day 10, minus total after day 3"] },
+          { question: "How many pages did you read from Tuesday to Friday?", picks: ["pages on each day", "total after Friday, minus total after Monday"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "What you save",
         body: `Building the board takes one addition for each over: 10,000 additions for 10,000 overs. After that, 10,000 questions cost 10,000 subtractions.
@@ -106,16 +122,33 @@ The board takes extra room to store. You trade that room for speed.`,
 
   intermediate: {
     intro:
-      "Turn the question around: not \"what is the sum here?\" but \"how many stretches have this sum?\" Running totals plus a memory of past totals answer it in one pass.",
+      "The steps that never change with running totals, the choices you make for each question, and two rows worked through.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A **prefix sum** is the total from the start up to here. A stretch is the total where it ends minus the total before it starts. A **hash map** is a table that finds a key quickly, used here to look up earlier totals.",
+        same: [
+          "Walk along the row, keeping a running total.",
+          "A stretch is the current total minus an earlier one.",
+          "Start the memory with total 0, look up, then store the current total.",
+        ],
+        decide: ["Running value", "Remember", "Answer"],
+        rows: [
+          { question: "What is the sum from left to right, asked many times?", picks: ["the total", "every total, with a 0 in front", "total after right, minus total before left"] },
+          { question: "Where do the left side and the right side add to the same?", picks: ["the total of the left side", "the grand total", "right side = grand total − left − this number"] },
+          { question: "How many stretches add up to k?", picks: ["the total", "how often each total appeared", "add the count of total − k"] },
+          { question: "How long is the longest stretch with as many 0s as 1s?", picks: ["the total, with 0 as −1", "the first position of each total", "the distance back to that position"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Count the stretches that add to 3",
+        heading: "One row in full: counting stretches",
         body: `The array is 1, 2, 3, −3, 3. **How many stretches of neighbouring numbers add up to exactly 3?**
 
 Keep a running total, \`prefix\`. A stretch ending here has sum 3 exactly when an earlier total was \`prefix - 3\`, because the difference of the two totals is the stretch.
 
-So count how often each total has happened, in a **hash map**: a table that looks up a key quickly. Here the key is a total and the value is how many times it has appeared. Start it with total 0 seen once, for the empty front.`,
+So count how often each total has happened, in the hash map. Start it with total 0 seen once, for the empty front.`,
       },
       {
         kind: "cells",
@@ -142,10 +175,29 @@ So count how often each total has happened, in a **hash map**: a table that look
       },
       {
         kind: "text",
+        heading: "A second row: the balance point",
+        body: `**In 4, 2, 5, 1, 5, where do the numbers on the left add to the same as those on the right?** The running total stays. This time you need no map, only the grand total, 17.
+
+At the first 4, the left is 0 and the right is 17 − 0 − 4 = 13. At the 2, the left is 4 and the right is 11. At the 5, the left is 6 and the right is 17 − 6 − 5 = 6. They match, so the answer is position 2, counting from 0.`,
+      },
+      {
+        kind: "text",
         heading: "Why not slide a window",
         body: `A window shrinks from the left when the total is too big. That assumes adding more can only make it bigger. The −3 breaks that: the total goes down again.
 
 This method never drops anything, so negative numbers are fine. It takes **O(n)** time, said "order n": twice the numbers, about twice the work. The map needs O(n) memory.`,
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Is it about a stretch of neighbours? If not, this may be another pattern.",
+          "What do I add up? Recode items if needed, so the wanted stretch has a simple total.",
+          "Am I asked for given stretches? Keep all the totals and subtract.",
+          "Am I searching for stretches? Write down which earlier total would make one work.",
+          "How many: keep counts. Longest: keep the first position.",
+        ],
       },
       {
         kind: "check",
@@ -153,16 +205,6 @@ This method never drops anything, so negative numbers are fine. It takes **O(n)*
         options: ["1", "2", "3"],
         answer: 2,
         why: "The stretches are the first 2, the last 2, and all three together. Counting only the single boxes misses the one that dips and comes back.",
-      },
-      {
-        kind: "list",
-        heading: "Same totals, other questions",
-        items: [
-          "**Many range sums on a fixed array.** Build the totals once with a leading 0. Each answer is one subtraction.",
-          "**The longest stretch with a sum.** Store the first position of each total, and never overwrite it.",
-          "**A sum divisible by k.** Store remainders, the part left over after dividing by `k`.",
-          "**Everything except the current item.** Combine a total from the left with a total from the right.",
-        ],
       },
       {
         kind: "list",
@@ -188,8 +230,25 @@ This method never drops anything, so negative numbers are fine. It takes **O(n)*
 This needs an operation you can undo. Sums, XOR and counts of each letter work. Maximum does not: knowing the biggest of the whole front and of a shorter front does not tell you the biggest of what is between.`,
       },
       {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        intro: "The same subtraction works with remainders, on grids and backwards.",
+        same: [
+          "Build running values.",
+          "Take an earlier one away from a later one.",
+          "Keep only what the question needs about the earlier ones.",
+        ],
+        decide: ["Running value", "Remember", "Answer"],
+        rows: [
+          { question: "How many stretches have a sum divisible by k?", picks: ["the remainder after dividing by k", "how often each remainder appeared", "add the count of the same remainder"] },
+          { question: "How many rectangles in a grid add up to a target?", picks: ["column sums of a band of rows, added across", "a fresh count for each band", "add the count of total − target"] },
+          { question: "Does a car ever carry more than its seats?", picks: ["riders in the car", "only the changes at each stop", "the running total of changes"] },
+          { question: "Which three separate stretches of length k add up to most?", picks: ["each stretch's total", "the best start on each side", "try every middle one"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Longest balanced stretch",
+        heading: "When you want the longest",
         body: `**In 0, 1, 1, 0, 1, 0, how long is the longest stretch with as many 0s as 1s?**
 
 Count each 0 as −1. A balanced stretch then sums to 0, so its two end totals are equal. To make it as long as possible, keep only the **first** position of each total. The start of the front counts as total 0 at position −1.`,
@@ -219,7 +278,7 @@ Count each 0 as −1. A balanced stretch then sums to 0, so its two end totals a
       },
       {
         kind: "text",
-        heading: "Divisible by k",
+        heading: "Remainders in place of totals",
         body: `How many stretches of 4, 5, 0, −2, −3, 1 have a sum divisible by 5? The difference of two totals divides by 5 exactly when both leave the same remainder. So count remainders, not totals. The answer is 7.
 
 The trap: in C++ and Java, a negative number can leave a negative remainder, so −1 and 4 would look different. Shift it back into the range 0 to k − 1.`,
@@ -232,6 +291,24 @@ The trap: in C++ and Java, a negative number can leave a negative remainder, so 
           { part: "((rem + x) % k + k) % k", text: "gives a remainder from 0 to k − 1 in every language." },
           { part: "seen", text: "again starts with remainder 0 seen once, for stretches that start at the front." },
         ],
+      },
+      {
+        kind: "text",
+        heading: "Grids, and changes at the ends",
+        body: `On a grid, keep the total of the rectangle from the top left corner to each square. For the rows 1, 2 and 3, 4 those totals are 1, 3 and 4, 10. A rectangle is the big corner, minus the part above, minus the part to the left, plus the overlap taken away twice. The bottom right 4 is 10 − 3 − 4 + 1.
+
+To count rectangles, choose a top and bottom row and add each column between them. The band 1, 2 over 3, 4 becomes 4, 6. Now it is a one row question.
+
+In reverse: if 3 riders travel from stop 1 to stop 4, write +3 at stop 1 and −3 at stop 4. Running totals over stops 0 to 4 give 0, 3, 3, 3, 0.`,
+      },
+      {
+        kind: "text",
+        heading: "Three stretches that don't overlap",
+        body: `**In 1, 2, 1, 2, 6, 7, 5, 1, pick three pieces of length 2 with the biggest total.** First list every piece's total by where it starts: 3, 3, 3, 8, 13, 12, 6.
+
+Fix the middle piece. The first must start at least 2 earlier, and the third at least 2 later. So keep two lists: the best start at or before each place, and the best at or after it. Then each middle start takes one look on each side, and the whole job is O(n).
+
+Here the answer is starts 0, 3 and 5, totals 3 + 8 + 12 = 23. On a tie keep the earlier start.`,
       },
       {
         kind: "check",

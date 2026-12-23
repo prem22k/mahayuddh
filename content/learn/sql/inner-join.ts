@@ -69,6 +69,7 @@ Zoya has no orders, so no order row ever points at her and she's missing from th
         "Giving a table a short name and then using the long one. After `orders AS o`, write `o.id`.",
       ],
     },
+    {"kind": "recipe", "heading": "The pattern", "same": ["Start from the table that has the rows you want.", "Join the table that has the missing detail.", "Say how rows match, after ON.", "Choose the columns."], "decide": ["Join", "ON"], "rows": [{"question": "Who placed each order?", "picks": ["students", "students.id = orders.student_id"]}, {"question": "What was each order for?", "picks": ["items", "items.id = orders.item_id"]}, {"question": "Which city did each order come from?", "picks": ["students", "students.id = orders.student_id"]}]},
     {
       kind: "sqltask",
       heading: "Your turn",

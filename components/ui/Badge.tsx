@@ -37,7 +37,7 @@ export function DifficultyBadgeNew({
   className,
 }: {
   difficulty: string;
-  /** `sm` is the compact dock/stub variant. */
+  /** `sm` sits in rows, `md` beside a heading. */
   size?: "sm" | "md";
   className?: string;
 }) {
@@ -47,8 +47,8 @@ export function DifficultyBadgeNew({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-sm border border-hairline font-medium text-text-secondary",
-        sm ? "h-5 gap-1 bg-well px-1.5 text-[11px] leading-4" : "h-6 gap-1.5 bg-transparent px-2 text-xs leading-4",
+        "inline-flex shrink-0 items-center gap-1.5 font-medium leading-5 text-text-secondary",
+        sm ? "text-[13px]" : "text-sm",
         className
       )}
     >
@@ -59,8 +59,8 @@ export function DifficultyBadgeNew({
             key={i}
             className={cn(
               "rounded-full",
-              sm ? "h-1 w-1" : "h-1.5 w-1.5",
-              i <= level ? "bg-text-secondary" : "bg-hairline-strong"
+              "h-1.5 w-1.5",
+              i <= level ? "bg-text-secondary" : "border border-text-tertiary"
             )}
           />
         ))}
@@ -79,7 +79,8 @@ export function PatternChip({
   className?: string;
 }) {
   const cls = cn(
-    "inline-flex h-6 items-center rounded-full bg-pattern-tint px-2.5 text-xs font-medium leading-4 text-pattern",
+    "inline-flex items-center text-sm font-medium leading-5 text-pattern",
+    href && "underline-offset-[3px] hover:underline",
     className
   );
   if (href) {
@@ -109,12 +110,12 @@ export function StreakChip({
     <span
       title={title ?? `${count}-day squad streak`}
       className={cn(
-        "inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-primary/30 bg-primary-tint px-2 font-mono text-xs font-medium leading-none text-primary tnum",
+        "inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-primary-tint px-2 text-[13px] font-semibold leading-none text-text-primary tnum",
         className
       )}
     >
       <Flame
-        className="h-3.5 w-3.5"
+        className="h-3.5 w-3.5 text-primary"
         strokeWidth={1.75}
         fill={alive ? "currentColor" : "none"}
       />

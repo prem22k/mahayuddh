@@ -23,11 +23,7 @@ export function Pass({
   );
 }
 
-export function PassSerial({ children }: { children: React.ReactNode }) {
-  return <div className="pass-serial">{children}</div>;
-}
-
-/** Stitch stub header: a quiet mono caption with an optional glyph on the right. */
+/** A heading for the side page, with an optional glyph on the right. */
 export function PassStubHeader({
   label,
   icon,
@@ -36,14 +32,14 @@ export function PassStubHeader({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between font-mono text-xs font-medium tracking-[0.06em] text-text-tertiary">
+    <div className="flex items-center justify-between text-[15px] font-semibold leading-6 text-text-primary">
       <span>{label}</span>
       {icon && <span aria-hidden>{icon}</span>}
     </div>
   );
 }
 
-/** Stitch stub field: tiny uppercase label over a mono value (SERIAL / NO. 518). */
+/** One fact on the side page: what it is, then its value. */
 export function PassField({
   label,
   children,
@@ -54,9 +50,9 @@ export function PassField({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col font-mono tracking-[0.06em]", className)}>
-      <span className="text-[10px] font-medium uppercase leading-4 text-text-tertiary">{label}</span>
-      <span className="truncate text-xs font-medium uppercase leading-4 text-text-primary tnum">
+    <div className={cn("flex min-w-0 flex-col tnum", className)}>
+      <span className="text-[13px] leading-[18px] text-text-secondary">{label}</span>
+      <span className="truncate text-[15px] font-semibold leading-5 text-text-primary tnum">
         {children}
       </span>
     </div>

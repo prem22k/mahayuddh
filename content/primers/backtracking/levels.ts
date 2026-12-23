@@ -149,6 +149,22 @@ This way of trying, stepping back and trying again is called **backtracking**. P
         why: "Take off paneer, then onion, leaving corn. The next topping to try after onion is paneer. Onion on its own comes only after everything that starts with corn is done.",
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The pizza menu is one question. Three steps never change, and you choose three things.",
+        same: [
+          "Choose one thing and add it.",
+          "Carry on choosing from there.",
+          "Take it off again and try the next one.",
+        ],
+        decide: ["What you can add", "What is not allowed", "When you write it down"],
+        rows: [
+          { question: "Every pizza from corn, onion and paneer", picks: ["a topping", "a topping earlier in the list than the last one", "every time"] },
+          { question: "Every pair of friends you could take on a trip, out of 4", picks: ["a friend", "a friend earlier in the list than the last one", "when 2 are chosen: 6 pairs"] },
+          { question: "Every order 3 friends can stand in a queue", picks: ["a friend", "a friend already in the queue", "when all 3 are in: 6 orders"] },
+        ],
+      },
+      {
         kind: "list",
         heading: "How to spot this kind of question",
         items: [
@@ -169,21 +185,35 @@ This way of trying, stepping back and trying again is called **backtracking**. P
     ],
   },
   intermediate: {
-    intro: "One pattern, choose, explore, undo, applied to a question where you can also give up on a branch early.",
+    intro: "The steps that stay the same, three things you choose for each question, and how to give up early on a dead end.",
     blocks: [
       {
-        kind: "text",
-        heading: "The question",
-        body: "You have the numbers 2, 3 and 5, and a target of 5. **List every combination that adds up to the target.** You may use a number as often as you like, and order does not matter, so [2, 3] and [3, 2] are the same answer.",
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "You build an answer in a list called `path`. Every question uses the same moves.",
+        same: [
+          "**Save** a copy of `path` if it is a finished answer.",
+          "**Choose** one allowed item and add it.",
+          "**Explore:** the function calls itself.",
+          "**Undo:** remove the item and try the next.",
+        ],
+        decide: ["Choices", "Skip or stop", "Save when"],
+        rows: [
+          { question: "Every selection adding up to a target, reuse allowed", picks: ["this number or a later one", "stop at a number bigger than what is needed", "nothing is still needed"] },
+          { question: "Every subset", picks: ["a number at a later position", "earlier positions", "on every call"] },
+          { question: "Every ordering", picks: ["any number", "one already marked as used", "`path` holds all of them"] },
+          { question: "Every matched string of n bracket pairs", picks: ["( or )", "( when n are used; ) when none is open", "the length is 2n"] },
+          { question: "Is a word hidden in a letter grid?", picks: ["a neighbouring square", "used squares and wrong letters", "the last letter matches: stop"] },
+        ],
       },
       {
         kind: "text",
-        heading: "A tree of choices",
-        body: `Build a list called \`path\`, one number at a time. After each choice, the function calls itself to make the next one. That is **recursion**. When it comes back, you remove the number and try another. This is **backtracking**.
+        heading: "Fill in the first row",
+        body: `You have the numbers 2, 3 and 5, and a target of 5. **List every selection that adds up to the target.** A number may be used again, and [2, 3] and [3, 2] are the same answer.
 
-Drawn out, the choices form a tree: the empty path at the top, one branch for each number you add.
+The choices form a tree. The empty \`path\` is at the top, with one branch for each number you add. A function calling itself is **recursion**, and undoing a choice to try another is **backtracking**.
 
-Two rules keep the tree small. After choosing a number, only choose that one or later ones, so no answer appears in two orders. And with the numbers sorted, once one is bigger than what is still needed, stop: the rest are bigger too. Cutting off branches like this is called **pruning**.`,
+Two rules keep the tree small. After choosing a number, only choose that one or later ones, so no answer appears in two orders. With the numbers sorted, once one is bigger than what is still needed, stop: the rest are bigger too. Cutting off branches like this is called **pruning**.`,
       },
       {
         kind: "graph",
@@ -254,20 +284,31 @@ Two rules keep the tree small. After choosing a number, only choose that one or 
       },
       {
         kind: "text",
-        heading: "How much work is it?",
-        body: `The work grows with the size of the tree, and that can grow **exponentially**: each extra choice can multiply it. You can't avoid this when the answers themselves are that many. Pruning removes dead branches, which helps in practice.
+        heading: "Now change one row",
+        body: `**List every matched string of 2 bracket pairs.** The choices are \`(\` and \`)\`. Count how many of each are used.
 
-The extra memory, apart from the answers, is the path and the waiting calls, no deeper than target divided by the smallest number.`,
+Start empty. Only \`(\` is allowed, since nothing is open. From \`(\` try \`((\`. Both \`(\` are now used, so only \`)\` fits: \`(()\`, then \`(())\`. Save it.
+
+Undo back to \`(\` and try \`)\`, giving \`()\`. Then \`()(\` and \`()()\`. Save that too. There are 2 answers, and no bad string was ever finished. No sorting and no start position: only the skip rule and the save rule changed.`,
       },
       {
         kind: "list",
-        heading: "Change the rule, keep the shape",
+        heading: "When you meet a new question",
+        ordered: true,
         items: [
-          "**All subsets.** Save the path on every call, and pass `i + 1`.",
-          "**All orderings.** Any unused number may come next, so loop from 0 and keep a mark for each number that is in use.",
-          "**Balanced brackets.** Add `(` while some remain, and `)` only while more are open than closed.",
-          "**Word in a grid.** Mark the cell, try the four neighbours, unmark it.",
+          "Does it want every answer, or any one that works? If only a count or a best value, think of dynamic programming.",
+          "What is one step: a number, a letter, a cut point, a square?",
+          "Does order matter? If not, pass a start position. If it does, mark what is used.",
+          "Which choices can be refused at once, before going deeper?",
+          "When is `path` finished? For one solution, return true and stop there.",
         ],
+      },
+      {
+        kind: "text",
+        heading: "How much work is it?",
+        body: `The work grows with the size of the tree, which can grow **exponentially**: each extra choice can multiply it. You can't avoid this when there are that many answers. Pruning removes dead branches.
+
+Apart from the answers, the extra memory is \`path\` and the waiting calls.`,
       },
       {
         kind: "list",
@@ -378,6 +419,35 @@ The same care applies to negative numbers: a total that is too big can still com
           { part: "used[i]", text: "and `path` are changed together and undone together." },
           { part: "Cost", text: "is O(n · n!): n! orderings, each copied in n steps." },
         ],
+      },
+      {
+        kind: "recipe",
+        heading: "Harder questions, same choices",
+        intro: "Choose, explore and undo stay. What gets harder is checking quickly which choices are allowed.",
+        same: ["Save or report a finished answer.", "Choose, explore, undo."],
+        decide: ["Choices", "Skip or stop", "Save when"],
+        rows: [
+          { question: "Every different ordering when values repeat", picks: ["any unused position", "a repeat whose earlier twin is unused", "all positions used"] },
+          { question: "Every way to place n queens so none attack", picks: ["a column in this row", "a used column or diagonal", "every row is filled"] },
+          { question: "Fill a sudoku", picks: ["a digit for the next empty square", "digits in its row, column or box", "no square is empty: stop"] },
+          { question: "Which of many words are in a letter grid?", picks: ["a neighbouring square", "letters that no word continues with", "a word ends here"] },
+        ],
+      },
+      {
+        kind: "text",
+        heading: "Fast checks",
+        body: `**Twins in orderings.** Sort, then skip a value equal to the one before it while that one is unused. Equal values are then always taken left to right.
+
+**Queens.** Put one in each row. Keep sets of used columns, row − column and row + column. Squares on one diagonal share one of those numbers.
+
+**One answer only.** In sudoku, make the function return true or false. On true, return at once without undoing, so the digits stay. On false, clear the square and try the next digit.`,
+      },
+      {
+        kind: "text",
+        heading: "Many words at once",
+        body: `Searching the grid once per word repeats work. Put the words in a **letter tree**, also called a trie: cat and car share the path c, a, then split into t and r. Mark where each word ends.
+
+Walk the grid and the tree together. If no branch of the tree has the letter in this square, stop. When you reach an end mark, save the word and remove the mark, so it is not saved twice. Keep going, because a longer word may continue.`,
       },
       {
         kind: "check",

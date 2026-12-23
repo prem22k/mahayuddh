@@ -67,6 +67,18 @@ After writing it, test it on the awkward cases yourself. Interviewers like to se
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps for any interview question",
+      intro: "The same four moves work on very different questions.",
+      same: ["Say what the answer's rows and columns should be.", "Ask about ties, NULLs and no result.", "Build the inner step and run it alone.", "Wrap the next step around it, then test the awkward case."],
+      decide: ["One row per", "Inner step", "Awkward case"],
+      rows: [
+        { question: "Second highest price", picks: ["just one row", "the highest price", "no second price"] },
+        { question: "Students who never ordered", picks: ["such student", "the ids that appear in orders", "a NULL in that list"] },
+        { question: "Most expensive item of each kind", picks: ["item that wins", "the highest price of each kind", "two items tie"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "Your turn",
       task: "Find the second **lowest** price on the menu. Show one column, the price.",

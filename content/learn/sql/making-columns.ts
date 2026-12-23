@@ -62,6 +62,18 @@ You don't need a new table. After SELECT you can write a sum using a column, and
       ],
     },
     {
+      kind: "recipe",
+      heading: "The steps every time",
+      intro: "A new column is worked out from the row you are on.",
+      same: ["Write the columns you already have.", "Add a sum or a `CASE` for the new value.", "Name it with `AS`."],
+      decide: ["What it is made from", "Sum or CASE", "Name"],
+      rows: [
+        { question: "The price of three of each item", picks: ["`price`", "sum: price times 3", "`for_three`"] },
+        { question: "Mark each order as big (2 or more) or small", picks: ["`quantity`", "`CASE`", "`size`"] },
+        { question: "Each student's years left in a 4 year course", picks: ["`year`", "sum: 4 minus year", "`years_left`"] },
+      ],
+    },
+    {
       kind: "sqltask",
       heading: "New prices",
       task: "Every price goes up by 5 rupees. Show each item's **name** and then its new price, naming that column `new_price`.",

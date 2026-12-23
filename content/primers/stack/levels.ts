@@ -75,6 +75,22 @@ A pile that works like this is called a **stack**. The last thing in is the firs
         ],
       },
       {
+        kind: "recipe",
+        heading: "The pattern behind it",
+        intro: "The undo key is one question. Others use the same pile.",
+        same: [
+          "Take the things one at a time.",
+          "If the new thing finishes off the top one, take the top one off.",
+          "Otherwise, or afterwards, put on whatever has to wait.",
+        ],
+        decide: ["What goes on the pile", "What takes the top off"],
+        rows: [
+          { question: "What is on the screen after typing with an undo key?", picks: ["letters", "the undo key"] },
+          { question: "Which browser page do you see after pressing Back a few times?", picks: ["pages you visited", "the Back button"] },
+          { question: "Were boxes unpacked in the right order, inner lid closed first?", picks: ["lids opened", "closing the matching lid"] },
+        ],
+      },
+      {
         kind: "text",
         heading: "What you save",
         body: `Each letter goes on the pile once and comes off at most once. A message of 1,000 keys needs about 1,000 small steps, however many of them are deletes. The price is the room the pile takes up.`,
@@ -105,8 +121,26 @@ A pile that works like this is called a **stack**. The last thing in is the firs
       "Brackets have to close in the reverse of the order they opened. That is exactly the order a stack gives things back.",
     blocks: [
       {
+        kind: "recipe",
+        heading: "The pattern",
+        intro: "A stack holds unfinished things, newest on top. What differs is what waits, what removes it, and what you return.",
+        same: [
+          "**Read** the items one at a time.",
+          "**Pop** while the new item finishes off the top one, and use what you popped.",
+          "**Push** whatever now has to wait.",
+          "**Finish.** Read the answer from the stack or from what you recorded.",
+        ],
+        decide: ["Keep", "Pop when", "Answer"],
+        rows: [
+          { question: "Do the brackets match?", picks: ["opening brackets", "a closing bracket arrives", "yes if the stack is empty"] },
+          { question: "Work out a sum with signs after numbers", picks: ["numbers", "a sign arrives: pop two, push the result", "the one number left"] },
+          { question: "Delete touching pairs of equal letters", picks: ["surviving letters", "the new letter equals the top", "the letters left"] },
+          { question: "Tidy a file path with two dots", picks: ["folder names", "two dots arrive", "the names left, joined"] },
+        ],
+      },
+      {
         kind: "text",
-        heading: "Do the brackets match?",
+        heading: "One row in full",
         body: `You get the text \`{[()()]}\`. **Is every bracket closed by the right kind, in the right order?**
 
 When a closing bracket arrives, it can only close the **newest** one still open. Anything older is wrapped around it. So keep the open ones on a **stack**, a list where you add (push) and remove (pop) at one end only.
@@ -154,15 +188,14 @@ When the text ends, the stack must be empty. Anything left on it was opened and 
       },
       {
         kind: "text",
-        heading: "The slow way, for comparison",
-        body: `You could search the text for a touching pair such as \`()\`, delete it, and repeat until nothing changes. That works, because a valid text always has an innermost pair. But each delete means reading the text again, which is **O(n²)**: twice the text, about four times the work. The stack finds each innermost pair the moment it closes.`,
-      },
-      {
-        kind: "text",
-        heading: "Other things that wait",
+        heading: "A second row: numbers wait",
         body: `In \`2 1 + 3 *\` each sign comes after its numbers. Push numbers. At a sign, pop two, combine them, push the result: 2 + 1 = 3, then 3 × 3 = 9.
 
 For subtraction and division, the first one popped goes on the **right**.
+
+The brackets popped one partner. Here a sign pops two numbers and pushes one back.
+
+Searching the bracket text again and again for a touching pair would cost **O(n²)**: twice the text, about four times the work.
 
 Every item is pushed at most once and popped at most once, so this is **O(n)** time, said "order n": twice the input, about twice the work. The stack may hold O(n) items.`,
       },
@@ -173,6 +206,18 @@ Every item is pushed at most once and popped at most once, so this is **O(n)** t
         notes: [
           { part: "b then a", text: "are popped in that order, so `a - b` is the right way round." },
           { part: "Division", text: "here drops the fraction toward zero. Python's `//` rounds down instead, which differs for negatives." },
+        ],
+      },
+      {
+        kind: "list",
+        heading: "When you meet a new question",
+        ordered: true,
+        items: [
+          "Does the newest unfinished item always get dealt with first? If an older one can go first, use something else.",
+          "What has to wait: the item, its position, or a saved total?",
+          "Which new item takes the top off, and can it take off more than one?",
+          "What happens if the stack is empty at that moment?",
+          "At the end, are the leftovers the answer, a failure, or nothing?",
         ],
       },
       {
@@ -191,6 +236,22 @@ Every item is pushed at most once and popped at most once, so this is **O(n)** t
     intro:
       "Stacks that save a whole unfinished job, and stacks where one new item can remove many old ones.",
     blocks: [
+      {
+        kind: "recipe",
+        heading: "Harder questions, same three choices",
+        same: [
+          "Read one item.",
+          "Pop what it finishes off.",
+          "Push what must wait.",
+        ],
+        decide: ["Keep", "Pop when", "Answer"],
+        rows: [
+          { question: "Expand 3[a2[c]]", picks: ["text and count before each open bracket", "a ] arrives", "the text built"] },
+          { question: "Add and subtract with brackets", picks: ["total and sign before each (", "a ) arrives", "the final total"] },
+          { question: "Longest matching stretch of round brackets", picks: ["positions", "a ) arrives", "the longest distance measured"] },
+          { question: "Which asteroids survive?", picks: ["survivors", "a bigger or equal left mover arrives", "the survivors"] },
+        ],
+      },
       {
         kind: "text",
         heading: "What the stack promises",
@@ -231,6 +292,11 @@ Each open bracket is one unfinished job, and the newest job finishes first. A fu
         ],
       },
       {
+        kind: "text",
+        heading: "The same saving, for sums",
+        body: `In \`10 - (2 + 3)\`, the bracket pauses the outer sum. At \`(\`, push the total 10 and the sign minus, then start from 0. The inside comes to 5. At \`)\`, pop both: 10 − 5 = 5.`,
+      },
+      {
         kind: "code",
         heading: "One item, many pops",
         intro: "Asteroids in a row move right (positive) or left (negative). The number's size is the asteroid's size. When two meet, the smaller explodes, and equal sizes both do. For 3, 5, −4, −5 the result is 3.",
@@ -239,6 +305,15 @@ Each open bracket is one unfinished job, and the newest job finishes first. A fu
           { part: "The while", text: "lets one left-mover destroy several in a row. Each is pushed and popped at most once, so the total stays O(n)." },
           { part: "The test", text: "only fires when a left-mover meets a right-mover on top. Other pairs never collide." },
         ],
+      },
+      {
+        kind: "text",
+        heading: "Push positions to measure lengths",
+        body: `**How long is the longest matching stretch** of \`)()())\`? Push positions, not brackets. Start with −1 on the stack, meaning a break just before the text.
+
+Push the position of every \`(\`. At \`)\`, pop. If something is left, the matching stretch runs from just after the top to here, so its length is here minus top. If nothing is left, this \`)\` is a new break: push its position.
+
+Position 0 is a new break. At position 2 the length is 2 − 0 = 2. At position 4 it is 4 − 0 = 4. Position 5 breaks again, so the answer is 4.`,
       },
       {
         kind: "check",

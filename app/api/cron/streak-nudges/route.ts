@@ -183,7 +183,7 @@ export async function POST(request: Request) {
       push({
         userId,
         title: `${span} since your last solve`,
-        body: "Your squad is still practicing. Start today's battle to rejoin the streak.",
+        body: "Your squad is still practising. Solve today's question to rejoin the streak.",
         deepLink: "/home",
         dedupeKey: `nudge:lapsed-${ageDays}:${today}`,
       });
