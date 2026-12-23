@@ -93,6 +93,20 @@ jobs:
             -t public.squad_recaps \
             -t public.squad_referrals \
             -t public.squad_seasons \
+            -t public.primer_progress \
+            -t public.external_solves \
+            -t public.review_queue \
+            -t public.custom_lists \
+            -t public.list_problems \
+            -t public.discussions \
+            -t public.discussion_replies \
+            -t public.stuck_requests \
+            -t public.stuck_replies \
+            -t public.shared_resources \
+            -t public.note_shares \
+            -t public.follows \
+            -t public.user_blocks \
+            -t public.user_notification_prefs \
             | gzip > "mahayuddh-backup-$STAMP.sql.gz"
           ls -lh "mahayuddh-backup-$STAMP.sql.gz"
           # A dump of real data has rows; profiles alone always has some.
