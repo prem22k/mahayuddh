@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Chapters } from "@/components/learn/Chapters";
+import { useLearnProgress } from "@/components/learn/useLearnProgress";
 import { PatternMap } from "@/components/practice/PatternMap";
 import { introAction, SheetIntro } from "@/components/practice/PracticeTabs";
 import { PracticeRow } from "@/components/practice/SqlTab";
@@ -12,12 +13,15 @@ import { ruled } from "@/components/ui/Paper";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { getMyPrimerProgress, markPrimerMastered } from "@/lib/data/primerProgress";
 import { getSnapshot } from "@/lib/data/review";
+import type { LearnOutline } from "@/lib/learn";
+import { chapterId } from "@/lib/learnProgress";
 import type { patternEntries } from "@/lib/practice";
 import { masteryOf, revisionNeed, type RoadmapEntry } from "@/lib/primerMastery";
+import { readStartPoint } from "@/lib/startPoint";
 
 const never = () => () => {};
 
-export function PatternsTab({ parts }: { parts: Awaited<ReturnType<typeof patternEntries>> }) {
+export function PatternsTab({ parts, basics }: { parts: Awaited<ReturnType<typeof patternEntries>>; basics: LearnOutline }) {
   const { user, ready, countSolved } = useMyStatuses();
   const invalidate = useInvalidate();
   const all = parts.flatMap((p) => p.patterns);
@@ -25,6 +29,13 @@ export function PatternsTab({ parts }: { parts: Awaited<ReturnType<typeof patter
   const left = (p: (typeof all)[number]) => countSolved(p.questions) < p.questions.length;
   const next = ready ? all.find(left) : all[0];
   const started = ready && countSolved(all.flatMap((p) => p.questions)) > 0;
+
+  // Patterns assume code. Until someone solves a question, or says they can
+  // already code, the page opens on what comes before them.
+  const { isDone } = useLearnProgress();
+  const start = useSyncExternalStore(never, readStartPoint, () => null);
+  const basicsRead = basics.parts.flatMap((p) => p.lessons).filter((l) => isDone(basics.slug, l.slug)).length;
+  const fromZero = (!user || ready) && !started && start !== "coder" && start !== "solver" && !isDone(basics.slug, "first-ten");
 
   const { data: snap } = useCachedQuery(user ? ["snapshot"] : null, () => getSnapshot());
   const { data: progress } = useCachedQuery(user ? ["primer-progress"] : null, () => getMyPrimerProgress());
@@ -66,7 +77,12 @@ export function PatternsTab({ parts }: { parts: Awaited<ReturnType<typeof patter
     <>
       <SheetIntro
         action={
-          next && (
+          fromZero ? (
+            <Link href={basicsRead ? `/learn/${basics.slug}` : "/learn/start"} className={introAction}>
+              {basicsRead ? "Carry on learning to code" : "Start from zero"}
+              <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            </Link>
+          ) : next && (
             <Link href={`/practice/patterns/${next.slug}`} className={introAction}>
               {started ? `Continue: ${next.title}` : "Start"}
               <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -74,12 +90,47 @@ export function PatternsTab({ parts }: { parts: Awaited<ReturnType<typeof patter
           )
         }
       >
-        Pick a pattern. Each has its own page: how it works, then questions from easy to hard with hints that open one at a time.
+        {fromZero
+          ? "Never written code? Start from zero, and come back here after. If you can already write a loop, pick a group of patterns."
+          : "Pick a pattern. Each has its own page: how it works, then questions from easy to hard with hints that open one at a time."}
       </SheetIntro>
       <Chapters
         label="Groups of patterns"
-        start={Math.max(0, next ? parts.findIndex((p) => p.patterns.includes(next)) : 0)}
-        chapters={parts.map((part) => ({
+        start={fromZero ? 0 : 1 + Math.max(0, next ? parts.findIndex((p) => p.patterns.includes(next)) : 0)}
+        chapters={[
+          {
+            title: "New to coding",
+            done: user ? basicsRead : null,
+            total: basics.parts.reduce((n, p) => n + p.lessons.length, 0),
+            body: (
+              <>
+                <h2 className="type-title text-text-primary">Learn these before the patterns</h2>
+                <p className="mt-1 max-w-[62ch] text-[15px] leading-6 text-text-secondary">
+                  Every pattern is written in code. These lessons teach you to write it, starting from your first line. Go from top to bottom.
+                </p>
+                <ol className={`mt-3 ${ruled}`}>
+                  {basics.parts.map((p, i) => (
+                    <li key={p.title}>
+                      <Link
+                        href={i === 0 && !basicsRead ? "/learn/start" : `/learn/${basics.slug}#${chapterId(p.title)}`}
+                        className="group grid min-h-[44px] grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-x-3 py-3"
+                      >
+                        <span className="text-right text-[15px] leading-6 text-text-tertiary tnum">{i + 1}</span>
+                        <span className="min-w-0">
+                          <span className="block text-[15px] font-semibold leading-6 text-text-primary group-hover:text-pattern">
+                            <span className={i === 0 && !basicsRead ? "-mx-1 rounded-xs bg-primary-tint px-1" : undefined}>{p.title}</span>
+                          </span>
+                          <span className="block text-sm leading-5 text-text-secondary">{p.lessons.map((l) => l.title).join(", ")}</span>
+                        </span>
+                        <span className="pl-2 text-sm leading-6 text-text-secondary tnum">{p.lessons.length} lessons</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ),
+          },
+          ...parts.map((part) => ({
           title: part.title,
           done: ready ? part.patterns.filter((p) => !left(p)).length : null,
           total: part.patterns.length,
@@ -100,7 +151,7 @@ export function PatternsTab({ parts }: { parts: Awaited<ReturnType<typeof patter
               </ol>
             </>
           ),
-        }))}
+        }))]}
       />
       <details key={String(mapAsked)} id="pattern-map" open={mapAsked} className="group/map scroll-mt-20 border-t border-hairline-strong">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-[15px] font-semibold leading-6 text-pattern sm:px-8 [&::-webkit-details-marker]:hidden">

@@ -38,31 +38,31 @@ export default async function RecapOpengraphImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0a0a0a 0%, #141414 55%, #1a150d 100%)",
+          background: "#fbfaf7",
           padding: 64,
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
             WEEKLY RECAP
           </div>
-          <div style={{ fontSize: 26, color: "rgba(255,255,255,0.45)" }}>
+          <div style={{ fontSize: 26, color: "#474e5e" }}>
             {body?.window?.weekStart ?? ""}
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ fontSize: 66, fontWeight: 800, color: "#ffffff", lineHeight: 1.05 }}>
+          <div style={{ fontSize: 66, fontWeight: 800, color: "#1f2533", lineHeight: 1.05 }}>
             {found?.squadName ?? "A squad"}
           </div>
           {body?.headline ? (
-            <div style={{ fontSize: 34, color: "rgba(255,255,255,0.66)", lineHeight: 1.3 }}>
+            <div style={{ fontSize: 34, color: "#474e5e", lineHeight: 1.3 }}>
               {body.headline}
             </div>
           ) : null}
           {body?.empty?.length ? (
-            <div style={{ fontSize: 24, color: "rgba(255,255,255,0.35)" }}>
+            <div style={{ fontSize: 24, color: "#474e5e" }}>
               Did not happen: {body.empty[0]}
             </div>
           ) : null}
@@ -71,16 +71,16 @@ export default async function RecapOpengraphImage({
         <div style={{ display: "flex", gap: 36 }}>
           {cells.map((c) => (
             <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 42, fontWeight: 800, color: "#ffffff" }}>{c.value}</div>
-              <div style={{ fontSize: 19, letterSpacing: 2, color: "rgba(255,255,255,0.4)" }}>
+              <div style={{ fontSize: 42, fontWeight: 800, color: "#1f2533" }}>{c.value}</div>
+              <div style={{ fontSize: 19, letterSpacing: 2, color: "#474e5e" }}>
                 {c.label}
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.45)" }}>
-          Mahayuddh — practice DSA with your people
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
+          Mahayuddh: learn DSA from zero, with your friends
         </div>
       </div>
     ),

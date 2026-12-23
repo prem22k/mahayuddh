@@ -120,7 +120,7 @@ function StepActions({ onBack, backDisabled, children }: { onBack?: () => void; 
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { profile, loading, refreshProfile } = useAuth();
+  const { user, profile, loading, refreshProfile } = useAuth();
   const invalidate = useInvalidate();
   const leetcodeSynced = useLeetCodeSynced();
 
@@ -152,11 +152,19 @@ export default function OnboardingPage() {
   const squadNameInputRef = useRef<HTMLInputElement>(null);
   const squadCodeInputRef = useRef<HTMLInputElement>(null);
 
+  // Email signup already asked for a name, so its setup starts at step 2.
+  const first = user?.user_metadata?.username ? 2 : 1;
+  // LeetCode means nothing yet to someone who has never written code.
+  const steps = ([1, 2, 3, 4] as const).filter((s) => s >= first && !(s === 3 && start === "zero"));
+  const at = steps.indexOf(step);
+
   // Sync initial values from profile once loaded
   const profileInitializedRef = useRef(false);
   useEffect(() => {
     if (profile && !profileInitializedRef.current) {
       profileInitializedRef.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once the account has loaded
+      setStep(first);
       if (profile.username) {
         setUsernameDraft(profile.username);
       }
@@ -165,7 +173,7 @@ export default function OnboardingPage() {
         setObjective(existingObjective);
       }
     }
-  }, [profile]);
+  }, [profile, first]);
 
   // Read ?next= once. An invite link fills the squad step with its code.
   useEffect(() => {
@@ -273,13 +281,13 @@ export default function OnboardingPage() {
       await refreshProfile();
     }
 
-    setStep(3);
+    setStep(steps[at + 1]);
   };
 
   const handleSkipStep2 = () => {
     if (isSubmitting || finishing) return;
     setErrorMsg(null);
-    setStep(3);
+    setStep(steps[at + 1]);
   };
 
   // Step 3: LeetCode (optional)
@@ -368,9 +376,7 @@ export default function OnboardingPage() {
   const handleBack = () => {
     if (isSubmitting || finishing) return;
     setErrorMsg(null);
-    if (step > 1) {
-      setStep((s) => (s - 1) as 1 | 2 | 3 | 4);
-    }
+    if (at > 0) setStep(steps[at - 1]);
   };
 
   // Loading state
@@ -394,7 +400,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-[560px] rounded-lg border border-hairline-strong bg-surface px-4 pb-4 shadow-lifted sm:px-8">
         <div className="-mx-4 mb-6 flex items-center justify-between gap-3 border-b border-hairline px-4 py-1 sm:-mx-8 sm:px-8">
           <p role="status" className="text-sm text-text-secondary tnum">
-            Step {step} of 4
+            Step {at + 1} of {steps.length}
           </p>
           <button
             type="button"
@@ -480,7 +486,7 @@ export default function OnboardingPage() {
             </div>
             <ErrorLine message={errorMsg} />
 
-            <StepActions onBack={handleBack} backDisabled={busy}>
+            <StepActions onBack={first === 1 ? handleBack : undefined} backDisabled={busy}>
               <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep2} disabled={busy} className={skipCls}>
                 Skip
               </Button>

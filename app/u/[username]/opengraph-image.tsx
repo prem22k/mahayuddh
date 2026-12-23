@@ -37,37 +37,37 @@ export default async function JourneyOpengraphImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0a0a0a 0%, #141414 55%, #1a150d 100%)",
+          background: "#fbfaf7",
           padding: 72,
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
           LAST 30 DAYS
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ fontSize: 72, fontWeight: 800, color: "#ffffff", lineHeight: 1.05 }}>
+          <div style={{ fontSize: 72, fontWeight: 800, color: "#1f2533", lineHeight: 1.05 }}>
             @{journey?.username ?? params.username}
           </div>
           {journey?.summary ? (
-            <div style={{ fontSize: 30, color: "rgba(255,255,255,0.62)" }}>{journey.summary}</div>
+            <div style={{ fontSize: 30, color: "#474e5e" }}>{journey.summary}</div>
           ) : null}
         </div>
 
         <div style={{ display: "flex", gap: 40 }}>
           {cells.map((c) => (
             <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 44, fontWeight: 800, color: "#ffffff" }}>{c.value}</div>
-              <div style={{ fontSize: 20, letterSpacing: 2, color: "rgba(255,255,255,0.4)" }}>
+              <div style={{ fontSize: 44, fontWeight: 800, color: "#1f2533" }}>{c.value}</div>
+              <div style={{ fontSize: 20, letterSpacing: 2, color: "#474e5e" }}>
                 {c.label}
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.45)" }}>
-          Mahayuddh — practice DSA with your people
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
+          Mahayuddh: learn DSA from zero, with your friends
         </div>
       </div>
     ),

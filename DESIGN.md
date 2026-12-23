@@ -5,7 +5,7 @@ description: >-
   A textbook a student owns. Warm paper, Literata for headings and lessons,
   Source Sans for the interface, gold as a highlighter and for action, pen
   blue for links and figures, green for verified proof, and one paper sheet
-  per page as the signature. The public landing stays dark.
+  per page as the signature.
 
 colors:
   canvas: "#ECEAE4"
@@ -43,8 +43,6 @@ colors:
   code-comment: "#585F6E"
   focus-ring: "#2B4BB8"
   scrim: "rgba(32, 34, 42, 0.45)"
-  stage-light: "#FFE8C6"
-  stage-face: "#FFCE92"
 
 typography:
   lesson-title:
@@ -114,31 +112,6 @@ typography:
     fontWeight: 500
     lineHeight: 16px
     letterSpacing: 0.06em
-  # Landing stage only: statements
-  statement-hero:
-    fontFamily: Space Grotesk
-    fontSize: "clamp(2.75rem, 0.6rem + 6.6vw, 6rem)"
-    fontWeight: 600
-    lineHeight: 0.95
-    letterSpacing: -0.038em
-  statement-xl:
-    fontFamily: Space Grotesk
-    fontSize: "clamp(2.6rem, 0.9rem + 5.4vw, 5.75rem)"
-    fontWeight: 600
-    lineHeight: 0.97
-    letterSpacing: -0.036em
-  statement-lg:
-    fontFamily: Space Grotesk
-    fontSize: "clamp(2.4rem, 1rem + 4.2vw, 4.75rem)"
-    fontWeight: 600
-    lineHeight: 0.98
-    letterSpacing: -0.032em
-  statement-numeral:
-    fontFamily: JetBrains Mono
-    fontSize: 0.9em
-    fontWeight: 500
-    letterSpacing: -0.04em
-    fontFeature: "'tnum' 1, 'zero' 1"
 
 rounded:
   xs: 4px
@@ -165,9 +138,6 @@ spacing:
   header-height: 56px
   content-max: 1120px
   reading-max: 680px
-  # Landing stage only
-  stage-max: 1200px
-  beat-padding: "clamp(4.5rem, 10vw, 8.5rem)"
 
 components:
   button-primary:
@@ -378,29 +348,6 @@ components:
     width: 2px
   modal-scrim:
     backgroundColor: "{colors.scrim}"
-  # Landing stage only (light, mask and shading live in .impeccable/design.json)
-  pass-stage:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-primary}"
-    rounded: "{rounded.xl}"
-    padding: 36px
-  pass-stage-stub:
-    backgroundColor: "{colors.surface-raised}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.mono-caption}"
-    width: 30%
-    padding: 24px
-  lit-card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-primary}"
-    rounded: "{rounded.xl}"
-    padding: 24px
-  example-tag:
-    backgroundColor: transparent
-    textColor: "{colors.text-tertiary}"
-    rounded: "{rounded.xs}"
-    height: 20px
-    padding: 0 6px
   # Documented exception: the guide's identity mark is gold app-wide
   sarathi-avatar:
     backgroundColor: "{colors.primary-tint}"
@@ -461,8 +408,7 @@ components:
 # Mahayuddh Design System
 
 Version 5. The product moved from a dark interface to a light textbook look
-(owner's decision, 2026-12-23; see PRODUCT.md). The public landing keeps the
-dark stage. This file replaces every earlier spec.
+(owner's decision, 2026-12-23; see PRODUCT.md). This file replaces every earlier spec.
 
 ## Overview
 
@@ -513,19 +459,11 @@ problem you failed), Squad, Streak, Proof, Approach, Pattern, Primer,
 Notebook, and Sheet. Never use jargon written to sound impressive; the
 banned list is under Do's and Don'ts.
 
-**The landing stage (scoped register).** The public landing is the one
-dark place, and the one place the product is put on a stage (it carries
-`data-theme="night"`, which swaps the palette and fonts). Warm light falls on its surfaces, its
-pieces sit in 3D depth, the camera moves as the visitor scrolls, and the
-motion is big. The app avoids all of this, and every other rule in this file
-still binds every other screen. The stage lives in one landing-only
-stylesheet and never leaks into globals. Each section below ends with a
-"Landing stage" block that describes it as built.
-
-**The Stage Is Scoped Rule.** Light pools, lit faces, perspective,
-scroll-linked transforms, and the statement sizes belong to the public
-landing only. If a signed-in screen seems to need one of them, the screen
-is wrong.
+**The landing page is the same book.** It opens on a spread: what Mahayuddh
+is on the left page, a real lesson to try on the right, under the
+Beginner, Intermediate and Advanced folder tabs. Every piece on it works: the
+figure steps, the hints open, the SQL runs. Nothing there is a picture of the
+product.
 
 ## Colors
 
@@ -594,20 +532,6 @@ timer, or the streak flame. It never becomes a filled gold control, it
 doesn't count against the one-gold-button rule, and it doesn't license gold
 for any other identity (people, squads, badges, labels).
 
-**Night (landing only).** `[data-theme='night']` restores the dark palette:
-canvas `#0A0B0E`, surface `#141518`, ink `#EDEDEF`, gold `#F5B83D` (also
-gold ink), verified `#3DDC97`, pattern `#8B91F7`, error `#F26D78`.
-
-**Landing stage: the lamp.** Two warm channel triplets in CSS, so each use
-sets its own alpha: `stage-light` (`--light`, light in the air: pools, the
-Pass's top-edge highlight, the hero sheen) and `stage-face` (`--face`, the
-same lamp on a dark face: Pass body and stub, lit cards, lit top borders).
-Faces also carry a black bottom shade (about 20%). Neither is gold, and
-neither fills text, a control or a border on its own.
-
-**The One Lamp Rule.** The stage has one light source, overhead and a little
-to the left. Nothing glows from within, and no hue is ever used as light.
-
 ## Typography
 
 - **Literata (book).** Headings, big numerals, and all paragraph, list and
@@ -616,10 +540,9 @@ to the left. Nothing glows from within, and no hue is ever used as light.
   buttons, labels, forms, lists, facts on a side page, kbd hints, and the
   controls and quiz question inside a lesson. Loaded with `size-adjust: 106%`
   so it sits level with the mono.
-- **JetBrains Mono (code).** Code, SQL, figure values, and the landing's Pass
-  serials. Tabular; ligatures off, so `<=` and `!=` read as typed.
-- **Space Grotesk** is the wordmark (and the landing headings). **Geist** is
-  landing only.
+- **JetBrains Mono (code).** Code, SQL, figure values.
+  Tabular; ligatures off, so `<=` and `!=` read as typed.
+- **Space Grotesk** is the wordmark, nothing else.
 
 | Token | Face | Size / line | Use |
 |---|---|---|---|
@@ -633,24 +556,16 @@ to the left. Nothing glows from within, and no hue is ever used as light.
 | label | Source Sans 500 | 14 / 20 | Buttons, nav, tabs, forms |
 | caption | Source Sans 500 | 12 / 16 | Metadata, badges |
 | mono / code | JetBrains Mono 400 | 14 / 20, 14 / 22 | Code |
-| mono-caption | JetBrains Mono 500 | 12 / 16, +0.06em | Landing Pass serials |
 
 **Rules.**
 
 - UI weights are 400, 500 and 600. Bold marks only a box that just changed in
   a figure. Italics only for code comments and SQL `NULL`.
-- Sentence case everywhere. Uppercase is for the landing's Pass serials.
+- Sentence case everywhere.
 - No eyebrow or kicker text above headings.
 - Times are `14:22` in tabular Literata when they are the hero, `14m 22s` in
   text.
 - Numbers that change are tabular.
-
-**Landing stage: statements.** The landing speaks in short sentences set
-very large (the `statement-*` tokens: hero and close, default beat, and a
-statement sharing its row), Space Grotesk 600, balanced, 10–16ch wide.
-Measured values inside them use `statement-numeral`; words never do. Words
-brighten from 12% to full as they cross the reading line, and are fully lit
-at rest. The aside is Geist 400 17/28 in `text-secondary`, up to 34rem.
 
 ## Layout
 
@@ -709,12 +624,6 @@ holds open loops (challenges waiting, weekly goal) as ruled rows.
 grids on general screens. The squad table and Leaderboard are the only
 tabular screens, with generous padding.
 
-**Landing stage rhythm.** One `stage-max` (1200px) container with the shell
-gutters. Beats use `beat-padding`, tighter for "what it isn't" and more open
-at the close. From 1024px a 12-column grid alternates statement and piece;
-below that they stack, statement first. The 64px nav is transparent until the
-page has scrolled 12px.
-
 ## Elevation & Depth
 
 Paper on a desk: tone separates regions, and warm brown-tinted shadows lift
@@ -731,27 +640,18 @@ what you read or what floats.
 - **lifted:** `0 8px 24px -8px rgba(40, 34, 20, 0.2)`
 - **overlay:** `0 24px 64px -16px rgba(40, 34, 20, 0.28)`
 - Figures and code sit inset (`well`), never shadowed.
-- No glows. The one exception is the landing seal's 12px bloom, which fades.
+- No glows.
 - Blur is used only on the sticky header.
-
-**Landing stage: light and depth.** Depth on the stage comes from light and
-perspective (1400–1700px), not tone alone. Each piece has a `stage-light`
-pool behind it and a soft black contact shadow 34px below. Statements sit on
-a far layer and pieces on a near layer that drift against each other.
-
-**The Floor Rule.** On the stage, every piece sits on a contact shadow under
-its own pool of light. Nothing floats.
 
 ## Shapes
 
 **Radii.** `xs` 4px is for kbd keys. `sm` 6px is for badges and segments.
 `md` 8px is for buttons, inputs, tabs in the sidebar, and folds. `lg` 12px is
-for sheets, folder tabs, modals, popovers and the solve dock. `xl` 16px is for
-landing pieces. `full` is for avatars, filter chips and round buttons. Nested
+for sheets, folder tabs, modals, popovers and the solve dock. `full` is for avatars, filter chips and round buttons. Nested
 elements use a radius one step smaller than their container.
 
-**Share images.** Link previews are 1200×630 dark cards with a warm corner,
-gold accents and sans-serif type. They have no perforation or stub.
+**Share images.** Link previews are 1200×630 paper with ink sans-serif type. The
+site's own adds a sheet, the highlighter stroke and a sliding-window figure.
 
 **Icons.** Lucide, 1.5px stroke, 16px inline with text and 20px in
 navigation, always `currentColor`. The streak flame is the Lucide flame
@@ -763,12 +663,6 @@ is broken. No emoji as icons.
 on `surface-overlay`. In a stack, avatars overlap by 8px with a 2px
 `canvas` ring, showing three at most, then a "+2" counter in the same
 circle style.
-
-**The Pass on the landing stage.** The landing alone keeps the event pass: a
-body and a 30% stub with notches 20px across cut through with a CSS mask, so
-the light shows through. A dashed line marks the perforation, and the stub
-holds serials in small mono capitals. Below 768px the stub moves underneath at
-a fixed 116px (120px on the hero). Lit cards also take `xl`.
 
 ## Components
 
@@ -1005,42 +899,14 @@ Rows are ruled lines on a sheet, not boxes.
 - **Reduced motion.** Respect `prefers-reduced-motion`: swap every motion
   for an opacity fade of 120ms or less.
 
-### Landing stage
+### Landing page
 
-- **Statement, aside, piece.** Every beat is one statement, one aside, and
-  one working piece of the product at stage scale: Today's Battle Pass with
-  a real timer, the Proof card, the code reveal, Sarathi's nudges, the
-  Challenge Pass, and the Squad Streak card.
-- **Example tag.** Every demo person and squad carries an "Example" tag:
-  Geist 500 at 11px in `text-tertiary`, a 1px `hairline` border, `xs`
-  corners, 20px tall, top-right of the piece. The page makes no claims
-  about real users, counts, or results.
-- **Gold on the landing.** One gold button per view: "Start a squad" in the
-  hero and at the close. The demo dock's gold Submit shows only while neither
-  is in view. Buttons inside pieces and in the nav are secondary.
-- **Solve dock and capsule.** They carry the demo clock down the page and,
-  after a submit, confirm "Logged 14:22 · self-reported" briefly.
-
-### Landing stage motion
-
-All moves use `cubic-bezier(0.16, 1, 0.3, 1)`; scroll-linked ones read custom
-properties from one passive listener.
-
-- **Opening.** Headline lines rise from below masks, the rest fades up 14px,
-  the hero Pass enters from below tilted 18°, the house lights come up, and
-  one sheen crosses it. Nothing loops.
-- **Scroll.** The hero lifts and dims (`--q`). Pieces enter by rising, turning
-  from right or left, or dollying in (`--p`), and each beat tilts up to ±8° as
-  it crosses the viewport (`--b`).
-- **Inside pieces.** Hidden code clears from a 7px blur on reveal, the streak
-  count rolls up, today's dot pops, the dock rises in. The stamp is the one
-  authored moment: the Proof card's seal drops in when the card is 70%
-  visible.
-- **Reduced motion, server render and no JavaScript** show the final frame:
-  lit, square, in place.
-
-**The Final-Frame Rule.** Every landing motion travels toward a state that
-is already correct at rest.
+- **Example label.** Demo people and squads on the landing page are labelled
+  "Example squad". The page makes no claims about real users, counts, or
+  results; the lesson and question counts come from the content itself.
+- **Highlighter stroke.** One gold stroke is drawn behind "from zero" when the
+  landing page loads. It is that page's only motion, and with reduced motion it
+  is simply there.
 
 ### Browser details
 
@@ -1071,12 +937,12 @@ is already correct at rest.
   (Priya, Rahul, Arjun, Meera, Sam, Lena), and squads of 3–7.
 - Design mobile as the same product: same components, stacked by
   priority, with 44px targets.
-- On the landing, tag every demo person and squad "Example".
+- On the landing page, label demo people and squads as an example.
 
 **Don't**
 
 - Don't set gold as text or headings, add gradient text, or make gold glow.
-- Don't bring dark surfaces into the app; the dark palette is the landing's.
+- Don't bring dark surfaces in. There is no dark page.
 - Don't add eyebrows, kickers, or tracked all-caps labels above headings.
 - Don't make page structure out of a grid of equal icon-plus-title cards.
   Don't nest cards inside cards.
@@ -1091,9 +957,6 @@ is already correct at rest.
   or casino-style celebrations. No countdown timers built to manufacture
   urgency. The daily pick says "New pick at midnight", not a ticking clock.
 - Don't add presence theater: no "online now" dots, no fake activity.
-- Don't carry the landing stage into the app: no light pools, lit faces,
-  perspective, scroll-linked transforms, or statement sizes on signed-in
-  screens.
 - **Don't use these words or anything like them:** protocol, telemetry,
   tactical, vector (outside its DSA meaning), intel, operative, mission
   control, command center, wager, reputation points, algorithmic

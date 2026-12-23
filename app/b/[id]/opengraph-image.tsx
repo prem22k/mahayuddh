@@ -112,13 +112,13 @@ export default async function BattleOpengraphImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0a0a0a 0%, #141414 55%, #1a150d 100%)",
+          background: "#fbfaf7",
           padding: 72,
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
             BATTLE
           </div>
           {difficulty ? (
@@ -126,8 +126,8 @@ export default async function BattleOpengraphImage({
               style={{
                 fontSize: 22,
                 fontWeight: 700,
-                color: "rgba(255,255,255,0.6)",
-                border: "1px solid rgba(255,255,255,0.18)",
+                color: "#474e5e",
+                border: "1px solid #cbc9c5",
                 borderRadius: 999,
                 padding: "4px 16px",
               }}
@@ -136,19 +136,19 @@ export default async function BattleOpengraphImage({
             </div>
           ) : null}
           {pattern ? (
-            <div style={{ fontSize: 22, color: "rgba(255,255,255,0.42)" }}>{pattern}</div>
+            <div style={{ fontSize: 22, color: "#474e5e" }}>{pattern}</div>
           ) : null}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 76, fontWeight: 800, color: "#ffffff", lineHeight: 1.05 }}>
+          <div style={{ fontSize: 76, fontWeight: 800, color: "#1f2533", lineHeight: 1.05 }}>
             {title}
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-            <div style={{ fontSize: 64, fontWeight: 800, color: "#3DDC97", fontFamily: "monospace" }}>
+            <div style={{ fontSize: 64, fontWeight: 800, color: "#0d7449", fontFamily: "monospace" }}>
               {duration ?? "—"}
             </div>
-            <div style={{ fontSize: 28, color: "rgba(255,255,255,0.55)" }}>
+            <div style={{ fontSize: 28, color: "#474e5e" }}>
               {who}
               {attempts > 0 ? ` · ${attempts} ${attempts === 1 ? "attempt" : "attempts"}` : ""}
             </div>
@@ -159,8 +159,8 @@ export default async function BattleOpengraphImage({
                 alignSelf: "flex-start",
                 fontSize: 24,
                 fontWeight: 700,
-                color: "#3DDC97",
-                border: "1px solid rgba(61,220,151,0.4)",
+                color: "#0d7449",
+                border: "1px solid #0d7449",
                 borderRadius: 999,
                 padding: "6px 18px",
               }}
@@ -170,8 +170,8 @@ export default async function BattleOpengraphImage({
           ) : null}
         </div>
 
-        <div style={{ fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.45)" }}>
-          Mahayuddh — practice DSA with your people
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
+          Mahayuddh: learn DSA from zero, with your friends
         </div>
       </div>
     ),

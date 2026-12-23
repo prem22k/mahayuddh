@@ -30,9 +30,9 @@ export function AuthFrame({
 }
 
 /** The sheet the form is written on. */
-export function AuthCard({ className, children }: { className?: string; children: React.ReactNode }) {
+export function AuthCard({ className, children, ...rest }: React.ComponentProps<"div">) {
   return (
-    <div className={cn("w-full rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8", className)}>
+    <div {...rest} className={cn("w-full rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8", className)}>
       {children}
     </div>
   );

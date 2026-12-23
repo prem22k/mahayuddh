@@ -3,14 +3,17 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { InlineText } from "@/components/notebook/RichText";
+import { introAction, SheetIntro } from "@/components/practice/PracticeTabs";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { saveLessonLevel } from "@/components/primers/LevelTabs";
 import { SameSteps } from "@/components/primers/Recipe";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { DifficultyBadgeNew } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Fold } from "@/components/ui/Fold";
 import { ruled } from "@/components/ui/Paper";
 import { StatusGlyph } from "@/components/ui/ProblemRow";
 import type { QuestionGuide } from "@/content/primers/types";
@@ -65,6 +68,30 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
         </header>
 
         <div className="overflow-hidden rounded-lg border border-hairline-strong bg-surface shadow-lifted">
+          {/* Until the first solve here, the lesson comes before the questions. */}
+          {!(ready && countSolved(all) > 0) && (
+            <SheetIntro
+              action={
+                <Link href={set.lessons[0].href} onClick={() => !sql && saveLessonLevel("beginner")} className={introAction}>
+                  Learn it first
+                  <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                </Link>
+              }
+            >
+              <span className="font-semibold text-text-primary">New to this? Read the lesson before these questions.</span>{" "}
+              {sql ? (
+                <>
+                  Never written SQL?{" "}
+                  <Link href="/learn/sql" className={lessonLink}>
+                    Start from zero
+                  </Link>
+                  .
+                </>
+              ) : (
+                <BeforeThis pattern={set.slug} />
+              )}
+            </SheetIntro>
+          )}
           <section aria-labelledby="how-h" className="flex flex-col gap-6 px-4 py-7 sm:px-8 md:px-12 md:py-10">
             <div>
               <h2 id="how-h" className="type-title text-text-primary">
@@ -212,18 +239,6 @@ function Lessons({ set }: { set: PracticeSetDoc }) {
         </>
       )}
     </p>
-  );
-}
-
-function Fold({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <details className="group/fold rounded-md border border-hairline-strong">
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-[15px] font-semibold leading-6 text-pattern [&::-webkit-details-marker]:hidden">
-        {label}
-        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open/fold:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden />
-      </summary>
-      <div className="border-t border-hairline px-4 py-3.5">{children}</div>
-    </details>
   );
 }
 

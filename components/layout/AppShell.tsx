@@ -96,9 +96,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Login, auth and the first-run setup are focused screens without the app
-  // chrome.
-  if (pathname?.startsWith("/login") || pathname?.startsWith("/auth") || pathname === "/onboarding") {
+  // The landing page has its own header; login, auth and the first-run setup
+  // are focused screens. None of them get the app chrome.
+  if (pathname === "/welcome" || pathname?.startsWith("/login") || pathname?.startsWith("/auth") || pathname === "/onboarding") {
     return (
       <main className="min-h-screen bg-canvas">
         <BackupModeBanner />

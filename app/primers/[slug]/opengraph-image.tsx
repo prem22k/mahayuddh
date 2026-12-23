@@ -28,25 +28,25 @@ export default async function PrimerOpengraphImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0a0a0a 0%, #141414 55%, #12161c 100%)",
+          background: "#fbfaf7",
           padding: 72,
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 6, color: "#F5B83D" }}>
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
           {primer ? primer.pattern.toUpperCase() : "PATTERN LESSON"}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ fontSize: 68, fontWeight: 800, color: "#ffffff", lineHeight: 1.06 }}>
+          <div style={{ fontSize: 68, fontWeight: 800, color: "#1f2533", lineHeight: 1.06 }}>
             {primer?.title ?? "A lesson on Mahayuddh"}
           </div>
           {primer?.recognize_when?.length ? (
-            <div style={{ fontSize: 28, color: "rgba(255,255,255,0.6)" }}>
+            <div style={{ fontSize: 28, color: "#474e5e" }}>
               {primer.recognize_when[0]}
             </div>
           ) : (
-            <div style={{ fontSize: 28, color: "rgba(255,255,255,0.45)" }}>
+            <div style={{ fontSize: 28, color: "#474e5e" }}>
               Recognize it, model it, then solve it.
             </div>
           )}
@@ -58,8 +58,8 @@ export default async function PrimerOpengraphImage({
               key={s}
               style={{
                 fontSize: 22,
-                color: "rgba(255,255,255,0.5)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                color: "#474e5e",
+                border: "1px solid #cbc9c5",
                 borderRadius: 999,
                 padding: "8px 18px",
               }}
@@ -69,8 +69,8 @@ export default async function PrimerOpengraphImage({
           ))}
         </div>
 
-        <div style={{ fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.45)" }}>
-          Mahayuddh — practice DSA with your people
+        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
+          Mahayuddh: learn DSA from zero, with your friends
         </div>
       </div>
     ),
