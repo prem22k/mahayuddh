@@ -75,6 +75,8 @@ export function explainSqlError(message: string): string {
   if (column) return `There's no column called ${column}. Check the spelling, and put text values inside 'single quotes'.`;
   const table = message.match(/no such table: (.+)/)?.[1];
   if (table) return `There's no table called ${table}. Check the spelling.`;
+  if (/cannot start a transaction within/.test(message)) return "There's a BEGIN without its COMMIT. Write COMMIT; after the last change, or nothing is saved.";
+  if (/no transaction is active/.test(message)) return "There's a COMMIT or ROLLBACK, but no BEGIN before it.";
   if (/ambiguous column name/.test(message)) return `${message}. Two tables have it, so write the table's name in front, like students.id.`;
   return message;
 }
