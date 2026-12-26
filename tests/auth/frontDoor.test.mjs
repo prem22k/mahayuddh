@@ -5,6 +5,7 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { inAppBrowser } from "../../lib/inAppBrowser.ts";
+import { cameForSomething } from "../../lib/auth/finishSignup.ts";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83";
@@ -36,6 +37,16 @@ it("leaves real browsers and home-screen apps alone", () => {
     "",
   ];
   for (const userAgent of real) assert.equal(inAppBrowser(userAgent), null, userAgent);
+});
+
+it("keeps the setup away from people who followed a link someone sent", () => {
+  const sent = [
+    "/c/7d1", "/b/7d1?via=x", "/a/7d1", "/u/asha", "/r/00abc", "/rewind", "/rewind?via=x",
+    "/squad/join/ABCDEFGH?ref=t", "/squad/s1/recaps/r1", "/squad/s1/rewind", "/squad/s1/seasons/s2",
+  ];
+  const plain = ["/home", "/squad", "/practice", "/practice/two-sum", "/learn/start", "/companies", "/rewinds", "/challenges"];
+  for (const next of sent) assert.equal(cameForSomething(next), true, next);
+  for (const next of plain) assert.equal(cameForSomething(next), false, next);
 });
 
 it("sends each event once, even when the page is left before the answer", async () => {

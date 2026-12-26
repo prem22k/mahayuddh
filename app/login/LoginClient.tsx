@@ -217,9 +217,8 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // First-run setup asks for the rest (starting point, LeetCode, squad). Someone
-  // joining by invite already has a squad to land in, so they skip it.
-  const choices = { inviteCode, answeredJoinForm: Boolean(inviteCode) };
+  // First-run setup asks for the rest (starting point, LeetCode, squad).
+  const choices = { inviteCode };
 
   // A share link's ?via= arrives inside ?next= (the page itself is behind the
   // login), so it is remembered here and consumed at signup (§56 Loop B).
