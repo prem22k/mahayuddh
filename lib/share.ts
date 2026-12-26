@@ -24,7 +24,9 @@ export type ShareArtifact =
   | { kind: "stuck"; id: string }
   // Wave D: the public approach projection at /a/[id]. Only ever minted for
   // visibility=public rows, next to the page that serves them.
-  | { kind: "approach"; id: string };
+  | { kind: "approach"; id: string }
+  // The year on /rewind: the id is the year.
+  | { kind: "rewind"; id: string };
 
 /** Stable, non-identifying attribution slug: "battle:9f3c…". */
 export function viaSlug(artifact: ShareArtifact): string {
@@ -51,6 +53,8 @@ export function artifactPath(artifact: ShareArtifact): string {
       return `/stuck/${artifact.id}`;
     case "approach":
       return `/a/${artifact.id}`;
+    case "rewind":
+      return "/rewind";
     case "squad":
       // A squad has no public page of its own; the invite route is the shareable
       // surface, and the token is appended by withVia, not here.
@@ -96,7 +100,7 @@ function splitHash(s: string): [string, string] {
  * the caller, so a slug with a space or an ampersand cannot break the URL.
  */
 export interface ShareTarget {
-  id: "whatsapp" | "linkedin" | "x" | "telegram";
+  id: "whatsapp" | "x" | "threads" | "linkedin" | "telegram" | "snapchat";
   label: string;
   href: string;
 }
@@ -111,9 +115,14 @@ export function shareTargets(url: string, text: string): ShareTarget[] {
       href: `https://wa.me/?text=${t}%20${u}`,
     },
     {
-      id: "telegram",
-      label: "Telegram",
-      href: `https://t.me/share/url?url=${u}&text=${t}`,
+      id: "x",
+      label: "X",
+      href: `https://x.com/intent/tweet?text=${t}&url=${u}`,
+    },
+    {
+      id: "threads",
+      label: "Threads",
+      href: `https://www.threads.com/intent/post?text=${t}&url=${u}`,
     },
     {
       id: "linkedin",
@@ -121,11 +130,16 @@ export function shareTargets(url: string, text: string): ShareTarget[] {
       href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
     },
     {
-      id: "x",
-      label: "X",
-      href: `https://x.com/intent/tweet?text=${t}&url=${u}`,
+      id: "telegram",
+      label: "Telegram",
+      href: `https://t.me/share/url?url=${u}&text=${t}`,
     },
     // Discord is deliberately absent: it has no public share intent, so the
     // only honest route is the copy-link button below.
   ];
+}
+
+/** Not in the list above: Snapchat's web link only works on computers. */
+export function snapchatTarget(url: string): ShareTarget {
+  return { id: "snapchat", label: "Snapchat", href: `https://www.snapchat.com/share?link=${encodeURIComponent(url)}` };
 }

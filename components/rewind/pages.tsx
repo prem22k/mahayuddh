@@ -1,5 +1,5 @@
 import React from "react";
-import type { Rewind } from "@/lib/rewind";
+import { solvedCount, type Rewind } from "@/lib/rewind";
 import { cn } from "@/lib/utils";
 import { LEFT, LINE, RIGHT, type Spread } from "./Book";
 import { beats, Pen, Stroke } from "./ink";
@@ -420,12 +420,13 @@ export function Slips({ slips, w }: { slips: Slip[]; w: number }) {
 /* ── 6. The report card ── */
 
 export function reportRows(r: Rewind): [string, string][] {
+  const solved = solvedCount(r);
   const rows: ([string, string] | null)[] = [
     ["Days present", String(r.present)],
     r.longestRun && r.longestRun.days >= 2 ? ["Longest run", many(r.longestRun.days, "day")] : null,
-    r.solved.total ? ["Questions solved", String(r.solved.total)] : null,
+    solved ? ["Questions solved", String(solved)] : null,
     // One question in each of six subjects has no best one.
-    r.topics[0]?.solved >= 2 ? ["Best subject", r.topics[0].name] : null,
+    solved && r.topics[0]?.solved >= 2 ? ["Best subject", r.topics[0].name] : null,
     r.question ? [questionLabel(r.question), r.question.title] : null,
     r.lessons ? ["Lessons read", String(r.lessons)] : null,
   ];
@@ -552,7 +553,7 @@ export function personalSpreads(r: Rewind, solveToday: React.ReactNode): Spread[
       ),
       figure: (w) => <Timetable r={r} w={w} />,
     },
-    r.solved.total >= 3 &&
+    solvedCount(r) >= 3 &&
       r.topics.length > 0 && {
         key: "marks",
         beats: 16,
@@ -574,15 +575,15 @@ export function personalSpreads(r: Rewind, solveToday: React.ReactNode): Spread[
       ),
       figure: (w) => <Slips slips={r.squad!.friends.slice(0, 4).map((f) => ({ name: f.name, field: "Days together", value: String(f.together) }))} w={w} />,
     },
+    // Four beats to read the stamp, then the notebook closes and gets its cover (Finale.tsx).
     r.present > 0 && {
       key: "report",
-      beats: 0,
-      under: true,
+      beats: 20,
       say: <ReportHead name={r.name} year={r.year} />,
       leftOnly: <Remarks>{r.remark}</Remarks>,
       figure: (w) => <ReportCard rows={reportRows(r)} remark={r.remark} year={r.year} w={w} />,
     },
-    blankPage(r.year, "The first line is yours.", solveToday),
+    r.present === 0 && blankPage(r.year, "The first line is yours.", solveToday),
   ];
   return spreads.filter((x) => x !== false);
 }

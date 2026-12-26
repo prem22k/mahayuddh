@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
       { source: "/primers", destination: "/learn/patterns", permanent: false },
       { source: "/patterns", destination: "/practice", permanent: false },
       { source: "/learn/sql/practice", destination: "/practice/sql", permanent: true },
+      // Short enough to type: printed at the foot of every shared cover.
+      { source: "/:year(20\\d\\d)", destination: "/rewind?via=cover%3A:year", permanent: false },
     ];
   },
   /**

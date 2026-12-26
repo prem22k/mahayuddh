@@ -5,6 +5,7 @@
     "soFar": true,
     "leetcode": "yes",
     "from": "2026-01-01",
+    "to": "2026-12-26",
     "days": {
       "2026-01-03": 4,
       "2026-02-06": 3,
@@ -167,6 +168,17 @@
       "on": "2026-09-14",
       "count": 11
     },
+    "longDay": {
+      "on": "2026-09-14",
+      "count": 11,
+      "of": 385
+    },
+    "clock": {
+      "days": 13,
+      "night": 0,
+      "early": 0
+    },
+    "submissions": 382,
     "weekdays": [
       18,
       20,
@@ -182,6 +194,7 @@
       "medium": 3,
       "hard": 2
     },
+    "sql": 0,
     "topics": [
       {
         "name": "Graph BFS / DFS",
@@ -252,6 +265,7 @@
     "soFar": true,
     "leetcode": "none",
     "from": "2026-11-12",
+    "to": "2026-12-26",
     "days": {
       "2026-11-12": 2,
       "2026-11-14": 1,
@@ -274,6 +288,17 @@
       "on": "2026-11-12",
       "count": 2
     },
+    "longDay": {
+      "on": "2026-12-20",
+      "count": 1,
+      "of": 9
+    },
+    "clock": {
+      "days": 9,
+      "night": 0,
+      "early": 0
+    },
+    "submissions": 0,
     "weekdays": [
       0,
       0,
@@ -289,6 +314,7 @@
       "medium": 3,
       "hard": 0
     },
+    "sql": 0,
     "topics": [
       {
         "name": "1D Dynamic Programming",
@@ -334,6 +360,7 @@
     "soFar": true,
     "leetcode": "prove",
     "from": "2026-10-02",
+    "to": "2026-12-26",
     "days": {
       "2026-10-02": 1,
       "2026-10-03": 1,
@@ -352,6 +379,17 @@
       "on": "2026-10-28",
       "count": 1
     },
+    "longDay": {
+      "on": "2026-10-28",
+      "count": 1,
+      "of": 5
+    },
+    "clock": {
+      "days": 5,
+      "night": 0,
+      "early": 0
+    },
+    "submissions": 0,
     "weekdays": [
       0,
       0,
@@ -367,6 +405,7 @@
       "medium": 0,
       "hard": 0
     },
+    "sql": 0,
     "topics": [],
     "lessons": 5,
     "question": null,
@@ -379,11 +418,19 @@
     "soFar": true,
     "leetcode": "none",
     "from": "2026-12-20",
+    "to": "2026-12-26",
     "days": {},
     "present": 0,
     "longestRun": null,
     "comeback": null,
     "busiest": null,
+    "longDay": null,
+    "clock": {
+      "days": 0,
+      "night": 0,
+      "early": 0
+    },
+    "submissions": 0,
     "weekdays": [
       0,
       0,
@@ -399,6 +446,7 @@
       "medium": 0,
       "hard": 0
     },
+    "sql": 0,
     "topics": [],
     "lessons": 0,
     "question": null,
