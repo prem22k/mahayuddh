@@ -11,5 +11,5 @@ export function BookPortrait({ name, className }: { name: string; className?: st
     sign.current ??= import("./blue").then((m) => m.portrait(place.current!));
     void sign.current.then((put) => put(name)).catch(() => {});
   }, [name]);
-  return <div ref={place} aria-hidden className={cn("shrink-0", className)} />;
+  return <div ref={place} aria-hidden className={cn("relative shrink-0", className)} />;
 }

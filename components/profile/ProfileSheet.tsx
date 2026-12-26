@@ -53,27 +53,25 @@ export function ProfileSheet({
 
   return (
     <article className="rounded-lg border border-hairline-strong bg-surface shadow-lifted">
-      <header className={cn(sheetPad, "flex items-start justify-between gap-3 sm:gap-8")}>
-        <div className="min-w-0 space-y-3">
-          <h1
-            className={cn(
-              "break-words font-display font-semibold tracking-[-0.015em] text-text-primary",
-              // "Venkatanarasimharaju" has to fit a phone in one piece.
-              /\S{18}/.test(record.name) ? "text-[23px]" : "text-[28px]",
-              "leading-[34px] md:text-[34px] md:leading-[41px]"
-            )}
-          >
-            {record.name}
-          </h1>
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3">
-              {record.avatar && <Avatar name={record.name} src={record.avatar} className="h-10 w-10" />}
-              <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">{actions}</div>
+      <header className={cn(sheetPad, "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 sm:gap-x-8 md:grid-rows-[auto_1fr]")}>
+        <h1
+          className={cn(
+            "break-words font-display font-semibold tracking-[-0.015em] text-text-primary max-md:col-span-2",
+            // "Venkatanarasimharaju" has to fit a phone in one piece.
+            /\S{18}/.test(record.name) ? "text-[23px]" : "text-[28px]",
+            "leading-[34px] md:text-[34px] md:leading-[41px]"
+          )}
+        >
+          {record.name}
+        </h1>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-3">
+            {record.avatar && <Avatar name={record.name} src={record.avatar} className="h-10 w-10" />}
+            <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>
           </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">{actions}</div>
         </div>
-        <BookPortrait name={record.name} className="-my-1 h-[132px] w-[104px] md:h-[164px] md:w-[132px]" />
+        <BookPortrait name={record.name} className="-my-1 h-[132px] w-[104px] md:col-start-2 md:row-span-2 md:row-start-1 md:h-[164px] md:w-[132px]" />
       </header>
 
       {any && (

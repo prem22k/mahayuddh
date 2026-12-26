@@ -38,18 +38,24 @@ export class BlueBook {
   }
 }
 
+/** CSS pixels around the small book for its shadow. */
+const ROOM = 30;
+
 /** The book standing still in `place`, turned enough to show its spine and its front. Gives back what puts a name on it. */
 export async function portrait(place: HTMLElement): Promise<(name: string) => void> {
   const book = await BlueBook.make();
   if (!book) return () => {};
   const { canvas } = book.body;
-  Object.assign(canvas.style, { width: "100%", height: "100%" });
+  // Drawn past the edges of its place, so that its shadow can fade out.
+  Object.assign(canvas.style, { position: "absolute", left: `${-ROOM}px`, top: `${-ROOM}px`, maxWidth: "none", pointerEvents: "none" });
   place.append(canvas);
   const draw = () => {
-    const [w, h] = [place.clientWidth, place.clientHeight];
-    if (!w || !h) return;
+    const tall = place.clientHeight;
+    if (!tall || !place.clientWidth) return;
+    const [w, h] = [place.clientWidth + ROOM * 2, tall + ROOM * 2];
+    Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` });
     book.body.fit(w, h, Math.min(3, window.devicePixelRatio || 1));
-    book.body.draw({ ...REST, x: w / 2, y: h / 2 - 3, scale: (h * 0.87) / COVER.height, turn: 25, lift: 9, shade: 0.32 }, w, h, { x: w / 2, y: h / 2, far: h * 7 });
+    book.body.draw({ ...REST, x: w / 2, y: h / 2 - 3, scale: (tall * 0.87) / COVER.height, turn: 25, lift: 9, shade: 0.32 }, w, h, { x: w / 2, y: h / 2, far: tall * 7 });
   };
   // Its place can get its size later than the book is ready, or another one when the window changes.
   new ResizeObserver(draw).observe(place);
