@@ -160,7 +160,7 @@ export function ProofView({
     <ArtifactFrame signInHref={signInHref} className="max-w-[1040px]">
       <MemberOnly>
         <Link href="/home" className={`mb-2 inline-flex min-h-[44px] items-center text-sm ${LINK}`}>
-          Back to Arena
+          Back to Home
         </Link>
       </MemberOnly>
 

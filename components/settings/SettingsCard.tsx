@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { SheetHeading, ruled } from "@/components/ui/Paper";
 import { cn } from "@/lib/utils";
 
@@ -73,25 +73,33 @@ export function SettingsSwitch({
   onToggle: () => void;
   label: string;
 }) {
+  // What it was when it was last pressed. The squash plays once the switch has really
+  // changed from that, so never on load and never while a slow save is still out.
+  const [from, setFrom] = useState<boolean | null>(null);
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
-      onClick={onToggle}
+      onClick={() => {
+        setFrom(on);
+        onToggle();
+      }}
       className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-end"
     >
       <span
         className={cn(
-          "inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors md:w-10",
+          "inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors duration-75 md:w-10",
           on ? "bg-text-primary" : "border border-hairline-strong bg-surface-overlay"
         )}
       >
         <span
           className={cn(
-            "h-4 w-4 rounded-full shadow-xs transition-transform",
-            on ? "translate-x-4 bg-canvas md:translate-x-5" : "h-3.5 w-3.5 bg-text-secondary"
+            // Track and knob swap light and dark. Fast, or the knob is lost halfway.
+            "h-4 w-4 rounded-full shadow-xs transition-[translate,background-color] duration-[200ms,75ms] ease-out",
+            on ? "translate-x-4 bg-canvas md:translate-x-5" : "scale-[0.875] bg-text-secondary",
+            from === !on && (on ? "animate-[squash-on_220ms_ease-out]" : "animate-[squash-off_220ms_ease-out]")
           )}
         />
       </span>

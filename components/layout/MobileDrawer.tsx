@@ -6,37 +6,54 @@ import { LogoMark } from "@/components/landing/Brand";
 import { usePathname } from "next/navigation";
 import { X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useRewindYear } from "@/hooks/useRewindYear";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled } from "@/components/ui/Paper";
 import { useShellCounts } from "./useShellCounts";
 import { openQuestionPicker } from "@/lib/questionPicker";
-import { isNavActive } from "./Sidebar";
+import { HOME, isNavActive, useNavGroups, type NavPlace } from "./Sidebar";
 
 /**
- * Mobile S2 drawer. The four primary sections live in the bottom tab bar, so
- * the drawer carries everything else: who you are, your squad, the secondary
- * sections, sheets, settings and sign out.
+ * Mobile S2 drawer: the whole menu, in the same groups as the sidebar, with
+ * your squad's name and yours beside their places. Below it are the things
+ * that aren't places in the menu: choosing a question, stuck requests, sheets,
+ * settings and sign out.
  */
 export function MobileDrawer({ onClose }: { onClose: () => void }) {
   const pathname = usePathname();
   const { profile, user, signOut } = useAuth();
   const { incomingChallenges, squadName, squadMemberCount, sheets } = useShellCounts();
   const [sheetsOpen, setSheetsOpen] = useState(true);
+  const groups = useNavGroups();
 
-  const rewindYear = useRewindYear();
   const displayName = profile?.username || user?.email?.split("@")[0] || "Squad Member";
-
-  const items = [
-    ...(rewindYear ? [{ name: `${rewindYear} Rewind`, href: "/rewind" }] : []),
-    { name: "Challenges", href: "/challenges", count: incomingChallenges },
-    { name: "Leaderboard", href: "/leaderboard" },
-    { name: "Notebook", href: "/notebook" },
-    { name: "Stuck requests", href: "/stuck" },
-  ];
+  const members = squadMemberCount === null ? "" : `, ${squadMemberCount} ${squadMemberCount === 1 ? "member" : "members"}`;
+  const notes: Record<string, string | null> = { "/squad": squadName && squadName + members, "/profile": displayName };
 
   const row = "flex min-h-[48px] items-center justify-between gap-3 px-4 text-[15px] font-semibold text-text-primary hover:bg-surface-raised";
+
+  const place = (p: NavPlace) => {
+    const Icon = p.icon;
+    return (
+      <Link
+        key={p.href}
+        href={p.href}
+        onClick={onClose}
+        aria-current={isNavActive(pathname, p) ? "page" : undefined}
+        className="group flex min-h-[44px] items-center gap-3 px-4 py-1.5 text-[15px] font-semibold leading-5 text-text-primary hover:bg-surface-raised aria-[current=page]:bg-primary-tint"
+      >
+        <Icon className={cn("h-6 w-6 text-text-tertiary group-aria-[current=page]:text-text-primary", p.gold && "[--ink:var(--primary)]")} />
+        <span className="min-w-0 flex-1">
+          {p.name}
+          {notes[p.href] && <span className="block truncate text-sm font-normal text-text-secondary">{notes[p.href]}</span>}
+        </span>
+        {p.href === "/profile" && <Avatar name={displayName} src={profile?.avatar_url} size="md" />}
+        {p.href === "/challenges" && incomingChallenges > 0 && (
+          <span className="rounded-xs bg-primary-tint px-1 text-sm tnum">{incomingChallenges} new</span>
+        )}
+      </Link>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -58,27 +75,19 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className={cn(ruled, "border-b border-hairline-strong")}>
-          <Link href="/profile" onClick={onClose} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-raised">
-            <Avatar name={displayName} src={profile?.avatar_url} size="lg" />
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold text-text-primary">{displayName}</span>
-              <span className="block text-sm text-text-secondary">Your profile</span>
-            </span>
-          </Link>
-          {squadName && (
-            <Link href="/squad" onClick={onClose} className="block px-4 py-3 hover:bg-surface-raised">
-              <span className="block truncate text-[15px] font-semibold text-text-primary">{squadName}</span>
-              {squadMemberCount !== null && (
-                <span className="block text-sm text-text-secondary tnum">
-                  {squadMemberCount} {squadMemberCount === 1 ? "member" : "members"}
-                </span>
-              )}
-            </Link>
-          )}
-        </div>
+        <nav className="pb-2" aria-label="Menu">
+          {place(HOME)}
+          {groups.map((group) => (
+            <div key={group.name} role="group" aria-label={group.name} className="mt-1 border-t border-hairline pt-2">
+              <div aria-hidden className="px-4 text-xs font-medium leading-5 text-text-tertiary">
+                {group.name}
+              </div>
+              {group.places.map(place)}
+            </div>
+          ))}
+        </nav>
 
-        <nav className={cn(ruled, "border-b border-hairline-strong")} aria-label="More">
+        <div className="divide-y divide-hairline border-y border-hairline-strong">
           {/* The header's button is hidden on phones; this is the way in from any page. */}
           <button
             type="button"
@@ -90,22 +99,15 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
           >
             Choose a question
           </button>
-          {items.map((item) => {
-            const active = isNavActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                aria-current={active ? "page" : undefined}
-                className={cn(row, active && "bg-primary-tint hover:bg-primary-tint")}
-              >
-                <span>{item.name}</span>
-                {item.count ? <span className="rounded-xs bg-primary-tint px-1 text-sm tnum">{item.count} new</span> : null}
-              </Link>
-            );
-          })}
-        </nav>
+          <Link
+            href="/stuck"
+            onClick={onClose}
+            aria-current={pathname === "/stuck" ? "page" : undefined}
+            className={cn(row, "aria-[current=page]:bg-primary-tint")}
+          >
+            Stuck requests
+          </Link>
+        </div>
 
         <button
           type="button"

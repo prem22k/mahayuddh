@@ -7,7 +7,7 @@ export default function FeedError({ error, reset }: { error: Error & { digest?: 
     <div className="p-12 text-center space-y-4" role="alert">
       <h2 className="text-base font-bold text-text-primary">Feed failed to load.</h2>
       <p className="text-xs text-text-secondary">Your squad&apos;s activity is safe. Retry to catch up on what happened.</p>
-      <button onClick={reset} className="px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-primary-hover text-xs font-bold cursor-pointer">
+      <button onClick={reset} className="px-4 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-hover text-xs font-bold cursor-pointer">
         Retry feed
       </button>
     </div>

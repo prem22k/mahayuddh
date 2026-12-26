@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/layout/AppShell";
+import { Toast } from "@/components/ui/Toast";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { SolvingProvider } from "@/components/providers/SolvingProvider";
 import { PwaRegister } from "@/components/PwaRegister";
@@ -100,6 +101,7 @@ export default function RootLayout({
             <AppShell>{children}</AppShell>
           </SolvingProvider>
         </AuthProvider>
+        <Toast />
         <PwaRegister />
       </body>
     </html>

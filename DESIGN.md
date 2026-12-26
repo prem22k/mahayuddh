@@ -440,7 +440,7 @@ set of cards. See The paper sheet kit.
    the viewer has made their own attempt or chooses to look.
 3. **Open loops stay visible.** An unbroken streak, an unanswered challenge,
    and a weekly goal at 7/10 are always one glance away (the sidebar user
-   card, the Arena side page, the mobile top bar).
+   card, the side page on Home, the mobile top bar).
 4. **Progressive disclosure.** The top level shows a title, a difficulty,
    who's involved, and one action. Runtime details, history, and edge cases
    expand on demand through tabs, disclosures, and hover previews.
@@ -454,7 +454,7 @@ set of cards. See The paper sheet kit.
 **Voice.** Plain, warm, and specific, the way a good teammate talks.
 Sentence case everywhere. Name actions with verbs ("Start battle",
 "Explain your approach", "Challenge Rahul"). Numbers carry units ("14m 22s",
-"7 of 10 solved"). Product nouns are Arena, Battle, Revenge (re-attempting a
+"7 of 10 solved"). Product nouns are Battle, Revenge (re-attempting a
 problem you failed), Squad, Streak, Proof, Approach, Pattern, Primer,
 Notebook, and Sheet. Never use jargon written to sound impressive; the
 banned list is under Do's and Don'ts.
@@ -492,11 +492,11 @@ for disabled controls only.
 **The hues.**
 
 - **Gold, `primary`: action and the highlighter.** A fill, never ink. Primary
-  buttons, the streak flame, the live-timer dot, the pattern to start next,
-  and, as `primary-tint`, the highlight behind key terms, the current box in
-  a figure and text selection.
+  buttons, the streak flame, the live-timer dot, the pattern to start next, the
+  solid part of the open place's menu icon, and, as `primary-tint`, the
+  highlight behind key terms, the current box in a figure and text selection.
 - **Gold as ink, `primary-ink`.** Gold text and icons (the `text-primary`
-  utility; `text-text-primary` is the navy ink): the active nav icon.
+  utility; `text-text-primary` is the navy ink).
 - **Pen blue, `pattern`: knowledge and links.** Pattern chips, lesson links
   and disclosures, list markers, figure pointers and outlines, the quiz and
   SQL task panels, the focus ring and the text caret.
@@ -549,7 +549,8 @@ for any other identity (people, squads, badges, labels).
 A school notebook: gold cover, ink spine like cloth tape, and a white name
 label with an M in Literata. It's "a textbook a student owns".
 
-- The only place the cover and spine appear outside the 2026 rewind.
+- The cover and spine appear only here, in the 2026 rewind, and in the menu's
+  Notebook icon, where the cover turns gold on the open page.
 - Beside the wordmark its box is about 1.35 times the font size (9px gap at
   18px text). On desktop, hovering that link peeks the cover open.
 - 16px uses its own drawing, on the pixel grid. Nothing is smaller.
@@ -597,10 +598,15 @@ at 1024px with the sidebar collapsed to icons.
 
 - **Sidebar**: 248px, `surface-raised`, with a `hairline-strong` right edge
   that the open section's tab cuts through. From top to bottom: the wordmark;
-  a search button showing "Search" and ⌘K; the primary nav (Arena, Learn,
-  Practice, Squad, Feed, Challenges, Leaderboard, Notebook); a quiet "Sheets"
+  a search button showing "Search" and ⌘K; the menu; a quiet "Sheets"
   group listing pinned roadmaps; and pinned to the bottom, the user card
-  (avatar, name, @handle, squad name, streak chip).
+  (avatar, name, @handle, squad name, streak chip), which opens your profile,
+  with Settings and Sign out under it.
+- **Menu**: Home, then three groups with quiet labels: Practise (Learn,
+  Practice, Companies), Friends (Squad, Feed, Challenges, Leaderboard) and You
+  (Profile, Notebook, Rewind). `components/layout/Sidebar.tsx` holds the list;
+  the drawer and the tab bar read it. On the icon rail a thin line stands in
+  for each label.
 - **Header**: 56px, `canvas` at 86% with an 8px blur and a hairline. The
   section name in `title` on the left; on the right, the LeetCode sync
   status, "Choose a question" when no battle runs, and the notification bell.
@@ -614,10 +620,12 @@ at 1024px with the sidebar collapsed to icons.
 **Mobile shell (390px).**
 
 - **Top bar**: 56px with the wordmark, the streak chip, search and the bell.
-  A menu button opens the slide-in drawer for everything outside the five
-  tabs.
-- **Tab bar**: 64px plus the safe area, five tabs (Arena, Learn, Practice,
-  Squad, Feed), icon over label.
+  A menu button opens the slide-in drawer: the whole menu in its groups, then
+  choosing a question, stuck requests, sheets, settings and sign out.
+- **Tab bar**: 64px plus the safe area, five tabs (Home, Learn, Practice,
+  Companies, Squad), 24px icon over label: what to do today, where to learn it
+  and practise it, the test it's for, and the friends to do it with. Feed isn't
+  a tab: it's empty until you have a squad, and Home shows its latest.
 - **Solve capsule**: a 52px bar floating 12px above the tab bar while a
   battle runs.
 - Touch targets are at least 44px. Multi-column layouts stack in priority
@@ -667,11 +675,17 @@ elements use a radius one step smaller than their container.
 **Share images.** Link previews are 1200×630 paper with ink sans-serif type. The
 site's own adds a sheet, the highlighter stroke and a sliding-window figure.
 
-**Icons.** Lucide, 1.5px stroke, 16px inline with text and 20px in
-navigation, always `currentColor`. The streak flame is the Lucide flame
-filled with `primary` when the streak is alive today, outlined in `primary`
-when today isn't done yet, and outlined in `text-tertiary` when the streak
-is broken. No emoji as icons.
+**Menu icons.** Drawn for this site (`components/layout/NavIcons.tsx`): things
+from a student's desk and school bag, all with one pen. A 24-unit grid, a 1.6
+line with round ends, level lines that climb a little to the right, and one part
+of each thing inked in solid. On the open page that part is gold and the thing
+is put to use: the lamp bends, the page turns. Under a mouse it does the same,
+in 160ms. A new place gets its own drawing, never a stock icon.
+
+**Other icons.** Lucide, 1.5px stroke, 16px inline with text, always
+`currentColor`. The streak flame is the Lucide flame filled with `primary` when
+the streak is alive today, outlined in `primary` when today isn't done yet, and
+outlined in `text-tertiary` when the streak is broken. No emoji as icons.
 
 **Avatars.** Always circles. The fallback is initials in `text-secondary`
 on `surface-overlay`. In a stack, avatars overlap by 8px with a 2px
@@ -694,6 +708,10 @@ dimensions; this section defines anatomy, states, and behavior.
   primary, or alone on screens with no gold action.
 - **Ghost button.** Tertiary actions, toolbar actions, and "Show all".
 - **Danger button.** Only inside confirmation dialogs ("Leave squad").
+- **Hold to delete.** For one small thing of your own: a note, a write-up, a
+  request for help. Hold for 700ms while red fills the button from the left.
+  Let go, slide off or scroll, and it drains back in 200ms. A toast says what
+  happened. If the reader needs a sentence of warning, ask in a dialog instead.
 - **Icon button.** 36px square (44px on mobile), ghost styling, and a
   tooltip naming the action.
 
@@ -705,8 +723,8 @@ dimensions; this section defines anatomy, states, and behavior.
   errors in `error` and a fix in plain words ("Handle not found on
   LeetCode. Check the spelling or skip it for now.").
 - **Segmented control.** 2–4 options for switching views of the same data
-  (This week / All time). The picked option is a `surface` key on a
-  `surface-overlay` track.
+  (This week / All time). The picked option is a `surface` key, 4px inside a
+  `surface-overlay` track. It slides to a new pick, front edge first.
 - **Filter chips.** A row of `chip-filter` items for narrowing a list.
   Selected is `surface-overlay` with `text-primary`.
 - **Search / ⌘K.** A trigger in the sidebar (and an icon in the mobile top
@@ -760,7 +778,7 @@ Every signed-in page is built from these. They live in `components/ui/Paper`,
   marks a finished chapter, and "Next: …" ends the page. Below 1024px the
   chapters are a row of chips. Use for courses, where reading order matters.
 
-The Arena is one sheet: today's question with its gold button, a side page of
+Home is one sheet: today's question with its gold button, a side page of
 what is waiting on you, and below a line, what is up next and the squad feed.
 
 ### Learning
@@ -865,9 +883,11 @@ Rows are ruled lines on a sheet, not boxes.
 
 ### Shell components
 
-- **Nav item.** 40px index tab in the sidebar. The open section's tab is cut
-  from the page: `canvas` fill, `hairline-strong` edge, no right border, 600
-  weight, gold-ink icon. Hover is `surface-overlay`.
+- **Nav item.** 36px index tab in the sidebar with a 20px icon: 32px in a window
+  under 760px tall, so the whole menu fits a small laptop, and 44px on the icon
+  rail. The open section's tab is cut from the page: `canvas` fill,
+  `hairline-strong` edge, no right border, 600 weight, ink icon with its solid
+  part in gold. Hover is `surface-overlay`.
 - **Sidebar user card.** Avatar, name, @handle, squad name, and the streak
   chip. It's an open loop: when today isn't done, the chip shows the outlined
   flame and the line reads "Solve today to keep 14".
@@ -892,7 +912,9 @@ Rows are ruled lines on a sheet, not boxes.
   and the overlay shadow over `scrim`, 520–640px wide. Composers and pickers
   dock to the bottom as a sheet with a grab handle below 768px. Esc and the
   scrim close it.
-- **Popover.** `surface`, `hairline-strong`, `lg`, lifted.
+- **Popover.** `surface`, `hairline-strong`, `lg`, lifted. It grows out of the
+  button that opened it. A row's ⋯ menu (`OverflowMenu`) takes the focus, moves
+  with the arrow keys, and gives the focus back when it closes.
 - **Command palette (⌘K).** A 640px modal anchored 20% from the top. Input at
   the top, filter row, results in named groups on `surface-raised` strips; the
   active row is `primary-tint` with a return-key hint.
@@ -905,20 +927,28 @@ Rows are ruled lines on a sheet, not boxes.
   a `title` heading, one or two lines (15/24, `text-secondary`, up to 56ch)
   saying what will appear here and how, then the action.
 - **Loading** uses `surface-raised` skeletons with `md` corners that match the
-  final layout and fade once every 1.6s. A spinner is only for short actions.
+  final layout and fade once every 1.6s. When a list inside a page arrives, its
+  skeleton is wiped off from left to right, never over data we already had. A
+  spinner is only for short actions. A button that asks several sites counts
+  the answers ("2 of 3 checked"). Never show a made-up percentage.
 - **Errors** are an `error-tint` box (`lg`, 12×16px) with the message in
   `text-primary`, what to do in human words, and a secondary "Try again".
   Never show provider error strings.
-  retry. Never show provider error strings.
 
 ### Motion
 
 - **Micro-interactions.** 120–160ms ease-out for hovers and presses, 200ms
-  for disclosures, and 240ms for modals and sheets (fade plus an 8px rise).
+  for disclosures and menus, and 240ms for modals and sheets (an 8px rise). A
+  panel is solid within 100ms, so its words never show over the page's words.
+  Modals and menus close at once.
+- **Switch.** The knob stretches as it sets off, then settles.
+- **Pen tick.** Mark a question solved and the tick is written the way a
+  teacher does it: a short press down, a breath, a quick flick past the ring,
+  then it settles inside. 300ms, only for that press, never when a page opens.
 - **Live timer.** Ticks once per second with tabular digits. No pulsing
   text, only the 2s gold dot pulse.
-- **Reduced motion.** Respect `prefers-reduced-motion`: swap every motion
-  for an opacity fade of 120ms or less.
+- **Reduced motion.** Respect `prefers-reduced-motion`: things are simply
+  there, with no fade instead. Nothing may wait for an animation to end.
 
 ### Landing page
 
@@ -963,10 +993,12 @@ pages on a laptop, one on a phone).
   percentiles or comparisons, and nothing that singles out who did less: a
   squad's register is in joining order. With nothing to show it is a cover and
   a blank first page.
-- **Season.** From 15 December to 15 January, Home, the menu and the squad page
-  point to it. On Home it's the notebook itself, lying half under the first
-  sheet (the squad's beside it on a laptop), until the reader hides it; then
-  it's a row in "Waiting on you". Nothing else on Home may look like this.
+- **Season.** From 15 December to 15 January, Home and the squad page point to
+  it, and the menu shows its year and the icon's gold. The rest of the year
+  it's only a place in the menu. On Home it's the notebook itself, lying half
+  under the first sheet (the squad's beside it on a laptop), until the reader
+  hides it; then it's a row in "Waiting on you". Nothing else on Home may look
+  like this.
 
 ### Profile
 

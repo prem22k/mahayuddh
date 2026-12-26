@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { PatternChip } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { Skeleton } from "@/components/ui/States";
 import { NoteBody } from "@/components/notebook/RichText";
 import { VisibilityTag, shortAgo } from "@/components/notebook/noteMeta";
@@ -34,7 +35,7 @@ export function NoteReader({
   problem: NoteProblem | null;
   isOwner: boolean;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
   onRetryBody: () => void;
   shareName: string;
   onShareNameChange: (v: string) => void;
@@ -92,9 +93,7 @@ export function NoteReader({
             Share with one person
           </Button>
         )}
-        <Button variant="ghost" className={tap} onClick={onDelete}>
-          Delete
-        </Button>
+        <HoldButton ask="Delete this note?" done="Note deleted." onHeld={onDelete} className="-mr-3 ml-auto" />
       </div>
       {isOwner && shareOpen && (
         <form

@@ -9,7 +9,7 @@ export default function ApproachNotFound() {
       body="This approach doesn't exist, or its author made it private or deleted it."
       actions={[
         { label: "Back to practice", href: "/practice", primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );

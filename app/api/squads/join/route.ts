@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   const body = (parsed.value ?? {}) as Record<string, unknown>;
   const code = typeof body.invite_code === "string" ? body.invite_code.trim().toUpperCase() : "";
   if (!/^[A-Z0-9]{8}$/.test(code)) {
-    return NextResponse.json({ error: "Invite code looks wrong — 8 letters/digits." }, { status: 400 });
+    return NextResponse.json({ error: "Invite code looks wrong. It is 8 letters or digits." }, { status: 400 });
   }
 
   const { data: squad } = await supabase.from("squads").select("*").eq("invite_code", code).maybeSingle();
