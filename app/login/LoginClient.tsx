@@ -31,6 +31,7 @@ import {
   trackSignupCompleted,
 } from "@/lib/auth/finishSignup";
 import type { OAuthProviderId } from "@/lib/auth/providers";
+import { SendAgain } from "@/components/auth/SendAgain";
 import { SocialSignIn, providerLabel } from "@/components/auth/SocialSignIn";
 import { cn } from "@/lib/utils";
 import { SwitchTabs } from "@/components/ui/Paper";
@@ -328,10 +329,13 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  // Social sign-in. Every provider returns through /auth/callback (code
-  // exchange) to /auth/finish, which sets up a new account exactly like email
-  // signup and sends a returning one on to ?next=. The Join choices are saved
-  // first because this page is left behind.
+  // Every provider and every confirmation email returns through /auth/callback
+  // to /auth/finish, which sets up a new account and sends a returning one on
+  // to ?next=.
+  const returnUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/auth/finish?next=${encodeURIComponent(nextPath)}`)}`;
+
+  // Social sign-in. The Join choices are saved first because this page is left
+  // behind.
   const startOAuth = async (provider: OAuthProviderId) => {
     setAlertsFirst(true);
     setErrorMsg(null);
@@ -344,13 +348,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
         provider,
       });
     }
-    const finish = `/auth/finish?next=${encodeURIComponent(nextPath)}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
-      },
-    });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: returnUrl } });
     if (error) {
       console.warn("OAuth start failed:", error.message);
       setOauthBusy(null);
@@ -424,13 +422,12 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
           nextPath,
           provider: "email",
         });
-        const finish = `/auth/finish?next=${encodeURIComponent(nextPath)}`;
         const { data: authData, error: authError } = await supabase.auth.signUp({
           email: emailAddr,
           password,
           options: {
             data: { username: handle },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
+            emailRedirectTo: returnUrl,
           },
         });
 
@@ -483,6 +480,23 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
       const message = err instanceof Error ? err.message : "An unexpected error occurred.";
       setErrorMsg(message);
       setLoading(false);
+    }
+  };
+
+  const sendConfirmationAgain = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: confirmEmail ?? "",
+      options: { emailRedirectTo: returnUrl },
+    });
+    // One sentence whatever went wrong: the provider's own says more about the address than it should.
+    if (error) {
+      console.warn("confirmation resend failed:", error.message);
+      setErrorMsg("Couldn't send it again. Wait a minute, then try once more.");
+    } else {
+      setSuccessMsg("Sent again. Open the newest email.");
     }
   };
 
@@ -609,12 +623,24 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
             </div>
           </>
         ) : confirmEmail ? (
-          <div role="status" className="mt-3 text-[15px] leading-6 text-text-secondary">
-            <p>Account created. We sent a confirmation link to</p>
-            <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
-            <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+          <div className="mt-3 text-[15px] leading-6 text-text-secondary">
+            <div role="status">
+              <p>Account created. We sent a confirmation link to</p>
+              <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
+              <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+            </div>
+            <p className="mb-4 mt-3">Not there? Look in your spam folder, or send it again.</p>
             {alerts}
-            <button type="button" onClick={() => setConfirmEmail(null)} className={cn(linkCls, "mt-3 text-sm")}>
+            <SendAgain onSend={sendConfirmationAgain} />
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEmail(null);
+                setErrorMsg(null);
+                setSuccessMsg(null);
+              }}
+              className={cn(linkCls, "mt-2 text-sm")}
+            >
               Use a different email
             </button>
           </div>
