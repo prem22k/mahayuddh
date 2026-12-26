@@ -415,10 +415,8 @@ function Challenges() {
           initialBeatSec={composer.initialBeatSec}
           passParent={composer.passParent}
           onClose={() => setComposer(null)}
-          onSent={(s) => {
-            void suggestionsQuery.setData((current) => [s, ...(current ?? [])]);
-            void invalidate("challenges-for-slug", "ranked-feed", "home-squad");
-          }}
+          // The sheet has already read the list again.
+          onSent={() => void invalidate("challenges-for-slug", "ranked-feed", "home-squad")}
         />
       )}
     </div>
