@@ -16,7 +16,7 @@ const nextOf = async (searchParams: Props["searchParams"]) => {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const next = await nextOf(searchParams);
   const image = previewImage(next);
-  if (!image) return {};
+  if (!image) return { title: "Sign in" };
   const name = door(next)?.title ?? "a squad invite";
   // A link to your own year asks its question in the title, a shared year under it. The others keep the site's own line.
   const ownYear = image.startsWith("/rewind/");

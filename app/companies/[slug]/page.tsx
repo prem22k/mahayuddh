@@ -17,7 +17,7 @@ export const generateStaticParams = () => COMPANIES.map((c) => ({ slug: c.slug }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const c = companyBySlug((await params).slug);
-  return c ? { title: `${c.name} hiring test | Mahayuddh`, description: `${c.test}: rounds, timings and what to practise. ${c.summary}` } : {};
+  return c ? { title: `${c.name} hiring test`, description: `${c.test}: rounds, timings and what to practise. ${c.summary}` } : {};
 }
 
 const titles = TITLES as unknown as Record<string, [number, string, string]>;

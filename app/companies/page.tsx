@@ -5,7 +5,7 @@ import { ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
 import { codingLine, COMPANIES } from "@/content/companies";
 
 export const metadata: Metadata = {
-  title: "Companies | Mahayuddh",
+  title: "Companies",
   description: "What each hiring test looks like, and what to practise for it.",
 };
 

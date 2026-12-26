@@ -4,7 +4,7 @@ import { Crumbs } from "@/components/learn/Crumbs";
 import { StuckBoardSkeleton } from "@/components/skeletons/StuckSkeleton";
 
 export const metadata = {
-  title: "Stuck requests | Mahayuddh",
+  title: "Stuck requests",
   description: "Help at the level someone asked for, no more.",
 };
 

@@ -116,7 +116,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const { card, facts, exists } = await loadCard(id);
-  if (!exists) return { title: "Battle not found | Mahayuddh" };
+  if (!exists) return { title: "Battle not found" };
 
   const solved = card.solvedSec != null ? formatDuration(card.solvedSec) : null;
   const who = card.ownerUsername ? `@${card.ownerUsername}` : "Someone";

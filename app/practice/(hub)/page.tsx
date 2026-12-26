@@ -4,7 +4,7 @@ import { outlines } from "@/lib/learn";
 import { patternEntries } from "@/lib/practice";
 
 export const metadata: Metadata = {
-  title: "Practice | Mahayuddh",
+  title: "Practice",
   description: "Every DSA pattern with its own practice questions, easiest first, and hints that open one at a time.",
 };
 

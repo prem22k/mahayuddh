@@ -3,7 +3,7 @@ import { SqlTab } from "@/components/practice/SqlTab";
 import { sqlEntries } from "@/lib/practice";
 
 export const metadata: Metadata = {
-  title: "SQL practice | Mahayuddh",
+  title: "SQL practice",
   description: "Every free LeetCode database question, in the order a beginner can solve them, with hints that open one at a time.",
 };
 
