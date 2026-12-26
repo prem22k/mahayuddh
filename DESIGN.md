@@ -956,8 +956,10 @@ pages on a laptop, one on a phone).
   percentiles or comparisons, and nothing that singles out who did less: a
   squad's register is in joining order. With nothing to show it is a cover and
   a blank first page.
-- **Season.** Home, the menu and the squad page point to it from 1 December to
-  31 January; Home stops once the report card has been reached.
+- **Season.** From 15 December to 15 January, Home, the menu and the squad page
+  point to it. On Home it's the notebook itself, lying half under the first
+  sheet (the squad's beside it on a laptop), until the reader hides it; then
+  it's a row in "Waiting on you". Nothing else on Home may look like this.
 
 ### Shared pictures
 

@@ -241,10 +241,11 @@ describe("fixtures", () => {
   });
 });
 
-it("looks back on this year from 1 December, and points to it until 31 January, on Indian days", () => {
+it("looks back on this year from 1 December, and points to it from 15 December to 15 January, on Indian days", () => {
   const seen = (iso) => [rewindYear(Date.parse(iso)), rewindSeason(Date.parse(iso))];
   assert.deepEqual(seen("2026-11-30T23:59:00+05:30"), [2025, false]);
-  assert.deepEqual(seen("2026-12-01T00:00:00+05:30"), [2026, true]);
-  assert.deepEqual(seen("2027-01-31T23:59:00+05:30"), [2026, true]);
-  assert.deepEqual(seen("2027-02-01T00:00:00+05:30"), [2026, false]);
+  assert.deepEqual(seen("2026-12-01T00:00:00+05:30"), [2026, false]);
+  assert.deepEqual(seen("2026-12-15T00:00:00+05:30"), [2026, true]);
+  assert.deepEqual(seen("2027-01-15T23:59:00+05:30"), [2026, true]);
+  assert.deepEqual(seen("2027-01-16T00:00:00+05:30"), [2026, false]);
 });
