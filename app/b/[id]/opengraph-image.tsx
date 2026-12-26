@@ -1,4 +1,5 @@
-import { legible, previewPaper } from "@/components/share/PreviewPaper";
+import { previewPaper } from "@/components/share/PreviewPaper";
+import { legible } from "@/lib/pictureText";
 import { getServiceClient } from "@/lib/supabase/service";
 import { buildPublicCard } from "@/lib/battleCard";
 import { shownSolveSec } from "@/lib/format";

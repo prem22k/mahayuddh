@@ -1,4 +1,5 @@
-import { cut, legible, penNumbers, previewPaper } from "@/components/share/PreviewPaper";
+import { penNumbers, previewPaper } from "@/components/share/PreviewPaper";
+import { cut, legible } from "@/lib/pictureText";
 import { getPublicRecap } from "@/lib/data/recapPublic";
 
 export const alt = "A weekly squad practice recap on Mahayuddh";

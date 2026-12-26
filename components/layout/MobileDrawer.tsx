@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/landing/Brand";
 import { usePathname } from "next/navigation";
 import { X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRewindYear } from "@/hooks/useRewindYear";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled } from "@/components/ui/Paper";
@@ -24,12 +25,14 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
   const { incomingChallenges, squadName, squadMemberCount, sheets } = useShellCounts();
   const [sheetsOpen, setSheetsOpen] = useState(true);
 
+  const rewindYear = useRewindYear();
   const displayName = profile?.username || user?.email?.split("@")[0] || "Squad Member";
 
   const items = [
     { name: "Challenges", href: "/challenges", count: incomingChallenges },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Notebook", href: "/notebook" },
+    ...(rewindYear ? [{ name: "Rewind", href: "/rewind" }] : []),
     { name: "Stuck requests", href: "/stuck" },
   ];
 

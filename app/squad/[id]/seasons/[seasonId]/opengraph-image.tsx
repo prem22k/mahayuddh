@@ -1,4 +1,5 @@
-import { cut, legible, penNumbers, previewPaper } from "@/components/share/PreviewPaper";
+import { penNumbers, previewPaper } from "@/components/share/PreviewPaper";
+import { cut, legible } from "@/lib/pictureText";
 import { getSeasonResult } from "@/lib/data/seasonResult";
 
 export const alt = "A squad season result on Mahayuddh";

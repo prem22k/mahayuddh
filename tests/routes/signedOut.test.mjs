@@ -35,6 +35,8 @@ it("names what is behind the door", () => {
     "/b/abc": "a solve",
     "/a/abc": "an approach",
     "/squad/s1/recaps/r1": "a squad recap",
+    "/rewind": "your year in a notebook",
+    "/squad/s1/rewind": "a squad's year in a notebook",
     "/squad/s1/seasons/s2": "a season result",
   };
   for (const [next, title] of Object.entries(cases)) {

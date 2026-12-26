@@ -29,6 +29,8 @@ jobs:
       # The session gate's page list must match app/ (lib/appRoutes.ts).
       - run: npm run test:routes
       - run: npm run test:primers
+      # The year in review: only what was recorded (lib/rewind.ts).
+      - run: npm run test:rewind
       # The password-reset form's email-link gate (lib/auth/emailLinkSession.ts).
       - run: npm run test:auth
       - run: npm run test:notifications
