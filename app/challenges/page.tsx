@@ -13,7 +13,7 @@ import {
 } from "@/lib/data/suggestions";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { logFeedEvent } from "@/lib/data/feed";
-import { getSquadProfiles } from "@/lib/data/profiles";
+import { getSquadMates } from "@/lib/data/squads";
 import { orderChainOldestFirst } from "@/lib/chains";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
@@ -27,7 +27,7 @@ import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
 import type { ProblemMeta } from "@/components/challenges/ChallengePass";
 import { ChallengeRow, type RowAction } from "@/components/challenges/ChallengeRow";
 import type { OverflowItem } from "@/components/practice/OverflowMenu";
-import { Suggestion, Profile, Difficulty } from "@/types/database";
+import { Suggestion, Difficulty } from "@/types/database";
 import { track } from "@/lib/analytics";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
@@ -47,7 +47,6 @@ const EMPTY: Record<TabKey, { heading: string; body: string }> = {
 
 // Stable empty values: a fresh [] per render would re-run every memo.
 const NO_SUGGESTIONS: Suggestion[] = [];
-const NO_PROFILES: Profile[] = [];
 const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
 
 /** What the composer opens with: a fresh challenge, a URL prefill, or a pass-on. */
@@ -85,20 +84,20 @@ function Challenges() {
   const suggestionsQuery = useCachedQuery(["suggestions"], getSuggestions, { freshForMs: 10_000 });
   const suggestions = suggestionsQuery.data ?? NO_SUGGESTIONS;
 
-  const profilesQuery = useCachedQuery(["squad-profiles"], () => getSquadProfiles());
-  const profiles = profilesQuery.data ?? NO_PROFILES;
-  // Profiles must be in before the composer mounts, or its recipient default is empty.
-  const profilesReady = profilesQuery.data !== undefined;
+  // Named after "my-squads", so joining or leaving a squad refreshes it too.
+  const matesQuery = useCachedQuery(["my-squads", "mates"], getSquadMates);
+  // Mates must be in before the composer mounts, or its recipient default is empty.
+  const mates = matesQuery.data;
 
   const loading = suggestionsQuery.isLoading;
   const loadError =
     (suggestionsQuery.error && suggestionsQuery.data === undefined) ||
-    (profilesQuery.error && profilesQuery.data === undefined)
+    (matesQuery.error && mates === undefined)
       ? "Couldn't load challenges. Check your connection and try again."
       : null;
   const handleRetry = () => {
     void suggestionsQuery.refresh();
-    void profilesQuery.refresh();
+    void matesQuery.refresh();
   };
 
   // Honor ?to=<user_id> (leaderboard), ?problem=&title=&difficulty=&time=
@@ -133,12 +132,12 @@ function Challenges() {
   // Apply the prefill once the load that may supply its parent has finished,
   // then clear it so a later reload does not reopen a closed composer.
   useEffect(() => {
-    if (!urlPrefill || loading || !profilesReady || suggestionsQuery.data === undefined || !user?.id) return;
+    if (!urlPrefill || loading || !mates || suggestionsQuery.data === undefined || !user?.id) return;
     const prefill = urlPrefill;
     const parent = prefill.passId ? suggestions.find((s) => s.id === prefill.passId) : undefined;
     setComposer(parent ? { passParent: parent } : prefill);
     setUrlPrefill(null);
-  }, [urlPrefill, loading, profilesReady, suggestionsQuery.data, user?.id, suggestions]);
+  }, [urlPrefill, loading, mates, suggestionsQuery.data, user?.id, suggestions]);
 
   // No. and pattern for every listed problem, one batched catalog read.
   // Decoration only: a failed lookup leaves them off.
@@ -406,11 +405,11 @@ function Challenges() {
         </div>
       </div>
 
-      {composer && profilesReady && (
+      {composer && mates && (
         <SendChallengeModal
           // Remount per opening so a pass-on never inherits a previous draft.
           key={composer.passParent?.id ?? `new-${composer.initialTo ?? ""}-${composer.initialProblem?.slug ?? ""}`}
-          profiles={profiles}
+          mates={mates}
           initialTo={composer.initialTo}
           initialProblem={composer.initialProblem}
           initialBeatSec={composer.initialBeatSec}

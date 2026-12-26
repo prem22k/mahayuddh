@@ -250,6 +250,44 @@ export async function getActiveSquadMembers(): Promise<
   );
 }
 
+/**
+ * Everyone who shares a squad with you, in any of your squads, each once: who
+ * a challenge can go to. Asks for your squads by id, because the members of a
+ * public squad you're not in are readable too.
+ */
+export async function getSquadMates(): Promise<{ id: string; username: string }[]> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const { data: mine, error: mErr } = await supabase
+    .from("squad_members")
+    .select("squad_id")
+    .eq("user_id", user.id);
+  if (mErr) {
+    throw new DataError("squads", "Couldn't load your squad mates. Retry.", { cause: mErr });
+  }
+  if (!mine?.length) return [];
+
+  const { data, error } = await supabase
+    .from("squad_members")
+    .select("user_id, profile:user_id (username)")
+    .in("squad_id", mine.map((m) => m.squad_id))
+    .neq("user_id", user.id);
+  if (error) {
+    throw new DataError("squads", "Couldn't load your squad mates. Retry.", { cause: error });
+  }
+
+  const names = new Map(
+    ((data ?? []) as unknown as { user_id: string; profile: { username: string } | null }[]).map(
+      (m) => [m.user_id, m.profile?.username ?? "member"] as const
+    )
+  );
+  return Array.from(names, ([id, username]) => ({ id, username })).sort((a, b) =>
+    a.username.localeCompare(b.username)
+  );
+}
+
 /** Active member ids of one squad (not all profiles). */
 export async function getSquadMemberIds(squadId: string): Promise<string[]> {
   const supabase = createClient();

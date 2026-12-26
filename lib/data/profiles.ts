@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
 import { Profile } from "@/types/database";
-import { DataError } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
@@ -8,32 +7,6 @@ import { PUBLIC_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
 // The column lists live in profileColumns.ts so server routes and /api/health
 // can import them without this browser module.
 export { PUBLIC_PROFILE_COLUMNS, OWN_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
-
-/**
- * Every public profile, not one squad's: despite the name there is no squad
- * filter here. Callers that mean "my squad" must narrow by member ids
- * (getSquadMemberIds) and treat an empty id list as "not known yet".
- */
-export async function getSquadProfiles(opts?: {
-  limit?: number;
-  offset?: number;
-}): Promise<Profile[]> {
-  const supabase = createClient();
-  let query = supabase
-    .from("profiles")
-    .select(PUBLIC_PROFILE_COLUMNS, { count: "exact" })
-    .order("contest_rating", { ascending: false, nullsFirst: false });
-  if (opts?.limit != null) query = query.range(opts.offset ?? 0, (opts.offset ?? 0) + opts.limit - 1);
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new DataError("profiles", "Couldn't load squad profiles. Check your connection and retry.", { cause: error });
-  }
-  if (!data || data.length === 0) return [];
-
-  return data as Profile[];
-}
 
 export async function getProfileByLeetcodeUsername(leetcodeUsername: string): Promise<Profile | null> {
   const supabase = createClient();

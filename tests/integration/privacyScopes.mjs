@@ -9,6 +9,8 @@
  * app's real lib/data functions as a signed-in user (see _libLoader.mjs):
  *
  *   - getSuggestions(): only challenges you sent or received
+ *   - getSquadMates() (who a challenge can go to): only people who share a
+ *     squad with you, even when a stranger's squad is public
  *   - getSquadProblemStatuses(): only the member ids it was given
  *   - getDiscussions(): each feed tab gets its own threads, and another
  *     squad's squad-only thread is never readable
@@ -36,6 +38,7 @@ if (!url || !anonKey || !serviceKey) throw new Error("missing supabase env");
 const db = createClient(url, serviceKey, { auth: { persistSession: false } });
 
 const { getSuggestions } = await import("@/lib/data/suggestions");
+const { getSquadMates } = await import("@/lib/data/squads");
 const { getSquadProblemStatuses } = await import("@/lib/data/sheets");
 const { getDiscussions, getRecentFeed } = await import("@/lib/data/feed");
 
@@ -132,6 +135,16 @@ try {
     check("getSuggestions returns the challenges Alice sent and received", sorted(ids), sorted([aToB, bToA]));
     check("getSuggestions leaves out strangers' challenges", ids.includes(cToD), false);
   });
+
+  // ── getSquadMates: everyone in your squads, once, and nobody else ────────
+  const [eve, finn, gita, hari] = [await makeUser(5), await makeUser(6), await makeUser(7), await makeUser(8)];
+  await makeSquad([eve, finn], 3);
+  await makeSquad([eve, finn, gita], 4);
+  await db.from("squads").update({ visibility: "public" }).eq("id", await makeSquad([hari], 5));
+  await as(eve, async () => {
+    check("getSquadMates lists each person in your squads once", sorted((await getSquadMates()).map((m) => m.id)), sorted([finn.id, gita.id]));
+  });
+  await as(hari, async () => check("getSquadMates is empty when you're alone in your squad", await getSquadMates(), []));
 
   // ── getSquadProblemStatuses: only the given members ──────────────────────
   const slug = `${tag}-two-sum`;
