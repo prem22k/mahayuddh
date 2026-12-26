@@ -9,6 +9,8 @@
   perspective: 2400px;
   -webkit-user-select: none;
   user-select: none;
+  /* Two quick taps are two presses, not a zoom. */
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 

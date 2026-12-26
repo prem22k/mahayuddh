@@ -47,6 +47,8 @@ export interface Card {
   colours: Colours;
   /** The picture in words, for someone who can't see it. */
   label: string;
+  /** How long it takes to come in, in ms. */
+  moves: number;
   /** The words of a post with this picture. The link comes after them. */
   caption: string;
   /** Left out for the book, which is a live cover. */
@@ -54,7 +56,8 @@ export interface Card {
   file: () => Promise<File | null>;
 }
 
-function cardsOf({ data, title, token }: Ending, host: string): Card[] {
+function cardsOf({ data, title, token }: Ending): Card[] {
+  const { host } = window.location;
   const cover = coverOf(data, title);
   const look = lookOf(cover);
   const name = (id: string) => `mahayuddh-${data.year}-${id}.jpg`;
@@ -64,6 +67,7 @@ function cardsOf({ data, title, token }: Ending, host: string): Card[] {
     line: title.why,
     colours: { table: tableNow(look), print: `rgb(${paintsOf(look).print.join(" ")})` },
     label: sayCover(cover),
+    moves: 0,
     caption: bookCaption(data.year, title),
     file: async () => {
       const own = await coverFile(yearPlate(cover, "story", host), look, "story", name("book"));
@@ -76,6 +80,23 @@ function cardsOf({ data, title, token }: Ending, host: string): Card[] {
   const withFile = (card: Omit<Card, "file"> & { drawn: Drawn }): Card => ({ ...card, file: () => cardFile(card.drawn, name(card.id)) });
   // The book stands in the middle, so there is something to find on both sides.
   return [...(board ? [withFile(board)] : []), book, ...(news ? [withFile(news)] : [])];
+}
+
+const kept = new WeakMap<Ending, Card[]>();
+/** The cards of an ending, the same ones every time, so that what was made for them is found again. */
+function cardsFor(ending: Ending): Card[] {
+  const cards = kept.get(ending) ?? cardsOf(ending);
+  kept.set(ending, cards);
+  return cards;
+}
+
+/** Loads the photos and makes the pictures before the end is reached: on a phone that takes long enough to stop the show. */
+export async function getReady(ending: Ending) {
+  const cards = cardsFor(ending);
+  for (const card of cards) {
+    await fileFor(cards, card);
+    await new Promise((rest) => setTimeout(rest, 100));
+  }
 }
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -95,7 +116,7 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
   const reduced = useReducedMotion();
   const { data, title, token } = ending;
   const [host] = useState(() => window.location.host);
-  const cards = useMemo(() => cardsOf(ending, host), [ending, host]);
+  const cards = cardsFor(ending);
   const bookAt = cards.findIndex((c) => c.id === "book");
   const [at, setAt] = useState(bookAt);
   const card = cards[at];
@@ -144,12 +165,16 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
 
   // A card starts when most of it can be seen: when it is swiped to, or at once on a wide screen.
   const [shown, setShown] = useState<ReadonlySet<number>>(new Set());
+  const cameAt = useRef(new Map<number, number>());
+  /** Cards that a press has brought all the way in. */
+  const [settled, setSettled] = useState<ReadonlySet<number>>(new Set());
   useEffect(() => {
     if (!landed) return;
     const slides = [...deck.current!.children];
     const sight = new IntersectionObserver(
       (all) => {
         const now = all.filter((e) => e.isIntersecting).map((e) => slides.indexOf(e.target));
+        for (const i of now) if (!cameAt.current.has(i)) cameAt.current.set(i, performance.now());
         if (now.length) setShown((was) => new Set([...was, ...now]));
       },
       { threshold: 0.6 }
@@ -158,16 +183,47 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
     return () => sight.disconnect();
   }, [landed]);
 
+  /** As on the pages before: the first press ends what is moving, and the next one goes on, round and round the cards. */
+  const press = (by: 1 | -1) => {
+    if (!landed) return setLanded(true);
+    const moving = cards.flatMap((c, i) => ((shown.has(i) ? performance.now() - cameAt.current.get(i)! < c.moves : i === at && c.moves) && !settled.has(i) ? [i] : []));
+    if (by > 0 && !still && !reduced && moving.length) return setSettled(new Set([...settled, ...moving]));
+    go((at + by + cards.length) % cards.length);
+  };
+  const latest = useRef(press);
+  useEffect(() => {
+    latest.current = press;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key !== "ArrowRight" && (e.key !== " " || (e.target as HTMLElement).closest?.("a, button, input"))) return;
+      e.preventDefault();
+      latest.current(1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const from = useRef<{ x: number; y: number } | null>(null);
+
   return (
     <section
       aria-label={`Your ${cover.year}, to share`}
       className={cn(s.finale, still && s.finaleStill, !landed && s.landing)}
       style={{ "--sync": `${sync}ms`, "--beat": `${BEAT}ms`, "--title": RUN.title } as React.CSSProperties}
       // The page behind turns on taps and arrow keys, and here those are for the cards.
-      onPointerDown={stop}
+      onPointerDown={(e) => {
+        stop(e);
+        from.current = { x: e.clientX, y: e.clientY };
+      }}
       onPointerUp={(e) => {
         stop(e);
-        setLanded(true);
+        const start = from.current;
+        from.current = null;
+        if (!landed) return setLanded(true);
+        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+        // The cards beside this one are buttons too.
+        if (!(e.target as HTMLElement).closest("a, button, label, [data-at='false'], [data-over]")) press(e.clientX < window.innerWidth * 0.33 ? -1 : 1);
       }}
     >
       <div className={s.finaleHead}>
@@ -190,13 +246,13 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
         {cards.map((c, i) => (
           <div
             key={c.id}
-            className={cn(s.slide, c.drawn ? s.picture : s.laid, c.id === "news" && shown.has(i) && s.spun)}
+            className={cn(s.slide, c.drawn ? s.picture : s.laid, c.id === "news" && shown.has(i) && !settled.has(i) && s.spun)}
             data-at={i === at}
             style={{ "--from": i < bookAt ? "-60px" : "60px", background: c.drawn && c.colours.table } as React.CSSProperties}
             onClick={i === at ? undefined : () => go(i)}
           >
             {c.drawn ? (
-              <StoryCard card={c.drawn} play={still || shown.has(i)} still={still || reduced} label={c.label} />
+              <StoryCard card={c.drawn} play={still || shown.has(i)} still={still || reduced || settled.has(i)} label={c.label} />
             ) : (
               <StampedCover plate={plate} look={lookOf(cover)} view="book" landing={landing} held={held} label={c.label} className="h-full" />
             )}
@@ -215,7 +271,11 @@ const made = new WeakMap<Card[], Partial<Record<Card["id"], Promise<File | null>
 function fileFor(cards: Card[], card: Card): Promise<File | null> {
   const files = made.get(cards) ?? {};
   made.set(cards, files);
-  return (files[card.id] ??= card.file().catch(() => null));
+  return (files[card.id] ??= card.file().catch(() => null).then((file) => {
+    // One that failed, on a bad connection perhaps, is made again when it is next asked for.
+    if (!file) delete files[card.id];
+    return file;
+  }));
 }
 
 const PASTE = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent) ? "⌘V" : "Ctrl+V";
@@ -270,7 +330,6 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
     if (file) return false;
     setNote(file === null ? "Making the picture again." : "The picture is almost ready.");
     if (file === null) {
-      delete made.get(cards)?.[card.id];
       setFile(undefined);
       make();
     }
@@ -392,7 +451,7 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
 
       {holding && (
         // Where a page can't share or save, as inside some apps, a finger held on a real picture still can.
-        <div className={s.holding}>
+        <div className={s.holding} data-over>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={holding} alt={card.label} />
           <p>Press and hold the picture to save it. If nothing happens, open this page in your browser.</p>

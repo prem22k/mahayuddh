@@ -5,7 +5,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
 import { canvasOf, jpegOf, loadPhoto, readsBack } from "@/components/cards/photo";
 import photoFile from "./book.jpg";
-import { loadLetters, paintPlate } from "./paint";
+import { loadLetters, paintPlate, pressOnto } from "./paint";
 import type { Plate, Press } from "./plate";
 import { printCover } from "./press";
 import { tableNow, VIEWS, type Look, type View } from "./scene";
@@ -86,13 +86,40 @@ export function StampedCover({ plate, look, view, label, landing, held = false, 
     const target = canvas.current!;
     const face = faceNow();
     const flat = canvasOf(1, 1);
+    // While things land: the plate with all that is down for good, so a frame has only the falling ones to draw.
+    const rested = canvasOf(1, 1);
+    let resting = new Set<Press>();
     let img: HTMLImageElement | null = null;
     let gone = false;
     let frame = 0;
     let stale = true;
+    let wasLanding = false;
     let seen = true;
     let tilt = 0;
     let want = 0;
+
+    /** Paints the plate as it is `since` ms into the landing. Returns whether it looks any different from the last frame. */
+    const land = (plate: Plate, at: Landing["at"], since: number) => {
+      if (stale) {
+        rested.width = flat.width;
+        rested.height = flat.height;
+        resting = new Set();
+        paintPlate(rested, { presses: [], print: plate.print }, view, face);
+      }
+      const down = (p: Press) => (p.step < 0 ? 1 : Math.max(0, Math.min(1, (since - at(p)) / FALL)));
+      const waiting = plate.presses.filter((p) => !resting.has(p));
+      const landed = waiting.filter((p) => down(p) === 1);
+      const falling = waiting.filter((p) => down(p) > 0 && down(p) < 1);
+      if (!stale && !landed.length && !falling.length) return false;
+      pressOnto(rested, landed, view, face);
+      landed.forEach((p) => resting.add(p));
+      const ctx = flat.getContext("2d", { alpha: false })!;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(rested, 0, 0);
+      pressOnto(flat, falling, view, face, down);
+      return true;
+    };
 
     const draw = (t: number) => {
       frame = 0;
@@ -101,16 +128,19 @@ export function StampedCover({ plate, look, view, label, landing, held = false, 
       const since = landing && !reduced ? t - landing.start : Infinity;
       const last = landing ? Math.max(...plate.presses.map(landing.at)) : 0;
       const landingStill = since < last + FALL;
-      const fresh = stale || landingStill;
-      if (fresh) paintPlate(flat, plate, view, face, landingStill ? (p) => (p.step < 0 ? 1 : Math.max(0, Math.min(1, (since - landing!.at(p)) / FALL))) : undefined);
-      stale = landingStill;
+      const first = stale;
+      const fresh = landingStill ? land(plate, landing!.at, since) : stale || wasLanding;
+      if (fresh && !landingStill) paintPlate(flat, plate, view, face);
+      stale = false;
+      wasLanding = landingStill;
       // The light runs across once, as the last thing lands.
       const sweep = Math.max(0, Math.min(1, (since - last) / SWEEP));
       const run = since < Infinity && since > last ? -0.5 * (1 - sweep) ** 3 : 0;
       tilt += (want - tilt) * 0.12;
       const settled = Math.abs(want - tilt) < 0.002;
       if (settled) tilt = want;
-      printCover(target, { photo: cutPhoto(img, view, target.width, target.height), plate: flat, view, look, tilt: tilt + run }, fresh);
+      // Between two of them there is nothing new to see.
+      if (fresh || first || !landingStill || !settled) printCover(target, { photo: cutPhoto(img, view, target.width, target.height), plate: flat, view, look, tilt: tilt + run }, fresh);
       if (!held && (landingStill || sweep < 1 || !settled)) wakeUp();
     };
     const wakeUp = (repaint = false) => {
