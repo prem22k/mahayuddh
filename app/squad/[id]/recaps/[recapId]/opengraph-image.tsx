@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { cut, legible, penNumbers, previewPaper } from "@/components/share/PreviewPaper";
 import { getPublicRecap } from "@/lib/data/recapPublic";
 
 export const alt = "A weekly squad practice recap on Mahayuddh";
@@ -14,76 +14,18 @@ export const contentType = "image/png";
 export default async function RecapOpengraphImage({
   params,
 }: {
-  params: { id: string; recapId: string };
+  params: Promise<{ id: string; recapId: string }>;
 }) {
-  const found = await getPublicRecap(params.id, params.recapId);
+  const { id, recapId } = await params;
+  const found = await getPublicRecap(id, recapId);
   const body = found?.recap.body_json;
+  if (!found || !body?.headline) return previewPaper(["A squad's week of practice."], "Learn DSA from zero, with your friends");
 
-  const cells = body
-    ? [
-        { label: "SOLVES", value: String(body.solves) },
-        { label: "CHALLENGES", value: String(body.challengesSent) },
-        { label: "ANSWERED", value: String(body.challengesCompleted) },
-        { label: "APPROACHES", value: String(body.approachesWritten) },
-        { label: "STUCK ASKS", value: String(body.stuckRequests) },
-      ]
-    : [];
-
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#fbfaf7",
-          padding: 64,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
-            WEEKLY RECAP
-          </div>
-          <div style={{ fontSize: 26, color: "#474e5e" }}>
-            {body?.window?.weekStart ?? ""}
-          </div>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ fontSize: 66, fontWeight: 800, color: "#1f2533", lineHeight: 1.05 }}>
-            {found?.squadName ?? "A squad"}
-          </div>
-          {body?.headline ? (
-            <div style={{ fontSize: 34, color: "#474e5e", lineHeight: 1.3 }}>
-              {body.headline}
-            </div>
-          ) : null}
-          {body?.empty?.length ? (
-            <div style={{ fontSize: 24, color: "#474e5e" }}>
-              Did not happen: {body.empty[0]}
-            </div>
-          ) : null}
-        </div>
-
-        <div style={{ display: "flex", gap: 36 }}>
-          {cells.map((c) => (
-            <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 42, fontWeight: 800, color: "#1f2533" }}>{c.value}</div>
-              <div style={{ fontSize: 19, letterSpacing: 2, color: "#474e5e" }}>
-                {c.label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
-          Mahayuddh: learn DSA from zero, with your friends
-        </div>
-      </div>
-    ),
-    { ...size }
+  const week = body.window?.weekStart
+    ? `week of ${new Date(body.window.weekStart).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`
+    : null;
+  return previewPaper(
+    penNumbers(body.headline),
+    [cut(legible(found.squadName) ?? "A squad", 30), week, body.solves ? `${body.solves} ${body.solves === 1 ? "solve" : "solves"}` : null].filter(Boolean).join(" · ")
   );
 }

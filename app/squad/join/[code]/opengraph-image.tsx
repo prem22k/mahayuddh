@@ -1,6 +1,5 @@
-import { ImageResponse } from "next/og";
+import { cut, legible, previewPaper } from "@/components/share/PreviewPaper";
 import { getServiceClient } from "@/lib/supabase/service";
-import { siteHost } from "@/lib/siteUrl";
 
 export const alt = "A squad invite on Mahayuddh";
 export const size = { width: 1200, height: 630 };
@@ -11,7 +10,7 @@ export const contentType = "image/png";
  *
  * When an invite link is pasted into WhatsApp / Discord / Twitter, THIS is the
  * product — a stranger's whole first impression. So it carries the squad's
- * real name, real size, and who sent it, in the same visual language as the
+ * real name, real size, and who is in it, in the same visual language as the
  * app. A generic brand card would waste the only free-marketing surface that
  * targets exactly the right people (the inviter's own groups).
  *
@@ -22,13 +21,13 @@ export const contentType = "image/png";
 export default async function InviteOpengraphImage({
   params,
 }: {
-  params: { code: string };
+  params: Promise<{ code: string }>;
 }) {
-  const code = (params.code || "").trim().toUpperCase();
+  const code = ((await params).code || "").trim().toUpperCase();
 
   let name: string | null = null;
   let memberCount = 0;
-  let initials: string[] = [];
+  let names: string[] = [];
   if (/^[A-Z0-9]{8}$/.test(code)) {
     const supabase = getServiceClient();
     if (supabase) {
@@ -38,7 +37,7 @@ export default async function InviteOpengraphImage({
         .eq("invite_code", code)
         .maybeSingle();
       if (squad) {
-        name = (squad as { name: string }).name;
+        name = legible((squad as { name: string }).name);
         const { count } = await supabase
           .from("squad_members")
           .select("squad_id", { count: "exact", head: true })
@@ -49,108 +48,22 @@ export default async function InviteOpengraphImage({
           .select("profile:user_id (username)")
           .eq("squad_id", (squad as { id: string }).id)
           .order("joined_at", { ascending: true })
-          .limit(5);
-        initials = ((sample ?? []) as { profile: { username: string } | { username: string }[] }[])
-          .map((r) => {
-            const prof = Array.isArray(r.profile) ? r.profile[0] : r.profile;
-            return ((prof as { username: string } | undefined)?.username || "?")
-              .charAt(0)
-              .toUpperCase();
-          })
-          .slice(0, 5);
+          .limit(3);
+        names = ((sample ?? []) as { profile: { username: string } | { username: string }[] }[])
+          .map((r) => (Array.isArray(r.profile) ? r.profile[0] : r.profile)?.username)
+          .filter((n): n is string => !!legible(n))
+          .map((n) => cut(n, 16));
       }
     }
   }
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#fbfaf7",
-          padding: 64,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
-            SQUAD INVITE
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "baseline",
-              fontSize: 26,
-              fontWeight: 700,
-              color: "#474e5e",
-            }}
-          >
-            <span>Mahayuddh</span>
-            <span style={{ color: "#855600" }}>.</span>
-          </div>
-        </div>
+  const more = memberCount - names.length;
+  const list = more > 0 ? `${names.join(", ")} and ${more} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1");
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div
-            style={{
-              fontSize: 72,
-              fontWeight: 800,
-              color: "#1f2533",
-              lineHeight: 1.05,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              maxWidth: 1072,
-            }}
-          >
-            {name ?? "Join a squad"}
-          </div>
-          <div style={{ fontSize: 34, color: "#474e5e", lineHeight: 1.3 }}>
-            {name
-              ? `${memberCount} ${memberCount === 1 ? "member" : "members"}. Solve the same questions and compare how you did it.`
-              : "Solve the same questions as your friends, and compare how you did it."}
-          </div>
-          {initials.length > 0 && (
-            <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-              {initials.map((ch, i) => (
-                <div
-                  key={i}
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 28,
-                    fontWeight: 800,
-                    color: "#1f2533",
-                    background: "#fbeecb",
-                    border: "2px solid #f3b52f",
-                  }}
-                >
-                  {ch}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
-          {siteHost()}
-        </div>
-      </div>
-    ),
-    { ...size }
+  return previewPaper(
+    name ? ["You're invited to ", { pen: name }, "."] : ["You're invited to a squad."],
+    memberCount
+      ? `${memberCount} ${memberCount === 1 ? "person is" : "people are"} in it${names.length ? `: ${list}` : ""}`
+      : "Solve the same questions as your friends, then compare."
   );
 }

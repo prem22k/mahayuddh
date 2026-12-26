@@ -1535,6 +1535,12 @@ describe("median", () => {
 });
 
 describe("buildJourney", () => {
+  it("counts a revisited question once", () => {
+    const j = buildJourney({ ...J, events: [jev("solved", "two-sum", "2026-10-20"), jev("revisited", "two-sum", "2026-10-21")] });
+    assert.equal(j.solved, 2);
+    assert.equal(j.questions, 1);
+  });
+
   it("says nothing happened rather than showing zeroes as achievement", () => {
     const j = buildJourney(J);
     assert.equal(j.battlesStarted, 0);

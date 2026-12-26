@@ -23,6 +23,8 @@ export interface JourneyBody {
   username: string;
   battlesStarted: number;
   solved: number;
+  /** Distinct problems solved: a revisit is not another question. */
+  questions: number;
   failed: number;
   /** Distinct catalog patterns touched. */
   patterns: number;
@@ -139,6 +141,7 @@ export function buildJourney(input: JourneyInput): JourneyBody {
     username: input.username,
     battlesStarted: battles.length,
     solved: solvedEvents.length,
+    questions: solvedSet.size,
     failed: events.filter((e) => e.kind === "failed").length,
     patterns: patterns.size,
     patternsList: Array.from(patterns).sort(),
