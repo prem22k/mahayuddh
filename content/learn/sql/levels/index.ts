@@ -21,6 +21,7 @@ import { levels as unionLevels } from "./union.ts";
 import { levels as insertUpdateDeleteLevels } from "./insert-update-delete.ts";
 import { levels as createTableLevels } from "./create-table.ts";
 import { levels as howItRunsLevels } from "./how-it-runs.ts";
+import { levels as whichDatabaseLevels } from "./which-database.ts";
 import { levels as interviewQuestionsLevels } from "./interview-questions.ts";
 
 /** The intermediate and advanced level of every SQL lesson, by slug. */
@@ -47,5 +48,6 @@ export const LEVELS: Record<string, NonNullable<LearnLesson["levels"]>> = {
   "insert-update-delete": insertUpdateDeleteLevels,
   "create-table": createTableLevels,
   "how-it-runs": howItRunsLevels,
+  "which-database": whichDatabaseLevels,
   "interview-questions": interviewQuestionsLevels,
 };

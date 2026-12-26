@@ -118,7 +118,7 @@ export async function getSqlSet(slug: string): Promise<PracticeSetDoc | null> {
     part: "SQL",
     guide: { ...guide, questions: { ...guide.questions, ...moreGuides } },
     groups: [...byLevel, { title: "On HackerRank", questions: onHackerRank(slug) }].filter((g) => g.questions.length > 0),
-    // The last group has no part of its own: it uses the whole course.
-    lessons: (part?.lessons ?? sql.parts[sql.parts.length - 1].lessons).map((l) => ({ title: l.title, href: lessonHref("sql", l.slug) })),
+    // The last group has no part of its own: it uses the whole course. None of its questions is about choosing a database.
+    lessons: (part?.lessons ?? sql.parts[sql.parts.length - 1].lessons.filter((l) => l.slug !== "which-database")).map((l) => ({ title: l.title, href: lessonHref("sql", l.slug) })),
   };
 }
