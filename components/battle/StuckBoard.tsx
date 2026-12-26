@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { StuckBoardSkeleton } from "@/components/skeletons/StuckSkeleton";
 import { Button } from "@/components/ui/Button";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
@@ -423,21 +424,15 @@ function RequestCard({
                 >
                   I solved it
                 </Button>
-                <Button
-                  variant="ghost"
+                <HoldButton
+                  ask="Delete this request?"
+                  done="Request deleted."
                   disabled={acting}
-                  onClick={async () => {
-                    if (!window.confirm("Delete this request?")) return;
-                    setActing(true);
+                  onHeld={async () => {
                     await deleteStuckRequest(request.id);
-                    onNotice("Request deleted.");
                     await onRefresh();
-                    setActing(false);
                   }}
-                  className="h-11 md:h-10"
-                >
-                  Delete request
-                </Button>
+                />
               </div>
             )
           ) : (

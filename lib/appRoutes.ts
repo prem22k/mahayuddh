@@ -47,6 +47,7 @@ export const APP_PAGE_ROUTES = [
   "/profile",
   "/r/[token]",
   "/rewind",
+  "/settings",
   "/sheets/[slug]",
   "/squad",
   "/squad/[id]/recaps",

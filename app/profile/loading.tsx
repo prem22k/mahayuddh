@@ -1,5 +1,5 @@
-import { ProfileSkeleton } from "@/components/skeletons/ProfileSkeleton";
+import { PublicProfileSkeleton } from "@/components/skeletons/PublicProfileSkeleton";
 
 export default function ProfileLoading() {
-  return <ProfileSkeleton />;
+  return <PublicProfileSkeleton />;
 }

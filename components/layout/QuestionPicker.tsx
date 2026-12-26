@@ -6,7 +6,8 @@ import { problemUrl } from "@/components/ui/ProblemLink";
 import { DifficultyBadgeNew } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ModalShell } from "@/components/ui/ModalShell";
-import { EmptyState, ErrorCard, Skeleton } from "@/components/ui/States";
+import { EmptyState, ErrorCard, Handoff, Skeleton } from "@/components/ui/States";
+import { Repeat, SkeletonLine } from "@/components/skeletons/parts";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getAllProblems, getUserStatusesBySlugs, toStatusMap } from "@/lib/data/sheets";
 import type { StatusMap } from "@/lib/statusMap";
@@ -221,62 +222,76 @@ export function QuestionPicker({ isOpen, onClose, filters, onFilterChange, catal
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 md:px-6">
-        {catalog.isLoading ? (
-          <div className="flex flex-col gap-3 py-4">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-9 w-full" />
-            ))}
-          </div>
-        ) : catalog.error ? (
-          <div className="py-4">
-            <ErrorCard message="The questions couldn't load." onRetry={catalog.refresh} />
-          </div>
-        ) : matching.length === 0 ? (
-          <EmptyState
-            heading="No question fits"
-            body="Try another name, level or topic."
-            action={
-              <Button variant="secondary" onClick={clear}>
-                Show all questions
-              </Button>
-            }
-          />
-        ) : (
-          <>
-            <ul className="divide-y divide-hairline">
-              {matching.slice(0, 100).map((p) => {
-                const slug = p.title_slug.toLowerCase();
-                return (
-                  <li key={`${p.id}-${slug}`}>
-                    <a
-                      href={problemUrl(slug)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => onStart(p, "list")}
-                      className="group flex min-h-[44px] items-center justify-between gap-4 py-2.5"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-[15px] font-semibold leading-6 text-text-primary group-hover:text-pattern">{p.title}</span>
-                        <span className="block text-sm leading-5 text-text-secondary">{p.category}</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-3">
-                        {catalog.statusMap[slug] === "solved" && (
-                          <Check className="h-4 w-4 text-verified" strokeWidth={2.25} role="img" aria-label="Solved" />
-                        )}
-                        <DifficultyBadgeNew difficulty={p.difficulty} size="sm" />
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-            {matching.length > 100 && (
-              <p className="border-t border-hairline py-3 text-sm leading-5 text-text-secondary tnum">
-                The first 100 of {matching.length}. Search, or choose a level or topic, to see others.
-              </p>
-            )}
-          </>
-        )}
+        <Handoff
+          loading={catalog.isLoading}
+          skeleton={
+            // As tall as the real rows, so the sheet doesn't jump up when they come.
+            <div className="divide-y divide-hairline" aria-hidden>
+              <Repeat count={8}>
+                {(i) => (
+                  <div key={i} className="flex items-center justify-between gap-4 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <SkeletonLine className="h-6" bar="h-3.5" width={i % 2 ? "w-3/5" : "w-2/5"} />
+                      <SkeletonLine bar="h-2.5" width="w-24" />
+                    </div>
+                    <Skeleton className="h-4 w-14 shrink-0" />
+                  </div>
+                )}
+              </Repeat>
+            </div>
+          }
+        >
+          {catalog.error ? (
+            <div className="py-4">
+              <ErrorCard message="The questions couldn't load." onRetry={catalog.refresh} />
+            </div>
+          ) : matching.length === 0 ? (
+            <EmptyState
+              heading="No question fits"
+              body="Try another name, level or topic."
+              action={
+                <Button variant="secondary" onClick={clear}>
+                  Show all questions
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              <ul className="divide-y divide-hairline">
+                {matching.slice(0, 100).map((p) => {
+                  const slug = p.title_slug.toLowerCase();
+                  return (
+                    <li key={`${p.id}-${slug}`}>
+                      <a
+                        href={problemUrl(slug)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => onStart(p, "list")}
+                        className="group flex min-h-[44px] items-center justify-between gap-4 py-2.5"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-[15px] font-semibold leading-6 text-text-primary group-hover:text-pattern">{p.title}</span>
+                          <span className="block text-sm leading-5 text-text-secondary">{p.category}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-3">
+                          {catalog.statusMap[slug] === "solved" && (
+                            <Check className="h-4 w-4 text-verified" strokeWidth={2.25} role="img" aria-label="Solved" />
+                          )}
+                          <DifficultyBadgeNew difficulty={p.difficulty} size="sm" />
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              {matching.length > 100 && (
+                <p className="border-t border-hairline py-3 text-sm leading-5 text-text-secondary tnum">
+                  The first 100 of {matching.length}. Search, or choose a level or topic, to see others.
+                </p>
+              )}
+            </>
+          )}
+        </Handoff>
       </div>
 
       <div className="flex items-center justify-between gap-4 border-t border-hairline-strong bg-surface-raised px-4 py-3 md:px-6">

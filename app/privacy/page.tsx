@@ -19,12 +19,12 @@ const sections: LegalSection[] = [
       <>
         <ul>
           <li>
-            <strong>Account.</strong> Your email address, username and avatar. Your password is held by our
-            authentication provider as a salted hash; we never see it.
+            <strong>Account.</strong> Your email address, username and avatar, and which parts of your profile page you
+            hide. Your password is held by our authentication provider as a salted hash; we never see it.
           </li>
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review
-            queue, bookmarks, sheet progress and practice objective, and questions you add from other sites. If you connect a LeetCode username, the public
+            queue, bookmarks, sheet progress and practice objective, questions you add from other sites, and your college, if you add it. If you connect a LeetCode username, the public
             profile stats we read for it. If you connect Codeforces or AtCoder, your username and rating there, and
             which questions you solved and when. Disconnecting deletes them.
           </li>
@@ -48,8 +48,9 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Usage events.</strong> Which features you use (for example &ldquo;battle started&rdquo; or
-            &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. We do not use
-            third-party advertising or tracking scripts.
+            &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. Before you sign in, we
+            count things like an opened invite link or the sign-up page, and the app it was opened in (for example
+            Instagram), with nothing that says who you are. We do not use third-party advertising or tracking scripts.
           </li>
           <li>
             <strong>Technical.</strong> Your IP address is used in memory to limit how often requests can be made;
@@ -87,10 +88,29 @@ const sections: LegalSection[] = [
           and the squad leaderboard.
         </p>
         <p>
-          Some pages are public by design and can be opened by anyone with the link, and indexed by search engines:
-          your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
-          and a squad&rsquo;s frozen weekly recaps and season results. Posts you make to the global feed and your
-          place on the global leaderboard show your username.
+          You need an account to open anything here except the front page and these documents. Once signed in, anyone can
+          open your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
+          and a squad&rsquo;s frozen weekly recaps and season results. The small picture a link shows in a chat or a post
+          can be seen by anyone who gets the link.
+        </p>
+        <p>
+          Anyone signed in can open your profile page, except people you block. It shows your username, your avatar, when
+          you joined, and your public approaches and lessons. It also shows the days you practised in the last 12 months,
+          how many questions you solved on each site, the patterns you have started and your contest ratings. Those come
+          only from LeetCode, Codeforces and AtCoder accounts you proved are yours. On this page, questions you tick by
+          hand are only shown to you.
+        </p>
+        <p>
+          You can hide the days, the questions, the patterns and the ratings: go to Settings, then Privacy. Your usernames
+          on other sites are not on the page unless you turn them on there. These switches change your profile page and the
+          picture its link shows. A picture that is already in a chat or a post may stay as it was. The leaderboard, your
+          squad and the feed still show your solves and ratings.
+        </p>
+        <p>
+          The leaderboard shows other members your username, your points and how many easy, medium and hard questions they
+          came from, counted only from solves we can see on LeetCode, Codeforces and AtCoder. It also shows your contest
+          rating on each site you connected or checked. Questions you tick by hand are never counted there. If you add your
+          college, people who typed the same one see you together in its list; your college isn&rsquo;t shown anywhere else.
         </p>
         <p>
           If you share a link to your year, the link itself carries your name, what your year is called, how many
@@ -157,7 +177,7 @@ const sections: LegalSection[] = [
           Under India&rsquo;s Digital Personal Data Protection Act, 2023, you can ask us for a summary of the data we
           hold about you, ask us to correct or delete it, withdraw your consent, and nominate someone to act for you.
           You can edit your profile, change the visibility of your notes and approaches, and delete your own posts
-          and notes yourself. To delete your account, go to Profile, then Account, then Delete account; it takes
+          and notes yourself. To delete your account, go to Settings, then Account, then Delete account; it takes
           effect immediately. If you can&rsquo;t sign in, email {mail} from your account&rsquo;s address and we
           reply within 30 days.
         </p>

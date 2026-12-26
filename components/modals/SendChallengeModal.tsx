@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { ruled } from "@/components/ui/Paper";
+import { useInviteLink } from "@/components/squad/InviteLink";
 import { slugifyTitle } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 import { createSuggestion } from "@/lib/data/suggestions";
@@ -13,7 +15,7 @@ import { getCatalogBySlugs, searchCatalogProblems } from "@/lib/data/problems";
 import { getLatestBattle } from "@/lib/data/battles";
 import { logFeedEvent } from "@/lib/data/feed";
 import { useAuth } from "@/components/providers/AuthProvider";
-import type { Difficulty, Problem, Profile, Suggestion } from "@/types/database";
+import type { Difficulty, Problem, Suggestion } from "@/types/database";
 import { track } from "@/lib/analytics";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
@@ -54,7 +56,7 @@ type Field = "who" | "question" | "time" | "form";
  * optional time to beat, a message and a last date. Errors sit by their field.
  */
 export function SendChallengeModal({
-  profiles,
+  mates,
   initialTo,
   initialProblem,
   initialBeatSec,
@@ -62,7 +64,8 @@ export function SendChallengeModal({
   onClose,
   onSent,
 }: {
-  profiles: Profile[];
+  /** Everyone in your squads (getSquadMates): a challenge goes to one of them. */
+  mates: { id: string; username: string }[];
   initialTo?: string;
   initialProblem?: { slug: string; title: string; difficulty: Difficulty };
   initialBeatSec?: number | null;
@@ -71,12 +74,12 @@ export function SendChallengeModal({
   onSent: (s: Suggestion) => void;
 }) {
   const { user, profile } = useAuth();
-  const others = profiles.filter((p) => p.id !== user?.id);
-  const recipients = others.length > 0 ? others : profiles;
-
-  const [targetUserId, setTargetUserId] = useState(
-    initialTo ?? others[0]?.id ?? profiles[0]?.id ?? ""
-  );
+  // A link can name someone who isn't in your squads. Then nobody is picked, so
+  // the challenge can't go to the wrong person.
+  const outsider = !!initialTo && !mates.some((m) => m.id === initialTo);
+  const [targetUserId, setTargetUserId] = useState(outsider ? "" : initialTo ?? mates[0]?.id ?? "");
+  const squadId = profile?.active_squad_id ?? null;
+  const invite = useInviteLink(squadId);
   const seed = passParent
     ? { title: passParent.problem_title, slug: passParent.problem_slug, difficulty: passParent.difficulty }
     : initialProblem?.title
@@ -163,8 +166,6 @@ export function SendChallengeModal({
     if (createError) errorRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [createError]);
 
-  const target = profiles.find((p) => p.id === targetUserId);
-  const options = recipients.some((p) => p.id === targetUserId) || !target ? recipients : [...recipients, target];
   const senderSecs = beatTime ? parseMmSs(myTime) : null;
   const title = passParent ? "Pass it on" : "New challenge";
   const subtitle = passParent
@@ -347,14 +348,38 @@ export function SendChallengeModal({
               Who
             </label>
             <select id="ch-to" value={targetUserId} onChange={(e) => setTargetUserId(e.target.value)} className={cn(fieldCls, "h-11 w-full px-3")}>
-              {options.length === 0 && <option value="">No squad mates yet</option>}
-              {options.map((p) => (
-                <option key={p.id} value={p.id}>
-                  @{p.username}
+              {!targetUserId && <option value="">{mates.length === 0 ? "No squad mates yet" : "Pick a squad mate"}</option>}
+              {mates.map((m) => (
+                <option key={m.id} value={m.id}>
+                  @{m.username}
                 </option>
               ))}
             </select>
             {errorFor("who")}
+            {outsider && !targetUserId && (
+              <p className="text-sm leading-5 text-text-secondary">The person you picked isn&apos;t in your squads.</p>
+            )}
+            <div className="flex flex-wrap items-center gap-x-2 text-sm leading-5 text-text-secondary">
+              Friend not here yet?
+              {squadId && (invite.link || !invite.query.error) ? (
+                <button type="button" onClick={() => void invite.copy()} disabled={!invite.link} className={linkCls}>
+                  {invite.copied ? "Copied" : "Copy your squad link"}
+                </button>
+              ) : (
+                <Link href="/squad" className={linkCls}>
+                  {squadId ? "Open your squad" : "Start a squad"}
+                </Link>
+              )}
+            </div>
+            {invite.copied === false && invite.link && (
+              <p role="alert" className="text-sm leading-5 text-text-secondary">
+                Couldn&apos;t copy it. This is the link:{" "}
+                <span className="select-all break-all text-text-primary">
+                  {window.location.origin}
+                  {invite.link.path}
+                </span>
+              </p>
+            )}
           </div>
 
           {/* Question */}

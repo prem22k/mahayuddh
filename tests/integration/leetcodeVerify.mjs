@@ -245,7 +245,7 @@ async function main() {
   );
 
   await check(
-    "4. Client inserting problem_events with source 'leetcode' downgrades to 'self'; updating battle evidence to 'leetcode' leaves 'none'",
+    "4. Client inserting problem_events with source 'leetcode' downgrades to 'self'; updating a battle is refused",
     async () => {
       const testSlug = `test-slug-${Date.now()}`;
       const { data: ev, error: evErr } = await memberA.client
@@ -275,12 +275,12 @@ async function main() {
       assert(!btlErr && btl, "failed to insert battle");
       made.battles.push(btl.id);
 
-      // User client tries to update battle evidence to 'leetcode'
+      // Browsers only read battles, so trying to change one is refused.
       const { error: updErr } = await memberA.client
         .from("battles")
         .update({ evidence: "leetcode" })
         .eq("id", btl.id);
-      assert(!updErr, `battle update error: ${updErr?.message}`);
+      assert(updErr, "a browser changed a battle");
 
       const { data: btlAfter } = await db.from("battles").select("evidence").eq("id", btl.id).single();
       assert(btlAfter.evidence === "none", `expected evidence 'none', got ${btlAfter.evidence}`);

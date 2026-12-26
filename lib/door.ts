@@ -97,7 +97,7 @@ export function door(next: string | null | undefined): Door | null {
 // Pages that draw their own link preview picture (app/**/opengraph-image.tsx).
 const PICTURED = [
   /^\/u\/[^/]+$/,
-  new RegExp(`^/b/${ID}$`),
+  new RegExp(`^/[bc]/${ID}$`),
   new RegExp(`^/squad/join/${ID}$`),
   new RegExp(`^/squad/${ID}/(?:recaps|seasons)/${ID}$`),
   new RegExp(`^/primers/${ID}$`),

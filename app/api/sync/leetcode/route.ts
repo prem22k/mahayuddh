@@ -6,7 +6,13 @@ import {
   isAuthorizedCron,
   type ServiceClient,
 } from "@/lib/supabase/service";
-import { fetchLeetCodeProfile, fetchRecentSubmissions, fetchUserCalendar, fetchSolvedSlugsFromSession } from "@/lib/leetcode";
+import {
+  fetchLeetCodeOwnershipFields,
+  fetchLeetCodeProfile,
+  fetchRecentSubmissions,
+  fetchUserCalendar,
+  fetchSolvedSlugsFromSession,
+} from "@/lib/leetcode";
 import { decryptSession } from "@/lib/leetcodeSession";
 import { readJsonBounded } from "@/lib/security/body";
 import type { Profile } from "@/types/database";
@@ -539,7 +545,7 @@ export async function POST(request: Request) {
         if (elapsed < SYNC_COOLDOWN_MS) {
           const retryAfter = Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000);
           return NextResponse.json(
-            { error: `Sync on cooldown. Retry in ${retryAfter}s.` },
+            { error: `We ask LeetCode once a minute. Try again in ${retryAfter} seconds.` },
             { status: 429, headers: { "Retry-After": String(retryAfter) } }
           );
         }
@@ -554,7 +560,11 @@ export async function POST(request: Request) {
 
     const data = await fetchLeetCode(username);
     if (!data || !data.calendar || !data.recentSubmissions) {
-      return NextResponse.json({ error: "User not found on LeetCode" }, { status: 404 });
+      // A wrong name and a silent LeetCode look the same here, so ask which it is.
+      const { status } = await fetchLeetCodeOwnershipFields(handle);
+      return status === "not_found"
+        ? NextResponse.json({ error: `No LeetCode account called @${handle}. Check the spelling.` }, { status: 404 })
+        : NextResponse.json({ error: `LeetCode didn't send @${handle}'s solves. Try again in a minute.` }, { status: 503 });
     }
 
     // 1. Persist live profile stats to squad profiles (claims handle on first connect)

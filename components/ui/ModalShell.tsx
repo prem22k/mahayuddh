@@ -49,7 +49,7 @@ export function ModalShell({
     >
       <div
         aria-hidden
-        className="modal-scrim fixed inset-0 transition-opacity"
+        className="modal-scrim fixed inset-0 transition-opacity duration-200 starting:opacity-0"
         onClick={onClose}
       />
       <div

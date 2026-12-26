@@ -99,11 +99,12 @@ function Editor({ value, onChange, onRun, label }: { value: string; onChange: (v
             onRun();
           }
         }}
+        // field-sizing also counts lines that wrap on a phone; browsers without it use rows.
         rows={Math.max(3, value.split("\n").length)}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
-        className="block w-full resize-y rounded-md border border-hairline-strong bg-well px-4 py-3 font-mono text-base leading-6 text-text-primary focus:border-pattern md:text-[15px]"
+        className="block field-sizing-content min-h-[98px] w-full resize-y rounded-md border border-hairline-strong bg-well px-4 py-3 font-mono text-base leading-6 text-text-primary focus:border-pattern md:text-[15px]"
       />
     </>
   );

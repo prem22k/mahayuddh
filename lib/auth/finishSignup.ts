@@ -12,12 +12,16 @@ export interface SignupChoices {
   objective?: string | null;
   /** 8-character invite code when the visitor arrived from a squad invite. */
   inviteCode?: string | null;
-  /**
-   * The visitor answered the Join form (name, objective, squad, LeetCode), so
-   * the first-run setup on /onboarding has nothing left to ask. False for a
-   * provider sign-in from the Sign in tab, which asked nothing.
-   */
-  answeredJoinForm?: boolean;
+}
+
+/**
+ * Whether ?next= is a page people send each other: a challenge, a solve, an
+ * approach, a profile, a year, or something of a squad's, its invite included.
+ * They came for that page, so the first-run setup stays out of the way; Home
+ * asks where they're starting from.
+ */
+export function cameForSomething(nextPath: string): boolean {
+  return /^\/((c|b|a|u|r|squad)\/|rewind(\?|$))/.test(nextPath);
 }
 
 export interface FinishedSignup {
@@ -93,7 +97,7 @@ export async function finishSignup(
 
   const profilePatch = {
     ...(choices.objective ? { objective: choices.objective } : {}),
-    ...(choices.answeredJoinForm ? { onboarded: true } : {}),
+    ...(cameForSomething(nextPath) ? { onboarded: true } : {}),
   };
   if (Object.keys(profilePatch).length > 0) {
     try {

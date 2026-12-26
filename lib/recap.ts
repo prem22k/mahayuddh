@@ -91,6 +91,14 @@ export function weekOf(date: Date): RecapWindow {
   return { weekStart: start.toISOString().slice(0, 10), weekEnd: end.toISOString().slice(0, 10) };
 }
 
+/** "21 to 27 December": the leaderboard's week, Monday to Sunday in India. */
+export function weekLabel(now: Date, window: "week" | "last_week"): string {
+  const { weekStart, weekEnd } = weekOf(new Date(now.getTime() - (window === "last_week" ? 7 * 86_400_000 : 0)));
+  const say = (iso: string, month: boolean) =>
+    new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: month ? "long" : undefined, timeZone: "UTC" });
+  return `${say(weekStart, weekStart.slice(0, 7) !== weekEnd.slice(0, 7))} to ${say(weekEnd, true)}`;
+}
+
 /** The week's first and last instants in UTC, for querying timestamps. */
 export function weekBoundsUtc(w: RecapWindow): { from: string; to: string } {
   const start = Date.parse(`${w.weekStart}T00:00:00.000Z`) - SQUAD_TZ_OFFSET_MS;
@@ -312,7 +320,7 @@ export function buildRecap(input: RecapInput): RecapBody {
     solves === 0
       ? "A quiet week. Nobody logged a solve."
       : challengesSent === 0
-        ? `${solves} ${solves === 1 ? "solve" : "solves"} logged, but nobody challenged anybody — the loop is only half running.`
+        ? `${solves} ${solves === 1 ? "solve" : "solves"} logged, but nobody challenged anybody. The loop is only half running.`
         : `${solves} ${solves === 1 ? "solve" : "solves"}, ${challengesSent} ${challengesSent === 1 ? "challenge" : "challenges"} out${challengesCompleted > 0 ? `, ${challengesCompleted} answered` : ""}.`;
 
   return {
@@ -351,7 +359,7 @@ export function activeMembers(
 /** WhatsApp / Discord share text (§40). A template, not an auto-post. */
 export function recapShareText(weeks: { squadName: string; body: RecapBody; url: string }): string {
   const { squadName, body, url } = weeks;
-  const lines = [`${squadName} — week of ${body.window.weekStart}`];
+  const lines = [`${squadName}: week of ${body.window.weekStart}`];
   if (body.solves > 0) lines.push(`${body.solves} solves.`);
   if (body.challengesSent > 0) {
     lines.push(

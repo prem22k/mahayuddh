@@ -6,7 +6,7 @@ export default function ProfileError({ error, reset }: { error: Error & { digest
   useReportError(error);
   return (
     <div className="mx-auto max-w-[1040px] py-8">
-      <ErrorCard message="Profile failed to load. Your stats, solves, and approaches are safe." onRetry={reset} />
+      <ErrorCard message="Your profile couldn't be loaded. Nothing in it is lost." onRetry={reset} />
     </div>
   );
 }

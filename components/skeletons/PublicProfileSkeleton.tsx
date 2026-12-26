@@ -1,58 +1,41 @@
-"use client";
-
+import { ruled, sheetPad } from "@/components/ui/Paper";
 import { Skeleton } from "@/components/ui/States";
-import { sheetPad } from "@/components/ui/Paper";
-import { ArtifactFrame } from "@/components/recap/ArtifactChrome";
 import { cn } from "@/lib/utils";
 import { LoadingStatus, Repeat, SkeletonLine } from "./parts";
 
-/**
- * Public profile (/u/[username]) while the server reads it: the same sheet as
- * PublicPortfolio, with who, the five numbers and a ruled list.
- */
+const list = cn(ruled, "mt-3");
+
+/** A profile (/profile and /u/[username]) while the server reads it: the same sheet as ProfileSheet. */
 export function PublicProfileSkeleton() {
   return (
-    <ArtifactFrame signInHref="/login" crumb="Public profile" className="max-w-[1040px]">
-      <LoadingStatus label="Loading profile" />
+    <div className="mx-auto max-w-[1040px]">
+      <LoadingStatus label="Loading the profile" />
       <div className="rounded-lg border border-hairline-strong bg-surface shadow-lifted" aria-hidden>
-        <div className={cn(sheetPad, "space-y-4")}>
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
-            <div className="min-w-0 flex-1">
-              <SkeletonLine className="h-10" bar="h-7" width="w-56 max-w-full" />
-              <SkeletonLine className="h-5" bar="h-3" width="w-48 max-w-full" />
+        <div className={cn(sheetPad, "max-sm:min-h-[226px]")}>
+          <SkeletonLine className="h-[34px] md:h-[41px]" bar="h-7" width="w-56 max-w-full" />
+          <SkeletonLine className="mt-3 h-5" width="w-44" />
+          <Skeleton className="mt-4 h-11 w-[156px] rounded-md md:h-10 md:w-28" />
+        </div>
+        <div className="border-t border-hairline-strong xl:grid xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className={sheetPad}>
+            <SkeletonLine className="h-7 md:h-9" bar="h-6" width="w-4/5" />
+            <SkeletonLine className="mt-5" bar="h-2.5" />
+            <div className="max-w-[640px] divide-y divide-hairline border-y border-hairline">
+              <Repeat count={12}>{(i) => <SkeletonLine key={i} bar="h-2.5" width="w-6" />}</Repeat>
             </div>
           </div>
-          <SkeletonLine className="h-6" bar="h-3" width="w-2/3" />
-        </div>
-        <div className="border-t border-hairline-strong px-4 py-5 sm:px-8">
-          <SkeletonLine className="h-7" bar="h-4" width="w-40" />
-          <div className="mt-3 grid divide-y divide-hairline border-y border-hairline lg:grid-cols-5 lg:divide-x lg:divide-y-0">
-            <Repeat count={5}>
-              {(i) => (
-                <div key={i} className="py-3 lg:px-3 lg:first:pl-0">
-                  <SkeletonLine className="h-8" bar="h-5" width="w-10" />
-                  <SkeletonLine className="h-5" bar="h-3" width="w-24" />
-                  <SkeletonLine className="h-5" bar="h-2.5" width="w-32 max-w-full" />
-                </div>
-              )}
-            </Repeat>
-          </div>
-        </div>
-        <div className="border-t border-hairline-strong px-4 py-5 sm:px-8">
-          <SkeletonLine className="h-7" bar="h-4" width="w-32" />
-          <div className="mt-3 divide-y divide-hairline border-y border-hairline">
-            <Repeat count={3}>
-              {(i) => (
-                <div key={i} className="py-3.5">
-                  <SkeletonLine className="h-6" bar="h-3.5" width="w-48 max-w-full" />
-                  <SkeletonLine className="h-5" bar="h-3" width="w-4/5" />
-                </div>
-              )}
-            </Repeat>
+          <div className="rounded-b-lg border-t border-hairline-strong bg-surface-raised px-4 py-6 sm:px-8 md:py-8 xl:rounded-bl-none xl:border-l xl:border-t-0 xl:px-6 [&_.skeleton]:bg-surface-overlay">
+            <SkeletonLine className="h-7" bar="h-5" width="w-40" />
+            <div className={list}>
+              <Repeat count={3}>{(i) => <SkeletonLine key={i} className="h-[45px]" />}</Repeat>
+            </div>
+            <SkeletonLine className="mt-8 h-7" bar="h-5" width="w-36" />
+            <div className={list}>
+              <Repeat count={2}>{(i) => <SkeletonLine key={i} className="h-[45px]" />}</Repeat>
+            </div>
           </div>
         </div>
       </div>
-    </ArtifactFrame>
+    </div>
   );
 }
