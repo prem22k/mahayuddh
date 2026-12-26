@@ -34,6 +34,7 @@ export const APP_PAGE_ROUTES = [
   "/practice",
   "/practice/[slug]",
   "/practice/[slug]/compare",
+  "/practice/all",
   "/practice/patterns/[slug]",
   "/practice/review",
   "/practice/sheets",
