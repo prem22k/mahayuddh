@@ -81,7 +81,7 @@ export function track(event: AnalyticsEvent, props?: Record<string, unknown>) {
 }
 
 /**
- * POST the queued batch. Keeps entries on failure so nothing is lost, and
+ * POST the queued batch. Puts it back on failure so nothing is lost, and
  * returns whether the batch landed (used by tests).
  */
 export async function flushAnalytics(): Promise<boolean> {
@@ -89,6 +89,9 @@ export async function flushAnalytics(): Promise<boolean> {
   const queue = readQueue();
   if (queue.length === 0) return true;
 
+  // Emptied first: a page that is being left never hears the answer, and the
+  // next page would send the same events again.
+  writeQueue([]);
   try {
     const res = await fetch("/api/analytics", {
       method: "POST",
@@ -96,12 +99,12 @@ export async function flushAnalytics(): Promise<boolean> {
       body: JSON.stringify({ events: queue }),
       keepalive: true,
     });
-    if (!res.ok) return false;
-    writeQueue([]);
-    return true;
+    if (res.ok) return true;
   } catch {
-    return false;
+    // Offline: the batch goes back like any other failure.
   }
+  writeQueue([...queue, ...readQueue()]);
+  return false;
 }
 
 /** Debug/triage helper. */
