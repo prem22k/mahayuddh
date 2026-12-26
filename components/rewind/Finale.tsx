@@ -257,7 +257,7 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
     setTimeout(() => URL.revokeObjectURL(href), 10_000);
   };
 
-  const share = async () => {
+  const share = async (via?: string) => {
     if (file === undefined) return setNote("The picture is almost ready.");
     if (file === null) {
       delete made.get(cards)?.[card.id];
@@ -267,7 +267,7 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
       return;
     }
     setNote("");
-    tell(phone ? "story" : "save");
+    tell(via ?? (phone ? "story" : "save"));
     if (!phone) return save(file);
     // Copied in the same tap: a story takes a link only on a sticker, pasted by hand.
     let onClipboard = false;
@@ -303,6 +303,17 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
       </p>
       {url && (
         <div className={s.links}>
+          {/* Instagram has no web share link, so this hands over the picture itself — the
+              share sheet on a phone, a download on a computer — never a pretend post. */}
+          <button
+            type="button"
+            aria-label="Save the picture for your Instagram story"
+            title="Instagram"
+            className={round}
+            onClick={() => void share("instagram")}
+          >
+            <AppLogo app="instagram" className="h-5 w-5" />
+          </button>
           {links.map((t) => (
             <a key={t.id} href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Send your link on ${t.label}`} title={t.label} className={round} onClick={() => tell(t.id)}>
               <AppLogo app={t.id} className="h-5 w-5" />
