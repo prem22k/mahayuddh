@@ -11,7 +11,7 @@ export function PublicProfileSkeleton() {
     <div className="mx-auto max-w-[1040px]">
       <LoadingStatus label="Loading the profile" />
       <div className="rounded-lg border border-hairline-strong bg-surface shadow-lifted" aria-hidden>
-        <div className={cn(sheetPad, "min-h-[262px] sm:min-h-[228px] md:min-h-[244px]")}>
+        <div className={cn(sheetPad, "max-sm:min-h-[226px]")}>
           <SkeletonLine className="h-[34px] md:h-[41px]" bar="h-7" width="w-56 max-w-full" />
           <SkeletonLine className="mt-3 h-5" width="w-44" />
           <Skeleton className="mt-4 h-11 w-[156px] rounded-md md:h-10 md:w-28" />

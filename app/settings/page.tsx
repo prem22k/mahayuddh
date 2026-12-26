@@ -73,10 +73,9 @@ function Settings() {
 
   return (
     <div className="mx-auto max-w-[1040px] pb-8 md:pb-16">
-      <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] text-text-primary md:text-[34px] md:leading-[41px]">
-        Settings
-      </h1>
-      <div className="mt-5 rounded-lg border border-hairline-strong bg-surface shadow-lifted lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      {/* From md the top bar says it. */}
+      <h1 className="mb-5 font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] text-text-primary md:sr-only">Settings</h1>
+      <div className="rounded-lg border border-hairline-strong bg-surface shadow-lifted lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
         <div
           role="tablist"
           aria-label="Settings"

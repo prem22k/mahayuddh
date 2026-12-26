@@ -18,11 +18,6 @@ const head = "pb-1 text-right text-[13px] font-medium leading-5 text-text-second
 const num = (n: number) => n.toLocaleString("en-US");
 const many = (n: number, word: string) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
 
-/** The place of the person's book, 120 by 180. */
-export function CoverSlot({ className, children }: { className?: string; children?: React.ReactNode }) {
-  return <div className={cn("h-[180px] w-[120px]", className)}>{children}</div>;
-}
-
 /**
  * A profile: who it is, their twelve months as a register, and what the sites
  * they solve on say. /profile shows your own, /u/[username] what others get.
@@ -57,10 +52,10 @@ export function ProfileSheet({
 
   return (
     <article className="rounded-lg border border-hairline-strong bg-surface shadow-lifted">
-      <header className={cn(sheetPad, "grid grid-cols-[minmax(0,1fr)_120px] gap-x-4 gap-y-3 sm:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_264px]")}>
+      <header className={cn(sheetPad, "space-y-3")}>
         <h1
           className={cn(
-            "break-words font-display font-semibold tracking-[-0.015em] text-text-primary max-sm:col-span-2",
+            "break-words font-display font-semibold tracking-[-0.015em] text-text-primary",
             // "Venkatanarasimharaju" has to fit a phone in one piece.
             /\S{18}/.test(record.name) ? "text-[23px]" : "text-[28px]",
             "leading-[34px] md:text-[34px] md:leading-[41px]"
@@ -75,7 +70,6 @@ export function ProfileSheet({
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">{actions}</div>
         </div>
-        <CoverSlot className="sm:col-start-2 sm:row-span-2 sm:row-start-1" />
       </header>
 
       {any && (
