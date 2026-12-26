@@ -1,5 +1,5 @@
 /**
- * Composer + contest-ingest + recommendation-log integration check.
+ * Composer + recommendation-log integration check.
  *
  * RUNS AGAINST THE LIVE DATABASE. Creates throwaway users and rows and deletes
  * every one on the way out, including on failure.
@@ -7,14 +7,12 @@
  * What it pins:
  *   - each composer tile creates the object it names, not just a feed row
  *   - ownership is enforced at write time (a foreign battle cannot be shared)
- *   - the contest calendar parser rejects junk instead of writing it
  *   - the recommendation log counts one presentation as ONE row
  *
  * Run: npm run test:integration:composer
  */
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
-import { validateContest, parseCalendar } from "../../scripts/sync-contests.mjs";
 import { acceptRate, signalBreakdown } from "../../lib/recommendationLog.ts";
 
 const env = Object.fromEntries(
@@ -72,40 +70,6 @@ function ok(label, cond) { check(label, Boolean(cond), true); }
 try {
   const alice = await makeUser(1);
   const bob = await makeUser(2);
-
-  // ── Contest calendar parser (pure, no database) ────────────────────────────
-  const now = new Date("2026-10-03T00:00:00Z");
-  check("a good entry passes", validateContest({ title: "Weekly", starts_at: "2026-10-04T00:00:00Z", platform: "leetcode" }, now), null);
-  ok("a bad date is rejected", validateContest({ title: "X", starts_at: "not-a-date" }, now) !== null);
-  ok("an unknown platform is rejected", validateContest({ title: "X", starts_at: "2026-10-04T00:00:00Z", platform: "topcoder" }, now) !== null);
-  ok("a non-http url is rejected", validateContest({ title: "X", starts_at: "2026-10-04T00:00:00Z", url: "javascript:alert(1)" }, now) !== null);
-  ok("a long-past contest is rejected", validateContest({ title: "X", starts_at: "2020-01-01T00:00:00Z" }, now) !== null);
-  ok("a far-future contest is rejected", validateContest({ title: "X", starts_at: "2028-01-01T00:00:00Z" }, now) !== null);
-  ok("a missing title is rejected", validateContest({ starts_at: "2026-10-04T00:00:00Z" }, now) !== null);
-
-  const dup = parseCalendar(JSON.stringify({
-    contests: [
-      { title: "A", starts_at: "2026-10-04T00:00:00Z", platform: "leetcode" },
-      { title: "B", starts_at: "2026-10-04T00:00:00Z", platform: "leetcode" },
-      { title: "C", starts_at: "2026-10-04T00:00:00Z", platform: "codeforces" },
-    ],
-  }), now);
-  check("a duplicate inside the file is reported, not silently kept", dup.kept.length, 2);
-  ok("the duplicate is named in the skip list", dup.skipped.some((s) => /duplicate/.test(s.reason)));
-
-  const shipped = parseCalendar(readFileSync("data/contests.json", "utf8"), now);
-  ok("the shipped calendar has no skipped entries", shipped.skipped.length === 0);
-  ok("the shipped calendar is chronological", shipped.kept.every((c, i, a) => i === 0 || a[i - 1].starts_at <= c.starts_at));
-
-  // ── The shipped calendar really upserts, and re-running changes nothing ────
-  const before = await db.from("contests").select("id", { count: "exact", head: true });
-  const up1 = await db.from("contests").upsert(shipped.kept, { onConflict: "starts_at,platform" }).select("id");
-  ok("the calendar upserts", !up1.error);
-  const mid = await db.from("contests").select("id", { count: "exact", head: true });
-  const up2 = await db.from("contests").upsert(shipped.kept, { onConflict: "starts_at,platform" }).select("id");
-  const after = await db.from("contests").select("id", { count: "exact", head: true });
-  check("re-ingesting the calendar adds no rows", after.count, mid.count);
-  ok("re-ingest reported no error", !up2.error);
 
   // ── Recommendation log: one presentation is ONE row ──────────────────────
   const { data: logRow, error: logErr } = await db.from("recommendation_log").insert({

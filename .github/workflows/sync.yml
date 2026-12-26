@@ -84,3 +84,22 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -d '{}' -f
+
+  contests:
+    name: Sync contest timetable
+    runs-on: ubuntu-latest
+    if: github.event.schedule == '0 */3 * * *' || github.event_name == 'workflow_dispatch'
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Trigger contest sync
+        run: |
+          if [ -z "$APP_URL" ]; then echo "::error::APP_URL repo variable is not set"; exit 1; fi
+          RESP=$(curl -sS -f -X POST "https://${APP_URL}/api/sync/contests" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "Contest sync failed"; exit 1; }
+          echo "$RESP"
+          FAILED=$(echo "$RESP" | jq -r '(.failed // []) | map(.site) | join(" ")')
+          if [ -n "$FAILED" ]; then
+            echo "::error::Contest sync failed for: $FAILED"
+            exit 1
+          fi

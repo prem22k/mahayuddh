@@ -52,6 +52,7 @@ const DOORS: [RegExp, (...m: string[]) => string | undefined][] = [
   [/^\/companies$/, () => "Company tests"],
   [/^\/companies\/([^/]+)$/, (slug) => companyBySlug(slug) && `what the ${companyBySlug(slug)!.name} test looks like`],
   [/^\/practice$/, () => "Practice"],
+  [/^\/contests$/, () => "the contest timetable"],
   [/^\/practice\/sql$/, () => "SQL practice"],
   [/^\/practice\/all$/, () => "All questions"],
   [/^\/practice\/patterns\/([^/]+)$/, (slug) => pattern(slug) && `${pattern(slug)} practice`],

@@ -2,6 +2,7 @@
  * Node module hooks so an integration test can import the app's real data
  * functions (lib/data/*.ts) instead of re-typing their queries.
  *
+ *   - "next/server" resolves as the bundler would, so a route can be imported.
  *   - "@/x" resolves to <repo>/x(.ts|.tsx|/index.ts), like tsconfig paths.
  *   - "@/lib/supabase/client" becomes a stub whose createClient() returns
  *     globalThis.__testSupabase: a signed-in supabase-js client, so RLS and
@@ -32,6 +33,7 @@ function fileFor(spec) {
 }
 
 export async function resolve(spec, context, next) {
+  if (spec === "next/server") return next("next/server.js", context);
   if (spec === "@/lib/supabase/client") return { url: CLIENT_STUB, shortCircuit: true };
   if (spec === "@/lib/supabase/server") return { url: SERVER_STUB, shortCircuit: true };
   if (spec === "@/types/database") return { url: TYPES_STUB, shortCircuit: true };

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { siteLink } from "@/components/practice/SiteActions";
 import { introAction } from "@/components/practice/PracticeTabs";
 import { QuestionList, useSolvedCount } from "@/components/practice/QuestionList";
@@ -10,6 +10,7 @@ import { SettingsSwitch } from "@/components/settings/SettingsCard";
 import { Button } from "@/components/ui/Button";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { sheetPad } from "@/components/ui/Paper";
+import { Select } from "@/components/ui/Select";
 import { EmptyState, ErrorCard, Skeleton } from "@/components/ui/States";
 import { useFocusInside } from "@/hooks/useFocusInside";
 import { useCachedQuery } from "@/lib/cache/query";
@@ -18,23 +19,6 @@ import { LEVELS, PAGE_SIZE, SITES, TOPICS, type QuestionRow } from "@/lib/questi
 import { cn } from "@/lib/utils";
 
 const FILTERS = ["q", "site", "topic", "level", "todo"] as const;
-
-/** A native select drawn like the inputs, the same in every browser. */
-function Select({ label, value, onChange, className, children }: { label: string; value: string; onChange: (value: string) => void; className?: string; children: React.ReactNode }) {
-  return (
-    <span className={cn("relative block min-w-0 sm:w-auto", className)}>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full appearance-none rounded-md border border-hairline-strong bg-well pl-3 pr-9 text-[15px] text-text-primary md:h-10"
-      >
-        {children}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" strokeWidth={1.75} aria-hidden />
-    </span>
-  );
-}
 
 export function RowsSkeleton() {
   return (
