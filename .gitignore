@@ -34,6 +34,7 @@ image*.png
 # cannot build — which is the same class of problem, found the hard way. Git cannot re-include a
 # file whose parent directory is excluded, hence scripts/* rather than scripts/.
 scripts/*
+!scripts/questions-data.mjs
 !scripts/make-schema-idempotent.py
 !scripts/sync-contests.mjs
 # setup-social-login.sh is the documented provider setup (README, Deploy).
@@ -66,3 +67,5 @@ stitch_frames/
 
 # Python for the browser, copied from node_modules before each build.
 public/pyodide/
+# build-icons.mjs rebuilds the icon files in public/ (DESIGN.md, The mark).
+!scripts/build-icons.mjs

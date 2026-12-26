@@ -3,12 +3,12 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock } from "lucide-react";
 import { LessonBlocks, lessonReadMinutes } from "@/components/primers/LessonBlocks";
 import { LevelTabs, useLessonLevel } from "@/components/primers/LevelTabs";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { SqlSetup } from "@/components/learn/SqlBlocks";
-import { ruled, SheetHeading } from "@/components/ui/Paper";
+import { TryThese } from "@/components/learn/TryThese";
 import { useLearnProgress } from "@/components/learn/useLearnProgress";
 import { useInvalidate } from "@/lib/cache/query";
 import { markPrimerRead } from "@/lib/data/primerProgress";
@@ -80,35 +80,11 @@ export function LearnLessonView({ track, lesson, setup = "", practice }: { track
             {/* Keyed so a figure or question starts fresh when the level changes. */}
             <LessonBlocks key={level} lesson={shown} />
           </SqlSetup>
-          {(lesson.practice || practice) && (
-            <section aria-labelledby="practice-h">
-              <SheetHeading id="practice-h" title="Now try these" note={practice && "The practice page has hints for each one, so you're never stuck for long."} />
-              {lesson.practice && (
-                <ol className={cn("mt-4", ruled)}>
-                  {lesson.practice.map((q) => (
-                    <li key={q.href}>
-                      <a
-                        href={q.hints ?? q.href}
-                        {...(!q.hints && { target: "_blank", rel: "noopener noreferrer" })}
-                        className="group flex items-start justify-between gap-4 py-3.5"
-                      >
-                        <span>
-                          <span className="block text-base font-semibold leading-6 text-text-primary group-hover:text-pattern">{q.title}</span>
-                          <span className="block text-[15px] leading-6 text-text-secondary">{q.note}</span>
-                        </span>
-                        {!q.hints && <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-text-tertiary" strokeWidth={1.75} aria-label="Opens in a new tab" />}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {practice && (
-                <Link href={practice} className="mt-4 inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline">
-                  All practice questions for {part.title.toLowerCase()}
-                </Link>
-              )}
-            </section>
-          )}
+          <TryThese
+            items={lesson.practice}
+            newToHackerRank={lesson.newToHackerRank}
+            more={practice ? { href: practice, label: `All practice questions for ${part.title.toLowerCase()}` } : undefined}
+          />
         </div>
         </div>
 

@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  TOPICS, fileRow, findQuestions, leetcodeRow, parseQuery, plain, sortRows, topicsOf,
+} from "../../lib/questions.ts";
+import { siteKeyOf, hackerRankKey, csesKey } from "../../lib/platforms.ts";
+import { HACKERRANK_SQL } from "../../content/learn/sql/hackerrank.ts";
+
+const json = (name) => JSON.parse(readFileSync(new URL(`../../content/practice/${name}.json`, import.meta.url), "utf8"));
+const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+
+test("known questions land in the right topics", () => {
+  const table = [
+    ["Number of Islands", ["Array", "Depth-First Search", "Breadth-First Search", "Union-Find", "Matrix"], ["graphs-bfs", "union-find", "grids"]],
+    ["Longest Common Subsequence", ["String", "Dynamic Programming", "Longest Common Subsequence"], ["dp-2d", "strings"]],
+    ["Climbing Stairs", ["Math", "Dynamic Programming"], ["dp-1d", "maths"]],
+    ["Daily Temperatures", ["Array", "Stack", "Monotonic Stack"], ["monotonic-stack"]],
+    ["Valid Parentheses", ["String", "Stack"], ["stack", "strings"]],
+    ["Merge Intervals", ["Array", "Sorting"], ["intervals", "sorting"]],
+    ["Maximum Depth of Binary Tree", ["Tree", "Depth-First Search", "Breadth-First Search", "Binary Tree"], ["tree-dfs", "tree-bfs"]],
+    ["Two Sum", ["Array", "Hash Table"], ["arrays-hashing"]],
+    ["Partition Equal Subset Sum", ["Array", "Dynamic Programming", "0/1 Knapsack Problem"], ["dp-2d"]],
+    ["Running Sum", ["Array"], []],
+  ];
+  for (const [title, labels, want] of table) assert.deepEqual(topicsOf("leetcode", labels, title), want, title);
+  assert.deepEqual(topicsOf("hackerrank", ["trees"], "x"), ["tree-dfs"]);
+  assert.deepEqual(topicsOf("hackerrank", ["cpp"], "x"), ["cpp-basics"]);
+  assert.deepEqual(topicsOf("cses", ["Range Queries"], "x"), ["prefix-sum"]);
+  assert.deepEqual(topicsOf("cses", ["Geometry"], "x"), ["geometry"]);
+  assert.deepEqual(topicsOf("cses", ["Introductory Problems"], "x"), []);
+});
+
+test("topic ids are our 23 patterns then the other topics, with no repeats", () => {
+  assert.equal(TOPICS.filter((t) => t.pattern).length, 23);
+  assert.equal(new Set(TOPICS.map((t) => t.id)).size, TOPICS.length);
+});
+
+test("keys only come out of real question links", () => {
+  assert.equal(siteKeyOf("https://www.hackerrank.com/challenges/two-characters/problem"), hackerRankKey("two-characters"));
+  assert.equal(siteKeyOf("https://hackerrank.com/contests/x/challenges/two-characters"), hackerRankKey("two-characters"));
+  assert.equal(siteKeyOf("https://cses.fi/problemset/task/1068"), csesKey("1068"));
+  assert.equal(siteKeyOf("https://cses.fi/problemset/task/1068/"), csesKey("1068"));
+  for (const url of [
+    null, "", "javascript:alert(1)",
+    "http://cses.fi/problemset/task/1068",
+    "https://cses.fi.evil.com/problemset/task/1068",
+    "https://evil.com/?u=https://cses.fi/problemset/task/1068",
+    "https://cses.fi/problemset/task/1068abc",
+    "https://cses.fi/problemset/task/../1068",
+    "https://hackerrank.com.evil.com/challenges/two-sum",
+    "https://www.hackerrank.com@evil.com/challenges/two-sum",
+    "https://www.hackerrank.com/?next=/challenges/two-sum",
+    "https://www.hackerrank.com/challenges/Two_Sum",
+  ]) assert.equal(siteKeyOf(url), null, String(url));
+});
+
+const lc = (n, title, difficulty, topics = []) =>
+  leetcodeRow({ title_slug: plain(title).replaceAll(" ", "-"), title, difficulty, question_id: String(n), topics });
+const rows = sortRows([
+  fileRow("cses", ["Tree Matching", "https://cses.fi/problemset/task/1130", null, ["Tree Algorithms"]]),
+  fileRow("hackerrank", ["Café's Tree", "https://www.hackerrank.com/challenges/cafe-tree/problem", "Easy", ["trees"]]),
+  lc(150, "Binary Trees 15", "Easy", ["Tree", "Depth-First Search"]),
+  lc(15, "3Sum", "Medium", ["Two Pointers"]),
+  lc(7, "Street Lamps", "Easy"),
+  lc(2, "Treehouse", "Hard"),
+]);
+const find = (params, solved = [], exclude = []) =>
+  findQuestions(rows, parseQuery(new URLSearchParams(params)), new Set(solved), new Set(exclude));
+const titles = (params, ...rest) => find(params, ...rest).rows.map((r) => r.title);
+
+test("easiest first, then LeetCode by number, then the other sites", () => {
+  assert.deepEqual(rows.map((r) => r.title), ["Street Lamps", "Binary Trees 15", "Café's Tree", "3Sum", "Treehouse", "Tree Matching"]);
+});
+
+test("search: exact number, then title start, then word start, then the rest", () => {
+  assert.deepEqual(titles("q=15"), ["3Sum", "Binary Trees 15"]);
+  assert.deepEqual(titles("q=TREE"), ["Treehouse", "Tree Matching", "Binary Trees 15", "Café's Tree", "Street Lamps"]);
+  assert.deepEqual(titles("q=cafes"), ["Café's Tree"]);
+  assert.deepEqual(titles("q=%3F%3F"), []);
+});
+
+test("filters, hide solved and counts", () => {
+  assert.deepEqual(titles("site=leetcode&level=easy"), ["Street Lamps", "Binary Trees 15"]);
+  assert.deepEqual(titles("topic=tree-dfs"), ["Binary Trees 15", "Café's Tree", "Tree Matching"]);
+  const r = find("topic=tree-dfs&todo=1", ["cses-1130"]);
+  assert.deepEqual([r.total, r.solved], [2, 1]);
+  const all = find("site=leetcode");
+  assert.deepEqual(all.counts.site, { leetcode: 4, hackerrank: 1, cses: 1 });
+  assert.deepEqual(all.counts.level, { Easy: 2, Medium: 1, Hard: 1 });
+  assert.equal(all.counts.topic["tree-dfs"], 1);
+});
+
+test("a pattern's More questions leaves out the path and opens on the easiest unsolved level", () => {
+  const r = find("pattern=tree-dfs", [], ["binary-trees-15"]);
+  assert.deepEqual([r.level, r.rows.length, r.topicTotal], ["Easy", 1, 3]);
+  assert.deepEqual(r.counts.level, { Easy: 1, none: 1 });
+  assert.deepEqual(r.sites, ["hackerrank", "cses"]);
+  assert.deepEqual(find("pattern=tree-dfs&level=none").rows.map((x) => x.key), ["cses-1130"]);
+  assert.equal(typeof parseQuery(new URLSearchParams("level=none")), "string", "unrated is only for pattern pages");
+  const nothingEasyLeft = find("pattern=tree-dfs", ["hackerrank-cafe-tree", "binary-trees-15"]);
+  assert.equal(nothingEasyLeft.level, "none", "the only unsolved one is unrated");
+  assert.equal(find("pattern=tree-dfs&level=hard").total, 0);
+});
+
+test("paging: 50 a page, 10 for a pattern, empty past the end", () => {
+  const many = Array.from({ length: 61 }, (_, i) => lc(i + 1, `Q ${i + 1}`, "Easy", ["Two Pointers"]));
+  const page = (s) => findQuestions(many, parseQuery(new URLSearchParams(s)), new Set());
+  assert.equal(page("").rows.length, 50);
+  assert.equal(page("page=2").rows.length, 11);
+  assert.deepEqual([page("page=3").rows.length, page("page=3").total], [0, 61]);
+  assert.equal(page("pattern=two-pointers&page=7").rows.length, 1);
+});
+
+test("bad parameters are refused in words", () => {
+  for (const s of ["site=spoj", "site=__proto__", "topic=nope", "level=insane", "todo=yes", "pattern=sql", "page=0", "page=1.5", "page=-1", `q=${"a".repeat(101)}`]) {
+    assert.equal(typeof parseQuery(new URLSearchParams(s)), "string", s);
+  }
+});
+
+const files = [["hackerrank", "www.hackerrank.com"], ["cses", "cses.fi"]];
+const sqlRows = Object.values(HACKERRANK_SQL).flat().map((q) =>
+  fileRow("hackerrank", [q.title, `https://www.hackerrank.com/challenges/${q.slug}/problem`, q.difficulty, ["sql"]]));
+const fileRows = files.flatMap(([site]) => json(site).map((r) => fileRow(site, r)));
+
+test("every row in the question files is complete, on its own site, and listed once", () => {
+  for (const [site, host] of files) {
+    for (const [title, url, level, groups] of json(site)) {
+      assert.ok(title.trim(), url);
+      assert.equal(new URL(url).protocol, "https:", url);
+      assert.equal(new URL(url).hostname, host, url);
+      assert.ok(level === null || ["Easy", "Medium", "Hard"].includes(level), url);
+      assert.ok(groups.length, url);
+    }
+  }
+  const all = [...fileRows, ...sqlRows];
+  assert.equal(new Set(all.map((r) => r.key)).size, all.length);
+});
+
+test("only these patterns have nothing in the files (LeetCode is their only source)", () => {
+  const empty = TOPICS.filter((t) => t.pattern && !fileRows.some((r) => r.topics.includes(t.id))).map((t) => t.id);
+  assert.deepEqual(empty, ["two-pointers", "monotonic-stack", "intervals", "tree-bfs", "topological-sort", "shortest-path", "dp-2d"]);
+});
+
+test("the question API turns away anyone signed out, and reads solves as the person", () => {
+  const route = read("app/api/questions/route.ts");
+  const auth = route.indexOf('await requireUser(request, "/api/questions")');
+  assert.ok(auth > 0 && route.indexOf("if (auth.response) return auth.response;") > auth);
+  assert.ok(auth < route.indexOf("questionIndex(),"), "nothing is read before the login check");
+  assert.ok(!route.includes("getServiceClient"), "solves are read with the person's own session");
+  assert.ok(route.includes("private, no-store"));
+});

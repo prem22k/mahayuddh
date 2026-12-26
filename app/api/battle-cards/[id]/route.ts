@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServiceClient, extractBearerToken, resolveUser } from "@/lib/supabase/service";
+import { getServiceClient, requireUser } from "@/lib/supabase/service";
 import { buildBattleCard, buildPublicCard, BattleCardInput } from "@/lib/battleCard";
 import { track } from "@/lib/analytics";
 
@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/battle-cards/[id]
  *
- * The card is the shareable artifact (§38), so this route is public. It reads
- * with the service key because `battles` is own-row under RLS — a stranger
- * cannot see your sessions by design, and a share link still has to work.
+ * The card is the shareable artifact (§38), so anyone signed in may ask. It
+ * reads with the service key because `battles` is own-row under RLS — other
+ * people cannot see your sessions by design, and a share link still has to work.
  *
  * That makes this route the single place where private data could leak, so the
  * rule is: a caller who is not the owner and not in the owner's active squad
@@ -22,6 +22,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  const auth = await requireUser(request, "/api/battle-cards/[id]");
+  if (auth.response) return auth.response;
+  const viewerId = auth.user.id;
+
   const supabase = getServiceClient();
   if (!supabase) return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
 
@@ -95,29 +99,20 @@ export async function GET(
     challenges: (challengesRes.data ?? []) as BattleCardInput["challenges"],
   };
 
-  // Who is asking? Anonymous is a normal case here, not an error.
-  const viewer = await resolveUser(extractBearerToken(request));
-  const viewerId = viewer?.id ?? null;
-
-  let isOwner = false;
+  const isOwner = viewerId === ownerId;
   let isSquadMember = false;
-  if (viewerId) {
-    isOwner = viewerId === ownerId;
-    if (!isOwner && battle.squad_id) {
-      const { data: mem } = await supabase
-        .from("squad_members")
-        .select("squad_id")
-        .eq("squad_id", battle.squad_id)
-        .eq("user_id", viewerId)
-        .maybeSingle();
-      isSquadMember = Boolean(mem);
-    }
+  if (!isOwner && battle.squad_id) {
+    const { data: mem } = await supabase
+      .from("squad_members")
+      .select("squad_id")
+      .eq("squad_id", battle.squad_id)
+      .eq("user_id", viewerId)
+      .maybeSingle();
+    isSquadMember = Boolean(mem);
   }
 
   if (!isOwner && !isSquadMember) {
-    if (viewerId) {
-      track("invite_opened", { battle_id: id, via: "battle_card" });
-    }
+    track("invite_opened", { battle_id: id, via: "battle_card" });
     return NextResponse.json({ card: buildPublicCard(input), viewer: "public" });
   }
 

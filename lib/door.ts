@@ -50,6 +50,7 @@ const DOORS: [RegExp, (...m: string[]) => string | undefined][] = [
   [/^\/primers\/([^/]+)$/, pattern],
   [/^\/practice$/, () => "Practice"],
   [/^\/practice\/sql$/, () => "SQL practice"],
+  [/^\/practice\/all$/, () => "All questions"],
   [/^\/practice\/patterns\/([^/]+)$/, (slug) => pattern(slug) && `${pattern(slug)} practice`],
   [/^\/practice\/sql\/([^/]+)$/, (group) => sqlSet(group) && `SQL practice: ${sqlSet(group)}`],
   [/^\/practice\/(?:review|sheets|patterns)$/, () => undefined],

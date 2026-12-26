@@ -52,12 +52,12 @@ export default function LoginClient({ providers, door }: { providers: OAuthProvi
   const skeleton = <AuthSkeleton intro={intro} />;
   return (
     <Suspense fallback={skeleton}>
-      {inBrowser ? <LoginForm providers={providers} intro={intro} /> : skeleton}
+      {inBrowser ? <LoginForm providers={providers} intro={intro} hasDoor={!!door} /> : skeleton}
     </Suspense>
   );
 }
 
-function LoginForm({ providers, intro }: { providers: OAuthProviderId[]; intro: React.ReactNode }) {
+function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]; intro: React.ReactNode; hasDoor: boolean }) {
   const supabase = createClient();
   const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -722,7 +722,7 @@ function LoginForm({ providers, intro }: { providers: OAuthProviderId[]; intro: 
         )}
       </AuthCard>
 
-      {joining && !confirmEmail && <p className="mt-4 text-center text-sm leading-5 text-text-secondary">It&apos;s free. You don&apos;t need a LeetCode account.</p>}
+      {joining && !confirmEmail && <p className="mt-4 text-center text-sm leading-5 text-text-secondary">{hasDoor ? "" : "It's free. "}You don&apos;t need a LeetCode account.</p>}
     </AuthFrame>
   );
 }

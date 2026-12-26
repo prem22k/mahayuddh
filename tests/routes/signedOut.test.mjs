@@ -26,6 +26,7 @@ it("names what is behind the door", () => {
     "/primers/two-pointers?via=primer%3Atwo-pointers": /two pointers/i,
     "/practice": "Practice",
     "/practice/sql": "SQL practice",
+    "/practice/all?q=two": "All questions",
     "/practice/patterns/two-pointers": /two pointers practice$/i,
     "/practice/two-sum": "Two Sum",
     "/u/asha": "@asha's profile",

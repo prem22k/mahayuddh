@@ -3,10 +3,11 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { HackerRankActions, siteLink } from "@/components/practice/HackerRankActions";
+import { SiteActions } from "@/components/practice/SiteActions";
 import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { InlineText } from "@/components/notebook/RichText";
+import { MoreQuestions } from "@/components/practice/MoreQuestions";
 import { introAction, SheetIntro } from "@/components/practice/PracticeTabs";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { saveLessonLevel } from "@/components/primers/LevelTabs";
@@ -35,7 +36,7 @@ const LEVELS = [
 /** One pattern or SQL group: how it works on top, then its questions, each with hints that open one at a time. */
 export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNav[] }) {
   const sql = set.kind === "sql";
-  const { ready, solved, countSolved, glyph } = useMyStatuses({ hackerRank: sql });
+  const { ready, solved, countSolved, glyph } = useMyStatuses({ marked: sql });
   const { guide } = set;
   const all = set.groups.flatMap((g) => g.questions);
   const next = ready ? all.find((q) => !solved(q.slug)) : all[0];
@@ -151,6 +152,7 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
               </section>
             ))}
           </div>
+          {!sql && <MoreQuestions pattern={set.slug} />}
         </div>
 
         {after && (
@@ -250,7 +252,6 @@ function Question({
   glyph: React.ComponentProps<typeof StatusGlyph>["status"] | null;
   next: boolean;
 }) {
-  const { user } = useMyStatuses();
   const { startSolving, activeProblem } = useSolving();
   const url = q.hackerRank ?? `https://leetcode.com/problems/${q.slug}/`;
   const running = activeProblem?.slug === q.slug;
@@ -276,9 +277,9 @@ function Question({
           <InlineText text={guide.about} />
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {user && q.hackerRank !== undefined ? (
-            <HackerRankActions q={q} />
-          ) : user && q.hackerRank === undefined ? (
+          {q.hackerRank !== undefined ? (
+            <SiteActions q={{ site: "hackerrank", slug: q.slug, title: q.title, url: q.hackerRank, difficulty: q.difficulty }} />
+          ) : (
             <>
               <Button onClick={() => start(q.number)} disabled={running} className="h-11 md:h-10">
                 {running ? "Timer is running" : "Solve it on LeetCode"}
@@ -287,15 +288,6 @@ function Question({
                 Notes and squad answers
               </Link>
             </>
-          ) : (
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={siteLink}
-            >
-              Solve it on {q.hackerRank ? "HackerRank" : "LeetCode"}
-            </a>
           )}
         </div>
         <div className="flex flex-col gap-2">

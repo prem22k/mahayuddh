@@ -25,7 +25,7 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 
 ## Design
 
-`DESIGN.md` (v4) owns every token: obsidian canvas, hairline-layered surfaces, one warm gold for action, emerald for verified proof, indigo for knowledge. Space Grotesk for display, Geist for UI, JetBrains Mono for measurement. The signature artifact is the **Pass** — body + perforated stub, never used for anything else.
+`DESIGN.md` owns every token and the logo: a textbook a student owns. Warm paper, Literata for headings and the wordmark, Source Sans 3 for UI, JetBrains Mono for code.
 
 ## Tech stack
 

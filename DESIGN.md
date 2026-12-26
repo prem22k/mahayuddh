@@ -542,7 +542,22 @@ for any other identity (people, squads, badges, labels).
   so it sits level with the mono.
 - **JetBrains Mono (code).** Code, SQL, figure values.
   Tabular; ligatures off, so `<=` and `!=` read as typed.
-- **Space Grotesk** is the wordmark, nothing else.
+- The **wordmark** is Literata 650, -0.02em, the face of every heading.
+
+### The mark
+
+A school notebook: gold cover, ink spine like cloth tape, and a white name
+label with an M in Literata. It's "a textbook a student owns".
+
+- The only place the cover and spine appear outside the 2026 rewind.
+- Beside the wordmark its box is about 1.35 times the font size (9px gap at
+  18px text). On desktop, hovering that link peeks the cover open.
+- 16px uses its own drawing, on the pixel grid. Nothing is smaller.
+- Keep space around it at least as wide as the spine.
+- Never recolour the parts.
+- The label holds only the M, or the reader's own name in the rewind.
+- `components/landing/Brand.tsx` draws it; `node scripts/build-icons.mjs`
+  builds the icon files.
 
 | Token | Face | Size / line | Use |
 |---|---|---|---|

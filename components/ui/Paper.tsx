@@ -18,6 +18,8 @@ export const ruled = "divide-y divide-hairline border-y border-hairline";
 
 export interface FolderTab {
   label: string;
+  /** Said instead of the label on a phone. */
+  short?: string;
   /** A short fact under the label: a count, or what's inside. */
   hint?: string;
   href: string;
@@ -26,12 +28,23 @@ export interface FolderTab {
 
 /** Tabs that are links, so each part has its own address. */
 export function FolderTabs({ label, tabs }: { label: string; tabs: FolderTab[] }) {
+  // Five don't fit as equal tabs on a phone, or with hints beside the sidebar.
+  const many = tabs.length > 4;
   return (
     <nav aria-label={label} className="relative z-10 -mb-px flex items-end gap-1 md:gap-1.5 md:pl-6">
       {tabs.map((t) => (
-        <Link key={t.href} href={t.href} scroll={false} aria-current={t.on ? "page" : undefined} className={folderTab(t.on)}>
-          <span className="text-sm font-semibold leading-[18px] md:text-[15px] md:leading-5">{t.label}</span>
-          {t.hint && <span className="hidden text-xs leading-4 text-text-secondary tnum sm:block">{t.hint}</span>}
+        <Link key={t.href} href={t.href} scroll={false} aria-current={t.on ? "page" : undefined} className={cn(folderTab(t.on), many && "max-sm:flex-auto md:px-3")}>
+          <span className="text-sm font-semibold leading-[18px] md:text-[15px] md:leading-5">
+            {t.short ? (
+              <>
+                <span className="sm:hidden">{t.short}</span>
+                <span className="hidden sm:inline">{t.label}</span>
+              </>
+            ) : (
+              t.label
+            )}
+          </span>
+          {t.hint && <span className={cn("hidden text-xs leading-4 text-text-secondary tnum", many ? "lg:block" : "sm:block")}>{t.hint}</span>}
         </Link>
       ))}
     </nav>

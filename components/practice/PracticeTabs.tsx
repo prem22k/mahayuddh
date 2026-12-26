@@ -9,6 +9,7 @@ export function PracticeTabs({ patterns, sql, children }: { patterns: number; sq
   const tabs = [
     { label: "Patterns", hint: `${patterns} questions`, href: "/practice" },
     { label: "SQL", hint: `${sql} questions`, href: "/practice/sql" },
+    { label: "All questions", short: "All", hint: "Every site, one search", href: "/practice/all" },
     { label: "Lists", hint: "And other sites", href: "/practice/sheets" },
     { label: "Review", hint: "What to do again", href: "/practice/review" },
   ];
