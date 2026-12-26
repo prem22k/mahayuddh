@@ -10,7 +10,9 @@ import { REWIND_SEEN } from "@/hooks/useRewindYear";
 import { parseNonNegativeInt, useStoredState } from "@/hooks/useStoredState";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/providers/AuthProvider";
 import type { YearTitle } from "@/lib/yearTitle";
+import { AddLeetCode } from "./AddLeetCode";
 import { Book, useTurning, type Spread } from "./Book";
 import { Cover } from "./Cover";
 import { Finale, getReady, type Colours, type Ending } from "./Finale";
@@ -31,6 +33,8 @@ interface ShowProps {
   name: string;
   year: number;
   closeHref: string;
+  /** The main button on the closed notebook, when opening it isn't the first thing to do. */
+  first?: React.ReactNode;
   /** A quiet line under the buttons on the closed notebook. */
   onCover?: React.ReactNode;
   /** After the last page the notebook gets a cover, and that is shared. */
@@ -42,7 +46,7 @@ interface ShowProps {
 const NONE: ReadonlySet<number> = new Set();
 const CLOSED = { at: 0, start: 0, sync: 0, seen: NONE };
 
-function RewindShow({ spreads, name, year, closeHref, onCover, ending, onEnd }: ShowProps) {
+function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, onEnd }: ShowProps) {
   const reduced = useReducedMotion();
   const last = spreads.length + (ending ? 1 : 0);
   // `start` is when the page's first beat falls; `sync` is how far off that was when it was turned to.
@@ -189,11 +193,13 @@ function RewindShow({ spreads, name, year, closeHref, onCover, ending, onEnd }: 
 
       {at === 0 ? (
         <div className={s.desk}>
-          <button type="button" className={gold} onClick={() => open(true)}>
-            Open the notebook
-          </button>
-          <button type="button" className={quiet} onClick={() => open(false)}>
-            Open without sound
+          {first ?? (
+            <button type="button" className={gold} onClick={() => open(true)}>
+              Open the notebook
+            </button>
+          )}
+          <button type="button" className={quiet} onClick={() => open(!!first)}>
+            {first ? "Open the notebook" : "Open without sound"}
           </button>
           {onCover}
         </div>
@@ -211,27 +217,8 @@ function RewindShow({ spreads, name, year, closeHref, onCover, ending, onEnd }: 
 }
 
 const link = "font-semibold text-pattern underline-offset-[3px] hover:underline";
-/** What would fill in the rest of the year, said once, on the cover. */
-const MISSING: Record<Rewind["leetcode"], React.ReactNode> = {
-  yes: null,
-  none: (
-    <>
-      Only your days on Mahayuddh are in it.{" "}
-      <Link href="/settings#leetcode" className={link}>
-        Add your LeetCode year
-      </Link>
-    </>
-  ),
-  prove: (
-    <>
-      Only your days on Mahayuddh are in it.{" "}
-      <Link href="/settings#leetcode" className={link}>
-        Prove your LeetCode name
-      </Link>
-    </>
-  ),
-  failed: "LeetCode didn't answer, so its days are missing. Try again in a few minutes.",
-};
+/** What would fill in the rest of the year. */
+const ADD: Partial<Record<Rewind["leetcode"], string>> = { none: "Add your LeetCode year", prove: "Prove your LeetCode name" };
 
 /** There is no title only for a year with nothing in it: that notebook ends on a blank page. */
 export function MyRewind({ data, title, token }: { data: Rewind; title?: YearTitle; token: string | null }) {
@@ -246,19 +233,46 @@ export function MyRewind({ data, title, token }: { data: Rewind; title?: YearTit
     [data]
   );
   const ending = useMemo(() => title && { data, title, token }, [data, title, token]);
-  const missing = MISSING[data.leetcode];
+  const { profile } = useAuth();
+  const [adding, setAdding] = useState(false);
+  const add = ADD[data.leetcode];
   const [, setSeen] = useStoredState(REWIND_SEEN, 0, parseNonNegativeInt);
   useEffect(() => track("rewind_opened"), []);
+  // An empty notebook is not what anyone came for, so filling it is the main button.
+  const empty = !title;
   return (
-    <RewindShow
-      spreads={spreads}
-      name={data.name}
-      year={data.year}
-      closeHref="/home"
-      onCover={missing && <p className={s.missing}>{missing}</p>}
-      ending={ending}
-      onEnd={() => setSeen(data.year)}
-    />
+    <>
+      <RewindShow
+        spreads={spreads}
+        name={data.name}
+        year={data.year}
+        closeHref="/home"
+        first={
+          add && empty ? (
+            <button type="button" className={gold} onClick={() => setAdding(true)}>
+              {add}
+            </button>
+          ) : undefined
+        }
+        onCover={
+          <p className={s.missing}>
+            {data.leetcode === "failed" && "LeetCode didn't answer, so its days are missing. Try again in a few minutes."}
+            {add && empty && "Nothing is written in it yet. Your LeetCode days fill it in."}
+            {add && !empty && (
+              <>
+                Only your days on Mahayuddh are in it.{" "}
+                <button type="button" className={link} onClick={() => setAdding(true)}>
+                  {add}
+                </button>
+              </>
+            )}
+          </p>
+        }
+        ending={ending}
+        onEnd={() => setSeen(data.year)}
+      />
+      {adding && <AddLeetCode linked={profile?.leetcode_username ?? null} onClose={() => setAdding(false)} />}
+    </>
   );
 }
 

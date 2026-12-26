@@ -67,6 +67,11 @@ it("says nothing for home, invites, unknown and hostile input", () => {
   for (const next of nothing) assert.equal(door(next), null, String(next));
 });
 
+it("shows the year's own picture under a link to /2026, and none under other private pages", () => {
+  assert.equal(previewImage("/rewind?via=cover%3A2026"), "/rewind/opengraph-image");
+  for (const next of ["/home", "/profile", "/settings", "/rewind/x"]) assert.equal(previewImage(next), null, next);
+});
+
 it("names a shared year only when its signature holds", async () => {
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test key";
   const { rewindToken } = await import("../../lib/rewindLink.ts");
