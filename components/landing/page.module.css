@@ -1,4 +1,7 @@
-/* The landing page is a book: every section is a page of it, and all of them begin at the same line. */
+/*
+ * The landing page is a book: every section is a page of it, and all of them
+ * begin at the same line. Landing.tsx sets --grain and --cloth, its two photos.
+ */
 .book {
   --x: 7.7vw;
   --paper: #fbfaf7;
@@ -14,7 +17,7 @@
 .paper {
   position: relative;
   background-color: var(--paper);
-  background-image: image-set(url("./paper.avif") type("image/avif"), url("./paper.webp") type("image/webp"));
+  background-image: var(--grain);
   background-size: 320px;
   background-blend-mode: multiply;
   color: var(--text-primary);
@@ -55,7 +58,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: image-set(url("../book/cloth.avif") type("image/avif"), url("../book/cloth.webp") type("image/webp")) center / cover;
+  background: var(--cloth) center / cover;
   filter: brightness(1.42);
   mix-blend-mode: multiply;
   transform: scaleX(-1);
