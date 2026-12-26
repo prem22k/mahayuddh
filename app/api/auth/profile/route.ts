@@ -84,8 +84,10 @@ export async function POST(request: Request) {
       user.email?.split("@")[0] ||
       "Squad Member";
 
-    baseUsername = baseUsername.trim().slice(0, 30);
-    if (!baseUsername) baseUsername = "Squad_Member";
+    // The person can write anything into this metadata, so it keeps only what the
+    // rename below allows: no markup, and no invisible or right-to-left marks.
+    baseUsername = baseUsername.replace(/[^\p{L}\p{M}\p{N} ._-]/gu, "").replace(/\s+/g, " ").replace(/^[^\p{L}\p{N}]+/u, "").slice(0, 30).trim();
+    if (baseUsername.length < 2) baseUsername = "Squad_Member";
 
     const avatarUrlRaw = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
     // https-only + host allowlist (same hosts as next.config images.remotePatterns).

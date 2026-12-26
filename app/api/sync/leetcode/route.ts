@@ -385,22 +385,7 @@ export async function GET(request: Request) {
   try {
     // Cron-triggered squad sync: no username param = sync every claimed handle.
     if (!isAuthorizedCron(request)) {
-      if (!username) {
-        return NextResponse.json({ error: "Username parameter is required" }, { status: 400 });
-      }
-      const data = await fetchLeetCode(username);
-      if (!data) {
-        return NextResponse.json({ error: "LeetCode user not found" }, { status: 404 });
-      }
-      return NextResponse.json({
-        success: true,
-        persisted: false,
-        data: {
-          profile: data.profile,
-          calendar: data.calendar,
-          recentSubmissions: data.recentSubmissions,
-        },
-      });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const service = getServiceClient();
@@ -496,8 +481,8 @@ export async function POST(request: Request) {
     }
 
     // Persisting squad stats is an authenticated write: require the caller's
-    // Supabase JWT (Bearer) or server session cookies. Reads of public LeetCode
-    // data stay open via GET; POST must prove ownership.
+    // Supabase JWT (Bearer) or server session cookies. GET is for the cron job
+    // only; POST must prove ownership.
     const token = extractBearerToken(request);
     const authedUser = await resolveUser(token);
     const authedUserId = authedUser?.id ?? null;

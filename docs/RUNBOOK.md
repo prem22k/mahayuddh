@@ -38,8 +38,8 @@ curl -f "https://${APP_URL}/api/sync/leetcode?limit=5&offset=20" \
 # Step offset by 5 until hasMore != true.
 ```
 
-`failed.length > 0` on any page fails the workflow step and appends the
-handles to the job summary. The catalog job stays best-effort (exit-0 with an
+`failed.length > 0` on any page fails the workflow step and lists that
+page's offset in the job summary, never the handles: the logs are public. The catalog job stays best-effort (exit-0 with an
 explicit comment) because it is rebuildable derived data.
 
 ## CRON_SECRET rotation

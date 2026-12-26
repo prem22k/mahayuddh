@@ -8,10 +8,6 @@
  *   userYearCalendar, problemsetQuestionListV2, getUserOwnership. Rate: polite (~1 req/1.5s in cron, 12s timeout,
  *   300-600s ISR revalidate). Fallback when down: callers return null / keep
  *   last persisted stats (never regress cumulative totals); UI shows retry.
- * - GET/POST https://leetcode.com/accounts/login/ — credential login, returns
- *   LEETCODE_SESSION cookie. Optional enhancement only; app works without it.
- *   Risk: upstream captcha/2FA/layout change breaks login → lose evidence badge
- *   only, never identity/squads/notes/challenges (Bible §43).
  * - GET https://leetcode.com/api/problems/algorithms/ — session-cookie auth,
  *   returns full solved set. Returns null (not []) on expired session so
  *   callers distinguish "nothing solved" from "could not verify".
@@ -442,64 +438,6 @@ export async function fetchFullProblemCatalog(opts?: {
 const LEETCODE_BASE = "https://leetcode.com";
 const LEETCODE_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
-
-function extractCookie(setCookieHeaders: string[] | undefined, name: string): string | null {
-  if (!setCookieHeaders) return null;
-  for (const header of setCookieHeaders) {
-    const part = header.split(";")[0];
-    const eq = part.indexOf("=");
-    if (eq === -1) continue;
-    const k = part.slice(0, eq);
-    if (k === name) return part;
-  }
-  return null;
-}
-
-// Logs in with username+password and returns the LEETCODE_SESSION cookie string.
-// Returns null on failure (bad creds, 2FA/captcha, or network error).
-export async function loginLeetCode(username: string, password: string): Promise<string | null> {
-  try {
-    // 1. Fetch the login page to grab csrfToken + initial cookies.
-    const pageRes = await fetch(`${LEETCODE_BASE}/accounts/login/`, {
-      headers: { "User-Agent": LEETCODE_UA },
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-    });
-    const pageHtml = await pageRes.text();
-    const csrfMatch = pageHtml.match(/name="csrfmiddlewaretoken"[^>]*value="([^"]+)"/);
-    const csrfToken = csrfMatch?.[1];
-    if (!csrfToken) return null;
-
-    const csrfCookie = extractCookie(pageRes.headers.getSetCookie?.(), "csrftoken");
-
-    // 2. POST credentials.
-    const body = new URLSearchParams({
-      login: username,
-      password,
-      csrfmiddlewaretoken: csrfToken,
-    });
-    const loginRes = await fetch(`${LEETCODE_BASE}/accounts/login/`, {
-      method: "POST",
-      headers: {
-        "User-Agent": LEETCODE_UA,
-        "Content-Type": "application/x-www-form-urlencoded",
-        Referer: `${LEETCODE_BASE}/accounts/login/`,
-        ...(csrfCookie ? { Cookie: csrfCookie } : {}),
-      },
-      body,
-      redirect: "manual",
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-    });
-
-    const sessionCookie = extractCookie(loginRes.headers.getSetCookie?.(), "LEETCODE_SESSION");
-    if (!sessionCookie) return null;
-    return sessionCookie;
-  } catch (error) {
-    console.error("LeetCode login error:", error);
-    return null;
-  }
-}
 
 // Returns the title slugs of every problem the session user has Accepted.
 // Returns null when the session is expired/invalid or the fetch fails, so

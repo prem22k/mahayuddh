@@ -25,6 +25,8 @@ export function safeNext(raw: string | null | undefined): string | null {
   // Browsers drop tabs and newlines from an address, so "/<tab>/evil.com"
   // would become "//evil.com". Backslashes count as slashes.
   if (/[\x00-\x1f\\]/.test(decoded)) return null;
+  // "/.//evil.com" tidies up to "//evil.com", which is another site.
+  if (new URL(value, "http://localhost").pathname.startsWith("//")) return null;
 
   return value;
 }

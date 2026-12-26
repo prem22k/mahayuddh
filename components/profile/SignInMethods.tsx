@@ -141,7 +141,11 @@ export function SignInMethods() {
     const { error } = await createClient().auth.updateUser({ password });
     setBusy(null);
     if (error) {
-      setMessage({ tone: "error", text: "Couldn't set the password. Try a different one." });
+      setMessage({
+        tone: "error",
+        // Supabase asks for this when the last sign-in is more than a day old.
+        text: error.code === "reauthentication_needed" ? "For your safety, sign out and in again, then set the password." : "Couldn't set the password. Try a different one.",
+      });
       return;
     }
     setPassword("");

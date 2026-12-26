@@ -76,7 +76,7 @@ export async function GET(
       // here we only decide what is *available*.
       supabase
         .from("approaches")
-        .select("id,user_id,problem_slug,core_idea,visibility,created_at")
+        .select("id,user_id,problem_slug,core_idea,visibility,squad_id,created_at")
         .eq("user_id", ownerId)
         .eq("problem_slug", slug)
         .limit(5),
@@ -117,7 +117,7 @@ export async function GET(
   }
 
   return NextResponse.json({
-    card: buildBattleCard(input),
+    card: buildBattleCard(input, isOwner ? "owner" : "squad"),
     viewer: isOwner ? "owner" : "squad",
   });
 }

@@ -331,6 +331,9 @@ describe("safeNext (?next= open-redirect guard)", () => {
       "/%09/evil.com",
       "/\n/evil.com",
       "/x\\..\\evil.com",
+      "/.//evil.com",
+      "/x/..//evil.com",
+      "/%2e//evil.com",
       "javascript:alert(1)",
       "",
       null,
@@ -757,7 +760,7 @@ describe("buildBattleCard (full — owner and squad)", () => {
         { id: "s1", from_user: "me", to_user: "other", problem_slug: "two-sum", problem_title: "Two Sum", difficulty: "Easy", note: null, message: null, status: "pending", sender_time_sec: null, beat_time: false, deadline_at: null, parent_id: null, spoiler: false, accepted_at: null, reminded_at: null, created_at: at("2026-10-01T11:00:00Z"), completed_at: null },
         { id: "s2", from_user: "other", to_user: "me", problem_slug: "two-sum", problem_title: "Two Sum", difficulty: "Easy", note: null, message: null, status: "completed", sender_time_sec: null, beat_time: false, deadline_at: null, parent_id: null, spoiler: false, accepted_at: null, reminded_at: null, created_at: at("2026-10-01T11:30:00Z"), completed_at: at("2026-10-02T09:00:00Z") },
       ],
-    });
+    }, "owner");
 
     assert.equal(card.stats.attempts, 1);
     assert.equal(card.stats.revisits, 1);
@@ -769,6 +772,20 @@ describe("buildBattleCard (full — owner and squad)", () => {
     assert.equal(card.ownerUsername, "prem");
     assert.equal(card.squadName, "College DSA crew");
     assert.ok(card.approachExcerpt?.includes("hash map"));
+  });
+
+  it("shows a squad mate the approach only when it was shared with that squad", () => {
+    const seen = (visibility, squad_id) =>
+      buildBattleCard({
+        ...baseInput,
+        battle: battle({ squad_id: "s1" }),
+        approaches: [{ id: "a1", user_id: "me", problem_slug: "two-sum", core_idea: "MY NOTE", visibility, squad_id }],
+      }, "squad").approachExcerpt;
+    assert.equal(seen("private", null), null);
+    assert.equal(seen("private", "s1"), null);
+    assert.equal(seen("squad", "s2"), null);
+    assert.equal(seen("squad", "s1"), "MY NOTE");
+    assert.equal(seen("public", null), "MY NOTE");
   });
 
   it("never exposes the scratchpad", () => {

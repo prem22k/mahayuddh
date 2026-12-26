@@ -79,7 +79,7 @@ const DENIED_FOR_NON_MEMBER: GateContext = {
  * Falls back to the caller's own active squad when they name none, which is what
  * the UI always sends in practice.
  */
-/** Outcomes where no request reached a model; they cost nothing and do not count. */
+/** Outcomes that cost nothing and do not count, unless the row has a latency: then the model was called. */
 const UNCHARGED_OUTCOMES = "(refused,disabled,no_provider,rate_limited)";
 
 /**
@@ -97,7 +97,7 @@ async function userCallsRemaining(
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId)
     .gt("created_at", since)
-    .not("outcome", "in", UNCHARGED_OUTCOMES);
+    .or(`latency_ms.not.is.null,outcome.not.in.${UNCHARGED_OUTCOMES}`);
   if (error || typeof count !== "number") return 0;
   return Math.max(0, AI_CALLS_PER_USER_PER_HOUR - count);
 }
@@ -264,8 +264,8 @@ export async function askStuckAssistant(params: {
   // call is a separate function rather than an inline stub.
   //
   // ProviderError from askLadder propagates to the route, which reports it as a
-  // sentence. It must NOT be logged into ai_calls as an answer, and must not be
-  // swallowed into an empty hint.
+  // sentence. It is logged as an error, never as an answer, so a failed call
+  // still counts, and must not be swallowed into an empty hint.
   const startedAt = Date.now();
   const raw = await callProvider({
     requestedLevel: params.requestedLevel,
@@ -275,6 +275,17 @@ export async function askStuckAssistant(params: {
     problemTitle: params.problemSlug,
     userText: params.request,
     scratchpad: params.scratchpad ?? null,
+  }).catch(async (err) => {
+    await logCall({
+      squadId: params.squadId,
+      userId: params.userId,
+      feature: "stuck_assistant",
+      requestedLevel: params.requestedLevel,
+      answeredLevel: null,
+      outcome: "error",
+      latencyMs: Date.now() - startedAt,
+    });
+    throw err;
   });
 
   const clean = sanitizeAnswer(params.requestedLevel, raw);
