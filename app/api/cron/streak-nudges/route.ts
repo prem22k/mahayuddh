@@ -75,18 +75,17 @@ export async function POST(request: Request) {
   }
   // Questions from other sites count for a person's own streak, so they also
   // hold back that person's reminders. They're private: never name the solver.
-  const { data: outsideRows, error: outsideErr } = await supabase
-    .from("external_solves")
-    .select("user_id, created_at")
-    .gte("created_at", new Date(now - 15 * DAY_MS).toISOString())
-    .order("created_at", { ascending: false })
-    .limit(5000);
-  if (outsideErr) {
+  const since = new Date(now - 15 * DAY_MS).toISOString();
+  const [marked, proven] = await Promise.all([
+    supabase.from("external_solves").select("user_id, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
+    supabase.from("site_solves").select("user_id, created_at:solved_at").gte("solved_at", since).order("solved_at", { ascending: false }).limit(5000),
+  ]);
+  if (marked.error || proven.error) {
     return NextResponse.json({ error: "Couldn't read solve history" }, { status: 500 });
   }
   const lastSolve = new Map<string, string>();
   const practisedToday = new Set<string>();
-  for (const row of [...solveRows, ...outsideRows] as { user_id: string; created_at: string }[]) {
+  for (const row of [...solveRows, ...marked.data, ...proven.data] as { user_id: string; created_at: string }[]) {
     const at = Date.parse(row.created_at);
     if (at > Date.parse(lastSolve.get(row.user_id) ?? "1970-01-01")) lastSolve.set(row.user_id, row.created_at);
     if (now - at < DAY_MS) practisedToday.add(row.user_id);

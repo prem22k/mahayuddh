@@ -67,7 +67,7 @@ const sections: LegalSection[] = [
           <li>sell, rent or transfer your account.</li>
         </ul>
         <p>
-          Solves are marked self-reported unless LeetCode confirms them. We may correct or remove stats, rankings or
+          Solves are marked self-reported unless LeetCode, Codeforces or AtCoder confirms them. We may correct or remove stats, rankings or
           content that look fabricated.
         </p>
       </>

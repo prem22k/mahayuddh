@@ -26,5 +26,5 @@ export const LEGAL = {
   contactEmail: fromEnv(process.env.NEXT_PUBLIC_CONTACT_EMAIL, "NEXT_PUBLIC_CONTACT_EMAIL"),
   jurisdiction: fromEnv(process.env.NEXT_PUBLIC_JURISDICTION, "NEXT_PUBLIC_JURISDICTION"),
   /** Shown as "Last updated" on both documents. Bump it when either changes. */
-  effectiveDate: "3 November 2026",
+  effectiveDate: "26 December 2026",
 } as const;

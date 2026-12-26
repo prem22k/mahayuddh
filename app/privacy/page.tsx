@@ -25,7 +25,8 @@ const sections: LegalSection[] = [
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review
             queue, bookmarks, sheet progress and practice objective, and questions you add from other sites. If you connect a LeetCode username, the public
-            profile stats we read for it.
+            profile stats we read for it. If you connect Codeforces or AtCoder, your username and rating there, and
+            which questions you solved and when. Disconnecting deletes them.
           </li>
           <li>
             <strong>LeetCode session, only if you choose to import your history.</strong> If you paste your
@@ -119,6 +120,11 @@ const sections: LegalSection[] = [
             its service. Do not put personal information in that text.
           </li>
           <li><strong>LeetCode</strong>: we read public data for the LeetCode username you connect, and your history if you give us a session.</li>
+          <li>
+            <strong>Codeforces and AtCoder</strong>: if you connect an account, we look for your one-time code on its
+            public profile, then read its public rating and accepted answers every few hours. AtCoder answers come
+            from AtCoder Problems (kenkoooo.com), a free community service, which is sent your AtCoder username.
+          </li>
           <li><strong>Browser push services</strong> (from Google, Mozilla or Apple) deliver push alerts if you turn them on.</li>
         </ul>
         <p>These providers may process data outside India. We may also disclose data when the law requires it.</p>

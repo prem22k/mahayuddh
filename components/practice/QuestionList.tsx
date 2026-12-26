@@ -72,15 +72,24 @@ export function QuestionList({ rows, className, ...look }: { rows: QuestionRow[]
   );
 }
 
-/** A question from a site that can't tell us: the circle is a button that marks it. */
+/** A question from another site: the circle is a button that marks it, unless that site told us itself. */
 function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
-  const { ready, done, busy, message, toggle } = useSiteMark({
+  const { ready, done, proven, busy, message, toggle } = useSiteMark({
     site: row.site as MarkedSite,
     slug: row.key,
     title: row.title,
     url: row.url,
     difficulty: row.level,
   });
+  if (proven)
+    return (
+      <>
+        <span title={`${SITES[row.site]} says you solved this.`} className={cn(ringEdge, "h-11 min-w-11 items-center justify-center md:h-8 md:min-w-8")}>
+          <StatusGlyph status="verified" />
+        </span>
+        <Columns row={row} {...look} />
+      </>
+    );
   const label = done ? `Undo: ${row.title} is marked as solved` : `Mark ${row.title} as solved`;
 
   return (
