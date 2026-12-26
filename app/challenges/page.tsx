@@ -68,15 +68,14 @@ export default function SuggestionsPage() {
 
 function Challenges() {
   const router = useRouter();
-  const tabParam = useSearchParams().get("tab");
+  const params = useSearchParams();
+  const tabParam = params.get("tab");
   const { user, profile } = useAuth();
   const { startSolving } = useSolving();
   const invalidate = useInvalidate();
   const [composer, setComposer] = useState<ComposerSeed | null>(null);
   const [remindId, setRemindId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  // ?to= / ?problem= / ?pass= prefill, applied once the data it may need is loaded.
-  const [urlPrefill, setUrlPrefill] = useState<(ComposerSeed & { passId?: string }) | null>(null);
 
   // Every read below goes through the client cache (lib/cache/query.tsx): a
   // revisit renders from cache at once and refreshes in the background; the
@@ -103,15 +102,17 @@ function Challenges() {
   // Honor ?to=<user_id> (leaderboard), ?problem=&title=&difficulty=&time=
   // (post-solve "Challenge someone" on Today's Battle) and ?pass=<id> (the
   // /c/ page's "Pass it on") — the prefill path exists so no next action is
-  // ever a dead form.
+  // ever a dead form. It waits for the load that may supply the pass's parent,
+  // then leaves the address, so a reload or Back does not reopen a closed composer.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
     const to = params.get("to");
     const slug = params.get("problem");
     const title = params.get("title");
     const passId = params.get("pass");
-    const seed: ComposerSeed & { passId?: string } = {};
+    if (!to && !(slug && title) && !passId) return;
+    if (loading || !mates || suggestionsQuery.data === undefined || !user?.id) return;
+
+    const seed: ComposerSeed = {};
     if (to) seed.initialTo = to;
     if (slug && title) {
       const d = params.get("difficulty");
@@ -125,19 +126,10 @@ function Challenges() {
       const secs = time ? Number.parseInt(time, 10) : NaN;
       if (Number.isFinite(secs) && secs >= 0) seed.initialBeatSec = secs;
     }
-    if (passId) seed.passId = passId;
-    if (to || (slug && title) || passId) setUrlPrefill(seed);
-  }, []);
-
-  // Apply the prefill once the load that may supply its parent has finished,
-  // then clear it so a later reload does not reopen a closed composer.
-  useEffect(() => {
-    if (!urlPrefill || loading || !mates || suggestionsQuery.data === undefined || !user?.id) return;
-    const prefill = urlPrefill;
-    const parent = prefill.passId ? suggestions.find((s) => s.id === prefill.passId) : undefined;
-    setComposer(parent ? { passParent: parent } : prefill);
-    setUrlPrefill(null);
-  }, [urlPrefill, loading, mates, suggestionsQuery.data, user?.id, suggestions]);
+    const parent = passId ? suggestions.find((s) => s.id === passId) : undefined;
+    setComposer(parent ? { passParent: parent } : seed);
+    router.replace(tabParam ? `/challenges?tab=${tabParam}` : "/challenges", { scroll: false });
+  }, [params, tabParam, router, loading, mates, suggestionsQuery.data, user?.id, suggestions]);
 
   // No. and pattern for every listed problem, one batched catalog read.
   // Decoration only: a failed lookup leaves them off.
@@ -206,21 +198,25 @@ function Challenges() {
   };
 
   const handleDecline = async (item: Suggestion) => {
+    if (!window.confirm(`Decline "${item.problem_title}"? You can't undo this.`)) return;
     try {
       const ok = await dismissSuggestion(item.id);
       if (ok) {
+        setActionNotice("Challenge declined.");
         await suggestionsQuery.setData((current) => (current ?? []).filter((s) => s.id !== item.id));
         void invalidate("incoming-suggestion-count", "first-incoming-challenge", "challenges-for-slug");
+      } else {
+        setActionNotice("That challenge is no longer open.");
+        void suggestionsQuery.refresh();
       }
     } catch {
-      setActionNotice("Couldn't dismiss that challenge. Try again.");
+      setActionNotice("Couldn't decline that challenge. Try again.");
     }
   };
 
   const handleCopyLink = async (item: Suggestion) => {
-    if (await copyText(`${window.location.origin}/c/${item.id}`)) {
-      setActionNotice("Challenge link copied.");
-    }
+    const url = `${window.location.origin}/c/${item.id}`;
+    setActionNotice((await copyText(url)) ? "Challenge link copied." : `Couldn't copy it. This is the link: ${url}`);
   };
 
   // Pass the challenge along: prefill problem, link chain via parent_id.
@@ -362,7 +358,7 @@ function Challenges() {
               </p>
             )}
             {actionNotice && (
-              <p role="status" className="text-[15px] leading-6 text-text-secondary">
+              <p role="status" className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
                 {actionNotice}
               </p>
             )}

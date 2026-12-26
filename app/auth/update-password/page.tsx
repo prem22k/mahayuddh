@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
@@ -37,7 +38,7 @@ function UpdatePasswordForm() {
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<React.ReactNode>(null);
 
   useEffect(() => {
     // Only a session that came from the emailed reset link, minutes ago, may
@@ -94,7 +95,13 @@ function UpdatePasswordForm() {
         }
         if (!revoked) {
           setErrorMsg(
-            "Password updated, but other devices may still be signed in. Please retry: sign in with the new password, then use \"log out everywhere\" again."
+            <>
+              Your new password is saved, but other devices may still be signed in. Open{" "}
+              <Link href="/settings?tab=account" className="font-semibold underline underline-offset-2">
+                your account settings
+              </Link>{" "}
+              and press Sign out everywhere.
+            </>
           );
           setLoading(false);
           return;

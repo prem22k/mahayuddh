@@ -6,12 +6,13 @@ import { X } from "lucide-react";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
-import { ruled } from "@/components/ui/Paper";
+import { CopyFailed } from "@/components/ui/CopyFailed";
 import { useInviteLink } from "@/components/squad/InviteLink";
+import { QuestionSearch } from "@/components/modals/QuestionSearch";
 import { slugifyTitle } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 import { createSuggestion } from "@/lib/data/suggestions";
-import { getCatalogBySlugs, searchCatalogProblems } from "@/lib/data/problems";
+import { getCatalogBySlugs } from "@/lib/data/problems";
 import { getLatestBattle } from "@/lib/data/battles";
 import { logFeedEvent } from "@/lib/data/feed";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -20,7 +21,6 @@ import { track } from "@/lib/analytics";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const NOTE_MAX = 349;
-const NO_PROBLEMS: Problem[] = [];
 
 function parseMmSs(v: string): number | null {
   const m = v.trim().match(/^(?:(\d+):)?([0-5]?\d)$/);
@@ -90,7 +90,6 @@ export function SendChallengeModal({
   );
   const invalidate = useInvalidate();
   const [picking, setPicking] = useState(!seed);
-  const [query, setQuery] = useState("");
 
   const [beatTime, setBeatTime] = useState(initialBeatSec != null);
   const [myTime, setMyTime] = useState(initialBeatSec != null ? fmtTime(initialBeatSec) : "");
@@ -132,31 +131,6 @@ export function SendChallengeModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, []);
 
-  // Debounced catalog search while the picker is open.
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  useEffect(() => {
-    if (!picking) {
-      setDebouncedQuery("");
-      return;
-    }
-    const q = query.trim();
-    if (q.length < 2) {
-      setDebouncedQuery("");
-      return;
-    }
-    const t = setTimeout(() => setDebouncedQuery(q), 250);
-    return () => clearTimeout(t);
-  }, [query, picking]);
-
-  const searchQuery = useCachedQuery(
-    picking && debouncedQuery.length >= 2 ? ["search-catalog-problems", debouncedQuery, 6] : null,
-    () => searchCatalogProblems(debouncedQuery, 6),
-    { freshForMs: 10 * 60_000 }
-  );
-  const results = searchQuery.data ?? NO_PROBLEMS;
-  const searching = searchQuery.isLoading;
-  const searchError = searchQuery.error ? "Search failed. Try again, or use the name as typed." : null;
-
   const latestBattleQuery = useCachedQuery(
     beatTime && problem?.slug ? ["latest-battle", problem.slug] : null,
     () => getLatestBattle(problem!.slug)
@@ -182,13 +156,10 @@ export function SendChallengeModal({
       fromCatalog: true,
     });
     setPicking(false);
-    setQuery("");
     setTimeHint(null);
   };
 
-  const chooseTyped = () => {
-    const t = query.trim();
-    if (!t) return;
+  const chooseTyped = (t: string) => {
     setProblem({
       title: t,
       slug: slugifyTitle(t),
@@ -198,7 +169,6 @@ export function SendChallengeModal({
       fromCatalog: false,
     });
     setPicking(false);
-    setQuery("");
     setTimeHint(null);
   };
 
@@ -282,6 +252,8 @@ export function SendChallengeModal({
         setCreateError({ field: "question", text: "They already have an open challenge for this question." });
       } else if (res.reason === "invalid") {
         setCreateError({ field: "question", text: "Check the question name, and keep the message under 2000 characters." });
+      } else if (res.reason === "limit") {
+        setCreateError({ field: "form", text: "You can send 30 challenges a day. Send the rest tomorrow." });
       } else {
         setCreateError({ field: "form", text: "Couldn't send the challenge. Please try again." });
       }
@@ -308,6 +280,7 @@ export function SendChallengeModal({
     <ModalShell
       label={title}
       onClose={onClose}
+      dirty={!!note.trim() || !!deadline || (!!myTime && initialBeatSec == null)}
       variant="sheet"
       // Above the shell's battle dock and phone tab bar, like the other composers.
       zIndexClass="z-300"
@@ -372,13 +345,7 @@ export function SendChallengeModal({
               )}
             </div>
             {invite.copied === false && invite.link && (
-              <p role="alert" className="text-sm leading-5 text-text-secondary">
-                Couldn&apos;t copy it. This is the link:{" "}
-                <span className="select-all break-all text-text-primary">
-                  {window.location.origin}
-                  {invite.link.path}
-                </span>
-              </p>
+              <CopyFailed url={`${window.location.origin}${invite.link.path}`} />
             )}
           </div>
 
@@ -388,67 +355,13 @@ export function SendChallengeModal({
               Which question
             </span>
             {picking ? (
-              <div>
-                <input
-                  id="ch-problem"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !(e.metaKey || e.ctrlKey)) {
-                      e.preventDefault();
-                      if (results[0]) choose(results[0]);
-                      else chooseTyped();
-                    }
-                  }}
-                  ref={searchRef}
-                  autoComplete="off"
-                  aria-labelledby="ch-problem-label"
-                  placeholder="Search by name or number"
-                  className={cn(fieldCls, "h-11 w-full px-3")}
-                />
-                {results.length > 0 && (
-                  <ul className={cn("mt-2", ruled)} aria-label="Matching questions">
-                    {results.map((r) => (
-                      <li key={r.title_slug}>
-                        <button
-                          type="button"
-                          onClick={() => choose(r)}
-                          className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 text-left hover:bg-surface-overlay"
-                        >
-                          <span className="w-10 shrink-0 text-sm text-text-secondary tnum">{r.question_id}</span>
-                          <span className="min-w-0 flex-1 truncate text-[15px] text-text-primary">{r.title}</span>
-                          <DifficultyBadgeNew difficulty={r.difficulty} size="sm" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+              <QuestionSearch ref={searchRef} labelledBy="ch-problem-label" onPick={choose} onTyped={chooseTyped}>
+                {problem && (
+                  <button type="button" onClick={() => setPicking(false)} className={linkCls}>
+                    Keep {problem.title}
+                  </button>
                 )}
-                {(searching || searchError || (query.trim().length >= 2 && results.length === 0)) && (
-                  <p role="status" className="pt-2 text-sm leading-5 text-text-secondary">
-                    {searching ? "Searching…" : searchError ?? "No question by that name."}
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center gap-x-4">
-                  {query.trim() && (
-                    <button type="button" onClick={chooseTyped} className={linkCls}>
-                      Use &ldquo;{query.trim()}&rdquo; as typed
-                    </button>
-                  )}
-                  {problem && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPicking(false);
-                        setQuery("");
-                      }}
-                      className={linkCls}
-                    >
-                      Keep {problem.title}
-                    </button>
-                  )}
-                </div>
-              </div>
+              </QuestionSearch>
             ) : problem ? (
               <div className="flex items-center justify-between gap-3 border-y border-hairline py-2">
                 <div className="min-w-0">
@@ -475,10 +388,7 @@ export function SendChallengeModal({
                 {!passParent && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setPicking(true);
-                      setQuery("");
-                    }}
+                    onClick={() => setPicking(true)}
                     className={cn(linkCls, "shrink-0")}
                   >
                     Change

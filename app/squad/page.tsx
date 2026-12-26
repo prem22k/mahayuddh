@@ -16,6 +16,7 @@ import { CreateSquadForm, JoinSquadForm, GoalForm } from "@/components/squad/Squ
 import { formatDayMonthYear, formatWeekRange } from "@/components/squad/dates";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
+import { CopyFailed } from "@/components/ui/CopyFailed";
 import { ErrorCard } from "@/components/ui/States";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SheetHeading, SwitchTabs, ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
@@ -50,7 +51,7 @@ import {
 } from "@/lib/data/goals";
 import { getRecaps } from "@/lib/data/recap";
 import { RITUALS } from "@/lib/rituals";
-import { Squad, SquadMember, SquadSeason, SquadVisibility } from "@/types/database";
+import { Squad, SquadGoal, SquadMember, SquadSeason, SquadVisibility } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const NO_SQUADS: Squad[] = [];
@@ -172,17 +173,17 @@ function SquadHub() {
   // Inline, not actionError: a failed toggle should not replace the page.
   const [visibilityBusy, setVisibilityBusy] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  /** False after a copy the browser refused. */
+  const [copied, setCopied] = useState<boolean | null>(null);
 
   const inviteLink = (s: Squad | null) =>
     s?.invite_code && typeof window !== "undefined" ? `${window.location.origin}/squad/join/${s.invite_code}` : "";
 
   const handleCopyInvite = async () => {
     if (!activeSquad) return;
-    if (await copyText(inviteLink(activeSquad))) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    const ok = await copyText(inviteLink(activeSquad));
+    setCopied(ok);
+    if (ok) setTimeout(() => setCopied(null), 2000);
   };
 
   /** A squad was just created or joined: show it. */
@@ -270,7 +271,14 @@ function SquadHub() {
     void squadStatsQuery.refresh();
   };
 
-  const firstGoal = goalProgress[0] ?? null;
+  const [firstGoal, ...moreGoals] = goalProgress;
+  const goalHint = moreGoals.length
+    ? `${goalProgress.length} running`
+    : firstGoal
+      ? `${firstGoal.done} of ${firstGoal.target}`
+      : season
+        ? "Season running"
+        : "None yet";
   const todayLabel = weekDays[weekDays.length - 1]?.label ?? "";
   const passMembers: StreakPassMember[] = members.map((m) => ({
     id: m.user_id,
@@ -281,11 +289,10 @@ function SquadHub() {
   const solvedToday = members.filter((m) => weekGrid[m.user_id]?.[weekDays.length - 1]).length;
   const memberWord = members.length === 1 ? "member" : "members";
 
-  const completeGoal = async () => {
-    if (!firstGoal) return;
-    if (!window.confirm(`Mark "${firstGoal.goal.title}" complete for the whole squad?`)) return;
+  const completeGoal = async (goal: SquadGoal) => {
+    if (!window.confirm(`Mark "${goal.title}" complete for the whole squad?`)) return;
     try {
-      await completeSquadGoal(firstGoal.goal.id, firstGoal.goal.squad_id);
+      await completeSquadGoal(goal.id, goal.squad_id);
       await squadDetail.refresh();
       await squadStatsQuery.refresh();
       await invalidate("squad-stats", "squad-detail", "home-squad", "wall");
@@ -380,6 +387,11 @@ function SquadHub() {
           {copied ? "Copied" : "Copy link"}
         </Button>
       </div>
+      {copied === false && (
+        <div className="mb-3">
+          <CopyFailed url={inviteLink(activeSquad)} />
+        </div>
+      )}
       <InviteLink squadId={activeSquad.id} squadName={activeSquad.name} />
     </section>
   );
@@ -394,7 +406,7 @@ function SquadHub() {
           onChange={setTab}
           tabs={[
             { value: "today", label: "Today", hint: squadActivityQuery.data ? `${solvedToday} of ${members.length} solved` : "Who solved" },
-            { value: "goal", label: "Goal", hint: firstGoal ? `${firstGoal.done} of ${firstGoal.target}` : "And season" },
+            { value: "goal", label: "Goal", hint: goalHint },
             { value: "members", label: "Members", hint: `${members.length} ${memberWord}` },
           ]}
         />
@@ -479,13 +491,13 @@ function SquadHub() {
 
             {tab === "goal" && (
               <SquadGoalPanel
-                goal={firstGoal}
+                goals={goalProgress}
                 loading={squadStatsQuery.isLoading}
                 squadId={activeSquad.id}
                 season={season}
                 seasonMetrics={seasonMetrics}
                 onSetGoal={() => setModal("goal")}
-                onComplete={() => void completeGoal()}
+                onComplete={(goal) => void completeGoal(goal)}
               />
             )}
 

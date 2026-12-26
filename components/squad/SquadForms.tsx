@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { createSquad, joinSquad, createSquadGoal } from "@/lib/data/squads";
 import { logFeedEvent } from "@/lib/data/feed";
 import { dataErrorMessage } from "@/lib/data/errors";
+import { inviteCodeIn } from "@/lib/inviteCode";
 import { track } from "@/lib/analytics";
 
 const inputCls =
@@ -91,8 +92,7 @@ export function JoinSquadForm({ onDone }: { onDone: (id: string) => Promise<void
         Invite code
         <input
           value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          maxLength={8}
+          onChange={(e) => setCode(inviteCodeIn(e.target.value))}
           required
           autoCapitalize="characters"
           autoComplete="off"

@@ -142,7 +142,6 @@ function Feed() {
     discussOpen ? ["my-logged-solve-count"] : null,
     getMyLoggedSolveCount
   );
-  const solveCount = solveCountQuery.data ?? 0;
 
   const loading =
     tab === "platform"
@@ -207,7 +206,7 @@ function Feed() {
               onClick={openComposer}
               className="min-h-[44px] min-w-0 flex-1 truncate rounded-md border border-hairline-strong bg-well px-4 text-left text-[15px] text-text-secondary transition-colors hover:text-text-primary"
             >
-              Write a post for {tab === "global" ? "everyone" : squadLabel}…
+              Write a post for {tab === "global" || !squadId ? "everyone" : squadLabel}…
             </button>
           </div>
 
@@ -336,7 +335,8 @@ function Feed() {
       {discussOpen && (
         <DiscussComposer
           squadId={squadId}
-          solveCount={solveCount}
+          forEveryone={tab === "global"}
+          solveCount={solveCountQuery.data}
           onClose={() => setDiscussOpen(false)}
           onPosted={() => {
             track("discuss_posted", { visibility: "squad" });

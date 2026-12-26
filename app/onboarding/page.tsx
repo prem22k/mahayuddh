@@ -17,6 +17,7 @@ import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safeNext";
+import { inviteCodeIn } from "@/lib/inviteCode";
 import { BookPortrait } from "@/components/book/Portrait";
 import { useBookName } from "@/components/landing/bookName";
 import { Wordmark } from "@/components/landing/Brand";
@@ -707,10 +708,9 @@ export default function OnboardingPage() {
                             name="inviteCode"
                             autoComplete="off"
                             type="text"
-                            maxLength={8}
                             value={inviteCode}
                             onChange={(e) => {
-                              setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+                              setInviteCode(inviteCodeIn(e.target.value).replace(/[^A-Z0-9]/g, ""));
                               setErrorMsg(null);
                             }}
                             placeholder="ABC123XY"

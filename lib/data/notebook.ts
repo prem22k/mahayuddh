@@ -47,11 +47,12 @@ export async function getSharedWithMe(): Promise<NotebookNoteSummary[]> {
 
 export async function getNoteById(id: string): Promise<NotebookNote | null> {
   const supabase = createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("notebook_notes")
     .select(`${FULL_COLUMNS}, owner:owner_id (id, username, avatar_url)`)
     .eq("id", id)
     .maybeSingle();
+  if (error) throw new DataError("notebook", "Couldn't open this note. Try again.", { cause: error });
   return (data as NotebookNote | null) ?? null;
 }
 
@@ -92,8 +93,17 @@ export async function createNote(params: {
   return data as NotebookNote;
 }
 
-/** Save an edited note's title and body together (the editor edits both). */
-export async function updateNoteContent(id: string, title: string, bodyMd: string): Promise<void> {
+/**
+ * Save an edited note in one write: the editor changes its text and who sees it
+ * together. Pass `sharing` only when it changed, so a squad note stays in its
+ * own squad.
+ */
+export async function updateNoteContent(
+  id: string,
+  title: string,
+  bodyMd: string,
+  sharing?: { visibility: NoteVisibility; squadId: string | null }
+): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase
     .from("notebook_notes")
@@ -101,18 +111,17 @@ export async function updateNoteContent(id: string, title: string, bodyMd: strin
       title: title.trim().slice(0, 120),
       body_md: bodyMd.slice(0, 50000),
       updated_at: new Date().toISOString(),
+      ...(sharing && {
+        visibility: sharing.visibility,
+        squad_id: sharing.visibility === "squad" ? sharing.squadId : null,
+      }),
     })
     .eq("id", id);
+  // 42501: squad notes are written by members of the squad.
+  if (error?.code === "42501") {
+    throw new DataError("notebook", "You are no longer in this squad. Choose Private or Public, then save.", { retryable: false, cause: error });
+  }
   if (error) throw new DataError("notebook", "Couldn't save note. Try again.", { cause: error });
-}
-
-export async function setNoteVisibility(id: string, visibility: NoteVisibility, squadId?: string | null): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from("notebook_notes")
-    .update({ visibility, squad_id: visibility === "squad" ? (squadId ?? null) : null })
-    .eq("id", id);
-  if (error) throw new DataError("notebook", "Couldn't change sharing. Try again.", { cause: error });
 }
 
 export async function deleteNote(id: string): Promise<void> {
@@ -121,8 +130,8 @@ export async function deleteNote(id: string): Promise<void> {
   if (error) throw new DataError("notebook", "Couldn't delete note. Try again.", { cause: error });
 }
 
-/** 1:1 share (no public publish needed). Owner-only. */
-export async function shareNoteWith(noteId: string, username: string, canEdit = false): Promise<void> {
+/** 1:1 share (no public publish needed). Owner-only. Returns the name of the person it went to. */
+export async function shareNoteWith(noteId: string, username: string, canEdit = false): Promise<string> {
   const supabase = createClient();
   // Case-insensitive, because "@Prem Sai" and "@prem sai" are the same member
   // and the error message used to contradict that.
@@ -132,6 +141,7 @@ export async function shareNoteWith(noteId: string, username: string, canEdit = 
     .from("note_shares")
     .upsert({ note_id: noteId, shared_with: target.id, can_edit: canEdit }, { onConflict: "note_id,shared_with" });
   if (error) throw new DataError("notebook", "Couldn't share note. Try again.", { cause: error });
+  return target.username;
 }
 
 // COPY TO MY NOTEBOOK: private editable copy preserving attribution (Bible §47).

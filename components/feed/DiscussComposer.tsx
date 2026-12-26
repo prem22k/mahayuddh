@@ -5,6 +5,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
+import { QuestionPicker } from "@/components/modals/QuestionSearch";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
   checkDiscussionDraft,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/feedPolicy";
 import { createDiscussion } from "@/lib/data/feed";
 import { dataErrorMessage } from "@/lib/data/errors";
+import type { Problem } from "@/types/database";
 
 /**
  * The Discuss tile — the only prose the feed accepts (§51).
@@ -29,19 +31,24 @@ import { dataErrorMessage } from "@/lib/data/errors";
  */
 export function DiscussComposer({
   squadId,
+  forEveryone,
   solveCount,
   onClose,
   onPosted,
 }: {
+  /** Null without a squad: then a discussion can only be for everyone. */
   squadId: string | null;
-  solveCount: number;
+  /** Written from the Global tab, so it starts on Everyone. */
+  forEveryone: boolean;
+  /** Undefined until it is known. */
+  solveCount: number | undefined;
   onClose: () => void;
   onPosted: () => void;
 }) {
-  const [slug, setSlug] = useState("");
+  const [question, setQuestion] = useState<Problem | null>(null);
   const [patterns, setPatterns] = useState("");
   const [body, setBody] = useState("");
-  const [visibility, setVisibility] = useState<"squad" | "global">("squad");
+  const [visibility, setVisibility] = useState<"squad" | "global">(squadId && !forEveryone ? "squad" : "global");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,13 +58,13 @@ export function DiscussComposer({
     .filter(Boolean);
 
   const draft: DiscussionDraft = {
-    problemSlug: slug.trim().toLowerCase(),
+    problemSlug: question?.title_slug ?? "",
     patternTags: tags,
     body,
     visibility,
   };
   const verdict = checkDiscussionDraft(draft);
-  const globalBlocked = visibility === "global" && globalPostBlockedBy(solveCount);
+  const globalBlocked = visibility === "global" && solveCount !== undefined && globalPostBlockedBy(solveCount);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +98,7 @@ export function DiscussComposer({
     <ModalShell
       label="Start a discussion"
       onClose={onClose}
+      dirty={!!patterns.trim() || !!body.trim()}
       variant="sheet"
       zIndexClass="z-300"
       maxWidthClass="max-w-[560px]"
@@ -117,15 +125,7 @@ export function DiscussComposer({
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 md:space-y-5 md:px-6 md:py-4">
-          <label className="block">
-            <span className={labelCls}>Question, as it appears in its link</span>
-            <input
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="two-sum"
-              className={inputCls}
-            />
-          </label>
+          <QuestionPicker label="Which question" labelCls={labelCls} value={question} onChange={setQuestion} />
 
           <label className="block">
             <span className={labelCls}>Patterns (comma separated)</span>
@@ -153,25 +153,28 @@ export function DiscussComposer({
               <span className="text-sm font-semibold text-text-primary">
                 Who sees it
               </span>
-              <SegmentedControl
-                label="Who sees it"
-                value={visibility}
-                onChange={setVisibility}
-                className="max-md:h-auto [&>button]:whitespace-nowrap"
-                options={[
-                  { value: "squad", label: "Squad" },
-                  { value: "global", label: "Everyone" },
-                ]}
-              />
+              {squadId ? (
+                <SegmentedControl
+                  label="Who sees it"
+                  value={visibility}
+                  onChange={setVisibility}
+                  className="max-md:h-auto [&>button]:whitespace-nowrap"
+                  options={[
+                    { value: "squad", label: "Squad" },
+                    { value: "global", label: "Everyone" },
+                  ]}
+                />
+              ) : (
+                <span className="text-sm text-text-secondary">Everyone</span>
+              )}
             </div>
             {globalBlocked && (
               <p className="text-sm leading-5 text-text-primary">
-                Posting to Everyone needs 3 logged solves. You have {solveCount}. Your squad
-                feed is open now:{" "}
+                Posting to everyone needs 3 logged solves. You have {solveCount}.{" "}
+                {squadId && "You can post to your squad now. "}
                 <Link href="/practice" className="underline underline-offset-4">
-                  solve something
+                  Solve a question
                 </Link>
-                .
               </p>
             )}
           </div>

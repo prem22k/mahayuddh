@@ -119,7 +119,9 @@ import {
   FEED_SCOPES,
   SCOPE_PURPOSE,
   solveEvidence,
+  postReach,
 } from "../lib/feedPolicy.ts";
+import { inviteCodeIn } from "../lib/inviteCode.ts";
 import {
   rememberSource,
   consumeSource,
@@ -1897,6 +1899,32 @@ describe("globalPostBlockedBy", () => {
     assert.equal(globalPostBlockedBy(0), true);
     assert.equal(globalPostBlockedBy(2), true);
     assert.equal(globalPostBlockedBy(3), false);
+  });
+});
+
+describe("postReach", () => {
+  it("a solve is for everyone, the rest stay in the squad", () => {
+    assert.equal(postReach("solve", true), "everyone");
+    assert.equal(postReach("solve", false), "everyone");
+    for (const kind of ["teach", "challenge", "stuck", "resource"]) assert.equal(postReach(kind, true), "squad");
+  });
+
+  it("without a squad only a request for help reaches anyone", () => {
+    assert.equal(postReach("stuck", false), "everyone");
+    for (const kind of ["teach", "challenge", "resource"]) assert.equal(postReach(kind, false), null);
+  });
+});
+
+describe("inviteCodeIn", () => {
+  it("reads the code from a link, a whole message or the code alone", () => {
+    assert.equal(inviteCodeIn("abcd1234"), "ABCD1234");
+    assert.equal(inviteCodeIn("https://mahayuddh.app/squad/join/abcd1234?ref=xyz"), "ABCD1234");
+    assert.equal(inviteCodeIn("Join us: http://localhost:3000/squad/join/ABCD1234 tonight"), "ABCD1234");
+  });
+
+  it("leaves anything else as typed, in capitals", () => {
+    assert.equal(inviteCodeIn("ab"), "AB");
+    assert.equal(inviteCodeIn("https://mahayuddh.app/join/short"), "HTTPS://MAHAYUDDH.APP/JOIN/SHORT");
   });
 });
 

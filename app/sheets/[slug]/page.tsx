@@ -22,6 +22,7 @@ import { logProblemEvent } from "@/lib/data/problemEvents";
 import { getVerifiedSolvers } from "@/lib/data/squadActivity";
 import { getActiveSquadMembers } from "@/lib/data/squads";
 import { track } from "@/lib/analytics";
+import { toast } from "@/components/ui/Toast";
 import { ListProblem, Problem, TriState } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { useStatusToggle } from "@/components/practice/useStatusToggle";
@@ -147,6 +148,11 @@ function SheetContent() {
   const handleBatchToggleTopic = async (categoryName: string, next: TriState) => {
     const categoryProblems = problems.filter((p) => p.category === categoryName);
     const slugs = categoryProblems.map((p) => p.title_slug);
+    const ask =
+      next === "solved"
+        ? `Mark all ${slugs.length} questions in ${categoryName} solved?`
+        : `Clear all ${slugs.length} marks in ${categoryName}? You can't undo this.`;
+    if (!window.confirm(ask)) return;
 
     const snapshot = { ...statuses };
     const optimistic = { ...statuses };
@@ -160,6 +166,7 @@ function SheetContent() {
     const ok = await batchSetProblemStatuses(user.id, slugs, next);
     if (!ok) {
       void myStatuses.setData(snapshot);
+      toast("Couldn't save that. Try again.");
       return;
     }
 
@@ -167,13 +174,14 @@ function SheetContent() {
     // history source of truth (§48), and a batch toggle used to leave zero
     // history rows — so a "solved" mark from the roadmap was invisible to the
     // Daily Battle signals and the problem timeline.
-    const kinds = slugs.map((slug) => ({
-      problemSlug: slug,
-      kind: (next === "solved" && snapshot[slug] === "solved"
-        ? "revisited"
-        : next) as "solved" | "attempted" | "revisited",
-    }));
-    await Promise.all(kinds.map((k) => logProblemEvent(k).catch(() => {})));
+    // Clearing marks is not something they did, so it adds no history.
+    if (next !== "unsolved") {
+      await Promise.all(
+        slugs.map((slug) =>
+          logProblemEvent({ problemSlug: slug, kind: next === "solved" && snapshot[slug] === "solved" ? "revisited" : next }).catch(() => {})
+        )
+      );
+    }
     if (next === "solved") {
       track("battle_solved", { via: "roadmap_batch", count: slugs.length });
     }
