@@ -131,7 +131,7 @@ export function AccountPanel() {
           {email && emailConfirmed && <span className="text-sm text-verified">Confirmed</span>}
         </SettingsRow>
         <SignInMethods />
-        <SettingsRow label="Walkthrough" caption={tourError ?? "A short tour of the Arena, practice, squads and feed."}>
+        <SettingsRow label="Walkthrough" caption={tourError ?? "A short tour of Home, Practice, your squad and the feed."}>
           <button
             type="button"
             onClick={() => {

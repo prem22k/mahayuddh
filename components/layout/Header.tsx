@@ -19,11 +19,11 @@ interface HeaderProps {
   onSearchOpen?: () => void;
 }
 
-// Section names follow the sidebar, not the URL: /home is the Arena.
+// Section names follow the menu, not the URL: a sheet is part of Practice.
 const SECTION_NAMES: Record<string, string> = {
-  home: "Arena",
+  home: "Home",
   practice: "Practice",
-  companies: "Company tests",
+  companies: "Companies",
   squad: "Squad",
   feed: "Feed",
   challenges: "Challenges",
@@ -52,7 +52,7 @@ const SECTION_NAMES: Record<string, string> = {
 };
 
 function breadcrumbFor(pathname: string | null): string {
-  if (!pathname || pathname === "/") return "Arena";
+  if (!pathname || pathname === "/") return "Home";
   const head = pathname.split("/").filter(Boolean)[0] || "home";
   // Never echo an unknown URL segment back as a title (a mistyped link would
   // read "Does-not-exist" in the header of the 404 page).

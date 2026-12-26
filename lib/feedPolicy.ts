@@ -104,7 +104,7 @@ export const FEED_SCOPES: FeedScope[] = ["squad", "following", "global", "platfo
 export const SCOPE_PURPOSE: Record<FeedScope, string> = {
   squad: "Your people. Activity, mostly chronological.",
   following: "People you chose to follow. For learning.",
-  global: "Everyone. Discovery — problem-linked and pattern-linked only.",
+  global: "Everyone. Discovery: problem-linked and pattern-linked only.",
   platform: "Contests, product changes, and maintenance. Written by us.",
 };
 

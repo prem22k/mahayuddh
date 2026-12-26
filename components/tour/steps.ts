@@ -1,5 +1,5 @@
 /**
- * The first-run tour: six stops over the real UI, starting on the Arena.
+ * The first-run tour: six stops over the real UI, starting on Home.
  *
  * Each stop lists one or more targets, tried in order. The first one that is
  * on screen wins, so the same stop points at the sidebar on desktop and at the
@@ -32,18 +32,18 @@ export const TOUR_STEPS: TourStep[] = [
     title: "Today's question",
     body: "One question a day, the same one for your whole squad. Starting it runs a timer, and your squad sees who solved it and how fast. A new pick lands at midnight.",
     // On /home: today's question. Anywhere else the tour
-    // starts (right after onboarding): the Arena entry in the nav.
+    // starts (right after onboarding): the Home entry in the nav.
     targets: [
       { selector: '[data-tour="today"]', placement: "bottom", scroll: true },
       {
-        selector: '[data-tour="nav-arena"]',
+        selector: '[data-tour="nav-home"]',
         placement: "right",
-        body: "Today's question lives in the Arena: one a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
+        body: "Today's question is on Home: one a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
       },
       {
-        selector: '[data-tour="tab-arena"]',
+        selector: '[data-tour="tab-home"]',
         placement: "top",
-        body: "Today's question lives in the Arena: one a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
+        body: "Today's question is on Home: one a day, the same one for your whole squad. A timer runs while you solve, and your squad sees who solved it and how fast.",
       },
     ],
   },
@@ -71,7 +71,11 @@ export const TOUR_STEPS: TourStep[] = [
     body: "Solves, approaches and challenges from your squad. Compare any solve with your own, or challenge the time.",
     targets: [
       { selector: '[data-tour="nav-feed"]', placement: "right" },
-      { selector: '[data-tour="tab-feed"]', placement: "top" },
+      {
+        selector: '[data-tour="you-menu"]',
+        placement: "bottom",
+        body: "Solves, approaches and challenges from your squad. It's in this menu. Home shows the newest ones too.",
+      },
     ],
   },
   {
@@ -96,7 +100,7 @@ export const TOUR_STEPS: TourStep[] = [
       {
         selector: '[data-tour="you-menu"]',
         placement: "bottom",
-        body: "Your profile, Challenges, Leaderboard and Notebook live in this menu, along with everything else outside the five tabs.",
+        body: "Your profile and your notebook are in this menu too, with Challenges, the Leaderboard and everything else outside the five tabs.",
       },
     ],
   },

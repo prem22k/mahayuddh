@@ -10,7 +10,7 @@ import { SettingsSwitch } from "@/components/settings/SettingsCard";
 import { Button } from "@/components/ui/Button";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { sheetPad } from "@/components/ui/Paper";
-import { EmptyState, ErrorCard, Skeleton } from "@/components/ui/States";
+import { EmptyState, ErrorCard, Handoff, Skeleton } from "@/components/ui/States";
 import { useFocusInside } from "@/hooks/useFocusInside";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getQuestionPage, getQuestions } from "@/lib/data/questions";
@@ -225,52 +225,61 @@ export function AllQuestions() {
         <div className="mt-5">
           <ErrorCard message={query.error instanceof Error ? query.error.message : "Couldn't load the questions."} onRetry={() => void query.refresh()} />
         </div>
-      ) : !data ? (
-        <div className="mt-5 flex flex-col gap-1" aria-busy="true" aria-label="Loading questions">
-          <Skeleton className="mb-2 h-11 w-full md:h-10" />
-          {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
-        </div>
       ) : (
-        <div className={stale ? "opacity-60" : undefined} aria-busy={stale}>
-          <div className="mb-3 mt-5 flex items-center justify-between gap-3">
-            <p role="status" className="min-w-0 text-[15px] leading-6 text-text-secondary tnum">
-              {urlQ && !stale
-                ? `${data.total.toLocaleString("en-US")} ${data.total === 1 ? "question matches" : "questions match"} '${urlQ}'.`
-                : `${data.total.toLocaleString("en-US")} ${data.total === 1 ? "question" : "questions"}.${solved > 0 ? ` You've solved ${solved.toLocaleString("en-US")}.` : ""}`}
-            </p>
-            {/* It picks from these results, so it sits with their count. */}
-            <button type="button" onClick={() => void pick()} aria-disabled={picking} className={cn(introAction, "h-11 shrink-0 cursor-pointer aria-disabled:opacity-60 md:h-10 md:min-h-0")}>
-              {picking ? "Picking..." : "Pick one for me"}
-            </button>
-          </div>
-          <p role="status" className="mb-3 text-sm leading-5 text-text-secondary empty:hidden">
-            {pickNote?.params === params ? pickNote.text : ""}
-          </p>
-          {data.partial && (
-            <p className="mb-3 text-sm leading-5 text-error">LeetCode questions can&apos;t be loaded right now. The other sites are all here. Try again in a minute.</p>
-          )}
-          {data.rows.length ? (
-            <QuestionList rows={data.rows} inTopic={search.get("topic")} />
-          ) : (
-            <EmptyState
-              heading={search.get("todo") && data.solved ? "You've solved every question here." : "No question matches that."}
-              body={search.get("todo") && data.solved ? "Turn off Hide solved to see them again." : "Try fewer words, or clear the filters."}
-              action={
-                <Button variant="secondary" onClick={clear}>
-                  Clear
-                </Button>
-              }
-            />
-          )}
-          {data.rows.length < data.total && !stale && (
-            <div className="mt-5 flex justify-center">
-              <Button variant="secondary" className="h-11 md:h-10" loading={!query.data} onClick={() => setMore({ params, pages: pages + 1 })}>
-                Show {Math.min(PAGE_SIZE, data.total - data.rows.length)} more
-              </Button>
-            </div>
-          )}
+        <div className="mt-5">
+          <Handoff
+            loading={!data}
+            skeleton={
+              <div className="flex flex-col gap-1" aria-busy="true" aria-label="Loading questions">
+                <Skeleton className="mb-2 h-11 w-full md:h-10" />
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton key={i} className="h-14 w-full" />
+                ))}
+              </div>
+            }
+          >
+            {data && (
+              <div className={stale ? "opacity-60" : undefined} aria-busy={stale}>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p role="status" className="min-w-0 text-[15px] leading-6 text-text-secondary tnum">
+                    {urlQ && !stale
+                      ? `${data.total.toLocaleString("en-US")} ${data.total === 1 ? "question matches" : "questions match"} '${urlQ}'.`
+                      : `${data.total.toLocaleString("en-US")} ${data.total === 1 ? "question" : "questions"}.${solved > 0 ? ` You've solved ${solved.toLocaleString("en-US")}.` : ""}`}
+                  </p>
+                  {/* It picks from these results, so it sits with their count. */}
+                  <button type="button" onClick={() => void pick()} aria-disabled={picking} className={cn(introAction, "h-11 shrink-0 cursor-pointer aria-disabled:opacity-60 md:h-10 md:min-h-0")}>
+                    {picking ? "Picking..." : "Pick one for me"}
+                  </button>
+                </div>
+                <p role="status" className="mb-3 text-sm leading-5 text-text-secondary empty:hidden">
+                  {pickNote?.params === params ? pickNote.text : ""}
+                </p>
+                {data.partial && (
+                  <p className="mb-3 text-sm leading-5 text-error">LeetCode questions can&apos;t be loaded right now. The other sites are all here. Try again in a minute.</p>
+                )}
+                {data.rows.length ? (
+                  <QuestionList rows={data.rows} inTopic={search.get("topic")} />
+                ) : (
+                  <EmptyState
+                    heading={search.get("todo") && data.solved ? "You've solved every question here." : "No question matches that."}
+                    body={search.get("todo") && data.solved ? "Turn off Hide solved to see them again." : "Try fewer words, or clear the filters."}
+                    action={
+                      <Button variant="secondary" onClick={clear}>
+                        Clear
+                      </Button>
+                    }
+                  />
+                )}
+                {data.rows.length < data.total && !stale && (
+                  <div className="mt-5 flex justify-center">
+                    <Button variant="secondary" className="h-11 md:h-10" loading={!query.data} onClick={() => setMore({ params, pages: pages + 1 })}>
+                      Show {Math.min(PAGE_SIZE, data.total - data.rows.length)} more
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </Handoff>
         </div>
       )}
 

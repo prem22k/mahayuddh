@@ -10,7 +10,7 @@ import { AboutYouSkeleton, BoardRowsSkeleton, LeaderboardSkeleton } from "@/comp
 import { Fold } from "@/components/ui/Fold";
 import { SwitchTabs, sheetCls, sheetPad } from "@/components/ui/Paper";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { EmptyState, ErrorCard } from "@/components/ui/States";
+import { EmptyState, ErrorCard, Handoff } from "@/components/ui/States";
 import { oneOf, useStoredState } from "@/hooks/useStoredState";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getMyCollege, getPointsBoard, type BoardScope, type BoardWindow } from "@/lib/data/leaderboard";
@@ -154,22 +154,22 @@ function Leaderboard() {
                   )}
                 </div>
 
-                {shown.data ? (
-                  <>
-                    {tab === "squad" && shown.data.rows.every((r) => r.points === 0) && (
-                      <p className="mb-2 text-[15px] leading-6 text-text-secondary">
-                        {week === "last_week"
-                          ? "Nobody had points last week."
-                          : `Nobody has points yet this week.${connected && !unchecked ? " One easy question puts you first." : ""}`}
-                      </p>
-                    )}
-                    <PointsTable rows={shown.data.rows} userId={userId} />
-                  </>
-                ) : shown.error ? (
-                  <ErrorCard message="Couldn't load the leaderboard. Try again." onRetry={() => void shown.refresh()} />
-                ) : (
-                  <BoardRowsSkeleton />
-                )}
+                <Handoff loading={!shown.data && !shown.error} skeleton={<BoardRowsSkeleton />}>
+                  {shown.data ? (
+                    <>
+                      {tab === "squad" && shown.data.rows.every((r) => r.points === 0) && (
+                        <p className="mb-2 text-[15px] leading-6 text-text-secondary">
+                          {week === "last_week"
+                            ? "Nobody had points last week."
+                            : `Nobody has points yet this week.${connected && !unchecked ? " One easy question puts you first." : ""}`}
+                        </p>
+                      )}
+                      <PointsTable rows={shown.data.rows} userId={userId} />
+                    </>
+                  ) : (
+                    <ErrorCard message="Couldn't load the leaderboard. Try again." onRetry={() => void shown.refresh()} />
+                  )}
+                </Handoff>
 
                 {connected && <CheckSolves leetcode={checkedLeetCode} sites={sites.data} />}
                 {squadId && <SquadsAgainst window={week} />}

@@ -17,7 +17,7 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 
 ## The loop in 30 seconds
 
-- **Arena** — today's battle as a collector-grade Pass: problem, difficulty, pattern, why-this-one reasons, squad social line, one `Start battle` action.
+- **Home** — today's battle as a collector-grade Pass: problem, difficulty, pattern, why-this-one reasons, squad social line, one `Start battle` action.
 - **Battle** — solve-dock timer, scratchpad, stuck ladder, submit. Verification comes from real LeetCode evidence; self-reported solves look different, always.
 - **Proof** — verified solves become shareable Proof cards (1200×630 + 1080×1350) built for screenshots.
 - **Squad** — shared streaks, goals, seasons, weekly frozen recaps, 1v1 challenge Passes, activity feed, leaderboard with real rank deltas.
@@ -57,7 +57,7 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 
 | Route | Surface |
 |---|---|
-| `/home` (and `/`) | Arena — today's battle, squad, challenges, feed |
+| `/home` (and `/`) | Home — today's battle, squad, challenges, feed |
 | `/practice`, `/practice/[slug]`, `.../compare` | Review queue, problem workspace, squad comparison |
 | `/patterns`, `/patterns/[topic]`, `/primers` | Pattern hubs, primers index + reader |
 | `/approach/[id]`, `/a/[id]` | Approach reader (private + public projection) |

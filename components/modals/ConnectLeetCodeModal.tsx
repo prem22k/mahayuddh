@@ -76,7 +76,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
     });
     const result = await syncRes.json();
     if (result.success) {
-      alert('🎉 Mahayuddh: ' + result.imported + ' solved problems synced!');
+      alert('Mahayuddh: ' + result.imported + ' solved problems synced!');
     } else {
       console.error(result);
     }

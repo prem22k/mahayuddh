@@ -74,7 +74,7 @@ export default function ChallengeDeepLinkPage() {
         title="Challenge not found"
         body="This link points to no challenge. It may have been withdrawn."
         actions={[
-          { label: "Go to Arena", href: "/", primary: true },
+          { label: "Go to Home", href: "/", primary: true },
           { label: "Browse questions", href: "/practice" },
         ]}
       />

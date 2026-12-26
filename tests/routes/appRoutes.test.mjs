@@ -8,7 +8,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_PAGE_ROUTES, isAppPage } from "../../lib/appRoutes.ts";
@@ -46,6 +46,25 @@ describe("app page routes", () => {
     for (const p of ["/does-not-exist", "/homee", "/practice/two-sum/extra", "/squad/abc",
       "/squad/abc/wall/extra", "/u", "/u/a/b", "/api/anything", "/.env"]) {
       assert.equal(isAppPage(p), false, p);
+    }
+  });
+});
+
+describe("the menu", () => {
+  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  const places = [...read("components/layout/Sidebar.tsx").matchAll(/name: "[^"]+", href: "([^"]+)"/g)].map((m) => m[1]);
+  const tabs = JSON.parse(read("components/layout/MobileTabBar.tsx").match(/FIVE = (\[.*\])/)[1]);
+
+  it("links only to pages that exist", () => {
+    assert.ok(places.length >= 11);
+    for (const href of places) assert.equal(isAppPage(href), true, href);
+  });
+
+  it("has every place the phone's tab bar and the tour point at", () => {
+    assert.equal(tabs.length, 5);
+    for (const href of tabs) assert.ok(places.includes(href), href);
+    for (const [, bar, name] of read("components/tour/steps.ts").matchAll(/data-tour="(nav|tab)-([a-z]+)"/g)) {
+      assert.ok((bar === "tab" ? tabs : places).includes(`/${name}`), `${bar}-${name}`);
     }
   });
 });

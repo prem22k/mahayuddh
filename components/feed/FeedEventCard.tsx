@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Ellipsis } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { toast } from "@/components/ui/Toast";
+import { OverflowMenu } from "@/components/practice/OverflowMenu";
 import { blockUser, reportFeedEvent, type RankedFeedEvent } from "@/lib/data/feed";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { FEED_ACTIONS, actionabilityLabel, solveEvidence } from "@/lib/feedPolicy";
@@ -127,74 +128,40 @@ function RowMenu({
   ev: RankedFeedEvent;
   onDone: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
 
   const run = async (action: "report" | "block" | "delete") => {
     const spec = FEED_ACTIONS.find((a) => a.id === action);
-    if (!spec) return;
+    if (!spec || busy) return;
     if (spec.confirm && !window.confirm(spec.confirm)) return;
     setBusy(true);
-    setNote(null);
     try {
+      // The row leaves with the refresh, so what happened is said in a toast.
       if (action === "report") {
         await reportFeedEvent(ev.id, "noise");
         track("feed_reported", { event_type: ev.event_type });
-        setNote("Reported. It leaves your feeds.");
+        toast("Reported. It leaves your feeds.");
       } else if (action === "block") {
         await blockUser(ev.user_id);
         track("feed_blocked", {});
-        setNote("Blocked.");
+        toast("Blocked.");
       }
-      setOpen(false);
       onDone();
     } catch (err) {
-      setNote(dataErrorMessage(err, "That didn't work."));
+      toast(dataErrorMessage(err, "That didn't work."));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="relative -mr-2 -mt-2.5 shrink-0">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        aria-label="More actions"
-        aria-expanded={open}
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-raised hover:text-text-primary"
-      >
-        <Ellipsis className="h-[18px] w-[18px]" strokeWidth={1.5} />
-      </button>
-      {open && (
-        <>
-          <button
-            aria-hidden
-            tabIndex={-1}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-10 cursor-default"
-          />
-          <div className="popover-panel absolute right-0 top-full z-20 mt-1 min-w-36 p-1.5">
-            {/* Feed events have no delete path yet, so the menu offers only what
-                works: report and block, on other people's posts. */}
-            {FEED_ACTIONS.filter((a) => a.id !== "delete").map((a) => (
-              <button
-                key={a.id}
-                disabled={busy}
-                onClick={() => void run(a.id)}
-                className="block min-h-[44px] w-full rounded-md px-3 py-2 text-left text-sm font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary disabled:opacity-40 md:min-h-0"
-              >
-                {a.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {note && (
-        <span className="absolute right-0 top-full z-20 mt-1 whitespace-nowrap rounded-md border border-hairline-strong bg-surface px-2 py-1 text-[13px] text-text-secondary">
-          {note}
-        </span>
-      )}
+    <div className="-mr-2 -mt-2.5 shrink-0">
+      <OverflowMenu
+        className="border-0 bg-transparent text-text-tertiary hover:bg-surface-raised md:h-11 md:w-11"
+        // Feed events have no delete path yet, so the menu offers only what
+        // works: report and block, on other people's posts.
+        items={FEED_ACTIONS.filter((a) => a.id !== "delete").map((a) => ({ label: a.label, onSelect: () => void run(a.id) }))}
+      />
     </div>
   );
 }

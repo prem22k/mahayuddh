@@ -320,7 +320,7 @@ async function callProvider(params: {
     // Same ordering invariant as before, now against the config the provider
     // module actually reads rather than the boolean that was standing in for it.
     throw new Error(
-      "callProvider reached with no provider configured. decideStuckAssistant should have refused first — this is a bug in the gate ordering."
+      "callProvider reached with no provider configured. decideStuckAssistant should have refused first. This is a bug in the gate ordering."
     );
   }
 

@@ -75,7 +75,7 @@ function Verdict({ verdict }: { verdict: GateVerdict }) {
 function PageShell({ aside, children }: { aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-[1040px] pb-12">
-      <Crumbs trail={[["Arena", "/home"]]} />
+      <Crumbs trail={[["Home", "/home"]]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-[28px] font-semibold tracking-[-0.015em] text-text-primary md:text-[34px]">Quality gates</h1>
         {aside}
@@ -640,7 +640,7 @@ function TriageSection({
         </p>
         <p className="text-sm leading-5 text-text-tertiary">
           Anyone signed in can propose a feature. Assigning the label and the nine fields is
-          admin-only, and the save will tell you so rather than appearing to work — a label is
+          admin-only, and the save will tell you so rather than appearing to work. A label is
           a commitment, and it is kept in the database so it cannot be skipped around the app.
         </p>
       </div>

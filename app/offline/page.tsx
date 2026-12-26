@@ -86,7 +86,7 @@ export default function OfflinePage() {
             </a>
           )}
           <Link href="/home" className={linkCls}>
-            Back to Arena
+            Back to Home
           </Link>
         </div>
         {showBackup && (

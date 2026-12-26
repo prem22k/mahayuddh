@@ -633,8 +633,8 @@ export default function ArenaPage() {
 
   return (
     <div className="isolate mx-auto flex max-w-[1040px] flex-col gap-5">
-      {/* The top bar already says Arena. */}
-      <h1 className="sr-only">Arena</h1>
+      {/* The top bar already says Home. */}
+      <h1 className="sr-only">Home</h1>
 
       {rewind?.onDesk && (
         <RewindDesk

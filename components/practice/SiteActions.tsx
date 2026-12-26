@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check } from "lucide-react";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { Button } from "@/components/ui/Button";
+import { penTick } from "@/components/ui/ProblemRow";
 import { useInvalidate } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { addExternalSolve, removeExternalSolve } from "@/lib/data/externalSolves";
@@ -31,12 +32,14 @@ export function useSiteMark(q: SiteQuestion) {
   const { ready, solved, proven, markIds } = useMyStatuses({ marked: true });
   const invalidate = useInvalidate();
   const [busy, setBusy] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
   const done = solved(q.slug);
 
   /** True when it saved. */
   const toggle = async () => {
     setBusy(true);
+    setDrawn(!done);
     setMessage(null);
     try {
       if (done) await Promise.all(markIds(q.slug).map(removeExternalSolve));
@@ -52,12 +55,12 @@ export function useSiteMark(q: SiteQuestion) {
     }
   };
 
-  return { ready, done, proven: proven(q.slug), busy, message, toggle };
+  return { ready, done, drawn, proven: proven(q.slug), busy, message, toggle };
 }
 
 /** Opens the question and lets you mark it yourself. */
 export function SiteActions({ q, quiet }: { q: SiteQuestion; quiet?: boolean }) {
-  const { ready, done, proven, busy, message, toggle } = useSiteMark(q);
+  const { ready, done, drawn, proven, busy, message, toggle } = useSiteMark(q);
 
   return (
     <>
@@ -66,7 +69,7 @@ export function SiteActions({ q, quiet }: { q: SiteQuestion; quiet?: boolean }) 
       </a>
       {done && (
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold leading-5 text-verified">
-          <Check className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+          <Check className={cn("h-4 w-4 shrink-0", drawn && penTick)} strokeWidth={2.25} aria-hidden />
           Solved
         </span>
       )}

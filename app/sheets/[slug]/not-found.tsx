@@ -9,7 +9,7 @@ export default function SheetNotFound() {
       body="This question list doesn't exist."
       actions={[
         { label: "All lists", href: "/practice/sheets", primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );
