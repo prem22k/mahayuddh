@@ -368,6 +368,22 @@ function SquadHub() {
     </li>
   );
 
+  const invite = (className: string) => (
+    <section aria-label="Invite your people" className={className}>
+      <h2 className="type-title text-text-primary">Invite your friends</h2>
+      <p className="mt-1 text-sm leading-5 text-text-secondary">Send the link, or tell them the code.</p>
+      <div className="my-3 flex items-center justify-between gap-3 border-y border-hairline py-2">
+        <p className="min-w-0 text-sm text-text-secondary">
+          Squad code <strong className="ml-1 text-[15px] text-text-primary tnum">{activeSquad.invite_code}</strong>
+        </p>
+        <Button variant="ghost" className="min-h-[44px] shrink-0" onClick={handleCopyInvite}>
+          {copied ? "Copied" : "Copy link"}
+        </Button>
+      </div>
+      <InviteLink squadId={activeSquad.id} squadName={activeSquad.name} />
+    </section>
+  );
+
   return (
     <div className="mx-auto max-w-[1040px] space-y-4">
       {errors}
@@ -402,6 +418,10 @@ function SquadHub() {
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
             {tab === "today" && (
               <>
+                {/* Alone in a squad, getting a friend in comes before anything else. */}
+                {members.length === 1 && (
+                  <div className="border-b border-hairline-strong">{invite(cn(sheetPad, "max-w-[520px]"))}</div>
+                )}
                 <SquadStreakPass
                   squadName={activeSquad.name}
                   streakLabel="squad streak"
@@ -512,19 +532,7 @@ function SquadHub() {
                   </section>
 
                   <div className="border-t border-hairline-strong bg-surface-raised lg:border-l lg:border-t-0">
-                    <section aria-label="Invite your people" className="px-4 py-6 sm:px-8 md:py-8 lg:px-6">
-                      <h2 className="type-title text-text-primary">Invite your friends</h2>
-                      <p className="mt-1 text-sm leading-5 text-text-secondary">Send the link, or tell them the code.</p>
-                      <div className="my-3 flex items-center justify-between gap-3 border-y border-hairline py-2">
-                        <p className="min-w-0 text-sm text-text-secondary">
-                          Squad code <strong className="ml-1 text-[15px] text-text-primary tnum">{activeSquad.invite_code}</strong>
-                        </p>
-                        <Button variant="ghost" className="min-h-[44px] shrink-0" onClick={handleCopyInvite}>
-                          {copied ? "Copied" : "Copy link"}
-                        </Button>
-                      </div>
-                      <InviteLink squadId={activeSquad.id} squadName={activeSquad.name} />
-                    </section>
+                    {invite("px-4 py-6 sm:px-8 md:py-8 lg:px-6")}
                     <section aria-label="Who can see this squad" className="border-t border-hairline-strong px-4 py-6 sm:px-8 lg:px-6">
                       <h2 className="type-title text-text-primary">Who can see this squad</h2>
                       {isSquadAdmin ? (
