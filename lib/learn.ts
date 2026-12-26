@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { TRACKS } from "@/content/learn";
-import type { LearnLesson, LearnTrack } from "@/content/learn/types";
+import type { LearnLesson, LearnTrack, Practice } from "@/content/learn/types";
 import type { LessonBlock } from "@/content/primers/types";
 import { ROADMAP, ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { visibleCode } from "@/lib/lessonCode";
@@ -23,7 +23,9 @@ export interface LearnOutline {
 }
 export type LearnLessonDoc = Omit<LearnLesson, "blocks" | "levels" | "practice"> & {
   /** `hints`: where the question sits on our own practice pages, when it does. */
-  practice?: { title: string; href: string; note: string; hints?: string }[];
+  practice?: (Practice & { hints?: string })[];
+  /** One of the first two lessons with HackerRank questions, so the page says what HackerRank is. */
+  newToHackerRank?: boolean;
   blocks: LessonBlockDoc[];
   levels?: Record<"intermediate" | "advanced", LessonDoc>;
 };
@@ -81,10 +83,12 @@ export function getLearnLesson(
   // SQL practice pages are named after the course's parts.
   const part = t.parts.find((p) => p.lessons.includes(lesson));
   const group = t.slug === "sql" ? SQL_PRACTICE.find((g) => g.title === part?.title) : undefined;
+  const withHints = t.parts.flatMap((p) => p.lessons).filter((l) => l.practice?.some((q) => q.hint));
   return {
     track: outline(t),
     lesson: {
       ...lesson,
+      newToHackerRank: withHints.slice(0, 2).includes(lesson),
       practice: lesson.practice?.map((q) => ({ ...q, hints: t.slug === "sql" ? hintsFor(q.href) : undefined })),
       blocks: withCode(lesson.blocks),
       levels: levels && {

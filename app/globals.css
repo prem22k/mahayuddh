@@ -766,7 +766,7 @@
 }
 
 /* Lesson pages read like a book; controls inside them stay in the UI face. */
-#lesson-sheet :is(p, li, dd, dt):not(.font-mono) {
+#lesson-sheet :is(p, li, dd, dt):not(.font-mono, .font-sans) {
   font-family: var(--font-display);
 }
 

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Search } from "lucide-react";
-import { siteLink } from "@/components/practice/HackerRankActions";
+import { siteLink } from "@/components/practice/SiteActions";
 import { introAction } from "@/components/practice/PracticeTabs";
 import { QuestionList, useSolvedCount } from "@/components/practice/QuestionList";
 import { SettingsSwitch } from "@/components/settings/SettingsCard";

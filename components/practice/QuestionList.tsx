@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { ProblemStatusCell } from "@/components/matrix/ProblemStatusCell";
-import { useSiteMark } from "@/components/practice/HackerRankActions";
+import { useSiteMark } from "@/components/practice/SiteActions";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { useStatusToggle } from "@/components/practice/useStatusToggle";
 import { useAuth } from "@/components/providers/AuthProvider";

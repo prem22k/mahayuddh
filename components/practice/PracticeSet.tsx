@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { HackerRankActions, siteLink } from "@/components/practice/HackerRankActions";
+import { SiteActions, siteLink } from "@/components/practice/SiteActions";
 import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { InlineText } from "@/components/notebook/RichText";
@@ -36,7 +36,7 @@ const LEVELS = [
 /** One pattern or SQL group: how it works on top, then its questions, each with hints that open one at a time. */
 export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNav[] }) {
   const sql = set.kind === "sql";
-  const { user, ready, solved, countSolved, glyph } = useMyStatuses({ hackerRank: sql });
+  const { user, ready, solved, countSolved, glyph } = useMyStatuses({ marked: sql });
   const { guide } = set;
   const all = set.groups.flatMap((g) => g.questions);
   const next = ready ? all.find((q) => !solved(q.slug)) : all[0];
@@ -292,7 +292,7 @@ function Question({
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {user && q.hackerRank !== undefined ? (
-            <HackerRankActions q={q} />
+            <SiteActions q={{ site: "hackerrank", slug: q.slug, title: q.title, url: q.hackerRank, difficulty: q.difficulty }} />
           ) : user && q.hackerRank === undefined ? (
             <>
               <Button onClick={() => start(q.number)} disabled={running} className="h-11 md:h-10">

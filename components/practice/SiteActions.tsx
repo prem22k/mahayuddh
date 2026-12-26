@@ -8,11 +8,14 @@ import { useInvalidate } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { addExternalSolve, removeExternalSolve } from "@/lib/data/externalSolves";
 import { platformName } from "@/lib/platforms";
-import type { HackerRankQuestion } from "@/lib/practice";
 import { cn } from "@/lib/utils";
 
 export const siteLink =
   "inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover md:h-10";
+
+/** For pages whose one gold action is something else. */
+const quietLink =
+  "inline-flex h-11 items-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:h-10";
 
 /** A question on a site that can't tell us about solves. `slug` is the key its marks are filed under. */
 export interface SiteQuestion {
@@ -53,12 +56,12 @@ export function useSiteMark(q: SiteQuestion) {
 }
 
 /** Opens the question and lets you mark it yourself. */
-export function SiteActions({ q }: { q: SiteQuestion }) {
+export function SiteActions({ q, quiet }: { q: SiteQuestion; quiet?: boolean }) {
   const { ready, done, busy, message, toggle } = useSiteMark(q);
 
   return (
     <>
-      <a href={q.url} target="_blank" rel="noopener noreferrer" className={siteLink}>
+      <a href={q.url} target="_blank" rel="noopener noreferrer" className={quiet ? quietLink : siteLink}>
         Solve it on {platformName(q.site)}
       </a>
       {done && (
@@ -75,9 +78,4 @@ export function SiteActions({ q }: { q: SiteQuestion }) {
       </p>
     </>
   );
-}
-
-/** The SQL questions' shape. */
-export function HackerRankActions({ q }: { q: HackerRankQuestion }) {
-  return <SiteActions q={{ site: "hackerrank", slug: q.slug, title: q.title, url: q.hackerRank, difficulty: q.difficulty }} />;
 }

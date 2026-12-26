@@ -7,10 +7,9 @@ import { getUserStatusesBySlugs, toStatusMap } from "@/lib/data/sheets";
 import type { ProblemStatus } from "@/components/ui/ProblemRow";
 
 /** Your own mark on each question. `ready` is false while signed out or loading, when nothing should be claimed.
- * SQL pages and the question library also ask for the HackerRank and CSES questions you marked.
- * `hackerRank` is the older name for `marked`. */
-export function useMyStatuses(opts: { hackerRank?: boolean; marked?: boolean } = {}) {
-  const wantMarks = opts.marked ?? opts.hackerRank ?? false;
+ * SQL pages and the question library also ask for the HackerRank and CSES questions you marked. */
+export function useMyStatuses(opts: { marked?: boolean } = {}) {
+  const wantMarks = opts.marked ?? false;
   const { user } = useAuth();
   const { data } = useCachedQuery(user ? ["my-statuses"] : null, async () => toStatusMap(await getUserStatusesBySlugs(user!.id)));
   const { data: marked } = useCachedQuery(user && wantMarks ? ["external-solves", "marked"] : null, getMyMarkedSolves);
