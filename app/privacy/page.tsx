@@ -112,6 +112,11 @@ const sections: LegalSection[] = [
           rating on each site you connected or checked. Questions you tick by hand are never counted there. If you add your
           college, people who typed the same one see you together in its list; your college isn&rsquo;t shown anywhere else.
         </p>
+        <p>
+          If you share a link to your year, the link itself carries your name, what your year is called, how many
+          days of each week you practised and how many questions you solved. Anyone who gets it can see them, and it
+          can&rsquo;t be taken back.
+        </p>
       </>
     ),
   },

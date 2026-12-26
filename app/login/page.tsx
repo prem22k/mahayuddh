@@ -20,6 +20,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const title = name.charAt(0).toUpperCase() + name.slice(1);
   return {
     title,
+    // A shared year asks its question. The others keep the site's own line.
+    ...(image.startsWith("/r/") && { description: "What would yours be called?" }),
     openGraph: { title, type: "website", siteName: "Mahayuddh", images: [image] },
     twitter: { card: "summary_large_image", title, images: [image] },
   };

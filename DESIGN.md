@@ -1028,12 +1028,41 @@ screens long.
 
 ### Shared pictures
 
-Link previews (1200×630) and the rewind's picture (1080×1920 or 1080×1350) are
-pages of the same notebook: ruled paper, a printed sentence, what the person
-did filled in by pen, the mark and the site's address in print. The rewind's
-picture holds only the person's own facts, never a friend's name, and is sent
-to nobody but them. Names the drawing library can't spell are left out. A
-profile's picture has the register under its sentence, with checked days only.
+Link previews (1200×630) are pages of the same notebook: ruled paper, a printed
+sentence, what the person did filled in by pen, the mark and the site's address
+in print. Names the drawing library can't spell are left out. A profile's
+picture has the register under its sentence, with checked days only.
+
+**The rewind ends on finished cards**, and one of them is shared. Each is a real
+thing, photographed, with the person's own words printed on it so that the
+light, the wear and the weave go over the words too:
+
+1. **A cloth book.** The year gets a title that is true of it ("The Hard Way"),
+   stamped in foil, with one mark for each week.
+2. **A cricket scoreboard.** Every question solved is a run, and the innings
+   isn't over: "137 not out".
+3. **A newspaper's front page**, with their best numbers as its stories.
+
+- **Nothing to set.** No colours, titles or layouts to pick. The title comes
+  from how they practised, and the cloth comes with the title. Black with gold
+  can't be picked either: it is for 100 days or more, and it says so.
+- Each card leads with a number its owner is glad to show. A weak number is left
+  out, never softened, and nothing compares them with anyone.
+- The table under the active card is the page: its colour floods the screen, and
+  the buttons take the card's print colour instead of gold.
+- One button shares. On a phone it opens the phone's own menu with the finished
+  picture (a website can't open an Instagram story with a picture in it), and
+  copies the link for a sticker. On a laptop it saves the picture. App logos are
+  one colour, the text's own.
+- The pictures are 1080×1920, with every word between 250 and 1640 so that no app
+  covers it. What is seen on the page is the same drawing as the file.
+- They hold only the person's own facts, never a friend's name, and leave only
+  when they share them.
+- A shared link shows the book. It carries the year itself, signed: name, title,
+  the days practised in each week, and how many questions were solved. Anyone
+  who has it can see them, and it can't be taken back.
+- The mark is never recoloured. The book's cloth and the photos are the only
+  colours outside the palette.
 
 ### Browser details
 

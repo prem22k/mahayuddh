@@ -1,4 +1,4 @@
-import { squadDayKeyFromMs } from "./squadDays.ts";
+import { SQUAD_TZ_OFFSET_MS, squadDayKeyFromMs } from "./squadDays.ts";
 
 /**
  * A year in review, worked out only from what was recorded. Every day is an
@@ -29,6 +29,8 @@ export interface Rewind {
   leetcode: "yes" | "prove" | "none" | "failed";
   /** The first day the register can know about: 1 January with LeetCode, else the day they joined or their first solve on a connected site. */
   from: string;
+  /** The last day it can know about: today, or 31 December once the year is over. */
+  to: string;
   /** Every day something was done, and how much. */
   days: Record<string, number>;
   present: number;
@@ -36,10 +38,18 @@ export interface Rewind {
   /** The longest break they came back from, 14 days or more. */
   comeback: { gap: number; on: string } | null;
   busiest: { on: string; count: number } | null;
+  /** The day that held the most, out of everything done in the year. Old solves ticked off a list one after another count as one thing here, not in `busiest`. */
+  longDay: { on: string; count: number; of: number } | null;
+  /** Days with a known time, and how many of them had practice from 10 pm to 4 am, and from 5 to 9 am. LeetCode's calendar has no times. */
+  clock: { days: number; night: number; early: number };
+  /** What LeetCode counted in the year, right and wrong answers alike. 0 without its calendar. */
+  submissions: number;
   /** Days present on each weekday, Monday first. */
   weekdays: [number, number, number, number, number, number, number];
   /** Different questions with a dated solve in the year, on Mahayuddh or logged from another site. */
   solved: { total: number; easy: number; medium: number; hard: number };
+  /** How many of the solved are SQL, on LeetCode or HackerRank. */
+  sql: number;
   /** Most solved first. A question counts once, under its main pattern. */
   topics: { name: string; solved: number }[];
   lessons: number;
@@ -118,7 +128,7 @@ export interface RewindInput extends Catalogue, DoneHere {
   leetcode: Rewind["leetcode"];
   /** LeetCode's `{ "<unix seconds>": submissions }`, only when `leetcode` is "yes". */
   calendar: Record<string, number> | null;
-  external: { key: string; difficulty: string | null; at: string }[];
+  external: { key: string; difficulty: string | null; at: string; sql?: boolean }[];
   squad: { id: string; name: string; friends: { name: string; avatar: string | null; events: RewindEvent[] }[] } | null;
 }
 
@@ -132,6 +142,7 @@ export interface SquadRewindInput extends Catalogue {
 }
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 // Most specific first: a question tagged Array and Sliding Window is a window question.
@@ -207,23 +218,30 @@ export function leetcodeDays(calendar: Record<string, number>, r: { start: strin
 }
 
 /**
- * How many of these things fall on each day of a stretch. The recap and the profile both count days with this.
+ * Everything done here in a stretch, in order, each with the day it counts for.
  *
  * `beside`: LeetCode's calendar, when it is counted too. Its day starts at 5:30 in the morning in India,
  * so what was done here on its questions goes by the same clock. Otherwise one solve at night is two days.
  */
-export function daysHere(done: DoneHere, r: { start: string; last: string }, beside: Record<string, number> | null): Record<string, number> {
-  const days: Record<string, number> = {};
-  const count = (day: string) => {
-    if (inRange(day, r)) add(days, day);
+function doneIn(done: DoneHere, r: { start: string; last: string }, beside: Record<string, number> | null) {
+  const all: { at: number; day: string }[] = [];
+  const put = (at: string, day: string) => {
+    if (inRange(day, r)) all.push({ at: Date.parse(at), day });
   };
   const questionDay = beside ? (at: string) => new Date(at).toISOString().slice(0, 10) : dayOf;
   const sessions = done.sessions.filter((s) => inRange(dayOf(s.endedAt), r));
   const timed = new Set(sessions.map((s) => s.id));
-  for (const s of sessions) count(questionDay(s.endedAt));
+  for (const s of sessions) put(s.endedAt, questionDay(s.endedAt));
   // A timed session and the event it wrote are one thing done, not two.
-  for (const e of dated(done.events, r)) if ((isSolve(e) || isMiss(e)) && !timed.has(e.battleId ?? "")) count(questionDay(e.at));
-  for (const at of [...done.external.map((x) => x.at), ...done.lessonsReadAt]) count(dayOf(at));
+  for (const e of dated(done.events, r)) if ((isSolve(e) || isMiss(e)) && !timed.has(e.battleId ?? "")) put(e.at, questionDay(e.at));
+  for (const at of [...done.external.map((x) => x.at), ...done.lessonsReadAt]) put(at, dayOf(at));
+  return all.sort((a, b) => a.at - b.at);
+}
+
+/** How many of these things fall on each day of a stretch. The recap and the profile both count days with this. */
+export function daysHere(done: DoneHere, r: { start: string; last: string }, beside: Record<string, number> | null): Record<string, number> {
+  const days: Record<string, number> = {};
+  for (const { day } of doneIn(done, r, beside)) add(days, day);
   return days;
 }
 
@@ -241,7 +259,7 @@ function topicCounts(slugs: Iterable<string>, c: Catalogue, counts = new Map<str
 const topicList = (counts: Map<string, number>) =>
   [...counts].map(([name, solved]) => ({ name, solved })).sort((a, b) => b.solved - a.solved || a.name.localeCompare(b.name));
 
-function longestRunOf(days: string[]): Rewind["longestRun"] {
+export function longestRunOf(days: string[]): Rewind["longestRun"] {
   let best: Rewind["longestRun"] = null;
   let from = "";
   let length = 0;
@@ -260,6 +278,20 @@ function comebackOf(days: string[]): Rewind["comeback"] {
     if (gap >= 14 && (!best || gap >= best.gap)) best = { gap, on: days[i] };
   }
   return best;
+}
+
+/** A night runs past midnight, so a day here goes from 4 am to 4 am. */
+function clockOf(times: number[]): Rewind["clock"] {
+  const [days, night, early] = [new Set<number>(), new Set<number>(), new Set<number>()];
+  for (const t of times) {
+    const hours = (t + SQUAD_TZ_OFFSET_MS) / HOUR_MS - 4;
+    const day = Math.floor(hours / 24);
+    const since4 = hours - day * 24;
+    days.add(day);
+    if (since4 >= 18) night.add(day);
+    if (since4 >= 1 && since4 < 5) early.add(day);
+  }
+  return { days: days.size, night: night.size, early: early.size };
 }
 
 function questionOf(events: RewindEvent[], c: Catalogue): Rewind["question"] {
@@ -318,18 +350,32 @@ export function buildRewind(input: RewindInput): Rewind {
   const events = dated(input.events, range);
   const thisYear = (at: string) => inRange(dayOf(at), range);
 
-  const days = daysHere(input, range, input.calendar);
   const external = input.external.filter((x) => thisYear(x.at));
   const lessons = input.lessonsReadAt.filter(thisYear);
-  // The larger, not the sum: our events are often the same submissions.
-  for (const [day, count] of Object.entries(leetcodeDays(input.calendar ?? {}, range))) days[day] = Math.max(days[day] ?? 0, count);
+  const done = doneIn(input, range, input.calendar);
+  const days: Record<string, number> = {};
+  const paced: Record<string, number> = {};
+  done.forEach(({ at, day }, i) => {
+    add(days, day);
+    // Nobody finishes a question within two minutes of the last one: that is a list being ticked off.
+    if (i === 0 || at - done[i - 1].at >= 120_000) add(paced, day);
+  });
+  let submissions = 0;
+  for (const [day, count] of Object.entries(leetcodeDays(input.calendar ?? {}, range))) {
+    // The larger, not the sum: our events are often the same submissions.
+    for (const counts of [days, paced]) counts[day] = Math.max(counts[day] ?? 0, count);
+    submissions += count;
+  }
 
   const keys = Object.keys(days).sort();
   const weekdays: Rewind["weekdays"] = [0, 0, 0, 0, 0, 0, 0];
   let busiest: Rewind["busiest"] = null;
+  let longDay: Rewind["longDay"] = null;
+  const of = Object.values(paced).reduce((n, count) => n + count, 0);
   for (const on of keys) {
     weekdays[(new Date(`${on}T00:00:00Z`).getUTCDay() + 6) % 7] += 1;
     if (!busiest || days[on] >= busiest.count) busiest = { on, count: days[on] };
+    if (paced[on] >= (longDay?.count ?? 1)) longDay = { on, count: paced[on], of };
   }
 
   const solvedSlugs = new Set(events.filter((e) => e.kind === "solved").map((e) => e.slug));
@@ -362,19 +408,36 @@ export function buildRewind(input: RewindInput): Rewind {
     soFar: range.soFar,
     leetcode: input.leetcode,
     from: input.leetcode === "yes" || first < range.start ? range.start : first,
+    to: range.last,
     days,
     present: keys.length,
     longestRun: longestRunOf(keys),
     comeback: comebackOf(keys),
     busiest,
+    longDay,
+    clock: clockOf(done.map((x) => x.at)),
+    submissions,
     weekdays,
     solved: { total: levels.size, easy: count("Easy"), medium: count("Medium"), hard: count("Hard") },
+    sql: [...solvedSlugs].filter((slug) => input.problems[slug]?.topics.includes("Database")).length + new Set(external.filter((x) => x.sql).map((x) => x.key)).size,
     topics: topicList(topicCounts(solvedSlugs, input)),
     lessons: lessons.length,
     question: questionOf(events, input),
     squad,
   };
   return { ...rewind, remark: remarkOf(rewind) };
+}
+
+/**
+ * How many questions they solved, when that is a fair count of the year, else 0. LeetCode names only someone's
+ * last 20 solves, so for a person who joined late it can be 20 beside a thousand tries.
+ */
+export function solvedCount(r: Rewind): number {
+  // LeetCode didn't answer, so there are no tries to compare with. What we hold is fair if it goes back to the first half of the year.
+  if (r.leetcode === "failed" && r.from > `${r.year}-06-30`) return 0;
+  // Everything done but the lessons is a try.
+  const tries = (r.longDay?.of ?? 0) - r.lessons;
+  return r.solved.total >= tries * 0.2 ? r.solved.total : 0;
 }
 
 export function buildSquadRewind(input: SquadRewindInput): SquadRewind {

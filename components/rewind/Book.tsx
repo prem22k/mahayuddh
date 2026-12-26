@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
 import { Ballpoint } from "./ink";
 import { BEAT } from "./sound";
@@ -83,18 +84,6 @@ function measure(vw: number, vh: number): View {
     penSize,
   };
 }
-
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-export const useReducedMotion = () =>
-  useSyncExternalStore(
-    (f) => {
-      const q = window.matchMedia(reducedQuery);
-      q.addEventListener("change", f);
-      return () => q.removeEventListener("change", f);
-    },
-    () => window.matchMedia(reducedQuery).matches,
-    () => false
-  );
 
 type Phase = "wait" | "go" | "done";
 
@@ -184,7 +173,8 @@ export function Book({ spreads, cover, at, sync, seen }: Props) {
   if (!view) return <div className={s.stage} />;
 
   const n = spreads.length;
-  const pen = at === 0 ? "cover" : at === n ? "page" : "away";
+  // It lies on a last page that waits for you, never on one that is full of writing.
+  const pen = at === 0 ? "cover" : at === n && !spreads[n - 1].beats ? "page" : "away";
   const around = [at - 2, at - 1, at, at + 1].filter((i) => i >= 0 && i <= n);
   const share = n ? at / n : 0;
 

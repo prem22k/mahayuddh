@@ -7,7 +7,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchYearActivity } from "@/lib/leetcode";
 import { siteKeyOf } from "@/lib/platforms";
-import { patternEntries } from "@/lib/practice";
+import { patternEntries, sqlEntries } from "@/lib/practice";
 import {
   buildRewind,
   buildSquadRewind,
@@ -111,6 +111,7 @@ export async function doneHere(supabase: Client, userId: string, bounds: Bounds)
     ),
   ]);
   const onRecord = new Set<string | null>(siteSolves.map((s) => s.question_key));
+  const sqlKeys = new Set<string | null>(sqlEntries().flatMap((group) => group.questions.map((q) => q.slug)));
   return {
     events,
     sessions: sessions.map((s) => ({ id: s.id, endedAt: s.ended_at })),
@@ -119,7 +120,12 @@ export async function doneHere(supabase: Client, userId: string, bounds: Bounds)
       // The site's own record of a question replaces your mark on it.
       ...marked
         .filter((m) => !onRecord.has(siteKeyOf(m.url)))
-        .map((m) => ({ key: m.url ?? `${m.platform}:${m.title.trim().toLowerCase()}`, difficulty: m.difficulty, at: m.created_at })),
+        .map((m) => ({
+          key: m.url ?? `${m.platform}:${m.title.trim().toLowerCase()}`,
+          difficulty: m.difficulty,
+          at: m.created_at,
+          sql: sqlKeys.has(siteKeyOf(m.url)),
+        })),
     ],
     lessonsReadAt: lessons.map((l) => l.read_at),
   };

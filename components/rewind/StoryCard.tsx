@@ -1,0 +1,84 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { STORY } from "@/components/cards/letters";
+import { canvasOf, jpegOf, loadPhoto, readsBack } from "@/components/cards/photo";
+import { cn } from "@/lib/utils";
+
+/** What a card is drawn with: its photos, and the names of the two typefaces. */
+export interface Art {
+  photos: Record<string, HTMLImageElement>;
+  display: string;
+  sans: string;
+}
+export interface Drawn {
+  photos: Record<string, string>;
+  /** `since` is how many ms ago it came into view, Infinity for the finished picture. Returns whether anything still moves. */
+  draw: (ctx: CanvasRenderingContext2D, art: Art, since: number) => boolean;
+}
+
+async function artFor(sources: Record<string, string>): Promise<Art> {
+  const style = getComputedStyle(document.documentElement);
+  const [display, sans] = ["--font-display", "--font-sans"].map((name) => style.getPropertyValue(name));
+  const names = Object.keys(sources);
+  const [photos] = await Promise.all([
+    Promise.all(names.map((n) => loadPhoto(sources[n]))),
+    document.fonts.load(`700 72px ${display}`),
+    document.fonts.load(`600 16px ${sans}`),
+  ]);
+  return { photos: Object.fromEntries(names.map((n, i) => [n, photos[i]])), display, sans };
+}
+
+function paint(canvas: HTMLCanvasElement, card: Drawn, art: Art, since: number): boolean {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  const k = canvas.width / STORY.width;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  return card.draw(ctx, art, since);
+}
+
+/** The finished picture as a file, or null where the browser won't let a page read its own drawing. */
+export async function cardFile(card: Drawn, name: string): Promise<File | null> {
+  if (!readsBack()) return null;
+  const out = canvasOf(STORY.width, STORY.height);
+  paint(out, card, await artFor(card.photos), Infinity);
+  return jpegOf(out, name);
+}
+
+/** A story picture on the page, exactly as it will be shared. It starts moving when `play` turns true, unless it is `still`. */
+export function StoryCard({ card, play, still, label, className }: { card: Drawn; play: boolean; still: boolean; label: string; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const target = canvas.current!;
+    let frame = 0;
+    let gone = false;
+    let size: ResizeObserver | undefined;
+    void artFor(card.photos)
+      .then((art) => {
+        if (gone) return;
+        let from: number | null = null;
+        const step = (now: number) => {
+          from ??= now;
+          frame = paint(target, card, art, still ? Infinity : play ? now - from : 0) && play ? requestAnimationFrame(step) : 0;
+        };
+        size = new ResizeObserver(() => {
+          const width = Math.min(STORY.width, Math.round(target.clientWidth * Math.min(3, window.devicePixelRatio)));
+          const height = Math.round((width * STORY.height) / STORY.width);
+          if (!width) return;
+          // Setting a size empties the canvas, so only when it is a new one.
+          if (target.width !== width || target.height !== height) Object.assign(target, { width, height });
+          if (!frame) frame = requestAnimationFrame(step);
+        });
+        size.observe(target);
+        setReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+      size?.disconnect();
+    };
+  }, [card, play, still]);
+  return <canvas ref={canvas} role="img" aria-label={label} className={cn("block h-full w-full transition-opacity duration-300", !ready && "opacity-0", className)} />;
+}

@@ -142,8 +142,9 @@ export function securityHeaders(options: { isDev: boolean }): Record<string, str
     // Cross-origin requests get the origin only, so an invite token in `?ref=`
     // is never handed to leetcode.com or any other third party.
     "Referrer-Policy": "strict-origin-when-cross-origin",
+    // The tilt of the phone moves the light on a rewind's cover.
     "Permissions-Policy":
-      "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()",
+      "accelerometer=(self), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(self), magnetometer=(), microphone=(), midi=(), payment=(), usb=()",
     // The legacy auditor has caused more XSS holes than it closed.
     "X-XSS-Protection": "0",
     "X-DNS-Prefetch-Control": "off",
