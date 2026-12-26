@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { HackerRankActions, siteLink } from "@/components/practice/HackerRankActions";
 import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { InlineText } from "@/components/notebook/RichText";
@@ -33,13 +34,14 @@ const LEVELS = [
 
 /** One pattern or SQL group: how it works on top, then its questions, each with hints that open one at a time. */
 export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNav[] }) {
-  const { user, ready, solved, countSolved, glyph } = useMyStatuses();
+  const sql = set.kind === "sql";
+  const { user, ready, solved, countSolved, glyph } = useMyStatuses({ hackerRank: sql });
   const { guide } = set;
   const all = set.groups.flatMap((g) => g.questions);
   const next = ready ? all.find((q) => !solved(q.slug)) : all[0];
   const flat = nav.flatMap((n) => n.sets);
   const after = flat[flat.findIndex((s) => s.slug === set.slug) + 1];
-  const sql = set.kind === "sql";
+  const elsewhere = all.filter((q) => q.hackerRank).length;
 
   // A link to one question opens it.
   useEffect(() => {
@@ -63,7 +65,8 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
             {set.title}: practice
           </h1>
           <p className="text-sm leading-5 text-text-secondary tnum">
-            {all.length} questions, easiest first{ready && `. You've solved ${countSolved(all)}.`}
+            {elsewhere ? `${all.length} questions: ${all.length - elsewhere} on LeetCode, ${elsewhere} on HackerRank` : `${all.length} questions, easiest first`}
+            {ready && `. You've solved ${countSolved(all)}.`}
           </p>
         </header>
 
@@ -140,6 +143,11 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
             {set.groups.map((g) => (
               <section key={g.title} aria-label={g.title} className="mt-7">
                 <h3 className="mb-2 text-base font-semibold leading-6 text-text-primary">{g.title}</h3>
+                {g.questions[0].hackerRank && (
+                  <p className="mb-3 max-w-[62ch] text-[15px] leading-6 text-text-secondary">
+                    More of the same kind, easiest first. You need a free HackerRank account. We can&apos;t see what you solve there, so mark it here when you&apos;re done.
+                  </p>
+                )}
                 <div className={ruled}>
                   {g.questions.map((q) => (
                     <Question key={q.slug} q={q} set={set} guide={guide.questions[q.slug]} glyph={ready ? glyph(q.slug) : null} next={q === next} />
@@ -257,11 +265,11 @@ function Question({
 }) {
   const { user } = useMyStatuses();
   const { startSolving, activeProblem } = useSolving();
-  const url = `https://leetcode.com/problems/${q.slug}/`;
+  const url = q.hackerRank ?? `https://leetcode.com/problems/${q.slug}/`;
   const running = activeProblem?.slug === q.slug;
 
-  const start = () => {
-    startSolving({ id: q.number, title: q.title, slug: q.slug, difficulty: q.difficulty, category: set.kind === "sql" ? "Database" : set.title, openedOnLeetCode: true });
+  const start = (id: number) => {
+    startSolving({ id, title: q.title, slug: q.slug, difficulty: q.difficulty, category: set.kind === "sql" ? "Database" : set.title, openedOnLeetCode: true });
     window.open(url, "_blank", "noopener");
   };
 
@@ -281,9 +289,11 @@ function Question({
           <InlineText text={guide.about} />
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {user ? (
+          {user && q.hackerRank !== undefined ? (
+            <HackerRankActions q={q} />
+          ) : user && q.hackerRank === undefined ? (
             <>
-              <Button onClick={start} disabled={running} className="h-11 md:h-10">
+              <Button onClick={() => start(q.number)} disabled={running} className="h-11 md:h-10">
                 {running ? "Timer is running" : "Solve it on LeetCode"}
               </Button>
               <Link href={`/practice/${q.slug}`} className="inline-flex min-h-[44px] items-center text-sm font-semibold leading-5 text-pattern underline-offset-[3px] hover:underline md:min-h-0">
@@ -295,9 +305,9 @@ function Question({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover md:h-10"
+              className={siteLink}
             >
-              Solve it on LeetCode
+              Solve it on {q.hackerRank ? "HackerRank" : "LeetCode"}
             </a>
           )}
         </div>

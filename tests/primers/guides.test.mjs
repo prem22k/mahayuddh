@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { ROADMAP } from "../../content/primers/roadmap.ts";
 import { SQL_PRACTICE } from "../../content/learn/sql/practice.ts";
+import { HACKERRANK_SQL } from "../../content/learn/sql/hackerrank.ts";
 import { sql } from "../../content/learn/sql/index.ts";
 import { chapterId } from "../../lib/learnProgress.ts";
 import { basics } from "../../content/learn/basics/index.ts";
@@ -86,6 +87,22 @@ for (const group of SQL_PRACTICE.filter((g) => wanted(chapterId(g.title))))
   it(`SQL group ${chapterId(group.title)}: every question has a guide`, async () => {
     const { guide } = await import(`${DIR}learn/sql/guides/${chapterId(group.title)}.ts`);
     checkGuide(guide, group.questions.map((q) => q.slug));
+  });
+
+it("all 58 HackerRank questions are in an SQL group, once each", () => {
+  const slugs = Object.values(HACKERRANK_SQL).flat().map((q) => q.slug);
+  assert.equal(slugs.length, 58);
+  assert.equal(new Set(slugs).size, 58);
+  const groups = SQL_PRACTICE.map((g) => chapterId(g.title));
+  for (const g of Object.keys(HACKERRANK_SQL)) assert.ok(groups.includes(g), `${g} is not an SQL group`);
+});
+
+for (const [group, questions] of Object.entries(HACKERRANK_SQL).filter(([g]) => wanted(g)))
+  it(`HackerRank questions in ${group}: every one has a guide, easiest first`, async () => {
+    const { guide } = await import(`${DIR}learn/sql/guides/${group}.ts`);
+    checkGuide({ ...guide, questions: Object.fromEntries(questions.map((q) => [q.slug, q.guide])) }, questions.map((q) => q.slug));
+    const level = questions.map((q) => ["Easy", "Medium", "Hard"].indexOf(q.difficulty));
+    assert.deepEqual(level, [...level].sort((a, b) => a - b));
   });
 
 const run = (query) => {

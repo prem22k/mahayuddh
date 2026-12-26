@@ -17,6 +17,16 @@ export type PlatformId = (typeof PLATFORMS)[number]["id"];
 
 export const platformName = (id: string) => PLATFORMS.find((p) => p.id === id)?.name ?? "Another site";
 
+/** The question's address on HackerRank, and the key its solves are filed under next to LeetCode slugs. */
+export const hackerRankUrl = (slug: string) => `https://www.hackerrank.com/challenges/${slug}/problem`;
+export const hackerRankKey = (slug: string) => `hackerrank-${slug}`;
+
+/** Finds the question in any HackerRank link, so one pasted by hand counts too. */
+export function hackerRankKeyOf(url: string | null): string | null {
+  const slug = url?.match(/^https:\/\/(?:www\.)?hackerrank\.com\/(?:.*\/)?challenges\/([a-z0-9-]+)/)?.[1];
+  return slug ? hackerRankKey(slug) : null;
+}
+
 const onHost = (hostname: string, host: string) => hostname === host || hostname.endsWith(`.${host}`);
 
 /** Fills in the site and a first guess at the name from a pasted question link. Null when it isn't an https link. */

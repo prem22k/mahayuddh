@@ -9,7 +9,7 @@ import { ruled, sheetPad } from "@/components/ui/Paper";
 import type { PracticeEntry } from "@/lib/practice";
 
 export function SqlTab({ groups }: { groups: PracticeEntry[] }) {
-  const { ready, countSolved } = useMyStatuses();
+  const { ready, countSolved } = useMyStatuses({ hackerRank: true });
   const next = ready ? groups.find((g) => countSolved(g.questions) < g.questions.length) : groups[0];
   const started = ready && countSolved(groups.flatMap((g) => g.questions)) > 0;
   return (
@@ -24,9 +24,13 @@ export function SqlTab({ groups }: { groups: PracticeEntry[] }) {
           )
         }
       >
-        Every free database question on LeetCode, grouped by what you need to know. New to SQL?{" "}
+        Every free database question on LeetCode and all 58 SQL questions on HackerRank, grouped by what you need to know. New to SQL?{" "}
         <Link href="/learn/sql" className="font-semibold text-pattern underline-offset-[3px] hover:underline">
           Start with the lessons
+        </Link>
+        . Solved one on another site?{" "}
+        <Link href="/practice/sheets#other-sites" className="font-semibold text-pattern underline-offset-[3px] hover:underline">
+          Add it to your log
         </Link>
         .
       </SheetIntro>

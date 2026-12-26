@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
-import type { PlatformId } from "@/lib/platforms";
+import { hackerRankKeyOf, type PlatformId } from "@/lib/platforms";
 
 export interface ExternalSolve {
   id: string;
@@ -20,6 +20,18 @@ export async function getMyExternalSolves(limit: number): Promise<{ rows: Extern
     .limit(limit);
   if (error) throw new DataError("external-solves", "Couldn't load your questions from other sites. Retry.", { cause: error });
   return { rows: (data ?? []) as ExternalSolve[], total: count ?? 0 };
+}
+
+/** Your HackerRank solves by question. One question can hold several, if it was also added by hand. */
+export async function getMyHackerRankSolves(): Promise<Record<string, string[]>> {
+  const { data, error } = await createClient().from("external_solves").select("id,url").eq("platform", "hackerrank");
+  if (error) throw new DataError("external-solves", "Couldn't load your HackerRank questions. Retry.", { cause: error });
+  const ids: Record<string, string[]> = {};
+  for (const row of (data ?? []) as { id: string; url: string | null }[]) {
+    const key = hackerRankKeyOf(row.url);
+    if (key) (ids[key] ??= []).push(row.id);
+  }
+  return ids;
 }
 
 export async function addExternalSolve(solve: { platform: PlatformId; title: string; url: string | null; difficulty: string | null }) {
