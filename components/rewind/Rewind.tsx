@@ -192,7 +192,7 @@ const MISSING: Record<Rewind["leetcode"], React.ReactNode> = {
   none: (
     <>
       Only your days on Mahayuddh are in it.{" "}
-      <Link href="/profile#leetcode" className={link}>
+      <Link href="/settings#leetcode" className={link}>
         Add your LeetCode year
       </Link>
     </>
@@ -200,7 +200,7 @@ const MISSING: Record<Rewind["leetcode"], React.ReactNode> = {
   prove: (
     <>
       Only your days on Mahayuddh are in it.{" "}
-      <Link href="/profile#leetcode" className={link}>
+      <Link href="/settings#leetcode" className={link}>
         Prove your LeetCode name
       </Link>
     </>

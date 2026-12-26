@@ -8,7 +8,6 @@ import { TriState, ProblemEvent } from "@/types/database";
 
 interface ProblemStatusCellProps {
   status: TriState;
-  /** Return false when the write fails so the cell skips its celebration. */
   onToggle: (next: TriState) => void | Promise<boolean>;
   size?: "sm" | "md" | "lg";
   showLabel?: boolean;
@@ -30,7 +29,7 @@ export function ProblemStatusCell({
   slug,
   verified = false,
 }: ProblemStatusCellProps) {
-  const [animating, setAnimating] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const [preview, setPreview] = useState<{ events: ProblemEvent[] } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -46,7 +45,7 @@ export function ProblemStatusCell({
     }
   };
 
-  const handleClick = async (e: React.MouseEvent) => {
+  const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
 
     let next: TriState = "solved";
@@ -58,26 +57,8 @@ export function ProblemStatusCell({
       next = "unsolved";
     }
 
-    // Celebrate only persisted solves — a failed write rolls back upstream.
-    const persisted = await onToggle(next);
-    if (next === "solved" && persisted !== false) {
-      setAnimating(true);
-      try {
-        const confetti = (await import("canvas-confetti")).default;
-        confetti({
-          particleCount: 25,
-          spread: 45,
-          origin: {
-            x: e.clientX / window.innerWidth,
-            y: e.clientY / window.innerHeight,
-          },
-          colors: ["#f3b52f", "#0d7449", "#2b4bb8", "#1f2533"],
-        });
-      } catch {
-        // ignore
-      }
-      setTimeout(() => setAnimating(false), 600);
-    }
+    setDrawn(next === "solved");
+    void onToggle(next);
   };
 
   const isSolved = status === "solved";
@@ -117,15 +98,14 @@ export function ProblemStatusCell({
                 : "Not solved yet. Click to mark solved."
         }
         className={cn(
-          "group relative flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-md transition-[background-color,transform] duration-150 hover:bg-surface-overlay",
+          "group relative flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-md transition-colors hover:bg-surface-overlay",
           // The glyph stays 16px; the hit area grows to 44px on touch.
           size === "sm" && "h-11 min-w-11 px-1 md:h-8 md:min-w-8",
           size === "md" && "h-11 min-w-11 px-2 md:h-8",
-          size === "lg" && "h-11 min-w-11 px-3",
-          animating && "scale-110"
+          size === "lg" && "h-11 min-w-11 px-3"
         )}
       >
-        <StatusGlyph status={glyph} />
+        <StatusGlyph status={glyph} drawn={drawn} />
         {showLabel && (
           <span className="text-[13px] font-medium leading-4 text-text-secondary">
             {isSolved ? "Solved" : isAttempted ? "Attempting" : "Todo"}

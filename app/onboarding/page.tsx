@@ -463,7 +463,7 @@ export default function OnboardingPage() {
             </div>
 
             <h2 className="type-title mt-6 text-text-primary">What are you practising for?</h2>
-            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">You can change it later in your profile.</p>
+            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">You can change it later in Settings.</p>
             <div className="flex flex-wrap gap-2">
               {OBJECTIVES.map((o) => {
                 const isSelected = objective === o.value;
@@ -519,7 +519,7 @@ export default function OnboardingPage() {
                     <p className="mt-1 text-sm text-text-secondary">
                       {profile.leetcode_verified_at
                         ? "Your LeetCode account is connected and checks your daily question solves."
-                        : "Prove it's yours so your solves get checked. You can also do this later from Profile."}
+                        : "Prove it's yours so your solves get checked. You can also do this later in Settings."}
                     </p>
                     {!profile.leetcode_verified_at && (
                       <VerifyLeetCodePanel

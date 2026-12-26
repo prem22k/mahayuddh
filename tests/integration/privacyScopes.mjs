@@ -15,6 +15,7 @@
  *   - getDiscussions(): each feed tab gets its own threads, and another
  *     squad's squad-only thread is never readable
  *   - getRecentFeed() (Home): a blocked person's activity is hidden
+ *   - showPart(): each switch saves only its own part, and only on your page
  *
  * Run: npm run test:integration:privacy
  */
@@ -41,6 +42,7 @@ const { getSuggestions } = await import("@/lib/data/suggestions");
 const { getSquadMates } = await import("@/lib/data/squads");
 const { getSquadProblemStatuses } = await import("@/lib/data/sheets");
 const { getDiscussions, getRecentFeed } = await import("@/lib/data/feed");
+const { getHiddenParts, showPart } = await import("@/lib/data/profile");
 
 const tag = `priv${Date.now()}`;
 const made = { users: [], squads: [], suggestions: [], statuses: [], discussions: [], follows: [], events: [], blocks: [] };
@@ -199,6 +201,21 @@ try {
     const after = (await getRecentFeed({ squadId: squadAB, limit: 20 })).map((e) => e.id);
     check("Home hides a blocked person's activity", after.includes(bobSolve), false);
     check("Home still shows your own", after.includes(aliceSolve), true);
+  });
+
+  // ── What others see on your profile: one switch at a time ────────────────
+  await as(carol, async () => {
+    check("usernames on other sites start hidden", await getHiddenParts(carol.id), ["sites"]);
+    check("hiding a part keeps the others hidden", sorted(await showPart(carol.id, "ratings", false)), ["ratings", "sites"]);
+    // Another device hides a part this one hasn't heard of.
+    await db.from("profiles").update({ hidden_parts: ["ratings", "sites", "activity"] }).eq("id", carol.id);
+    await showPart(carol.id, "ratings", true);
+    check("showing one part leaves what another device hid", sorted(await getHiddenParts(carol.id)), ["activity", "sites"]);
+    const refused = await showPart(dan.id, "solved", false).then(() => "saved", () => "refused");
+    check("nobody can turn a switch on someone else's page", refused, "refused");
+  });
+  await as(dan, async () => {
+    check("the other person's switches didn't move", await getHiddenParts(dan.id), ["sites"]);
   });
 } catch (e) {
   console.error("probe error:", e.message);

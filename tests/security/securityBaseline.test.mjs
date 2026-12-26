@@ -790,6 +790,7 @@ describe("static invariants", () => {
     };
 
     await dispatchGet("/profile");
+    await dispatchGet("/settings");
     await dispatchGet("/api/notifications", "cors");
     await dispatchGet("/auth/callback", "cors");
     assert.equal(stored.size, 0, "personalized HTML, API, and auth responses must stay out of CacheStorage");

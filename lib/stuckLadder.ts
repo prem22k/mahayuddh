@@ -44,7 +44,7 @@ export const LEVEL_PROMISE: Record<StuckLevel, string> = {
  */
 export const LEVEL_EXAMPLE: Record<StuckLevel, string> = {
   nudge: "What property stays true as you scan?",
-  pattern: "This is a two-pointers problem — which end can you discard safely?",
+  pattern: "This is a two-pointers problem. Which end can you discard safely?",
   direction: "Try building the result backwards while walking the input once.",
   full: "Walk through the code, then close this and re-solve from scratch within 48 hours.",
 };

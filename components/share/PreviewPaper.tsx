@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { MARK_SHAPES } from "@/components/landing/Brand";
 import { pictureFonts } from "@/lib/pictureFonts";
 import { em, ems, graphemes } from "@/lib/pictureText";
+import type { MonthRow } from "@/lib/profileRecord";
 import { siteHost } from "@/lib/siteUrl";
 
 /** The sentence on a link preview: strings are printed, `pen` is what was filled in by hand. */
@@ -127,12 +128,44 @@ const paper = `data:image/svg+xml;utf8,${encodeURIComponent(
     `<path d="M${LEFT - 32} 0V${SIZE.height}" stroke="#b3293a" stroke-opacity=".4" stroke-width="2.5"/></svg>`
 )}`;
 
-/** One page of the notebook with one sentence on it: the link preview of a shared page. */
-export async function previewPaper(sentence: Sentence, note: string) {
-  const { size, lines } = fit(sentence);
+/** Where the first day of a month is drawn, past the month's name, and how wide and high a day is. */
+const FIRST = 70;
+const DAY = 29;
+const ROW = LINE / 2;
+
+/** A year as on the profile page, two months to each rule of the paper. */
+function register(rows: MonthRow[], top: number) {
+  const box = (d: number, r: number, by: number) => `M${d * DAY + by} ${r * ROW + by}h${DAY - 2 * by}v${ROW - 2 * by}h${2 * by - DAY}z`;
+  const boxes = (by: number, on: (r: MonthRow, d: number) => boolean) => rows.map((r, i) => r.days.map((_, d) => (on(r, d) ? box(d, i, by) : "")).join("")).join("");
+  const [width, height] = [31 * DAY, rows.length * ROW];
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+    `<path d="${boxes(4, (r, d) => !r.days[d] && d >= r.before)}" fill="${INK}" fill-opacity=".09"/>` +
+    `<path d="${boxes(3, (r, d) => !!r.days[d])}" fill="${PEN}"/></svg>`;
+  return (
+    <div style={{ position: "absolute", left: LEFT, top, width: ROOM, height, display: "flex" }}>
+      {rows.map((r, i) => (
+        <div key={r.month} style={{ position: "absolute", left: 0, top: i * ROW, height: ROW, display: "flex", alignItems: "center", fontSize: 24, color: "#474e5e" }}>
+          {new Date(`${r.month}-01`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}
+        </div>
+      ))}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img alt="" width={width} height={height} src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} style={{ position: "absolute", left: FIRST, top: 0 }} />
+    </div>
+  );
+}
+
+/** One page of the notebook with one sentence on it: the link preview of a shared page. A year of days goes under a sentence of one line. */
+export async function previewPaper(sentence: Sentence, note: string, year?: MonthRow[]) {
+  const fitted = fit(sentence);
+  const { lines } = fitted;
+  // More than half a year needs the sentence smaller and higher up.
+  const long = !!year && year.length > 6;
+  const size = long ? 56 : fitted.size;
+  const rule = long ? 1 : year || lines.length > 1 ? 3 : 5;
   // A line box is two rules tall; these put each baseline on a rule.
   const baseline = LINE + Math.round(size * 0.4345);
-  const top = HEAD + (lines.length === 1 ? 5 : 3) * LINE - baseline;
+  const top = HEAD + rule * LINE - baseline;
 
   return new ImageResponse(
     (
@@ -161,6 +194,8 @@ export async function previewPaper(sentence: Sentence, note: string) {
             </div>
           ))}
         </div>
+
+        {year && register(year, HEAD + (rule + 0.5) * LINE)}
 
         {/* 40px tall with its baseline on the last rule. */}
         <div style={{ position: "absolute", left: LEFT, top: HEAD + 9 * LINE - 31, width: ROOM, height: 40, display: "block", fontSize: 34, lineHeight: "40px", color: "#474e5e", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

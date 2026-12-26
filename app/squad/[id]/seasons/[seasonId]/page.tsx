@@ -39,10 +39,10 @@ export async function generateMetadata({
   const result = await load(id, seasonId);
   if (!result) return { robots: { index: false } };
   return {
-    title: `${result.squadName} — ${result.name}`,
+    title: `${result.squadName}: ${result.name}`,
     description: result.headline,
     openGraph: {
-      title: `${result.squadName} — ${result.name}`,
+      title: `${result.squadName}: ${result.name}`,
       description: result.headline,
     },
   };
@@ -69,7 +69,7 @@ export default async function SeasonResultPage({
   // nav to the auth-walled hub — a ?next= there would be dropped by the hub —
   // so the deep-continue lives on Start your squad. Login honors ?next=.
   const nextParam = encodeURIComponent(safeNext(path) ?? "/home");
-  const shareText = `${result.squadName} — ${result.name}: ${result.headline}`;
+  const shareText = `${result.squadName}, ${result.name}: ${result.headline}`;
   const artifact = { kind: "season" as const, id: seasonId, squadId };
 
   // Calendar arithmetic on the season's own dates: how long it runs, how much

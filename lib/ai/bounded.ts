@@ -166,7 +166,7 @@ async function run(
         allowed: false,
         outcome: "refused",
         message:
-          "That answer was code, and this feature does not give code. Ask a squad-mate instead — they can explain it in a way that sticks.",
+          "That answer was code, and this feature does not give code. Ask a squad-mate instead. They can explain it in a way that sticks.",
       };
     }
 
@@ -277,7 +277,7 @@ export async function askExplainBack(params: {
     return {
       allowed: false,
       outcome: "refused",
-      message: "Write the explanation first — there is nothing to respond to yet.",
+      message: "Write the explanation first. There is nothing to respond to yet.",
     };
   }
 

@@ -29,6 +29,7 @@ import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { ruled, sheetPad } from "@/components/ui/Paper";
 import { problemUrl } from "@/components/ui/ProblemLink";
+import { toast } from "@/components/ui/Toast";
 import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
 import type { Approach, Difficulty, ProblemEvent } from "@/types/database";
 
@@ -126,7 +127,6 @@ export default function ComparePage() {
   const [challengeTargetId, setChallengeTargetId] = useState<string | undefined>(undefined);
   const [challengeBeatSec, setChallengeBeatSec] = useState<number | null>(null);
   const [challengeBusy, setChallengeBusy] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   // The old loader logged this once per view after its rows arrived; the cache
   // serves the rows again on a revisit, so log once per view here too.
@@ -153,12 +153,6 @@ export default function ComparePage() {
     void ownTimelineQ.refresh();
     void slugEventsQ.refresh();
   };
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   if (loading) return <CompareSkeleton />;
 
@@ -223,7 +217,7 @@ export default function ComparePage() {
 
   const handleChallengeSent = () => {
     setChallengeOpen(false);
-    setToast("Challenge sent.");
+    toast("Challenge sent.");
     // A sent challenge surfaces on the problem page and in the challenges count.
     void invalidate("challenges-for-slug", "incoming-suggestion-count", "first-incoming-challenge");
   };
@@ -412,14 +406,6 @@ export default function ComparePage() {
           onClose={() => setChallengeOpen(false)}
           onSent={handleChallengeSent}
         />
-      )}
-      {toast && (
-        <div
-          role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-sm font-medium text-text-primary shadow-lifted"
-        >
-          {toast}
-        </div>
       )}
     </div>
   );

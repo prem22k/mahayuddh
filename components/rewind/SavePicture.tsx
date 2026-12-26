@@ -76,7 +76,7 @@ function Dialog({ year, onClose }: { year: number; onClose: () => void }) {
         <p className="mt-1 text-[15px] leading-6 text-text-secondary">
           {shape === "story" ? "Tall, for Instagram and WhatsApp status." : "Shorter, for LinkedIn and Instagram posts."} Only you can see it until you share it.
         </p>
-        <SegmentedControl label="Shape" options={OPTIONS} value={shape} onChange={setShape} className="mt-4 h-11 w-fit" />
+        <SegmentedControl label="Shape" options={OPTIONS} value={shape} onChange={setShape} className="mt-4 h-auto w-fit md:h-11" />
         <div className="mt-4 flex h-[min(50vh,480px)] items-center justify-center">
           {picture === "failed" ? (
             <ErrorCard message="Couldn't draw the picture." onRetry={() => setPictures((p) => ({ ...p, [shape]: undefined }))} />

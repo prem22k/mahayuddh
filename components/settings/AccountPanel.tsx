@@ -131,7 +131,7 @@ export function AccountPanel() {
           {email && emailConfirmed && <span className="text-sm text-verified">Confirmed</span>}
         </SettingsRow>
         <SignInMethods />
-        <SettingsRow label="Walkthrough" caption={tourError ?? "A short tour of the Arena, practice, squads and feed."}>
+        <SettingsRow label="Walkthrough" caption={tourError ?? "A short tour of Home, Practice, your squad and the feed."}>
           <button
             type="button"
             onClick={() => {
@@ -257,7 +257,7 @@ export function AccountPanel() {
                   // Not useAuth().signOut: it navigates to /login itself and
                   // would race this redirect, losing ?next.
                   await createClient().auth.signOut().catch(() => {});
-                  window.location.assign(`/login?next=${encodeURIComponent("/profile?delete=1")}`);
+                  window.location.assign(`/login?next=${encodeURIComponent("/settings?delete=1")}`);
                 }}
                 className="min-h-[44px]"
               >

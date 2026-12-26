@@ -113,7 +113,7 @@ export function tourCanStartOn(path: string): boolean {
     path === "/terms" ||
     path === "/offline" ||
     path.startsWith("/squad/join/") ||
-    /^\/(learn|primers|profile|rewind)(\/|$)/.test(path) ||
+    /^\/(learn|primers|profile|settings|rewind)(\/|$)/.test(path) ||
     /^\/(c|b|a|u|r)\//.test(path) ||
     /^\/practice\/[^/]+/.test(path)
   );
@@ -329,7 +329,7 @@ export function FirstRunTour() {
     return () => document.removeEventListener("keydown", onKey, true);
   }, [running, close, go]);
 
-  // "Replay the tour" (profile): refresh the cleared flag, then go home.
+  // "Replay the tour" (settings): refresh the cleared flag, then go home.
   const refreshRef = useRef(refreshProfile);
   useEffect(() => {
     refreshRef.current = refreshProfile;

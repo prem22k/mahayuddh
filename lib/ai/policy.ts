@@ -120,7 +120,7 @@ export function decideStuckAssistant(input: {
       outcome: "refused",
       ceiling,
       message:
-        "This assistant gives hints, not answers — that is the point of it. Ask a squad-mate if you want the full solution.",
+        "This assistant gives hints, not answers. Ask a squad-mate if you want the full solution.",
     };
   }
 
@@ -281,7 +281,7 @@ export function practiceNextFromRecommendation(reasonCount: number): {
     summary:
       reasonCount > 0
         ? "Based on your own logged history, not a prediction."
-        : "Nothing to suggest yet — no recorded reason.",
+        : "Nothing to suggest yet: no recorded reason.",
     // The engine's why-bullets are always carried through; a recommendation
     // without its reasons is exactly what §24 forbids.
     citesWhy: reasonCount > 0,

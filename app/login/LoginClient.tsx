@@ -505,7 +505,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
         <Spinner size="xl" />
-        <span className="text-[15px] text-text-secondary">Opening your Arena…</span>
+        <span className="text-[15px] text-text-secondary">Opening your home page…</span>
       </div>
     );
   }

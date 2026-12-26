@@ -74,7 +74,7 @@ export function QuestionList({ rows, className, ...look }: { rows: QuestionRow[]
 
 /** A question from another site: the circle is a button that marks it, unless that site told us itself. */
 function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
-  const { ready, done, proven, busy, message, toggle } = useSiteMark({
+  const { ready, done, drawn, proven, busy, message, toggle } = useSiteMark({
     site: row.site as MarkedSite,
     slug: row.key,
     title: row.title,
@@ -103,7 +103,7 @@ function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
         title={done ? "Solved, marked by you. Click to undo." : "Not solved yet. Click to mark solved."}
         className={cn(ringEdge, "h-11 min-w-11 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-surface-overlay disabled:cursor-default disabled:opacity-60 md:h-8 md:min-w-8")}
       >
-        <StatusGlyph status={done ? "self-reported" : "none"} />
+        <StatusGlyph status={done ? "self-reported" : "none"} drawn={drawn} />
       </button>
       <Columns row={row} {...look} />
       <span role="status" className={message?.bad ? "max-w-[20ch] shrink-0 text-[13px] leading-4 text-error" : "sr-only"}>

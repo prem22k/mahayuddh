@@ -6,10 +6,16 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DifficultyBadgeNew, PatternChip, VerifiedBadge, SelfReportedBadge } from "./Badge";
 
+/** For a lucide `Check`. It grows from the tick's own corner, so that point never moves. */
+export const penTick = "origin-[37.5%_71%] animate-[pen-tick_300ms_linear]";
+
 export type ProblemStatus = "verified" | "self-reported" | "attempted" | "active" | "none";
 
-/** Stitch status glyphs: live gold dot, verified tick, half-filled attempt, empty ring. */
-export function StatusGlyph({ status }: { status: ProblemStatus }) {
+/**
+ * Stitch status glyphs: live gold dot, verified tick, half-filled attempt, empty ring.
+ * `drawn` is for a mark the reader just made: the tick is written stroke by stroke.
+ */
+export function StatusGlyph({ status, drawn }: { status: ProblemStatus; drawn?: boolean }) {
   if (status === "active") {
     return (
       <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-label="Battle running">
@@ -20,14 +26,14 @@ export function StatusGlyph({ status }: { status: ProblemStatus }) {
   if (status === "verified") {
     return (
       <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-verified-tint text-verified" aria-label="Verified solve">
-        <Check className="h-3 w-3" strokeWidth={2} />
+        <Check className={cn("h-3 w-3", drawn && penTick)} strokeWidth={2} />
       </span>
     );
   }
   if (status === "self-reported") {
     return (
       <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-hairline-strong text-text-secondary" aria-label="Self-reported solve">
-        <Check className="h-2.5 w-2.5" strokeWidth={2} />
+        <Check className={cn("h-2.5 w-2.5", drawn && penTick)} strokeWidth={2} />
       </span>
     );
   }

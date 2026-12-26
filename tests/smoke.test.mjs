@@ -9,7 +9,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { parseProblemStatusEvent, applyStatusChange, hasLeetcodeSolve } from "../lib/problemStatusEvent.ts";
 import { toStatusMap, countByStatus, matchesCategory, categoryProgress } from "../lib/statusMap.ts";
@@ -1443,7 +1443,7 @@ describe("recapShareText", () => {
       ],
     });
     const text = recapShareText({ squadName: "Crew", body, url: "https://x.test/r" });
-    assert.match(text, /Crew — week of 2026-10-05/);
+    assert.match(text, /Crew: week of 2026-10-05/);
     assert.match(text, /1 solves/);
     assert.match(text, /https:\/\/x\.test\/r/);
   });
@@ -2872,8 +2872,8 @@ describe("points words", () => {
     assert.equal(you({ window: "last_week" }).note, "So far this week you have none.");
   });
   it("asks for a check before a connection, and a connection before solving", () => {
-    assert.equal(you({ unchecked: true, connected: false }).action.href, "/profile#leetcode");
-    assert.equal(you({ connected: false }).action.href, "/profile?tab=practice");
+    assert.equal(you({ unchecked: true, connected: false }).action.href, "/settings#leetcode");
+    assert.equal(you({ connected: false }).action.href, "/settings?tab=practice");
     assert.equal(you({}).action.href, "/practice");
   });
   it("lists counts hardest first and leaves out zeros", () => {
@@ -3127,5 +3127,33 @@ describe("brand mark", () => {
     const letter = read("../components/landing/Brand.tsx").match(/LETTER_PATH =\s*"([^"]+)"/)?.[1];
     assert.ok(letter);
     assert.ok(read("../public/icon.svg").includes(`d="${letter}"`));
+  });
+});
+
+describe("motion", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const pages = ["app", "components"].flatMap((dir) =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => [`${dir}/${f}`, read(`${dir}/${f}`)])
+  );
+
+  it("names only animations that exist", () => {
+    const css = read("app/globals.css");
+    const names = pages.flatMap(([, text]) => [...text.matchAll(/animate-\[([a-z-]+)/g)].map((m) => m[1]));
+    assert.ok(names.length >= 3);
+    for (const name of names) assert.ok(css.includes(`@keyframes ${name} `), name);
+  });
+
+  it("grows every menu out of a corner it names", () => {
+    const menus = pages.flatMap(([file, text]) => [...text.matchAll(/"[^"]*popover-panel[^"]*"/g)].map((m) => [file, m[0]]));
+    assert.ok(menus.length >= 5);
+    for (const [file, classes] of menus) assert.match(classes, /\borigin-/, file);
+  });
+
+  it("deletes when the red has filled the button, not before", () => {
+    const button = read("components/ui/HoldButton.tsx");
+    const ms = button.match(/HOLD_MS = (\d+)/)[1];
+    assert.ok(button.includes(`group-data-filling:duration-${ms} `));
   });
 });
