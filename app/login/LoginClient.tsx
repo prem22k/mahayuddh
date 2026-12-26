@@ -240,9 +240,11 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   useEffect(() => {
     if (mode !== "signup" || authLoading || user || counted.current) return;
     counted.current = true;
-    track("signup_seen", app ? { app } : undefined);
+    // "r" is a shared year, "c" a challenge, "squad" an invite: never whose.
+    const link = nextPath.split(/[/?#]/)[1];
+    track("signup_seen", { ...(app && { app }), ...(link && { link }) });
     void flushAnalytics();
-  }, [mode, authLoading, user, app]);
+  }, [mode, authLoading, user, app, nextPath]);
 
   // Fire the deep-link signup event the plan asks for (Step 2/Step 26 Loop A),
   // plus the Loop B attribution when a share link sent the visitor here.

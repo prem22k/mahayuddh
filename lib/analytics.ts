@@ -8,7 +8,7 @@
  *   - the route writes to `analytics_events` with the service key
  *   - failures keep the batch in localStorage for the next attempt
  *
- * No vendor lock-in: swap the route body for Postthog without touching call sites.
+ * The route also passes a copy to PostHog (lib/posthog/events.ts) for its charts.
  *
  * Events (snake_case, Bible §57):
  *   battle_started, battle_solved, battle_failed, approach_written,

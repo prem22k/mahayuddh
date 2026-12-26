@@ -641,6 +641,7 @@ describe("analytics funnel vocabulary (Bible §57)", () => {
       "revisit_done",
       "invite_opened",
       "signup_from_challenge",
+      "front_page_seen",
       "signup_seen",
       "setup_finished",
       "rewind_opened",

@@ -49,8 +49,9 @@ const sections: LegalSection[] = [
           <li>
             <strong>Usage events.</strong> Which features you use (for example &ldquo;battle started&rdquo; or
             &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. Before you sign in, we
-            count things like an opened invite link or the sign-up page, and the app it was opened in (for example
-            Instagram), with nothing that says who you are. We do not use third-party advertising or tracking scripts.
+            count things like the front page, an opened invite link or the sign-up page, and the app or site it was
+            opened from (for example Instagram), with nothing that says who you are. We do not use third-party
+            advertising or tracking scripts.
           </li>
           <li>
             <strong>Technical.</strong> Your IP address is used in memory to limit how often requests can be made;
@@ -135,7 +136,9 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>PostHog</strong>: tells us when a page breaks. It gets the error, the page it happened on and your
-            account ID, and does not record your clicks or your screen.
+            account ID, and does not record your clicks or your screen. It also draws our charts of how many people
+            get from the front page to their first lesson: our server sends it the visits counted before sign-in and,
+            from 3 January 2027, a copy of the usage events, with a code in place of your account.
           </li>
           <li>
             <strong>Sarathi, the AI practice guide.</strong> When you ask Sarathi for help (stuck hints, explain-back,
@@ -164,7 +167,8 @@ const sections: LegalSection[] = [
         We keep your data while your account exists. When you delete your account, we delete it and the personal
         data tied to it straight away, unless the law requires us to keep something. Copies that other
         members made of things you shared with them (for example a note they copied into their own notebook) stay
-        with them. Backups held by our providers expire on their own schedule.
+        with them. The counts PostHog holds stay, and nothing in them leads back to you. Backups held by our providers
+        expire on their own schedule.
       </p>
     ),
   },
@@ -211,10 +215,22 @@ const sections: LegalSection[] = [
     id: "changes",
     heading: "Changes",
     body: (
-      <p>
-        If we change this policy, we will update the date at the top. For changes that matter, we will tell you in
-        the app or by email before they take effect.
-      </p>
+      <>
+        <p>
+          If we change this policy, we will update the date at the top. For changes that matter, we will tell you in
+          the app or by email before they take effect.
+        </p>
+        <p>What changed in December 2026:</p>
+        <ul>
+          <li>
+            Your profile page now shows other members the days you practised, how many questions you solved, your
+            patterns and your ratings. You can hide each of them in Settings, then Privacy.
+          </li>
+          <li>The leaderboard shows other members your points and your ratings, from the sites you connected.</li>
+          <li>People need an account to open your profile or anything you published.</li>
+          <li>From 3 January 2027, PostHog gets a copy of the usage events, with a code in place of your account.</li>
+        </ul>
+      </>
     ),
   },
   {

@@ -125,8 +125,9 @@ export const ANALYTICS_EVENTS = [
   // password, token, or any failure string that names the cause.
   "signin_failed",
   "password_reset_requested",
-  // The front door: how many people see the sign-up form, against how many
-  // finish it. The app's name goes along when it was opened inside one.
+  // The front door: how many people see the front page and the sign-up form,
+  // against how many finish it. The app or site it was opened from goes along.
+  "front_page_seen",
   "signup_seen",
   "setup_finished",
   "rewind_opened",
