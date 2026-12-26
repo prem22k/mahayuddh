@@ -11,7 +11,12 @@ import { Recipe } from "@/components/primers/Recipe";
 import { Fold } from "@/components/ui/Fold";
 import { SEASON_ENDS } from "@/lib/rewindSeason";
 import { cn } from "@/lib/utils";
+import clothA from "@/components/book/cloth.avif";
+import clothW from "@/components/book/cloth.webp";
 import { SIGNUP } from "./bookName";
+import { either } from "./either";
+import grainA from "./paper.avif";
+import grainW from "./paper.webp";
 import comeback from "./season/the-comeback.webp";
 import greedy from "./season/the-greedy-way.webp";
 import night from "./season/the-night-shift.webp";
@@ -53,7 +58,7 @@ function Page({ n, id, children }: { n: number; id: string; children: React.Reac
  */
 export function Landing({ lesson, contents, recipe, hints, sql, index, season }: LandingContent) {
   return (
-    <div className={cn(css.book, "text-text-primary")}>
+    <div className={cn(css.book, "text-text-primary")} style={{ "--grain": either(grainA, grainW), "--cloth": either(clothA, clothW) } as React.CSSProperties}>
       <main>
         <First />
         <PageOne />

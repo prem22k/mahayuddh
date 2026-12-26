@@ -8,6 +8,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { cleanName, SIGNUP, useBookName } from "../bookName";
+import { either } from "../either";
 import type { OwnBook } from "./moment";
 import css from "./first.module.css";
 import leftA from "./pictures/left.avif";
@@ -20,7 +21,6 @@ import rightA from "./pictures/right.avif";
 import rightW from "./pictures/right.webp";
 
 const WHAT = "Learn coding, DSA and SQL from zero, with your friends. Free.";
-const either = (avif: string, webp: string) => `image-set(url("${avif}") type("image/avif"), url("${webp}") type("image/webp"))`;
 const gold = "inline-flex h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed lg:h-14 lg:w-auto lg:px-8 lg:text-lg";
 
 /** The first screen: a shelf with one gap, and the visitor's own book, which fills it. */
@@ -106,8 +106,8 @@ export function First() {
 
       <div ref={shelf} className={css.shelf}>
         <div className="hidden sm:block" aria-hidden>
-          <div className={css.left} style={{ backgroundImage: either(leftA.src, leftW.src) }} />
-          <div className={css.right} style={{ backgroundImage: either(rightA.src, rightW.src) }} />
+          <div className={css.left} style={{ backgroundImage: either(leftA, leftW) }} />
+          <div className={css.right} style={{ backgroundImage: either(rightA, rightW) }} />
         </div>
         <picture>
           <source srcSet={middleA.src} type="image/avif" />
