@@ -2,6 +2,7 @@
  * What is behind the login page, worked out from ?next= alone: no database, so
  * nothing private can be named. Server only (the content files are large).
  */
+import { companyBySlug } from "@/content/companies";
 import { ROADMAP } from "@/content/primers/roadmap";
 import { SQL_PRACTICE } from "@/content/learn/sql/practice";
 import { titleFromSlug } from "@/lib/format";
@@ -48,6 +49,8 @@ const DOORS: [RegExp, (...m: string[]) => string | undefined][] = [
   [/^\/learn\/([^/]+)$/, (track) => lesson(track)],
   [/^\/learn\/([^/]+)\/([^/]+)$/, (track, slug) => lesson(track, slug)],
   [/^\/primers\/([^/]+)$/, pattern],
+  [/^\/companies$/, () => "Company tests"],
+  [/^\/companies\/([^/]+)$/, (slug) => companyBySlug(slug) && `what the ${companyBySlug(slug)!.name} test looks like`],
   [/^\/practice$/, () => "Practice"],
   [/^\/practice\/sql$/, () => "SQL practice"],
   [/^\/practice\/all$/, () => "All questions"],

@@ -91,6 +91,13 @@ export function PatternsTab({ parts, basics }: { parts: Awaited<ReturnType<typeo
           ? "Never written code? Start from zero, and come back here after. If you can already write a loop, pick a group of patterns."
           : "Pick a pattern. Each has its own page: how it works, then questions from easy to hard with hints that open one at a time."}
       </SheetIntro>
+      <Link
+        href="/companies"
+        className="flex min-h-[52px] items-center justify-between gap-3 border-b border-hairline-strong px-4 text-[15px] font-semibold leading-6 text-text-primary hover:text-pattern sm:px-8"
+      >
+        Preparing for a company test?
+        <ArrowRight className="h-4 w-4 shrink-0 text-text-tertiary" strokeWidth={1.75} aria-hidden />
+      </Link>
       <Chapters
         label="Groups of patterns"
         start={fromZero ? 0 : 1 + Math.max(0, next ? parts.findIndex((p) => p.patterns.includes(next)) : 0)}
