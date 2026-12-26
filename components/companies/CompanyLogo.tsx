@@ -1,3 +1,5 @@
+// CI checks types before a build has written next-env.d.ts, which normally brings these in.
+/// <reference types="next/image-types/global" />
 import Image, { type StaticImageData } from "next/image";
 import accenture from "./logos/accenture.svg";
 import amazon from "./logos/amazon.svg";
