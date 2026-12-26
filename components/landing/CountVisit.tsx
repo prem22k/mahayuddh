@@ -7,6 +7,8 @@ import { inAppBrowser } from "@/lib/inAppBrowser";
 /** Counts one look at the front page, with the app or site it was opened from. Renders nothing. */
 export function CountVisit() {
   useEffect(() => {
+    // A test's browser isn't a visitor.
+    if (navigator.webdriver) return;
     const from = document.referrer && new URL(document.referrer).host;
     const app = inAppBrowser(navigator.userAgent);
     track("front_page_seen", { ...(app && { app }), ...(from && from !== location.host && { from }) });

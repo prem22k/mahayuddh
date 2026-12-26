@@ -1,0 +1,80 @@
+/* --u is one unit of a book: a cover is 876 by 1266 of them, and the gap is 226 wide. */
+.page {
+  --u: calc(clamp(230px, min(100svh - 356px, 110vw), 460px) / 1266);
+}
+.title {
+  font-size: clamp(28px, 8.5vw, 108px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  padding-block: 2px 14px;
+}
+.shelf {
+  position: relative;
+  height: calc(var(--u) * 1276);
+}
+.middle,
+.left,
+.right,
+.lean {
+  position: absolute;
+  bottom: 0;
+  max-width: none;
+}
+.middle {
+  left: calc(50% - var(--u) * 1019);
+  width: calc(var(--u) * 2032);
+  height: 100%;
+}
+.left,
+.right {
+  height: 100%;
+  background-size: 100% 100%;
+}
+.left {
+  left: calc(50% - var(--u) * 2799);
+  width: calc(var(--u) * 1781);
+}
+.right {
+  left: calc(50% + var(--u) * 1012);
+  width: calc(var(--u) * 1795);
+}
+/* It leans into the gap until something holds it up. */
+.lean {
+  left: calc(50% + var(--u) * 113);
+  width: calc(var(--u) * 228);
+  height: calc(var(--u) * 1266);
+  border-radius: 1px;
+  transform-origin: 0 100%;
+  transform: rotate(-10.1deg);
+  transition: transform 420ms cubic-bezier(0.5, 0, 0.75, 1.25);
+}
+.lean[data-upright="true"] {
+  transform: none;
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.board {
+  position: relative;
+  z-index: 3;
+  height: 22px;
+  background: linear-gradient(#fbfaf7, #e4e0d5);
+  box-shadow: 0 10px 18px -8px rgba(40, 34, 20, 0.35);
+}
+.label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border: 1px solid rgba(32, 38, 54, 0.26);
+  background: #fff;
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 15px;
+}
+@media (min-width: 1024px) {
+  .page {
+    --u: calc(clamp(300px, 100svh - 372px, 470px) / 1266);
+  }
+  .board {
+    height: 26px;
+  }
+}

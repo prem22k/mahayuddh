@@ -1,0 +1,331 @@
+/* The landing page is a book: every section is a page of it, and all of them begin at the same line. */
+.book {
+  --x: 7.7vw;
+  --paper: #fbfaf7;
+  overflow-x: clip;
+}
+@media (min-aspect-ratio: 1/1) {
+  .book {
+    --x: clamp(56px, 8.1vw, 132px);
+  }
+}
+
+/* ── Paper ─────────────────────────────────────────── */
+.paper {
+  position: relative;
+  background-color: var(--paper);
+  background-image: image-set(url("./paper.avif") type("image/avif"), url("./paper.webp") type("image/webp"));
+  background-size: 320px;
+  background-blend-mode: multiply;
+  color: var(--text-primary);
+}
+/* Where a right-hand page goes down into the spine. */
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(44px, 15vw, 150px);
+  background: linear-gradient(90deg, rgba(74, 56, 26, 0.4), rgba(92, 72, 36, 0.17) 24%, rgba(110, 90, 52, 0.06) 58%, transparent);
+  pointer-events: none;
+}
+.folio {
+  position: absolute;
+  bottom: 18px;
+  right: 20px;
+  font: 400 15px/20px var(--font-display);
+  color: var(--text-secondary);
+}
+
+/* ── The other pages ───────────────────────────────── */
+.page {
+  border-top: 1px solid var(--hairline-strong);
+  padding: clamp(56px, 9vw, 104px) clamp(20px, 5vw, 90px) clamp(72px, 9vw, 112px) var(--x);
+}
+
+/* ── The back cover ────────────────────────────────── */
+.back {
+  position: relative;
+  isolation: isolate;
+  background: #2b4bb8;
+  padding: clamp(64px, 10vw, 120px) clamp(20px, 8.5vw, 150px) clamp(64px, 10vw, 120px) var(--x);
+}
+/* The same cloth as the visitor's book: a photo of grey cloth, dyed. Its hinge is on the right here. */
+.back::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: image-set(url("../book/cloth.avif") type("image/avif"), url("../book/cloth.webp") type("image/webp")) center / cover;
+  filter: brightness(1.42);
+  mix-blend-mode: multiply;
+  transform: scaleX(-1);
+}
+
+/* ── Page 1 ────────────────────────────────────────── */
+.pageOne {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: 26px 20px 60px var(--x);
+}
+.belongs {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 400 16px/24px var(--font-display);
+}
+.owner {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hairline-strong);
+  color: var(--pattern);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owner::after {
+  content: "\200b";
+}
+.h2 {
+  font: 600 28px/1.15 var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lede {
+  margin-top: 8px;
+  max-width: 34em;
+  font: 400 17px/26px var(--font-display);
+  color: var(--text-secondary);
+}
+.program {
+  margin-top: clamp(28px, 6svh, 72px);
+}
+.langs {
+  display: flex;
+  gap: 4px;
+  margin: 18px 0 0 -10px;
+}
+.langs label {
+  cursor: pointer;
+}
+.langs span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-bottom: 2px solid transparent;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.langs input:checked + span {
+  color: var(--text-primary);
+  border-color: var(--text-primary);
+}
+.langs input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -4px;
+}
+.editor {
+  position: relative;
+  margin-top: clamp(16px, 3svh, 30px);
+  container-type: inline-size;
+}
+.code {
+  display: grid;
+  font: 500 min(44px, calc(100cqw / (var(--token) * 0.602))) / 1.22 var(--font-mono);
+  letter-spacing: -0.02em;
+}
+.code > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code pre {
+  pointer-events: none;
+}
+.code textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: transparent;
+  caret-color: var(--pattern);
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+.fn {
+  color: var(--color-code-type);
+}
+.str {
+  color: var(--color-code-string);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 22px;
+}
+.controls .langs {
+  margin: 0;
+}
+.run {
+  min-width: 116px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #f3b52f;
+  color: #1f1703;
+  font-size: 17px;
+  font-weight: 600;
+  transition: scale 240ms cubic-bezier(0.3, 1.8, 0.5, 1), background 240ms ease-out, border-color 240ms ease-out;
+}
+.run:hover {
+  background: #e9a81c;
+}
+.run:active {
+  scale: 0.97 0.9;
+}
+.run[data-quiet="true"] {
+  border-color: var(--hairline-strong);
+  background: transparent;
+  color: var(--text-primary);
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 190px;
+  padding: 26px 0 22px;
+  scroll-margin-bottom: 20px;
+}
+/* What a computer prints is printed: into the page, letter after letter. */
+.printed {
+  font: 700 clamp(38px, 11.4vw, 104px) / 1.02 var(--font-display);
+  letter-spacing: -0.022em;
+  text-shadow: 0 1px 0 #fff;
+  overflow-wrap: anywhere;
+}
+/* Telugu, Hindi and others hang further below the line. */
+.printed[data-tall="true"] {
+  line-height: 1.4;
+}
+.word {
+  display: inline-block;
+  max-width: 100%;
+}
+.word span {
+  display: inline-block;
+  animation: strike 110ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  animation-delay: calc(var(--n) * 34ms);
+}
+@keyframes strike {
+  from {
+    opacity: 0;
+    transform: translateY(-0.06em) scale(1.16);
+  }
+}
+.after {
+  margin-top: 14px;
+  max-width: 34em;
+  font: 400 17px/26px var(--font-display);
+  color: var(--text-secondary);
+  animation: arrive 300ms ease-out backwards;
+  animation-delay: calc(var(--n, 0) * 34ms);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.mistake p:first-child {
+  max-width: 22em;
+  font: 600 clamp(22px, 6vw, 34px) / 1.28 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--error);
+}
+.mistake p + p {
+  margin-top: 10px;
+  font: 400 17px/26px var(--font-display);
+  color: var(--text-secondary);
+}
+.keepBlock {
+  margin-top: auto;
+}
+.keepBlock p {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-secondary);
+}
+.keep {
+  scroll-margin-bottom: 16px;
+  position: relative;
+  display: grid;
+  min-height: 56px;
+  place-items: center;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  overflow: clip;
+  transition: scale 240ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.keep:active {
+  scale: 0.985 0.94;
+}
+/* The gold leaves Run and runs down into the next thing to do. */
+.keep span + span {
+  position: absolute;
+  inset: -1px;
+  display: grid;
+  place-items: center;
+  background: #f3b52f;
+  color: #1f1703;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 520ms cubic-bezier(0.6, 0, 0.2, 1) 900ms;
+}
+.keep[data-on="true"] span + span {
+  clip-path: inset(0);
+}
+@media (min-aspect-ratio: 1/1) {
+  .pageOne {
+    padding: 34px clamp(20px, 5vw, 90px) 40px var(--x);
+  }
+  .belongs {
+    max-width: 480px;
+  }
+  .program {
+    margin-top: clamp(20px, 7svh, 80px);
+  }
+  .h2 {
+    font-size: clamp(28px, 3vw, 44px);
+  }
+  .code {
+    font-size: clamp(32px, calc(100cqw / (var(--line) * 0.588)), 92px);
+  }
+  .answer {
+    min-height: 170px;
+  }
+  .keepBlock {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .keepBlock p {
+    margin: 0;
+  }
+  .keep {
+    min-width: 260px;
+  }
+}

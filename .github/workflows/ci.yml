@@ -36,3 +36,5 @@ jobs:
       - run: npm run test:notifications
       # Nothing sent to PostHog carries a credential; CSP allows it only when configured.
       - run: npm run test:posthog
+      # The one-line program on the landing page (lib/firstLine.ts).
+      - run: npm run test:landing

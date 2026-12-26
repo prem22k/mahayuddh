@@ -42,10 +42,10 @@ function Finishing() {
       <AuthCard>
         <div role="status">
           <h1 className={authHeadingCls}>Setting up your account…</h1>
-          <p className="mt-2 flex items-center gap-2 text-[15px] leading-6 text-text-secondary">
+          <div className="mt-2 flex items-center gap-2 text-[15px] leading-6 text-text-secondary">
             <Spinner size="sm" />
             This takes a few seconds.
-          </p>
+          </div>
         </div>
       </AuthCard>
     </AuthFrame>

@@ -16,6 +16,8 @@ import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safeNext";
+import { BookPortrait } from "@/components/book/Portrait";
+import { useBookName } from "@/components/landing/bookName";
 import { Wordmark } from "@/components/landing/Brand";
 import { VerifyLeetCodePanel } from "@/components/leetcode/VerifyLeetCodePanel";
 
@@ -132,6 +134,8 @@ export default function OnboardingPage() {
 
   // Form states
   const [usernameDraft, setUsernameDraft] = useState("");
+  // The name they put on their book on the front page, before they had an account.
+  const [bookName, setBookName] = useBookName();
   const [objective, setObjective] = useState<string>("");
   const [start, setStart] = useState<StartPoint | "">("");
   const [lcDraft, setLcDraft] = useState("");
@@ -165,17 +169,15 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (profile && !profileInitializedRef.current) {
       profileInitializedRef.current = true;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once the account has loaded
       setStep(first);
-      if (profile.username) {
-        setUsernameDraft(profile.username);
-      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once the account has loaded
+      setUsernameDraft(bookName.trim() || profile.username || "");
       const existingObjective = (profile as { objective?: string | null }).objective;
       if (existingObjective) {
         setObjective(existingObjective);
       }
     }
-  }, [profile, first]);
+  }, [profile, first, bookName]);
 
   // Read ?next= once. An invite link fills the squad step with its code.
   useEffect(() => {
@@ -218,6 +220,7 @@ export default function OnboardingPage() {
   const finishAndGoHome = useCallback(async (skipped = false) => {
     setFinishing(true);
     track("setup_finished", { skipped });
+    setBookName("");
     try {
       await api("/api/auth/profile", "PATCH", { onboarded: true });
     } catch {
@@ -229,7 +232,7 @@ export default function OnboardingPage() {
       // Ignore
     }
     router.replace(goTo);
-  }, [refreshProfile, router, goTo]);
+  }, [refreshProfile, router, goTo, setBookName]);
 
   // Handle "Skip setup" top-right text button
   const handleSkipSetup = async () => {
@@ -418,7 +421,10 @@ export default function OnboardingPage() {
 
         {step === 1 && (
           <form onSubmit={handleStep1}>
-            <Question title="What should we call you?" note="This is how your squad sees you." />
+            <div className="flex items-start justify-between gap-4">
+              <Question title="What should we call you?" note="Your squad sees this name, and it goes on your book." />
+              <BookPortrait name={usernameDraft.trim()} className="-mt-2 h-[120px] w-[100px]" />
+            </div>
             <label htmlFor="username" className={authLabelCls}>
               Your name
             </label>

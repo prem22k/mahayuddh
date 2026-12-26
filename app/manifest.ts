@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Mahayuddh",
     short_name: "Mahayuddh",
-    description: "Learn DSA from zero, with your friends.",
+    description: "Learn coding, DSA and SQL from zero, with your friends.",
     // Home is the canonical route since the IA change (plan Step 4).
     id: "/home",
     start_url: "/home",
