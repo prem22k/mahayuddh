@@ -6,6 +6,7 @@ import { AppLogo } from "@/components/ui/AppLogo";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
+import { useMenu } from "@/hooks/useMenu";
 import { shareTargets, withVia, type ShareArtifact, type ShareTarget } from "@/lib/share";
 
 type ExpandedTarget = ShareTarget["id"] | "discord";
@@ -60,7 +61,7 @@ export function ShareRow({
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, root } = useMenu();
   // Expanded intents render on first paint; until mount they use the
   // root-relative link so the server and client markup agree.
   const [mounted, setMounted] = useState(false);
@@ -110,40 +111,32 @@ export function ShareRow({
   };
 
   const menu = open ? (
-    <>
-      <button
-        aria-hidden
-        tabIndex={-1}
-        onClick={() => setOpen(false)}
-        className="fixed inset-0 z-10 cursor-default"
-      />
-      <div className="absolute right-0 top-full mt-1.5 z-20 min-w-38 origin-top-right popover-panel p-1.5">
-        {shareTargets(absolute(), body()).map((t) => (
-          <a
-            key={t.id}
-            href={t.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              fire(t.id);
-              setOpen(false);
-            }}
-            className="block px-3 py-2 rounded-md text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
-          >
-            {t.label}
-          </a>
-        ))}
-        <button
+    <div className="absolute right-0 top-full mt-1.5 z-20 min-w-38 origin-top-right popover-panel p-1.5">
+      {shareTargets(absolute(), body()).map((t) => (
+        <a
+          key={t.id}
+          href={t.href}
+          target="_blank"
+          rel="noopener noreferrer"
           onClick={() => {
+            fire(t.id);
             setOpen(false);
-            void handleCopy();
           }}
-          className="block w-full text-left px-3 py-2 rounded-md text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
+          className="block px-3 py-2 rounded-md text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
         >
-          {compact ? "Copy link" : "Copy for Discord"}
-        </button>
-      </div>
-    </>
+          {t.label}
+        </a>
+      ))}
+      <button
+        onClick={() => {
+          setOpen(false);
+          void handleCopy();
+        }}
+        className="block w-full text-left px-3 py-2 rounded-md text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
+      >
+        {compact ? "Copy link" : "Copy for Discord"}
+      </button>
+    </div>
   ) : null;
 
   if (expanded) {
@@ -208,7 +201,7 @@ export function ShareRow({
       setOpen((v) => !v);
     };
     return (
-      <div className="relative">
+      <div ref={root} className="relative">
         <button
           onClick={() => void handleCompact()}
           aria-expanded={open}
@@ -232,7 +225,7 @@ export function ShareRow({
   }
 
   return (
-    <div className="relative">
+    <div ref={root} className="relative">
       <div className="flex items-center gap-1.5">
         <button
           onClick={handleNative}

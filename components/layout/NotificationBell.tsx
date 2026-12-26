@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/States";
 import { groupNotifications, shortAgo } from "@/components/notifications/notificationMeta";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
+import { useMenu } from "@/hooks/useMenu";
 
 const NO_NOTIFICATIONS: Notification[] = [];
 
@@ -79,7 +80,7 @@ export function NotificationBell() {
   const userId = user?.id ?? null;
   const invalidate = useInvalidate();
 
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, root } = useMenu();
   const [pushGranted, setPushGranted] = useState(false);
   // Push must fire once per notification, ever. A ref rather than state: this
   // runs in an effect and a state write there would loop.
@@ -203,7 +204,7 @@ export function NotificationBell() {
   const groups = groupNotifications(items);
 
   return (
-    <div className="relative">
+    <div ref={root} className="relative">
       <button
         onClick={onOpen}
         aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ""}`}
@@ -221,12 +222,6 @@ export function NotificationBell() {
 
       {open && (
         <>
-          <button
-            aria-hidden
-            tabIndex={-1}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-10 cursor-default"
-          />
           {/* Fixed on phones so the panel never hangs off the left edge. */}
           <div className="popover-panel z-20 origin-top-right overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:origin-[calc(100%-58px)_0] sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]">
             <div className="flex items-center justify-between gap-3 border-b border-hairline-strong px-4 py-1.5">

@@ -3161,6 +3161,14 @@ describe("motion", () => {
     for (const [file, classes] of menus) assert.match(classes, /\borigin-/, file);
   });
 
+  // The header is blurred, and "fixed" inside a blurred element covers that element only: a press on the page missed the sheet.
+  it("closes every menu by listening to the page, never with a see-through button over it", () => {
+    for (const [file, text] of pages) {
+      if (/"[^"]*popover-panel/.test(text)) assert.ok(/\b(useMenu|useCloseOutside)\(/.test(text), file);
+      assert.doesNotMatch(text, /<button[^>]*fixed inset-0/, file);
+    }
+  });
+
   it("deletes when the red has filled the button, not before", () => {
     const button = read("components/ui/HoldButton.tsx");
     const ms = button.match(/HOLD_MS = (\d+)/)[1];

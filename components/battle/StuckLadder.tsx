@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { taught } from "@/lib/hints";
 import { track } from "@/lib/analytics";
 import { createStuckRequest } from "@/lib/data/stuck";
 import { Button } from "@/components/ui/Button";
+import { useCloseOutside } from "@/hooks/useMenu";
 import {
   STUCK_LEVELS,
   LEVEL_LABEL,
@@ -72,11 +73,9 @@ export function StuckLadder({
 
   const help = taught(problemSlug);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  useCloseOutside(box, true, onClose);
+  useEffect(() => box.current?.focus(), []);
 
   const linkCls =
     "inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline md:min-h-[32px]";
@@ -97,9 +96,12 @@ export function StuckLadder({
 
   return (
     <div
+      ref={box}
+      id="stuck"
+      tabIndex={-1}
       role="dialog"
       aria-label={`Stuck on ${problemTitle}`}
-      className="popover-panel fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 flex-col"
+      className="popover-panel outline-none fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 flex-col"
     >
       <div className="flex shrink-0 items-start justify-between gap-3 p-4">
         <div className="min-w-0">
