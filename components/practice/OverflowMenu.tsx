@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import { Ellipsis } from "lucide-react";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useFocusInside } from "@/hooks/useFocusInside";
+import { useMenu } from "@/hooks/useMenu";
 import { cn } from "@/lib/utils";
 
 export interface OverflowItem {
@@ -24,26 +24,12 @@ export function OverflowMenu({
   label?: string;
   className?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent | TouchEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("touchstart", onDown);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("touchstart", onDown);
-    };
-  }, [open]);
+  const { open, setOpen, root } = useMenu();
 
   if (items.length === 0) return null;
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={root} className="relative">
       <button
         type="button"
         aria-label={label}
@@ -66,7 +52,6 @@ export function OverflowMenu({
 function Panel({ items, label, onClose }: { items: OverflowItem[]; label: string; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useFocusInside(box);
-  useEscapeKey(true, onClose);
 
   return (
     <div

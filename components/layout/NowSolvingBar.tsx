@@ -36,6 +36,7 @@ import {
   type PickerFilters,
 } from "./QuestionPicker";
 import { Button } from "@/components/ui/Button";
+import { useMenu } from "@/hooks/useMenu";
 import { OPEN_PICKER } from "@/lib/questionPicker";
 import type { ListProblem } from "@/types/database";
 
@@ -115,7 +116,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   const [revengeResult, setRevengeResult] = useState<RevengeResult | null>(null);
   // Feeds the ladder's suggested level: how many tries have you already had?
   const [attemptCount, setAttemptCount] = useState(1);
-  const [capsuleMenuOpen, setCapsuleMenuOpen] = useState(false);
+  const { open: capsuleMenuOpen, setOpen: setCapsuleMenuOpen, root: capsule } = useMenu();
 
   // Idle question picker filters & catalog
   // Defaults on the first render (it is server-rendered too), then the saved
@@ -941,6 +942,8 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                 </button>
                 <button
                   onClick={() => setStuckOpen((v) => !v)}
+                  aria-expanded={stuckOpen}
+                  aria-controls="stuck"
                   className="flex h-8 items-center rounded-md px-2.5 text-sm font-semibold text-pattern transition-colors hover:bg-pattern-tint"
                 >
                   I&apos;m stuck
@@ -985,7 +988,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
             </div>
 
             {/* Phone: the timer stays in reach; the title opens the rest. */}
-            <div className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
+            <div ref={capsule} className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
               {capsuleMenuOpen && (
                 <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex origin-bottom flex-col p-2">
                   <button
@@ -1185,24 +1188,7 @@ function BattleMenu({
 }) {
   // Controlled, not <details>: a native disclosure stayed open after a choice,
   // so the menu hung over the dock once the battle had already ended.
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const { open, setOpen, root } = useMenu();
 
   const choose = (fn: () => void) => () => {
     setOpen(false);
@@ -1210,7 +1196,7 @@ function BattleMenu({
   };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={root} className="relative">
       <button
         type="button"
         aria-label="More options"
