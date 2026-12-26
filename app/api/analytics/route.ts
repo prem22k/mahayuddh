@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   getServiceClient,
   extractBearerToken,
   resolveUser,
 } from "@/lib/supabase/service";
 import { ANALYTICS_EVENTS } from "@/lib/analyticsEvents";
+import { copyToPostHog, type UsageEvent } from "@/lib/posthog/events";
 import { rateLimit, rateLimitKey, RATE_RULES, clientIp } from "@/lib/security/rateLimit";
 import { readJsonBounded } from "@/lib/security/body";
 
@@ -73,12 +74,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ accepted: 0 });
   }
 
-  const rows: Array<{
-    user_id: string | null;
-    event: string;
-    props: Record<string, unknown>;
-    occurred_at: string;
-  }> = [];
+  const rows: UsageEvent[] = [];
 
   for (const raw of events.slice(0, MAX_BATCH)) {
     if (!raw || typeof raw !== "object") continue;
@@ -104,6 +100,7 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: "Couldn't record events" }, { status: 500 });
   }
+  after(() => copyToPostHog(rows));
   return NextResponse.json({ accepted: rows.length });
 }
 

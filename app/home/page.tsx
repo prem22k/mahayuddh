@@ -50,7 +50,7 @@ import { ruled } from "@/components/ui/Paper";
 import { useShellCounts } from "@/components/layout/useShellCounts";
 import { SquadFeed } from "@/components/arena/SquadFeed";
 import { RewindDesk, useRewindOnHome } from "@/components/rewind/Waiting";
-import { ChallengeRowItem, GoalRow, LinkRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
+import { ChallengeRowItem, GoalRow, LinkRow, PolicyRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { ListProblem, TriState, FeedEvent } from "@/types/database";
 import { useCachedQuery } from "@/lib/cache/query";
@@ -465,6 +465,7 @@ export default function ArenaPage() {
         </div>
       )}
       <ul className={`mt-3 ${ruled}`}>
+        <PolicyRow joined={user?.created_at} />
         {!incomingLoaded ? (
           <WaitingSkeleton />
         ) : (
