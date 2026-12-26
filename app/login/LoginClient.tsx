@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -18,8 +18,9 @@ import {
   authInputCls,
   authLabelCls,
 } from "@/components/auth/AuthChrome";
-import { track, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
+import { track, flushAnalytics, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
 import type { Door } from "@/lib/door";
+import { inAppBrowser } from "@/lib/inAppBrowser";
 import { hasSignedInHere } from "@/lib/signedInHere";
 import { safeNext } from "@/lib/safeNext";
 import {
@@ -30,6 +31,7 @@ import {
   trackSignupCompleted,
 } from "@/lib/auth/finishSignup";
 import type { OAuthProviderId } from "@/lib/auth/providers";
+import { SendAgain } from "@/components/auth/SendAgain";
 import { SocialSignIn, providerLabel } from "@/components/auth/SocialSignIn";
 import { cn } from "@/lib/utils";
 import { SwitchTabs } from "@/components/ui/Paper";
@@ -49,7 +51,7 @@ export default function LoginClient({ providers, door }: { providers: OAuthProvi
   ) : (
     <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
   );
-  const skeleton = <AuthSkeleton intro={intro} />;
+  const skeleton = <AuthSkeleton intro={intro} social={providers.length > 0} />;
   return (
     <Suspense fallback={skeleton}>
       {inBrowser ? <LoginForm providers={providers} intro={intro} hasDoor={!!door} /> : skeleton}
@@ -90,6 +92,9 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  // Messages sit by the button they answer: the social ones at the top of the
+  // sheet, or the email one at its foot.
+  const [alertsFirst, setAlertsFirst] = useState(true);
   // Password recovery is its own view, not a mode: it must not disturb the
   // Join/Sign-in segmented control or its defaults.
   const [authView, setAuthView] = useState<"form" | "reset">("form");
@@ -216,9 +221,8 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // First-run setup asks for the rest (starting point, LeetCode, squad). Someone
-  // joining by invite already has a squad to land in, so they skip it.
-  const choices = { inviteCode, answeredJoinForm: Boolean(inviteCode) };
+  // First-run setup asks for the rest (starting point, LeetCode, squad).
+  const choices = { inviteCode };
 
   // A share link's ?via= arrives inside ?next= (the page itself is behind the
   // login), so it is remembered here and consumed at signup (§56 Loop B).
@@ -228,6 +232,17 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     rememberSource(via);
     track("invite_opened", { via, artifact: via });
   }, [nextPath]);
+
+  // Counted once a visit. Sent at once, because an app can close its own
+  // browser without telling the page.
+  const app = inAppBrowser(navigator.userAgent);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (mode !== "signup" || authLoading || user || counted.current) return;
+    counted.current = true;
+    track("signup_seen", app ? { app } : undefined);
+    void flushAnalytics();
+  }, [mode, authLoading, user, app]);
 
   // Fire the deep-link signup event the plan asks for (Step 2/Step 26 Loop A),
   // plus the Loop B attribution when a share link sent the visitor here.
@@ -314,11 +329,15 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  // Social sign-in. Every provider returns through /auth/callback (code
-  // exchange) to /auth/finish, which sets up a new account exactly like email
-  // signup and sends a returning one on to ?next=. The Join choices are saved
-  // first because this page is left behind.
+  // Every provider and every confirmation email returns through /auth/callback
+  // to /auth/finish, which sets up a new account and sends a returning one on
+  // to ?next=.
+  const returnUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/auth/finish?next=${encodeURIComponent(nextPath)}`)}`;
+
+  // Social sign-in. The Join choices are saved first because this page is left
+  // behind.
   const startOAuth = async (provider: OAuthProviderId) => {
+    setAlertsFirst(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     setOauthBusy(provider);
@@ -329,13 +348,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
         provider,
       });
     }
-    const finish = `/auth/finish?next=${encodeURIComponent(nextPath)}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
-      },
-    });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: returnUrl } });
     if (error) {
       console.warn("OAuth start failed:", error.message);
       setOauthBusy(null);
@@ -345,6 +358,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAlertsFirst(false);
     setErrorMsg(null);
     setSuccessMsg(null);
     setLoading(true);
@@ -408,13 +422,12 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
           nextPath,
           provider: "email",
         });
-        const finish = `/auth/finish?next=${encodeURIComponent(nextPath)}`;
         const { data: authData, error: authError } = await supabase.auth.signUp({
           email: emailAddr,
           password,
           options: {
             data: { username: handle },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
+            emailRedirectTo: returnUrl,
           },
         });
 
@@ -467,6 +480,23 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
       const message = err instanceof Error ? err.message : "An unexpected error occurred.";
       setErrorMsg(message);
       setLoading(false);
+    }
+  };
+
+  const sendConfirmationAgain = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: confirmEmail ?? "",
+      options: { emailRedirectTo: returnUrl },
+    });
+    // One sentence whatever went wrong: the provider's own says more about the address than it should.
+    if (error) {
+      console.warn("confirmation resend failed:", error.message);
+      setErrorMsg("Couldn't send it again. Wait a minute, then try once more.");
+    } else {
+      setSuccessMsg("Sent again. Open the newest email.");
     }
   };
 
@@ -593,12 +623,24 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
             </div>
           </>
         ) : confirmEmail ? (
-          <div role="status" className="mt-3 text-[15px] leading-6 text-text-secondary">
-            <p>Account created. We sent a confirmation link to</p>
-            <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
-            <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+          <div className="mt-3 text-[15px] leading-6 text-text-secondary">
+            <div role="status">
+              <p>Account created. We sent a confirmation link to</p>
+              <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
+              <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+            </div>
+            <p className="mb-4 mt-3">Not there? Look in your spam folder, or send it again.</p>
             {alerts}
-            <button type="button" onClick={() => setConfirmEmail(null)} className={cn(linkCls, "mt-3 text-sm")}>
+            <SendAgain onSend={sendConfirmationAgain} />
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEmail(null);
+                setErrorMsg(null);
+                setSuccessMsg(null);
+              }}
+              className={cn(linkCls, "mt-2 text-sm")}
+            >
               Use a different email
             </button>
           </div>
@@ -620,7 +662,26 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4">
+              {alertsFirst && alerts}
+              <SocialSignIn providers={providers} app={app} busy={oauthBusy} onSelect={startOAuth}>
+                {joining && (
+                  <p className="text-sm leading-5 text-text-secondary">
+                    By joining you confirm you&apos;re 18 or over and agree to the{" "}
+                    <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                )}
+              </SocialSignIn>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {joining && (
                 <>
                   <div>
@@ -696,27 +757,11 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
                 </div>
               </div>
 
-              {alerts}
+              {!alertsFirst && alerts}
 
               <Button type="submit" variant="primary" size="full" loading={loading} className="h-11">
                 {!loading && primaryLabel}
               </Button>
-
-              <SocialSignIn providers={providers} busy={oauthBusy} onSelect={startOAuth} />
-
-              {joining && (
-                <p className="text-sm leading-5 text-text-secondary">
-                  By joining you confirm you&apos;re 18 or over and agree to the{" "}
-                  <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
-                    Terms
-                  </Link>{" "}
-                  and{" "}
-                  <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
-                    Privacy Policy
-                  </Link>
-                  .
-                </p>
-              )}
             </form>
           </>
         )}

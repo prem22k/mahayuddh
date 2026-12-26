@@ -5,9 +5,11 @@ import React, { useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { useCachedQuery } from "@/lib/cache/query";
 import type { PointsRow } from "@/lib/data/leaderboard";
 import { syncUserProfileStats } from "@/lib/data/profiles";
 import { postConnect, type MySite } from "@/lib/data/siteAccounts";
+import { getSquadMates } from "@/lib/data/squads";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { countsLine } from "@/lib/pointsWords";
 import { profileHref } from "@/lib/profiles/username";
@@ -36,6 +38,7 @@ const LEVELS = [
 ] as const;
 
 export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: string | null }) {
+  const mates = useCachedQuery(["my-squads", "mates"], getSquadMates).data;
   return (
     <table className="w-full border-b border-hairline tnum">
       <thead>
@@ -64,7 +67,12 @@ export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: strin
         {rows.map((row) => {
           const mine = row.user_id === userId;
           const challenge = !mine && (
-            <Link href={`/challenges?to=${row.user_id}`} aria-label={`Challenge ${row.username}`} className={linkCls}>
+            <Link
+              href={`/challenges?to=${row.user_id}`}
+              aria-label={`Challenge ${row.username}`}
+              // Only a squad mate can be challenged. The space stays, so the table doesn't jump.
+              className={cn(linkCls, !mates?.some((m) => m.id === row.user_id) && "invisible")}
+            >
               Challenge
             </Link>
           );

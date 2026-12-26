@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
 import { OBJECTIVES } from "@/lib/objectives";
+import { track } from "@/lib/analytics";
 import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
@@ -154,9 +155,10 @@ export default function OnboardingPage() {
 
   // Email signup already asked for a name, so its setup starts at step 2.
   const first = user?.user_metadata?.username ? 2 : 1;
-  // LeetCode means nothing yet to someone who has never written code.
-  const steps = ([1, 2, 3, 4] as const).filter((s) => s >= first && !(s === 3 && start === "zero"));
+  // LeetCode and a squad mean nothing yet to someone who has never written code.
+  const steps = ([1, 2, 3, 4] as const).filter((s) => s >= first && !(s > 2 && start === "zero"));
   const at = steps.indexOf(step);
+  const last = at === steps.length - 1;
 
   // Sync initial values from profile once loaded
   const profileInitializedRef = useRef(false);
@@ -213,8 +215,9 @@ export default function OnboardingPage() {
   }, [step, squadChoice, profile?.leetcode_username, profile?.active_squad_id, connectedHandle]);
 
   // Complete setup: mark onboarded, refresh profile, continue to goTo
-  const finishAndGoHome = useCallback(async () => {
+  const finishAndGoHome = useCallback(async (skipped = false) => {
     setFinishing(true);
+    track("setup_finished", { skipped });
     try {
       await api("/api/auth/profile", "PATCH", { onboarded: true });
     } catch {
@@ -231,7 +234,7 @@ export default function OnboardingPage() {
   // Handle "Skip setup" top-right text button
   const handleSkipSetup = async () => {
     if (finishing) return;
-    await finishAndGoHome();
+    await finishAndGoHome(true);
   };
 
   // Step 1: Your name
@@ -281,7 +284,8 @@ export default function OnboardingPage() {
       await refreshProfile();
     }
 
-    setStep(steps[at + 1]);
+    if (last) await finishAndGoHome();
+    else setStep(steps[at + 1]);
   };
 
   const handleSkipStep2 = () => {
@@ -487,11 +491,13 @@ export default function OnboardingPage() {
             <ErrorLine message={errorMsg} />
 
             <StepActions onBack={first === 1 ? handleBack : undefined} backDisabled={busy}>
-              <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep2} disabled={busy} className={skipCls}>
-                Skip
-              </Button>
+              {!last && (
+                <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep2} disabled={busy} className={skipCls}>
+                  Skip
+                </Button>
+              )}
               <Button type="submit" size="lg" loading={busy} disabled={busy} className={nextCls}>
-                Continue
+                {last ? "Finish" : "Continue"}
               </Button>
             </StepActions>
           </form>

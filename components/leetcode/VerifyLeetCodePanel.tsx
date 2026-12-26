@@ -9,6 +9,7 @@ import {
   startLeetCodeVerification,
   checkLeetCodeVerification,
 } from "@/lib/data/leetcodeVerify";
+import { track } from "@/lib/analytics";
 import { copyText } from "@/lib/clipboard";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
@@ -74,6 +75,7 @@ function VerifyLeetCodePanelFlow({
   }, [cooldownSec]);
 
   const handleVerified = async (vHandle: string, releasedOther: boolean) => {
+    track("leetcode_proven");
     setStepState("verified");
     setVerifiedData({ handle: vHandle, releasedOther });
     setAlertError(null);

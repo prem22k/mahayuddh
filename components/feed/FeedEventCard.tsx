@@ -8,6 +8,8 @@ import { toast } from "@/components/ui/Toast";
 import { OverflowMenu } from "@/components/practice/OverflowMenu";
 import { blockUser, reportFeedEvent, type RankedFeedEvent } from "@/lib/data/feed";
 import { dataErrorMessage } from "@/lib/data/errors";
+import { getSquadMates } from "@/lib/data/squads";
+import { useCachedQuery } from "@/lib/cache/query";
 import { FEED_ACTIONS, actionabilityLabel, solveEvidence } from "@/lib/feedPolicy";
 import { LEVEL_LABEL } from "@/lib/stuckLadder";
 import { shownSolveSec, titleFromSlug } from "@/lib/format";
@@ -193,6 +195,7 @@ export function FeedEventCard({
   onChanged: () => void;
 }) {
   const [now] = useState(() => Date.now());
+  const mates = useCachedQuery(["my-squads", "mates"], getSquadMates).data;
   const name = ev.actor?.username ?? "Someone";
   const isSelf = viewerId != null && ev.user_id === viewerId;
   const solve = isSolve(ev);
@@ -327,7 +330,8 @@ export function FeedEventCard({
       </ActionLink>
     );
   }
-  if (solve && !isSelf && ev.actor) {
+  // Only a squad mate can be challenged.
+  if (solve && ev.actor && mates?.some((m) => m.id === ev.user_id)) {
     actions.push(
       <ActionLink
         key="challenge"

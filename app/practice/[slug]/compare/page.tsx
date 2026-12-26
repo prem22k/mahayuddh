@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { getApproachesForProblem } from "@/lib/data/approaches";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { getOwnProblemTimeline, getProblemTimeline } from "@/lib/data/problemEvents";
-import { getSquadProfiles } from "@/lib/data/profiles";
+import { getSquadMates } from "@/lib/data/squads";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
@@ -31,14 +31,14 @@ import { ruled, sheetPad } from "@/components/ui/Paper";
 import { problemUrl } from "@/components/ui/ProblemLink";
 import { toast } from "@/components/ui/Toast";
 import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
-import type { Approach, Difficulty, ProblemEvent, Profile } from "@/types/database";
+import type { Approach, Difficulty, ProblemEvent } from "@/types/database";
 
 const SOLVE_KINDS = new Set(["solved", "revisited", "challenge_completed"]);
 
 // Stable empty values: a fresh [] per render would re-run every memo.
 const NO_APPROACHES: Approach[] = [];
 const NO_EVENTS: ProblemEvent[] = [];
-const NO_PROFILES: Profile[] = [];
+const NO_MATES: Awaited<ReturnType<typeof getSquadMates>> = [];
 
 /** Measured facts about an author's own solves of this problem (public event log). */
 interface AuthorStat {
@@ -116,9 +116,9 @@ export default function ComparePage() {
   );
   const slugEvents = slugEventsQ.data ?? NO_EVENTS;
 
-  // The modal's recipient picker needs full profiles.
-  const profilesQ = useCachedQuery(["squad-profiles"], () => getSquadProfiles());
-  const profiles = profilesQ.data ?? NO_PROFILES;
+  // Who the challenge below can go to.
+  const matesQ = useCachedQuery(["my-squads", "mates"], getSquadMates);
+  const mates = matesQ.data ?? NO_MATES;
 
   // Challenge-to-rematch modal state. The target is the first squad mate with
   // a visible approach; their best measured duration prefills "beat my time".
@@ -142,7 +142,7 @@ export default function ComparePage() {
   }, [slug, approachesQ.data]);
 
   const loading =
-    catalogQ.isLoading || approachesQ.isLoading || ownTimelineQ.isLoading || slugEventsQ.isLoading;
+    catalogQ.isLoading || approachesQ.isLoading || ownTimelineQ.isLoading || slugEventsQ.isLoading || matesQ.isLoading;
   const loadError =
     approachesQ.error && approachesQ.data === undefined
       ? dataErrorMessage(approachesQ.error, "Couldn't load the write-ups.")
@@ -191,7 +191,7 @@ export default function ComparePage() {
   // person whose thinking you just read. Their best measured duration on this
   // problem prefills the time to beat; when nothing is measurable the modal
   // opens with the problem only.
-  const firstMate = allRows.find((r) => r.approach.user_id !== user?.id) ?? null;
+  const firstMate = allRows.find((r) => mates.some((m) => m.id === r.approach.user_id)) ?? null;
   const openRematch = async () => {
     const target = firstMate;
     const targetId = target?.approach.user_id;
@@ -214,41 +214,6 @@ export default function ComparePage() {
       setChallengeBusy(false);
     }
   };
-
-  // The modal's recipient picker needs full profiles. If the target is
-  // missing from the squad list (stale membership, RLS), append the name the
-  // approach already showed so the prefill still points at them.
-  const rematchTarget =
-    allRows.find((r) => r.approach.user_id === challengeTargetId)?.approach ?? null;
-  const rematchTargetName =
-    rematchTarget?.author?.username ?? rematchTarget?.author_profile?.username ?? null;
-  const modalProfiles: Profile[] =
-    challengeTargetId && !profiles.some((p) => p.id === challengeTargetId) && rematchTarget
-      ? [
-          ...profiles,
-          {
-            id: challengeTargetId,
-            username: rematchTargetName ?? "member",
-            leetcode_username: null,
-            leetcode_verified_at: null,
-            avatar_url: null,
-            active_squad_id: null,
-            contest_rating: null,
-            global_rank: null,
-            streak: 0,
-            total_easy: 0,
-            total_medium: 0,
-            total_hard: 0,
-            contest_attended: 0,
-            contest_global_rank: null,
-            contest_top_percentage: null,
-            last_synced_at: null,
-            leetcode_session_encrypted: null,
-            leetcode_session_synced_at: null,
-            created_at: new Date().toISOString(),
-          } as Profile,
-        ]
-      : profiles;
 
   const handleChallengeSent = () => {
     setChallengeOpen(false);
@@ -434,7 +399,7 @@ export default function ComparePage() {
       </div>
       {challengeOpen && (
         <SendChallengeModal
-          profiles={modalProfiles}
+          mates={mates}
           initialTo={challengeTargetId}
           initialProblem={{ slug, title, difficulty }}
           initialBeatSec={challengeBeatSec}

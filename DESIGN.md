@@ -967,6 +967,10 @@ Rows are ruled lines on a sheet, not boxes.
   they came for ("You're opening Binary Search. It's free, you just need an
   account.", the name in ink, semibold). Otherwise it reads "Learn DSA from
   zero, with your friends." A squad invite shows its own banner instead.
+- **Google before the form.** The social buttons sit above the email form, with
+  the consent line under them. Google refuses to sign anyone in inside another
+  app's browser, so its button is gone there: one line says why, and a button
+  copies the page's link to open in a real browser.
 - **The right tab first.** `?mode=` wins, an invite opens Create account, and
   so does a shared page on a device that has never signed in. Otherwise Sign
   in. The tab is right in the first paint, and signing in lands on that page.
