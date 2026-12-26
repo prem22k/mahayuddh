@@ -12,20 +12,23 @@ const fontOf = (cut: Cut, face: string) => `${FONT[cut].weight} ${FONT[cut].at}p
 
 export const loadLetters = (face: string) => Promise.all((["title", "small"] as const).map((cut) => document.fonts.load(fontOf(cut, face))));
 
-/**
- * Draws a plate as flat colour for the press: red foil, green pressed, blue
- * print. `landed` says how far down each press is, 0 to 1, while they land one
- * after another.
- */
-export function paintPlate(canvas: HTMLCanvasElement, plate: Plate, view: View, face: string, landed?: (press: Press) => number) {
+/** Draws a plate as flat colour for the press: red foil, green pressed, blue print. */
+export function paintPlate(canvas: HTMLCanvasElement, plate: Plate, view: View, face: string) {
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return;
-  const { width, scale, x, y } = VIEWS[view];
-  const k = (canvas.width / width) * scale;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  pressOnto(canvas, plate.presses, view, face, undefined, plate.print);
+}
+
+/** Adds presses to a plate that is painted already. `landed` says how far down each one is, 0 to 1, while they land one after another. */
+export function pressOnto(canvas: HTMLCanvasElement, presses: Press[], view: View, face: string, landed?: (press: Press) => number, print: Plate["print"] = []) {
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) return;
+  const { width, scale, x, y } = VIEWS[view];
+  const k = (canvas.width / width) * scale;
 
   const write = (text: string, tx: number, ty: number, size: number, cut: Cut) => {
     const { at } = FONT[cut];
@@ -41,7 +44,7 @@ export function paintPlate(canvas: HTMLCanvasElement, plate: Plate, view: View, 
     letters.forEach((c, i) => ctx.fillText(c, places[i] - wide / 2, 0));
   };
 
-  for (const p of plate.presses) {
+  for (const p of presses) {
     const down = landed ? landed(p) : 1;
     if (down <= 0) continue;
     ctx.globalAlpha = Math.min(1, down * 1.6);
@@ -57,5 +60,5 @@ export function paintPlate(canvas: HTMLCanvasElement, plate: Plate, view: View, 
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#00f";
-  for (const line of plate.print) write(line.text, line.x, line.y, line.size, "small");
+  for (const line of print) write(line.text, line.x, line.y, line.size, "small");
 }

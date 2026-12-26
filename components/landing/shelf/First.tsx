@@ -51,7 +51,7 @@ export function First() {
   }, [name, own, still]);
 
   useEffect(() => {
-    const again = () => void making.current?.then((book) => book?.here && book.stand());
+    const again = () => void making.current?.then((book) => book?.refit());
     window.addEventListener("resize", again);
     return () => {
       window.removeEventListener("resize", again);

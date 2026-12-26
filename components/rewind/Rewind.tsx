@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import type { YearTitle } from "@/lib/yearTitle";
 import { Book, useTurning, type Spread } from "./Book";
 import { Cover } from "./Cover";
-import { Finale, type Colours, type Ending } from "./Finale";
+import { Finale, getReady, type Colours, type Ending } from "./Finale";
 import { personalSpreads } from "./pages";
 import { BEAT, Score } from "./sound";
 import { squadSpreads } from "./squadPages";
@@ -115,7 +115,20 @@ function RewindShow({ spreads, name, year, closeHref, onCover, ending, onEnd }: 
     return () => cancelAnimationFrame(frame);
   }, [at, page.start, playing, reduced, beats, last, turn]);
 
-  const turning = useTurning(at, last, turn);
+  const stage = useRef<HTMLDivElement>(null);
+  const finish = useCallback(() => {
+    // Only the page: behind it the cover may still be writing its name.
+    const drawing = stage.current!.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && (a.effect as KeyframeEffect | null)?.target?.closest(`.${s.page}.${s.go}`));
+    if (drawing) setPage((p) => ({ ...p, seen: new Set([...p.seen, p.at]) }));
+    return drawing;
+  }, []);
+  const turning = useTurning(at, last, turn, finish);
+  // Nothing moves on the closed notebook, so what the end needs is loaded and made now, once it has come in.
+  useEffect(() => {
+    if (!ending) return;
+    const wait = setTimeout(() => void getReady(ending), 700);
+    return () => clearTimeout(wait);
+  }, [ending]);
   const again = () => {
     score.quiet();
     setRun((r) => r + 1);
@@ -124,7 +137,7 @@ function RewindShow({ spreads, name, year, closeHref, onCover, ending, onEnd }: 
   };
 
   return (
-    <div className={cn(s.stage, !playing && s.held, bound && s.bound)} style={bound && colours && ({ "--table": colours.table, "--print": colours.print } as React.CSSProperties)} {...turning}>
+    <div ref={stage} className={cn(s.stage, !playing && s.held, bound && s.bound)} style={bound && colours && ({ "--table": colours.table, "--print": colours.print } as React.CSSProperties)} {...turning}>
       <h1 className="sr-only">
         {name}: {year} rewind
       </h1>

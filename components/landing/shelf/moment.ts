@@ -74,6 +74,14 @@ export class OwnBook {
     this.book.draw(pose, w, h, { x: w / 2, y: h / 2, far: 1100 });
   }
 
+  /**
+   * The screen has another size. A phone does this just as the book leaves: its keyboard closes and its address bar comes back.
+   * In flight the book measures the screen by itself, and must not be put back on the shelf.
+   */
+  refit() {
+    if (this.here && !this.flying) this.stand();
+  }
+
   /** A new name. The first one brings the book; after that the newest letter comes down. */
   async call(name: string, still: boolean) {
     const longer = name.length > this.name.length;

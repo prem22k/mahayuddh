@@ -63,9 +63,11 @@ export function StoryCard({ card, play, still, label, className }: { card: Drawn
           frame = paint(target, card, art, still ? Infinity : play ? now - from : 0) && play ? requestAnimationFrame(step) : 0;
         };
         size = new ResizeObserver(() => {
-          const width = Math.min(STORY.width, Math.round(target.clientWidth * Math.min(3, window.devicePixelRatio)));
+          const sharp = Math.round(target.clientWidth * Math.min(3, window.devicePixelRatio));
+          // At the file's own size the card is made only once, and that is most of the work. Much smaller, its small print would break up.
+          const width = sharp * 2 >= STORY.width ? STORY.width : sharp;
           const height = Math.round((width * STORY.height) / STORY.width);
-          if (!width) return;
+          if (!sharp) return;
           // Setting a size empties the canvas, so only when it is a new one.
           if (target.width !== width || target.height !== height) Object.assign(target, { width, height });
           if (!frame) frame = requestAnimationFrame(step);
