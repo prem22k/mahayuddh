@@ -7,6 +7,7 @@ import { HackerRankActions, siteLink } from "@/components/practice/HackerRankAct
 import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { InlineText } from "@/components/notebook/RichText";
+import { MoreQuestions } from "@/components/practice/MoreQuestions";
 import { introAction, SheetIntro } from "@/components/practice/PracticeTabs";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { saveLessonLevel } from "@/components/primers/LevelTabs";
@@ -156,6 +157,7 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
               </section>
             ))}
           </div>
+          {!sql && user && <MoreQuestions pattern={set.slug} />}
         </div>
 
         {after && (

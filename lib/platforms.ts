@@ -21,10 +21,14 @@ export const platformName = (id: string) => PLATFORMS.find((p) => p.id === id)?.
 export const hackerRankUrl = (slug: string) => `https://www.hackerrank.com/challenges/${slug}/problem`;
 export const hackerRankKey = (slug: string) => `hackerrank-${slug}`;
 
-/** Finds the question in any HackerRank link, so one pasted by hand counts too. */
-export function hackerRankKeyOf(url: string | null): string | null {
-  const slug = url?.match(/^https:\/\/(?:www\.)?hackerrank\.com\/(?:.*\/)?challenges\/([a-z0-9-]+)/)?.[1];
-  return slug ? hackerRankKey(slug) : null;
+export const csesKey = (id: string) => `cses-${id}`;
+
+/** Finds the question in any HackerRank or CSES link, so one pasted by hand counts too. */
+export function siteKeyOf(url: string | null): string | null {
+  const slug = url?.match(/^https:\/\/(?:www\.)?hackerrank\.com\/(?:[^?#]*\/)?challenges\/([a-z0-9-]+)(?=[/?#]|$)/)?.[1];
+  if (slug) return hackerRankKey(slug);
+  const id = url?.match(/^https:\/\/(?:www\.)?cses\.fi\/problemset\/task\/(\d+)(?=[/?#]|$)/)?.[1];
+  return id ? csesKey(id) : null;
 }
 
 const onHost = (hostname: string, host: string) => hostname === host || hostname.endsWith(`.${host}`);
