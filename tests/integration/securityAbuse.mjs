@@ -346,8 +346,8 @@ try {
     `error=${escalate.error?.message ?? "none"} value=${afterEscalation?.is_product_admin}`
   );
 
-  // Stats are column-scoped: `grant update (username, avatar_url)` only, so a
-  // client's UPDATE of contest_rating is refused outright by Postgres. The
+  // Stats are server-written: no client grant covers them, so a client's
+  // UPDATE of contest_rating is refused outright by Postgres. The
   // assertion compares against the row's own baseline rather than hard-coded
   // zeros, because contest_rating legitimately defaults to 1500.
   const { data: baseline } = await db

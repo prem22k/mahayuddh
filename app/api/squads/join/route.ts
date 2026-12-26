@@ -98,6 +98,8 @@ export async function POST(request: Request) {
     const { error: jErr } = await supabase
       .from("squad_members")
       .insert({ squad_id: squad.id, user_id: user.id, role: "member" });
+    // 54000: the last place went to someone else after the count above.
+    if (jErr?.code === "54000") return NextResponse.json({ error: "This squad is full (30 members max)." }, { status: 400 });
     if (jErr) return NextResponse.json({ error: "Couldn't join squad. Try again." }, { status: 500 });
   }
 

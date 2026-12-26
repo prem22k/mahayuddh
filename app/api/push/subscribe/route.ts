@@ -77,7 +77,8 @@ export async function POST(request: Request) {
 
   const { error } = await supabase.from("push_subscriptions").upsert(
     { user_id: user.id, endpoint: verdict.endpoint, p256dh, auth: authSecret },
-    { onConflict: "user_id,endpoint" }
+    // One browser is one address, so it follows whoever signed in there last.
+    { onConflict: "endpoint" }
   );
   if (error) {
     return NextResponse.json({ error: "Couldn't subscribe to push." }, { status: 500 });

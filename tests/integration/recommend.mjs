@@ -128,21 +128,23 @@ async function main() {
     assert(!stErr, `user_problem_status lookup failed: ${stErr?.message}`);
   });
 
-  await check("a member can see a squadmate's solve, which is why this table is public-read", async () => {
-    // Deliberate, and easy to misread as a leak. The squad wall and the member
-    // list show who has solved what, so "Allow public read access for
-    // user_problem_status" USING (true) is load-bearing: an own-row policy
-    // would break the one place progress is the whole point. Asserted here so a
-    // future reader does not "fix" it and quietly remove squad progress.
-    const other = await makeUser();
-    const otherId = (await other.auth.getUser()).data.user.id;
-    await markSolved(otherId, [slugs[0]]);
-
-    const { data, error } = await cli.from("user_problem_status")
-      .select("user_id, problem_slug, status").eq("user_id", otherId);
-    assert(!error, `could not read a squadmate's status: ${error?.message}`);
-    assert(data.length === 1 && data[0].status === "solved",
-      "a member cannot see a squadmate's solve, so squad progress would be blank");
+  await check("a squad mate's solves are readable, a stranger's are not", async () => {
+    const [mate, stranger] = [await makeUser(), await makeUser()];
+    const idOf = async (c) => (await c.auth.getUser()).data.user.id;
+    const [me, mateId, strangerId] = [await idOf(cli), await idOf(mate), await idOf(stranger)];
+    await markSolved(mateId, [slugs[0]]);
+    await markSolved(strangerId, [slugs[0]]);
+    const { data: squad, error: sErr } = await service.from("squads")
+      .insert({ name: tag, created_by: me, invite_code: Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, "0") }).select("id").single();
+    assert(!sErr, `squad: ${sErr?.message}`);
+    try {
+      await service.from("squad_members").insert([{ squad_id: squad.id, user_id: me }, { squad_id: squad.id, user_id: mateId }]);
+      const { data, error } = await cli.from("user_problem_status").select("user_id").in("user_id", [mateId, strangerId]);
+      assert(!error, `could not read statuses: ${error?.message}`);
+      assert(data.length === 1 && data[0].user_id === mateId, `expected the squad mate only, got ${data.length} rows`);
+    } finally {
+      await service.from("squads").delete().eq("id", squad.id);
+    }
   });
 
   await check("but nobody can WRITE another member's status", async () => {

@@ -65,18 +65,28 @@ gzip -dc mahayuddh-backup-<stamp>.sql.gz | head -n 50
 
 # 4. Restore into an EMPTY target. Stop on the first SQL error and make the
 #    restore all-or-nothing rather than leaving a partially restored database.
+#    Triggers and reference checks are off for this one transaction, because
+#    profiles and squads point at each other. The deletes clear the lessons and
+#    lists a fresh database is seeded with; the backup has its own copy.
 gzip -dc mahayuddh-backup-<stamp>.sql.gz | \
-  psql --set ON_ERROR_STOP=1 --single-transaction "$SUPABASE_DB_URL"
+  psql --set ON_ERROR_STOP=1 --single-transaction \
+    -c 'set local session_replication_role = replica' \
+    -c 'delete from public.list_problems; delete from public.custom_lists; delete from public.primers' \
+    -f - "$SUPABASE_DB_URL"
 
-# 5. Verify row counts:
+# 5. Verify row counts, and that every profile has its sign-in account:
 psql "$SUPABASE_DB_URL" -c "select 'profiles', count(*) from profiles union all \
   select 'battles', count(*) from battles union all \
-  select 'user_problem_status', count(*) from user_problem_status;"
+  select 'user_problem_status', count(*) from user_problem_status union all \
+  select 'profiles without an account (must be 0)', count(*) from profiles p \
+    where not exists (select 1 from auth.users u where u.id = p.id);"
 ```
 
-If restoring to an empty project, apply the current complete schema before the
-data restore. Verify the migration/schema state first: `supabase/schema.sql` was
-last regenerated through migration `20261105000001`, while the migration history
-continues through `20261120000001`. Do not use that older snapshot as a current
-production schema until it has been regenerated and checked. See `docs/RUNBOOK.md`
-for the surrounding outage steps.
+If restoring to an empty project, build the current schema before the data
+restore, with the "Fresh database" steps in `README.md`. `supabase/schema.sql`
+alone is not enough: it stops at migration `20261105000001`.
+
+The backup holds the `public` tables only. Sign-in accounts live in
+`auth.users` and must already be in the target with the same ids, or people
+cannot reach their restored profiles. See `docs/RUNBOOK.md` for the surrounding
+outage steps.

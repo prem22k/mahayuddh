@@ -646,9 +646,17 @@ describe("securityHeaders", () => {
     assert.ok(dev.includes("'unsafe-eval'"), "the dev overlay needs eval");
   });
 
-  it("allows the Supabase host the app is actually configured against", () => {
-    const csp = contentSecurityPolicy(false);
-    assert.match(csp, /connect-src .*https:\/\/\*\.supabase\.co/);
+  it("allows the Supabase host the app is actually configured against, and no other project", () => {
+    const before = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://ours.supabase.co";
+    try {
+      const csp = contentSecurityPolicy(false);
+      assert.match(csp, /connect-src [^;]*https:\/\/ours\.supabase\.co wss:\/\/ours\.supabase\.co/);
+      assert.ok(!csp.includes("*.supabase.co"));
+    } finally {
+      if (before === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = before;
+    }
   });
 
   it("marks API responses no-store", () => {

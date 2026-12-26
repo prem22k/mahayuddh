@@ -75,9 +75,19 @@ are permanent redirects, so old links keep working.
 
 Postgres 17, RLS on all ~45 tables, ~65 functions, ~25 triggers. The recurring shapes: own-row writes, three-level reads (private / squad / public), append-only event history, no client writes to analytics/rate-limits/notifications.
 
-Two setup paths — **pick one** (they are not composable: migrations assume `profiles` exists):
+Two setup paths, **pick one**:
 
-- **Fresh database** → run `supabase/schema.sql` in the SQL editor, then seed below.
+- **Fresh database** → run the snapshot, then every migration newer than it. Both are needed: no migration creates the first tables (`profiles`, `suggestions`, ...), and the snapshot stops at `20261105000001`. `SUPABASE_DB_URL` is the project's Postgres connection string.
+
+  ```bash
+  psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+  for f in supabase/migrations/*.sql; do
+    [ "$(basename "$f" | cut -d_ -f1)" -gt 20261105000001 ] || continue
+    psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f "$f" || break
+  done
+  # Record them all, so push-migrations.sh lists only what comes later.
+  npx supabase migration repair --remote="$SUPABASE_DB_URL" --status applied $(ls supabase/migrations | cut -d_ -f1)
+  ```
 - **Existing project** → `npx supabase link`, then `bash scripts/push-migrations.sh --dry-run` to list what the project hasn't recorded and `bash scripts/push-migrations.sh` to apply it (each migration and its history row in one transaction). Plain `db push` skips everything here because `[db.migrations]` is disabled for the local stack, which is built from `schema.sql`. Never hand-edit an applied migration.
 
 Then seed the catalog and roadmaps:

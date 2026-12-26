@@ -74,23 +74,12 @@ async function cleanup() {
 }
 
 try {
-  // ── 1. Profile creation keeps only id, username, avatar ───────────────────
+  // ── 1. New profiles come from our server ──────────────────────────────────
   const fresh = await authUser("fresh");
-  const { error: insErr } = await fresh.cli.from("profiles").insert({
-    id: fresh.id, username: `${tag}_fresh`, avatar_url: null,
-    is_product_admin: true, streak: 999, total_hard: 9999, contest_rating: 3500,
-    leetcode_username: `${tag}lc`, invited_by: fresh.id,
-  });
-  ok("a signup can still create its own profile (the app's insert)", !insErr, insErr?.message);
-  const { data: freshRow } = await db.from("profiles")
-    .select("username, is_product_admin, streak, total_hard, contest_rating, leetcode_username, invited_by")
-    .eq("id", fresh.id).single();
-  ok("its username is kept", freshRow?.username === `${tag}_fresh`);
-  ok("but it cannot make itself product admin", freshRow?.is_product_admin === false);
-  ok("or forge streak, hard total and rating",
-    freshRow?.streak === 0 && freshRow?.total_hard === 0 && freshRow?.contest_rating === null);
-  ok("or claim a LeetCode handle or referral credit",
-    freshRow?.leetcode_username === null && freshRow?.invited_by === null);
+  const { error: insErr } = await fresh.cli.from("profiles").insert({ id: fresh.id, username: `${tag}_fresh` });
+  ok("a browser cannot create a profile, so every name passes the server's check", insErr?.code === "42501", insErr?.message);
+  const { error: freshErr } = await db.from("profiles").insert({ id: fresh.id, username: `${tag}_fresh` });
+  if (freshErr) throw new Error(`fresh profile: ${freshErr.message}`);
 
   const a = await withProfile("a");
   const b = await withProfile("b");
@@ -115,7 +104,11 @@ try {
   const { error: se1 } = await a.cli.from("squad_seasons").insert({ squad_id: s1.id, name: "ours" });
   ok("a can still start a season in their own squad", !se1, se1?.message);
 
-  const week = { week_start: "2026-11-09", week_end: "2026-11-15" };
+  // This week in India, Monday to Sunday: the only one a member writes.
+  const india = new Date(Date.now() + 5.5 * 3600e3);
+  const monday = new Date(india.getTime() - ((india.getUTCDay() + 6) % 7) * 86400e3);
+  const day = (d) => d.toISOString().slice(0, 10);
+  const week = { week_start: day(monday), week_end: day(new Date(monday.getTime() + 6 * 86400e3)) };
   const { error: r2 } = await a.cli.from("squad_recaps").insert({ squad_id: s2.id, ...week, generated_by: a.id });
   ok("a cannot post a recap into another squad", !!r2);
   const { error: r1 } = await a.cli.from("squad_recaps").insert({ squad_id: s1.id, ...week, generated_by: a.id });
@@ -186,11 +179,8 @@ try {
   const { error: feG } = await a.cli.from("feed_events").insert({ user_id: a.id, event_type: "solve", squad_id: null });
   ok("and a squadless event still works", !feG, feG?.message);
 
-  const post = { author_id: a.id, problem_slug: "two-sum", pattern_tags: ["Arrays"], body_md: "Tried sorting. Try a hash map.", visibility: "squad" };
-  const { error: d2 } = await a.cli.from("discussions").insert({ ...post, squad_id: s2.id });
-  ok("a cannot start a discussion inside another squad", !!d2);
-  const { error: d1 } = await a.cli.from("discussions").insert({ ...post, squad_id: s1.id });
-  ok("a can still start one in their own squad", !d1, d1?.message);
+  const { error: direct } = await a.cli.from("discussions").insert({ author_id: a.id, problem_slug: "two-sum", body_md: "Try a map.", visibility: "global" });
+  ok("a discussion cannot be written past create_discussion() and its limits", direct?.code === "42501", direct?.message);
 
   // ── 7. Private squads show outsiders their name and rank, nothing else ────
   // s1 (a's) is private by default; s2 (b's) was made public above.
@@ -207,23 +197,19 @@ try {
   const { data: pubMembers } = await stranger.from("squad_members").select("user_id").eq("squad_id", pub);
   ok("public squad: anyone signed in can see who is in it", (pubMembers ?? []).length === 1);
 
-  // Squad leaderboard: verified solves per member. s1: a + c, 3 verified solves -> 1.5.
+  // The two boards the points board replaced showed anyone's numbers.
   const c = await withProfile("c");
   await db.from("squad_members").insert({ squad_id: priv, user_id: c.id, role: "member" });
-  const verified = (uid, slug) => ({ user_id: uid, problem_slug: slug, kind: "solved", metadata: { source: "leetcode" } });
-  await db.from("problem_events").insert([verified(a.id, "two-sum"), verified(a.id, "valid-anagram"), verified(c.id, "two-sum"), verified(b.id, "two-sum")]);
-  const { data: boardOut } = await stranger.rpc("squad_leaderboard", { p_window: "week", p_limit: 100, p_offset: 0 });
-  // Outsiders get no id for a private squad, so find it by name.
-  const privRow = (boardOut ?? []).find((r) => r.name === `${tag} squad 1`);
-  const pubRow = (boardOut ?? []).find((r) => r.squad_id === pub);
-  ok("a private squad still appears on the squad board by name", privRow?.name === `${tag} squad 1`);
-  ok("ranked by verified solves per member (3 solves / 2 members = 1.5)", Number(privRow?.value) === 1.5, String(privRow?.value));
-  ok("but outsiders do not learn its size", privRow?.member_count === null && privRow?.is_public === false);
-  ok("a public squad shows its size", pubRow?.member_count === 1 && Number(pubRow?.value) === 1);
-  ok("ranked higher average first", privRow && pubRow && privRow.rank < pubRow.rank);
-  const { data: boardMember } = await a.cli.rpc("squad_leaderboard", { p_window: "week", p_limit: 100, p_offset: 0 });
-  const mine = (boardMember ?? []).find((r) => r.squad_id === priv);
-  ok("members see their own private squad's size and that it is theirs", mine?.is_mine === true && mine?.member_count === 2);
+  const { error: oldSquadBoard } = await stranger.rpc("squad_leaderboard", { p_window: "week", p_limit: 100, p_offset: 0 });
+  const { error: oldBoard } = await stranger.rpc("leaderboard", { p_scope: "global", p_metric: "solves", p_window: "all" });
+  ok("the two old leaderboards cannot be called", oldSquadBoard?.code === "42501" && oldBoard?.code === "42501", `${oldSquadBoard?.message} / ${oldBoard?.message}`);
+
+  // Practice history: yours, your squad mates' and that of people in public squads.
+  await db.from("problem_events").insert([{ user_id: a.id, problem_slug: "two-sum", kind: "solved" }, { user_id: b.id, problem_slug: "two-sum", kind: "solved" }]);
+  const history = async (who, whose) => (await who.from("problem_events").select("id").eq("user_id", whose)).data?.length;
+  ok("a squad mate sees your solves", (await history(c.cli, a.id)) === 1);
+  ok("a stranger does not", (await history(stranger, a.id)) === 0);
+  ok("someone in a public squad is seen by everyone signed in", (await history(stranger, b.id)) === 1);
 
   // Only an admin changes who can see the squad.
   const { error: memberFlip } = await c.cli.rpc("set_squad_visibility", { p_squad: priv, p_visibility: "public" });
@@ -242,26 +228,7 @@ try {
   await db.from("problem_events").delete().in("user_id", [a.id, b.id, c.id]);
 
   // ── 8. Review follow-ups: no roster leaks through the leaderboard ─────────
-  // Squad board: the caller must be in the squad their active_squad_id names.
-  const lone = await withProfile("lone");
-  await db.from("profiles").update({ active_squad_id: priv }).eq("id", lone.id); // stale pointer, not a member
-  const { data: staleBoard } = await lone.cli.rpc("leaderboard", { p_scope: "squad", p_metric: "solves", p_window: "all" });
-  ok("a stale active squad shows nothing, not that squad's roster", (staleBoard ?? []).length === 0, `${(staleBoard ?? []).length} rows`);
-  const { data: emptySquad } = await db.from("squads").insert({ name: `${tag} empty`, created_by: lone.id, invite_code: `${tag}E`.slice(-8).toUpperCase() }).select("id").single();
-  made.squads.push(emptySquad.id);
-  await db.from("profiles").update({ active_squad_id: emptySquad.id }).eq("id", lone.id);
-  const { data: emptyBoard } = await lone.cli.rpc("leaderboard", { p_scope: "squad", p_metric: "solves", p_window: "all" });
-  ok("an empty squad's board is empty, not the global board", (emptyBoard ?? []).length === 0, `${(emptyBoard ?? []).length} rows`);
-  const { data: wild } = await stranger.rpc("leaderboard", { p_scope: "global", p_metric: "pattern", p_window: "all", p_pattern: "%" });
-  ok("'%' as a pattern is literal, not a match-everything wildcard", (wild ?? []).length === 0, `${(wild ?? []).length} rows`);
-
-  // Squad board hides a private squad's id from outsiders; bad window = nothing.
-  const { data: sb } = await stranger.rpc("squad_leaderboard", { p_window: "all", p_limit: 100, p_offset: 0 });
-  ok("the squad board gives outsiders no id for a private squad", (sb ?? []).filter((r) => !r.is_public && !r.is_mine).every((r) => r.squad_id === null));
-  const { data: sbMine } = await a.cli.rpc("squad_leaderboard", { p_window: "all", p_limit: 100, p_offset: 0 });
-  ok("but members get their own squad's id", (sbMine ?? []).some((r) => r.is_mine && r.squad_id === priv));
-  const { data: sbBad } = await stranger.rpc("squad_leaderboard", { p_window: "bogus", p_limit: 100, p_offset: 0 });
-  ok("an unknown window returns nothing", (sbBad ?? []).length === 0);
+  const lone = await withProfile("lone"); // in no squad
 
   // Rank history of a private squad is for its members.
   const today = new Date().toISOString().slice(0, 10);

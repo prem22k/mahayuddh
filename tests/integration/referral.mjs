@@ -234,10 +234,10 @@ try {
   check("an unrelated user reads no referral rows", peek.data?.length ?? 0, 0);
 
   const alicePeek = await aliceSession.client.from("squad_referrals").select("token");
-  check("the referrer reads their own", (alicePeek.data ?? []).length >= 1, true);
+  check("nor does the referrer: the server lists their links below", alicePeek.data?.length ?? 0, 0);
 
   const bobPeek = await bobSession.client.from("squad_referrals").select("token");
-  check("the invitee reads only the link that brought them", (bobPeek.data ?? []).length, 1);
+  check("nor the invitee", bobPeek.data?.length ?? 0, 0);
 
   // ── The sender sees their own totals ───────────────────────────────────
   const mine = await api("/api/squads/referral", undefined, aliceSession.headers);
