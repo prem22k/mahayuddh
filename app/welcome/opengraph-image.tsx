@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { LOGO_PATH } from "@/components/landing/Brand";
+import { MARK_SHAPES } from "@/components/landing/Brand";
 import { siteHost } from "@/lib/siteUrl";
 
 export const alt = "Mahayuddh: learn DSA from zero, with your friends";
@@ -27,8 +27,8 @@ export default function WelcomeOpengraphImage() {
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 28 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
-              <svg width="40" height="40" viewBox="0 0 64 64">
-                <path d={LOGO_PATH} fill="#f3b52f" />
+              <svg width="38" height="38" viewBox="0 0 64 64">
+                {MARK_SHAPES}
               </svg>
               Mahayuddh
             </div>

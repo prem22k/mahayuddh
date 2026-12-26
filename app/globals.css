@@ -3,7 +3,6 @@
 @theme {
   /* next/font sets the *-face / *-loaded variables (app/layout.tsx). */
   --font-display: var(--font-display-face), "Literata", Georgia, serif;
-  --font-brand: var(--font-brand-face), "Space Grotesk", sans-serif;
   --font-sans: var(--font-sans-face), "Source Sans 3", sans-serif;
   --font-mono: var(--font-mono-loaded), "JetBrains Mono", monospace;
 

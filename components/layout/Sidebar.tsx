@@ -63,11 +63,11 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
         <div className="flex min-h-0 flex-col overflow-y-auto px-3 pt-5">
           <Link
             href="/home"
-            className="mb-5 flex items-center gap-2.5 px-3"
+            className="group/mark mb-5 flex items-center gap-[9px] px-3"
             aria-label="Mahayuddh home"
           >
-            <LogoMark className="h-[22px] w-[22px]" />
-            <span className="sidebar-label font-brand text-lg font-semibold tracking-tight text-text-primary">
+            <LogoMark className="h-6 w-6" />
+            <span className="sidebar-label font-display text-lg font-[650] tracking-[-0.02em] text-text-primary">
               Mahayuddh
             </span>
           </Link>
