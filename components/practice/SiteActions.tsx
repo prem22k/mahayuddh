@@ -68,7 +68,8 @@ export function SiteActions({ q, quiet }: { q: SiteQuestion; quiet?: boolean }) 
         Solve it on {platformName(q.site)}
       </a>
       {done && (
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold leading-5 text-verified">
+        // Green only when the site itself showed us the solve.
+        <span className={cn("inline-flex items-center gap-1.5 text-sm font-semibold leading-5", proven ? "text-verified" : "text-text-primary")}>
           <Check className={cn("h-4 w-4 shrink-0", drawn && penTick)} strokeWidth={2.25} aria-hidden />
           Solved
         </span>
