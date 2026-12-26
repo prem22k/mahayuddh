@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CoursePage } from "@/components/learn/CoursePage";
-import { courses } from "@/lib/learn";
+import { courses, easyStartCount } from "@/lib/learn";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function LearnPage() {
-  return <CoursePage courses={courses()} />;
+  return <CoursePage courses={courses()} easyStart={easyStartCount()} />;
 }

@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { hackerRankKey, siteKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink } from "../../lib/platforms.ts";
+import { atcoderKey, codeforcesKey, hackerRankKey, siteKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink } from "../../lib/platforms.ts";
 
 const read = (u) => {
   const r = readQuestionLink(u);
@@ -42,6 +42,36 @@ describe("question links from other sites", () => {
     for (const url of [hackerRankUrl("the-pads"), pasted, "https://www.hackerrank.com/challenges/the-pads", "https://www.hackerrank.com/contests/x/challenges/the-pads"])
       assert.equal(siteKeyOf(url), key, url);
     for (const url of [null, "https://www.hackerrank.com/domains/sql", "https://nothackerrank.com/challenges/the-pads"]) assert.equal(siteKeyOf(url), null);
+  });
+  it("knows a Codeforces question from any of its links", () => {
+    const paths = ["/problemset/problem/4/A", "/contest/4/problem/A", "/problemset/problem/4/a", "/problemset/problem/4/A/?locale=en"];
+    for (const host of ["", "www.", "m1.", "m2.", "m3.", "mirror."])
+      for (const path of paths) assert.equal(siteKeyOf(`https://${host}codeforces.com${path}`), codeforcesKey(4, "A"), host + path);
+    assert.equal(siteKeyOf("https://codeforces.com/contest/1360/problem/F1"), "codeforces-1360-f1");
+  });
+  it("knows an AtCoder task from any contest it sits in", () => {
+    for (const tail of ["abc086/tasks/abc086_a", "abc086/tasks/abc086_a?lang=en", "daily_1/tasks/ABC086_A/"])
+      assert.equal(siteKeyOf(`https://atcoder.jp/contests/${tail}`), atcoderKey("abc086_a"), tail);
+    assert.equal(atcoderKey("abc086_a"), "atcoder-abc086-a");
+  });
+  it("takes no key from a link that only looks right", () => {
+    const long = "a".repeat(500);
+    for (const url of [
+      "https://codeforces.com.evil.com/problemset/problem/4/A",
+      "https://evil.com/?u=https://codeforces.com/problemset/problem/4/A",
+      "https://codeforces.com@evil.com/problemset/problem/4/A",
+      "http://codeforces.com/problemset/problem/4/A",
+      "https://m4.codeforces.com/problemset/problem/4/A",
+      "https://codeforces.com/gym/100001/problem/A",
+      "https://codeforces.com/group/abc/contest/4/problem/A",
+      "https://codeforces.com/problemset/problem/4/A-B",
+      `https://codeforces.com/problemset/problem/4/${long}`,
+      "https://atcoder.jp.evil.com/contests/abc086/tasks/abc086_a",
+      "https://evil.com/contests/abc086/tasks/abc086_a",
+      "https://atcoder.jp/contests/abc086",
+      "https://atcoder.jp/contests/abc086/tasks/abc086-a",
+      `https://atcoder.jp/contests/abc086/tasks/${long}`,
+    ]) assert.equal(siteKeyOf(url), null, url);
   });
   it("offers only sites the database accepts", () => {
     const sql = readFileSync("supabase/migrations/20261223000002_external_solves.sql", "utf8");

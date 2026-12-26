@@ -14,6 +14,7 @@ import { StatusGlyph } from "@/components/ui/ProblemRow";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getVerifiedSolvers } from "@/lib/data/squadActivity";
 import type { QuestionResult } from "@/lib/data/questions";
+import type { MarkedSite } from "@/lib/platforms";
 import { SITES, topicById, type QuestionRow } from "@/lib/questions";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +75,7 @@ export function QuestionList({ rows, className, ...look }: { rows: QuestionRow[]
 /** A question from a site that can't tell us: the circle is a button that marks it. */
 function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
   const { ready, done, busy, message, toggle } = useSiteMark({
-    site: row.site as "hackerrank" | "cses",
+    site: row.site as MarkedSite,
     slug: row.key,
     title: row.title,
     url: row.url,
@@ -123,6 +124,7 @@ function Columns({ row, inTopic, compact }: { row: QuestionRow } & Look) {
             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-text-tertiary" strokeWidth={1.75} aria-label={`opens ${site}`} />
           </a>
         )}
+        {row.code && <span className="ml-2 whitespace-nowrap text-[13px] leading-5 text-text-tertiary tnum">{row.code}</span>}
       </span>
       {!compact && (
         <>

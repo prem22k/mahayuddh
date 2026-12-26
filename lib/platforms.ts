@@ -23,10 +23,21 @@ export const hackerRankKey = (slug: string) => `hackerrank-${slug}`;
 
 export const csesKey = (id: string) => `cses-${id}`;
 
-/** Finds the question in any HackerRank or CSES link, so one pasted by hand counts too. */
+export const codeforcesKey = (contest: number, index: string) => `codeforces-${contest}-${index.toLowerCase()}`;
+export const atcoderKey = (task: string) => `atcoder-${task.toLowerCase().replaceAll("_", "-")}`;
+
+/** Sites that can't tell us about solves, so people mark their questions by hand. */
+export const MARKED_SITES = ["hackerrank", "codeforces", "atcoder", "cses"] as const;
+export type MarkedSite = (typeof MARKED_SITES)[number];
+
+/** Finds the question in any link to one of those sites, so one pasted by hand counts too. */
 export function siteKeyOf(url: string | null): string | null {
   const slug = url?.match(/^https:\/\/(?:www\.)?hackerrank\.com\/(?:[^?#]*\/)?challenges\/([a-z0-9-]+)(?=[/?#]|$)/)?.[1];
   if (slug) return hackerRankKey(slug);
+  const cf = url?.match(/^https:\/\/(?:(?:www|m[123]|mirror)\.)?codeforces\.com\/(?:problemset\/problem\/(\d{1,6})\/|contest\/(\d{1,6})\/problem\/)([A-Za-z0-9]{1,3})(?=[/?#]|$)/);
+  if (cf) return codeforcesKey(Number(cf[1] ?? cf[2]), cf[3]);
+  const task = url?.match(/^https:\/\/atcoder\.jp\/contests\/[A-Za-z0-9_-]+\/tasks\/([A-Za-z0-9_]{1,40})(?=[/?#]|$)/)?.[1];
+  if (task) return atcoderKey(task);
   const id = url?.match(/^https:\/\/(?:www\.)?cses\.fi\/problemset\/task\/(\d+)(?=[/?#]|$)/)?.[1];
   return id ? csesKey(id) : null;
 }

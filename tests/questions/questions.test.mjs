@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  TOPICS, fileRow, findQuestions, leetcodeRow, parseQuery, plain, sortRows, topicsOf,
+  TOPICS, atcoderRow, codeforcesRow, fileRow, findQuestions, leetcodeRow, parseQuery, plain, sortRows, topicsOf,
 } from "../../lib/questions.ts";
-import { siteKeyOf, hackerRankKey, csesKey } from "../../lib/platforms.ts";
+import { siteKeyOf, hackerRankKey, csesKey, codeforcesKey, atcoderKey } from "../../lib/platforms.ts";
 import { HACKERRANK_SQL } from "../../content/learn/sql/hackerrank.ts";
 
 const json = (name) => JSON.parse(readFileSync(new URL(`../../content/practice/${name}.json`, import.meta.url), "utf8"));
@@ -121,7 +121,11 @@ test("bad parameters are refused in words", () => {
 const files = [["hackerrank", "www.hackerrank.com"], ["cses", "cses.fi"]];
 const sqlRows = Object.values(HACKERRANK_SQL).flat().map((q) =>
   fileRow("hackerrank", [q.title, `https://www.hackerrank.com/challenges/${q.slug}/problem`, q.difficulty, ["sql"]]));
-const fileRows = files.flatMap(([site]) => json(site).map((r) => fileRow(site, r)));
+const cfFile = json("codeforces");
+const atFile = json("atcoder");
+const cfRows = cfFile.map(codeforcesRow);
+const atRows = atFile.map(atcoderRow);
+const fileRows = [...files.flatMap(([site]) => json(site).map((r) => fileRow(site, r))), ...cfRows, ...atRows];
 
 test("every row in the question files is complete, on its own site, and listed once", () => {
   for (const [site, host] of files) {
@@ -139,7 +143,7 @@ test("every row in the question files is complete, on its own site, and listed o
 
 test("only these patterns have nothing in the files (LeetCode is their only source)", () => {
   const empty = TOPICS.filter((t) => t.pattern && !fileRows.some((r) => r.topics.includes(t.id))).map((t) => t.id);
-  assert.deepEqual(empty, ["two-pointers", "monotonic-stack", "intervals", "tree-bfs", "topological-sort", "shortest-path", "dp-2d"]);
+  assert.deepEqual(empty, ["monotonic-stack", "intervals", "tree-bfs", "topological-sort", "dp-2d"]);
 });
 
 test("the question API turns away anyone signed out, and reads solves as the person", () => {
@@ -149,4 +153,47 @@ test("the question API turns away anyone signed out, and reads solves as the per
   assert.ok(auth < route.indexOf("questionIndex(),"), "nothing is read before the login check");
   assert.ok(!route.includes("getServiceClient"), "solves are read with the person's own session");
   assert.ok(route.includes("private, no-store"));
+});
+
+test("every Codeforces and AtCoder row has a title, a level or none, a real link and its own key", () => {
+  for (const [rows, host] of [[cfRows, "codeforces.com"], [atRows, "atcoder.jp"]]) {
+    for (const r of rows) {
+      assert.ok(r.title.trim(), r.url);
+      assert.equal(new URL(r.url).protocol, "https:", r.url);
+      assert.equal(new URL(r.url).hostname, host, r.url);
+      assert.equal(siteKeyOf(r.url), r.key, r.url);
+      assert.match(r.key, /^[a-z0-9-]{1,80}$/);
+      assert.ok(r.level === null || ["Easy", "Medium", "Hard"].includes(r.level), r.url);
+      assert.ok(r.code, r.url);
+    }
+    assert.equal(new Set(rows.map((r) => r.key)).size, rows.length, host);
+  }
+  assert.ok(atRows.every((r) => r.url.endsWith("?lang=en")));
+  assert.ok(!cfFile.some((r) => r[3].includes("*special")), "no April Fools or one-language rounds");
+  assert.ok(!cfFile.some((r) => /\p{Script=Cyrillic}/u.test(r[0])));
+  // A broken refresh fails here.
+  assert.ok(cfRows.length > 10_800, String(cfRows.length));
+  assert.ok(atRows.length > 4_100, String(atRows.length));
+  assert.ok(atRows.filter((r) => r.topics.includes("easy-start")).length > 850);
+});
+
+test("known Codeforces and AtCoder questions land in the right topics", () => {
+  const by = new Map([...cfRows, ...atRows].map((r) => [r.key, r]));
+  const melon = by.get(codeforcesKey(4, "A"));
+  assert.deepEqual([melon.title, melon.level, melon.code, melon.topics], ["Watermelon", "Easy", "4A", ["maths"]]);
+  assert.ok(by.get(codeforcesKey(20, "C")).topics.includes("shortest-path"));
+  assert.deepEqual(by.get(codeforcesKey(1385, "E")).topics, ["graphs-bfs"]);
+  assert.deepEqual(topicsOf("codeforces", ["trees", "dfs and similar", "graphs"], "x"), ["tree-dfs"]);
+  assert.deepEqual(by.get(atcoderKey("abc086_a")).topics, ["easy-start"]);
+  assert.deepEqual(by.get(atcoderKey("abc300_g")).topics, []);
+  // Question C of an ABC, borrowed from an ARC under the name "arc089_a".
+  const borrowed = by.get(atcoderKey("arc089_a"));
+  assert.deepEqual([borrowed.topics, borrowed.code], [[], "ABC086 C"]);
+});
+
+test("search finds a question by its code, whatever the case and spaces", () => {
+  const all = sortRows(fileRows);
+  const first = (q) => findQuestions(all, parseQuery(new URLSearchParams({ q })), new Set()).rows[0]?.key;
+  for (const q of ["4a", "4 A"]) assert.equal(first(q), codeforcesKey(4, "A"), q);
+  for (const q of ["abc 086 a", "abc086a", "ABC086 A"]) assert.equal(first(q), atcoderKey("abc086_a"), q);
 });

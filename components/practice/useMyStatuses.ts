@@ -7,7 +7,7 @@ import { getUserStatusesBySlugs, toStatusMap } from "@/lib/data/sheets";
 import type { ProblemStatus } from "@/components/ui/ProblemRow";
 
 /** Your own mark on each question. `ready` is false while signed out or loading, when nothing should be claimed.
- * SQL pages and the question library also ask for the HackerRank and CSES questions you marked. */
+ * SQL pages and the question library also ask for the questions on other sites you marked. */
 export function useMyStatuses(opts: { marked?: boolean } = {}) {
   const wantMarks = opts.marked ?? false;
   const { user } = useAuth();

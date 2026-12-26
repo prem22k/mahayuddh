@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
-import { siteKeyOf, type PlatformId } from "@/lib/platforms";
+import { MARKED_SITES, siteKeyOf, type PlatformId } from "@/lib/platforms";
 
 export interface ExternalSolve {
   id: string;
@@ -22,9 +22,9 @@ export async function getMyExternalSolves(limit: number): Promise<{ rows: Extern
   return { rows: (data ?? []) as ExternalSolve[], total: count ?? 0 };
 }
 
-/** Your HackerRank and CSES solves by question. One question can hold several, if it was also added by hand. */
+/** Your hand-marked solves by question. One question can hold several, if it was also added by hand. */
 export async function getMyMarkedSolves(): Promise<Record<string, string[]>> {
-  const { data, error } = await createClient().from("external_solves").select("id,url").in("platform", ["hackerrank", "cses"]);
+  const { data, error } = await createClient().from("external_solves").select("id,url").in("platform", [...MARKED_SITES]);
   if (error) throw new DataError("external-solves", "Couldn't load your questions from other sites. Retry.", { cause: error });
   const ids: Record<string, string[]> = {};
   for (const row of (data ?? []) as { id: string; url: string | null }[]) {

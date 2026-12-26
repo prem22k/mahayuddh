@@ -1,9 +1,11 @@
 // Server only: reads the catalog with the service key.
+import ATCODER from "@/content/practice/atcoder.json";
+import CODEFORCES from "@/content/practice/codeforces.json";
 import CSES from "@/content/practice/cses.json";
 import HACKERRANK from "@/content/practice/hackerrank.json";
 import { HACKERRANK_SQL } from "@/content/learn/sql/hackerrank";
 import { hackerRankUrl } from "@/lib/platforms";
-import { fileRow, leetcodeRow, sortRows, type FileRow, type QuestionRow } from "@/lib/questions";
+import { atcoderRow, codeforcesRow, fileRow, leetcodeRow, sortRows, type AtcoderRow, type CodeforcesRow, type FileRow, type QuestionRow } from "@/lib/questions";
 import { redactForLog } from "@/lib/security/log";
 import { getServiceClient } from "@/lib/supabase/service";
 
@@ -12,6 +14,8 @@ const fromFiles = (): QuestionRow[] => [
   ...Object.values(HACKERRANK_SQL)
     .flat()
     .map((q) => fileRow("hackerrank", [q.title, hackerRankUrl(q.slug), q.difficulty, ["sql"]])),
+  ...(CODEFORCES as unknown as CodeforcesRow[]).map(codeforcesRow),
+  ...(ATCODER as unknown as AtcoderRow[]).map(atcoderRow),
   ...(CSES as unknown as FileRow[]).map((r) => fileRow("cses", r)),
 ];
 

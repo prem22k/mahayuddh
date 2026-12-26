@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { useInvalidate } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { addExternalSolve, removeExternalSolve } from "@/lib/data/externalSolves";
-import { platformName } from "@/lib/platforms";
+import { platformName, type MarkedSite } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
 export const siteLink =
@@ -19,7 +19,7 @@ const quietLink =
 
 /** A question on a site that can't tell us about solves. `slug` is the key its marks are filed under. */
 export interface SiteQuestion {
-  site: "hackerrank" | "cses";
+  site: MarkedSite;
   slug: string;
   title: string;
   url: string;
