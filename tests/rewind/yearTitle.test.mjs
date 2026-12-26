@@ -9,6 +9,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MARKS } from "../../components/cover/marks.ts";
+import { inFirstPerson } from "../../lib/yearCaption.ts";
 import { yearTitles } from "../../lib/yearTitle.ts";
 import { all, at, event, from, lc, NEW_YEARS_EVE, randomFrom, weekdayOf, year } from "./_years.mjs";
 
@@ -228,6 +229,8 @@ describe("any year at all", () => {
         assert.match(t.title, FITS);
         assert.ok(t.mark in MARKS, t.mark);
         assert.match(t.why, /^[A-Z0-9].*(\d|twice|first).*\.$/);
+        // The same sentence goes in the caption, said by the person.
+        assert.doesNotMatch(inFirstPerson(t.why), /\byour?\b/i);
         assert.ok(t.why.length <= 60, t.why);
       }
     }

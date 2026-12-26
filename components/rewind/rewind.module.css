@@ -872,6 +872,18 @@
   font: 600 17px / 24px var(--font-sans);
   transition: background-color 160ms ease-out;
 }
+.second {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(100vw - 80px, 292px);
+  height: 44px;
+  margin-right: 4px;
+  border: 1.5px solid var(--print);
+  border-radius: 6px;
+  font: 600 16px / 24px var(--font-sans);
+}
 /* A phone keeps the hover of the last tap. */
 @media (hover: hover) {
   .main:hover {
@@ -883,7 +895,7 @@
 }
 .hint {
   min-height: 20px;
-  margin: 6px 0 2px;
+  margin: 6px 0;
   font: 400 14px / 20px var(--font-sans);
   text-align: center;
 }

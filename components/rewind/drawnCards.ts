@@ -5,6 +5,7 @@ import wood from "@/components/cards/board-wood.webp";
 import { drawNews } from "@/components/cards/news";
 import paper from "@/components/cards/newsprint.jpg";
 import type { Rewind } from "@/lib/rewind";
+import { boardCaption, newsCaption } from "@/lib/yearCaption";
 import { boardOf, newsOf, type BoardWords, type NewsWords } from "@/lib/yearCards";
 import type { Card } from "./Finale";
 import type { Drawn } from "./StoryCard";
@@ -28,6 +29,7 @@ export function drawnCards(r: Rewind, weeks: number[], address: string): { board
       line: board.counts.startsWith("day") ? "Every day you practised is a run." : "Every question you solved is a run.",
       colours: { table: "#141a17", print: "#f4efe2" },
       label: sayBoard(board),
+      caption: boardCaption(r.year, board),
       drawn: { photos: BOARD_PHOTOS, draw: (ctx, art, since) => drawBoard(ctx, board, art, since) },
     },
     news: news && {
@@ -36,6 +38,7 @@ export function drawnCards(r: Rewind, weeks: number[], address: string): { board
       line: "Every word of it is true.",
       colours: { table: "#fbc02d", print: "#1f2533" },
       label: sayNews(news),
+      caption: newsCaption(r.year, news),
       drawn: { photos: NEWS_PHOTOS, draw: (ctx, art, since) => drawNews(ctx, news, art, since) },
     },
   };

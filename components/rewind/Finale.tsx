@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Link2 } from "lucide-react";
 import { STEP, type Press } from "@/components/cover/plate";
+import { copyPicture } from "@/components/cards/photo";
 import { paintsOf, tableNow } from "@/components/cover/scene";
 import { coverFile, StampedCover } from "@/components/cover/StampedCover";
 import { BLACK_FROM, coverOf, lookOf, sayCover, yearPlate } from "@/components/cover/year";
@@ -11,8 +12,9 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { track } from "@/lib/analytics";
 import { copyText } from "@/lib/clipboard";
 import type { Rewind } from "@/lib/rewind";
-import { shareTargets, snapchatTarget, withVia } from "@/lib/share";
+import { shareTargets, snapchatTarget, withVia, type ShareTarget } from "@/lib/share";
 import { cn } from "@/lib/utils";
+import { bookCaption } from "@/lib/yearCaption";
 import type { YearTitle } from "@/lib/yearTitle";
 import { drawnCards } from "./drawnCards";
 import { BEAT, RUN } from "./sound";
@@ -45,6 +47,8 @@ export interface Card {
   colours: Colours;
   /** The picture in words, for someone who can't see it. */
   label: string;
+  /** The words of a post with this picture. The link comes after them. */
+  caption: string;
   /** Left out for the book, which is a live cover. */
   drawn?: Drawn;
   file: () => Promise<File | null>;
@@ -60,6 +64,7 @@ function cardsOf({ data, title, token }: Ending, host: string): Card[] {
     line: title.why,
     colours: { table: tableNow(look), print: `rgb(${paintsOf(look).print.join(" ")})` },
     label: sayCover(cover),
+    caption: bookCaption(data.year, title),
     file: async () => {
       const own = await coverFile(yearPlate(cover, "story", host), look, "story", name("book"));
       if (own || !token) return own;
@@ -213,6 +218,7 @@ function fileFor(cards: Card[], card: Card): Promise<File | null> {
   return (files[card.id] ??= card.file().catch(() => null));
 }
 
+const PASTE = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent) ? "⌘V" : "Ctrl+V";
 const round = "inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors";
 
 function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Card[]; title: YearTitle; year: number; token: string | null }) {
@@ -223,6 +229,7 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const [holding, setHolding] = useState("");
+  const wasBlocked = useRef(false);
 
   const make = useCallback(() => {
     let gone = false;
@@ -246,7 +253,8 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
   }, [make]);
 
   const url = token ? withVia(`${window.location.origin}/r/${token}`, { kind: "rewind", id: String(year) }) : "";
-  const links = url ? [...shareTargets(url, `My ${year} is called “${title.title}”. What would yours be called?`), ...(touch ? [] : [snapchatTarget(url)])] : [];
+  const links = url ? [...shareTargets(url, card.caption), ...(touch ? [] : [snapchatTarget(url)])] : [];
+  const post = url ? `${card.caption}\n${url}` : card.caption;
   const tell = (via: string) => track("share_clicked", { artifact: "rewind", via, card: card.id, title: title.id });
 
   const save = (f: File) => {
@@ -257,24 +265,31 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
     setTimeout(() => URL.revokeObjectURL(href), 10_000);
   };
 
-  const share = async (via?: string) => {
-    if (file === undefined) return setNote("The picture is almost ready.");
+  /** The picture is still being made, or has to be made again. Says so. */
+  const waiting = () => {
+    if (file) return false;
+    setNote(file === null ? "Making the picture again." : "The picture is almost ready.");
     if (file === null) {
       delete made.get(cards)?.[card.id];
       setFile(undefined);
-      setNote("Making the picture again.");
       make();
-      return;
     }
+    return true;
+  };
+
+  /** To a story goes the picture alone: with words beside it, Instagram can drop out of the menu. A post gets its caption too. */
+  const share = async (how: "story" | "post") => {
+    if (waiting() || !file) return;
     setNote("");
-    tell(via ?? (phone ? "story" : "save"));
+    tell(phone ? how : "save");
     if (!phone) return save(file);
-    // Copied in the same tap: a story takes a link only on a sticker, pasted by hand.
+    // Copied in the same tap, or a phone won't allow it: a story takes a link only on a sticker, and some apps leave a caption out.
+    const text = how === "post" ? post : url;
     let onClipboard = false;
-    if (url) void navigator.clipboard?.writeText(url).then(() => (onClipboard = true), () => {});
+    if (text) void navigator.clipboard?.writeText(text).then(() => (onClipboard = true), () => {});
+    const both = { files: [file], text };
     try {
-      // Files only: with text or a link beside it, some apps drop out of the menu.
-      await navigator.share({ files: [file] });
+      await navigator.share(how === "post" && navigator.canShare(both) ? both : { files: [file] });
     } catch (e) {
       const why = (e as Error).name;
       if (why === "NotAllowedError") return setNote("The picture is ready. Tap once more.");
@@ -283,12 +298,58 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
         return save(file);
       }
     }
-    if (onClipboard) setNote("Your link is copied. Paste it on a link sticker.");
+    if (onClipboard) setNote(how === "story" ? "Your link is copied. Paste it on a link sticker." : "Caption missing in the app? It's copied, so just paste it.");
   };
+
+  /** Instagram has no address that starts a post, so it gets a saved picture and a copied caption. */
+  const forInstagram = async () => {
+    if (waiting() || !file) return;
+    tell("instagram");
+    const ok = await copyText(post);
+    save(file);
+    setNote(ok ? "Picture saved, caption copied. Start a new post on Instagram." : "Picture saved. Start a new post on Instagram.");
+  };
+
+  /**
+   * On a computer the app opens with the caption written. No address can carry a picture, so that is copied, to paste.
+   * LinkedIn's takes no caption either: its post shows the link's own picture, and the caption is what gets copied.
+   */
+  const open = async (e: React.MouseEvent, to: ShareTarget) => {
+    tell(to.id);
+    if (touch || to.id === "snapchat" || wasBlocked.current) return void (wasBlocked.current = false);
+    e.preventDefault();
+    if (waiting() || !file) return;
+    const words = to.id === "linkedin";
+    const ok = await (words ? copyText(card.caption) : copyPicture(file));
+    if (!ok && !words) save(file);
+    const tab = window.open(to.href, "_blank");
+    if (tab) tab.opener = null;
+    wasBlocked.current = !tab;
+    if (!tab) return setNote(`Press ${to.label} once more to open it.`);
+    setNote(ok ? `${words ? "Caption" : "Picture"} copied. Press ${PASTE} in your post.` : words ? "" : "Picture saved. Add it to your post.");
+  };
+
+  const copyLink = (
+    <button
+      type="button"
+      aria-label="Copy link"
+      title="Copy link"
+      className={round}
+      onClick={async () => {
+        tell("copy");
+        const ok = await copyText(url);
+        setCopied(ok);
+        setNote(ok ? "Link copied." : "Couldn't copy the link.");
+      }}
+    >
+      {copied ? <Check className="h-5 w-5" strokeWidth={2} /> : <Link2 className="h-5 w-5" strokeWidth={2} />}
+    </button>
+  );
+  const hint = phone ? (url ? "Your link gets copied too, ready for a link sticker." : "") : url && !touch ? `Your caption gets typed for you. Press ${PASTE} there to add the picture (on LinkedIn, the caption).` : "";
 
   return (
     <div className={s.share}>
-      <button type="button" className={s.main} onClick={() => void share()}>
+      <button type="button" className={s.main} onClick={() => void share("story")}>
         {phone && (
           <span className="flex gap-1.5">
             <AppLogo app="instagram" />
@@ -299,41 +360,34 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
         {phone ? "Share to your story" : "Save picture"}
       </button>
       <p role="status" className={s.hint}>
-        {file === null ? "Couldn't make the picture. Tap to try again." : note || (phone && url ? "Your link gets copied too, ready for a link sticker." : "")}
+        {file === null ? "Couldn't make the picture. Tap to try again." : note || hint}
       </p>
-      {url && (
+      {phone ? (
         <div className={s.links}>
-          {/* Instagram has no web share link, so this hands over the picture itself — the
-              share sheet on a phone, a download on a computer — never a pretend post. */}
-          <button
-            type="button"
-            aria-label="Save the picture for your Instagram story"
-            title="Instagram"
-            className={round}
-            onClick={() => void share("instagram")}
-          >
-            <AppLogo app="instagram" className="h-5 w-5" />
+          <button type="button" className={s.second} onClick={() => void share("post")}>
+            <span className="flex gap-1.5">
+              <AppLogo app="x" />
+              <AppLogo app="threads" />
+              <AppLogo app="linkedin" />
+            </span>
+            Post with a caption
           </button>
-          {links.map((t) => (
-            <a key={t.id} href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Send your link on ${t.label}`} title={t.label} className={round} onClick={() => tell(t.id)}>
-              <AppLogo app={t.id} className="h-5 w-5" />
-            </a>
-          ))}
-          <button
-            type="button"
-            aria-label="Copy link"
-            title="Copy link"
-            className={round}
-            onClick={async () => {
-              tell("copy");
-              const ok = await copyText(url);
-              setCopied(ok);
-              setNote(ok ? "Link copied." : "Couldn't copy the link.");
-            }}
-          >
-            {copied ? <Check className="h-5 w-5" strokeWidth={2} /> : <Link2 className="h-5 w-5" strokeWidth={2} />}
-          </button>
+          {url && copyLink}
         </div>
+      ) : (
+        url && (
+          <div className={s.links}>
+            <button type="button" aria-label="Save the picture and copy the caption for Instagram" title="Instagram" className={round} onClick={() => void forInstagram()}>
+              <AppLogo app="instagram" className="h-5 w-5" />
+            </button>
+            {links.map((t) => (
+              <a key={t.id} href={t.href} target="_blank" rel="noopener noreferrer" aria-label={`Post on ${t.label}`} title={t.label} className={round} onClick={(e) => void open(e, t)}>
+                <AppLogo app={t.id} className="h-5 w-5" />
+              </a>
+            ))}
+            {copyLink}
+          </div>
+        )
       )}
 
       {holding && (
