@@ -68,7 +68,8 @@ const ACTIONS: PaletteAction[] = [
   { label: "Notebook", hint: "Your notes", href: "/notebook", keywords: "notebook notes vault" },
   { label: "SQL practice", hint: "152 questions with hints", href: "/practice/sql", keywords: "sql database queries practice hackerrank" },
   { label: "Company tests", hint: "What each hiring test looks like", href: "/companies", keywords: "company companies placement hiring test tcs infosys wipro cognizant accenture capgemini deloitte zoho amazon microsoft flipkart" },
-  { label: "Settings", hint: "Profile, LeetCode, notifications", href: "/profile", keywords: "settings profile account leetcode notifications" },
+  { label: "Your profile", hint: "Your year, solves, ratings", href: "/profile", keywords: "profile stats" },
+  { label: "Settings", hint: "LeetCode, notifications, privacy", href: "/settings", keywords: "settings profile account leetcode notifications privacy" },
 ];
 
 const GROUP_LABEL: Record<GroupId, string> = {

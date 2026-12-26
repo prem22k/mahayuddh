@@ -100,7 +100,17 @@ interface Catalogue {
   paths: Record<string, string>;
 }
 
-export interface RewindInput extends Catalogue {
+/** What we have on record of someone. LeetCode's own calendar comes on top. */
+export interface DoneHere {
+  events: RewindEvent[];
+  /** Timed sessions that ended. */
+  sessions: { id: string; endedAt: string }[];
+  /** Questions of other sites, read from the site or marked by hand. */
+  external: { at: string }[];
+  lessonsReadAt: string[];
+}
+
+export interface RewindInput extends Catalogue, DoneHere {
   year: number;
   now: number;
   name: string;
@@ -108,11 +118,7 @@ export interface RewindInput extends Catalogue {
   leetcode: Rewind["leetcode"];
   /** LeetCode's `{ "<unix seconds>": submissions }`, only when `leetcode` is "yes". */
   calendar: Record<string, number> | null;
-  events: RewindEvent[];
-  /** Timed sessions that ended. */
-  sessions: { id: string; endedAt: string }[];
   external: { key: string; difficulty: string | null; at: string }[];
-  lessonsReadAt: string[];
   squad: { id: string; name: string; friends: { name: string; avatar: string | null; events: RewindEvent[] }[] } | null;
 }
 
@@ -193,6 +199,33 @@ function dated(events: RewindEvent[], r: { start: string; last: string }) {
 const add = (days: Record<string, number>, day: string, n = 1) => {
   days[day] = (days[day] ?? 0) + n;
 };
+
+/** LeetCode's calendar on our days. Its keys are UTC midnights: the UTC date is the day they name. */
+export function leetcodeDays(calendar: Record<string, number>, r: { start: string; last: string }): Record<string, number> {
+  const days = Object.entries(calendar).map(([seconds, n]) => [new Date(Number(seconds) * 1000).toISOString().slice(0, 10), n] as const);
+  return Object.fromEntries(days.filter(([day]) => inRange(day, r)));
+}
+
+/**
+ * How many of these things fall on each day of a stretch. The recap and the profile both count days with this.
+ *
+ * `beside`: LeetCode's calendar, when it is counted too. Its day starts at 5:30 in the morning in India,
+ * so what was done here on its questions goes by the same clock. Otherwise one solve at night is two days.
+ */
+export function daysHere(done: DoneHere, r: { start: string; last: string }, beside: Record<string, number> | null): Record<string, number> {
+  const days: Record<string, number> = {};
+  const count = (day: string) => {
+    if (inRange(day, r)) add(days, day);
+  };
+  const questionDay = beside ? (at: string) => new Date(at).toISOString().slice(0, 10) : dayOf;
+  const sessions = done.sessions.filter((s) => inRange(dayOf(s.endedAt), r));
+  const timed = new Set(sessions.map((s) => s.id));
+  for (const s of sessions) count(questionDay(s.endedAt));
+  // A timed session and the event it wrote are one thing done, not two.
+  for (const e of dated(done.events, r)) if ((isSolve(e) || isMiss(e)) && !timed.has(e.battleId ?? "")) count(questionDay(e.at));
+  for (const at of [...done.external.map((x) => x.at), ...done.lessonsReadAt]) count(dayOf(at));
+  return days;
+}
 
 const tally = (map: Map<string, number>, key: string, n = 1) => map.set(key, (map.get(key) ?? 0) + n);
 
@@ -285,22 +318,11 @@ export function buildRewind(input: RewindInput): Rewind {
   const events = dated(input.events, range);
   const thisYear = (at: string) => inRange(dayOf(at), range);
 
-  const days: Record<string, number> = {};
-  const sessions = input.sessions.filter((s) => thisYear(s.endedAt));
-  const timed = new Set(sessions.map((s) => s.id));
-  // A timed session and the event it wrote are one thing done, not two.
-  for (const e of events) if ((isSolve(e) || isMiss(e)) && !timed.has(e.battleId ?? "")) add(days, dayOf(e.at));
-  for (const s of sessions) add(days, dayOf(s.endedAt));
+  const days = daysHere(input, range, input.calendar);
   const external = input.external.filter((x) => thisYear(x.at));
-  for (const x of external) add(days, dayOf(x.at));
   const lessons = input.lessonsReadAt.filter(thisYear);
-  for (const at of lessons) add(days, dayOf(at));
-  for (const [seconds, count] of Object.entries(input.calendar ?? {})) {
-    // LeetCode's keys are UTC midnights: the UTC date is the day they name.
-    const day = new Date(Number(seconds) * 1000).toISOString().slice(0, 10);
-    // The larger, not the sum: our events are often the same submissions.
-    if (inRange(day, range)) days[day] = Math.max(days[day] ?? 0, count);
-  }
+  // The larger, not the sum: our events are often the same submissions.
+  for (const [day, count] of Object.entries(leetcodeDays(input.calendar ?? {}, range))) days[day] = Math.max(days[day] ?? 0, count);
 
   const keys = Object.keys(days).sort();
   const weekdays: Rewind["weekdays"] = [0, 0, 0, 0, 0, 0, 0];

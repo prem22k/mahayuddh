@@ -4,6 +4,7 @@
 // lib/data/profilePublic.ts. This has now bitten twice; the build catches it,
 // but the split is the fix.
 import { createClient } from "@/lib/supabase/client";
+import type { ProfilePart, ProfileRecord } from "@/lib/profileRecord";
 import type { TeacherStats } from "@/lib/reputation";
 import type { Approach, Primer } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
@@ -125,4 +126,29 @@ export async function getPublicTeaching(
     approaches: (approachesRes.data ?? []) as Approach[],
     primers: (primersRes.data ?? []) as Primer[],
   };
+}
+
+/** On a weak signal a request can hang, and the switch would go on showing something that isn't saved. */
+const limit = () => AbortSignal.timeout(15_000);
+
+/** The parts of your page you hide. The column can't be read, so it comes from the page's own read, which tells only the owner. */
+export async function getHiddenParts(userId: string): Promise<ProfilePart[]> {
+  const { data, error } = await createClient().rpc("profile_record", { p_user: userId }).abortSignal(limit());
+  const hidden = (data as ProfileRecord | null)?.hidden;
+  if (error || !hidden) throw new DataError("profile", "Couldn't load what others see on your profile.", { cause: error });
+  return hidden;
+}
+
+/** Shows or hides one part, and answers with the saved list. It reads the list first, so a part hidden on another device stays hidden. */
+export async function showPart(userId: string, part: ProfilePart, shown: boolean): Promise<ProfilePart[]> {
+  const others = (await getHiddenParts(userId)).filter((p) => p !== part);
+  const hidden = shown ? others : [...others, part];
+  const { error, count } = await createClient()
+    .from("profiles")
+    .update({ hidden_parts: hidden }, { count: "exact" })
+    .eq("id", userId)
+    .abortSignal(limit());
+  // No row changed is a save that didn't happen, though the database calls it a success.
+  if (error || count !== 1) throw new DataError("profile", "Couldn't save that. Try again.", { cause: error });
+  return hidden;
 }

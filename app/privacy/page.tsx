@@ -19,8 +19,8 @@ const sections: LegalSection[] = [
       <>
         <ul>
           <li>
-            <strong>Account.</strong> Your email address, username and avatar. Your password is held by our
-            authentication provider as a salted hash; we never see it.
+            <strong>Account.</strong> Your email address, username and avatar, and which parts of your profile page you
+            hide. Your password is held by our authentication provider as a salted hash; we never see it.
           </li>
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review
@@ -93,6 +93,19 @@ const sections: LegalSection[] = [
           can be seen by anyone who gets the link.
         </p>
         <p>
+          Anyone signed in can open your profile page, except people you block. It shows your username, your avatar, when
+          you joined, and your public approaches and lessons. It also shows the days you practised in the last 12 months,
+          how many questions you solved on each site, the patterns you have started and your contest ratings. Those come
+          only from LeetCode, Codeforces and AtCoder accounts you proved are yours. On this page, questions you tick by
+          hand are only shown to you.
+        </p>
+        <p>
+          You can hide the days, the questions, the patterns and the ratings: go to Settings, then Privacy. Your usernames
+          on other sites are not on the page unless you turn them on there. These switches change your profile page and the
+          picture its link shows. A picture that is already in a chat or a post may stay as it was. The leaderboard, your
+          squad and the feed still show your solves and ratings.
+        </p>
+        <p>
           The leaderboard shows other members your username, your points and how many easy, medium and hard questions they
           came from, counted only from solves we can see on LeetCode, Codeforces and AtCoder. It also shows your contest
           rating on each site you connected or checked. Questions you tick by hand are never counted there. If you add your
@@ -158,7 +171,7 @@ const sections: LegalSection[] = [
           Under India&rsquo;s Digital Personal Data Protection Act, 2023, you can ask us for a summary of the data we
           hold about you, ask us to correct or delete it, withdraw your consent, and nominate someone to act for you.
           You can edit your profile, change the visibility of your notes and approaches, and delete your own posts
-          and notes yourself. To delete your account, go to Profile, then Account, then Delete account; it takes
+          and notes yourself. To delete your account, go to Settings, then Account, then Delete account; it takes
           effect immediately. If you can&rsquo;t sign in, email {mail} from your account&rsquo;s address and we
           reply within 30 days.
         </p>

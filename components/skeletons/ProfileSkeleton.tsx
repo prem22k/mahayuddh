@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 import { LoadingStatus, Repeat, SkeletonLine } from "./parts";
 
 /**
- * Profile & settings (/profile) while auth resolves. Shared by
- * app/profile/loading.tsx and the page: the title, the contents list and the
- * ruled rows of the first tab.
+ * Settings (/settings) while auth resolves. Shared by app/settings/loading.tsx
+ * and the page: the title, the contents list and the ruled rows of the first
+ * tab.
  */
 
 function Row() {
@@ -33,8 +33,8 @@ export function ProfileSquadsSkeleton() {
 export function ProfileSkeleton() {
   return (
     <div className="mx-auto max-w-[1040px] pb-8 md:pb-16">
-      <LoadingStatus label="Loading your profile" />
-      <SkeletonLine className="h-[34px] md:h-[41px]" bar="h-7" width="w-72 max-w-full" />
+      <LoadingStatus label="Loading your settings" />
+      <SkeletonLine className="h-[34px] md:h-[41px]" bar="h-7" width="w-32" />
       <div className="mt-5 rounded-lg border border-hairline-strong bg-surface shadow-lifted lg:grid lg:grid-cols-[232px_minmax(0,1fr)]" aria-hidden>
         <div className="flex gap-2 overflow-hidden border-b border-hairline px-4 py-2 sm:px-8 lg:flex-col lg:rounded-l-lg lg:border-b-0 lg:border-r lg:border-hairline-strong lg:bg-surface-raised lg:py-6 lg:pl-4 lg:pr-4">
           <Repeat count={5}>{(i) => <Skeleton key={i} className="h-11 w-24 shrink-0 rounded-md lg:w-full" />}</Repeat>

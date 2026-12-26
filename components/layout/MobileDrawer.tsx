@@ -63,9 +63,7 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
             <Avatar name={displayName} src={profile?.avatar_url} size="lg" />
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-semibold text-text-primary">{displayName}</span>
-              <span className="block truncate text-sm text-text-secondary">
-                @{profile?.username ?? displayName}
-              </span>
+              <span className="block text-sm text-text-secondary">Your profile</span>
             </span>
           </Link>
           {squadName && (
@@ -145,7 +143,7 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className={cn(ruled, "border-t border-hairline-strong pb-[env(safe-area-inset-bottom)]")}>
-        <Link href="/profile" onClick={onClose} className={row}>
+        <Link href="/settings" onClick={onClose} className={row}>
           Settings
         </Link>
         <button type="button" onClick={() => signOut()} className={cn(row, "w-full")}>

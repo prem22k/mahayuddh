@@ -37,6 +37,7 @@ const SECTION_NAMES: Record<string, string> = {
   stuck: "Stuck requests",
   approach: "Approach",
   profile: "Profile",
+  settings: "Settings",
   validation: "Quality gates",
   welcome: "Welcome",
   notifications: "Notifications",

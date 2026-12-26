@@ -846,7 +846,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               I&apos;m stuck
             </button>
             {(!verificationNotice.linked || verificationNotice.needsVerify) && (
-              <Link href="/profile#leetcode" className={noteLink}>
+              <Link href="/settings#leetcode" className={noteLink}>
                 {verificationNotice.needsVerify ? "Confirm LeetCode" : "Connect LeetCode"}
               </Link>
             )}

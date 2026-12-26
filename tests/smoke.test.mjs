@@ -2868,8 +2868,8 @@ describe("points words", () => {
     assert.equal(you({ window: "last_week" }).note, "So far this week you have none.");
   });
   it("asks for a check before a connection, and a connection before solving", () => {
-    assert.equal(you({ unchecked: true, connected: false }).action.href, "/profile#leetcode");
-    assert.equal(you({ connected: false }).action.href, "/profile?tab=practice");
+    assert.equal(you({ unchecked: true, connected: false }).action.href, "/settings#leetcode");
+    assert.equal(you({ connected: false }).action.href, "/settings?tab=practice");
     assert.equal(you({}).action.href, "/practice");
   });
   it("lists counts hardest first and leaves out zeros", () => {

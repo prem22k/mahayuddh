@@ -328,7 +328,7 @@ export function FirstRunTour() {
     return () => document.removeEventListener("keydown", onKey, true);
   }, [running, close, go]);
 
-  // "Replay the tour" (profile): refresh the cleared flag, then go home.
+  // "Replay the tour" (settings): refresh the cleared flag, then go home.
   const refreshRef = useRef(refreshProfile);
   useEffect(() => {
     refreshRef.current = refreshProfile;

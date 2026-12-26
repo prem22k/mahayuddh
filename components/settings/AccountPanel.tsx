@@ -257,7 +257,7 @@ export function AccountPanel() {
                   // Not useAuth().signOut: it navigates to /login itself and
                   // would race this redirect, losing ?next.
                   await createClient().auth.signOut().catch(() => {});
-                  window.location.assign(`/login?next=${encodeURIComponent("/profile?delete=1")}`);
+                  window.location.assign(`/login?next=${encodeURIComponent("/settings?delete=1")}`);
                 }}
                 className="min-h-[44px]"
               >
