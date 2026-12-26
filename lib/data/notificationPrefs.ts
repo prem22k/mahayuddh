@@ -7,7 +7,7 @@ export type { NotificationPrefs };
 /**
  * Server-side notification preferences (own rows only, RLS).
  *
- * No row means "never set": every key reads as true. The profile page keeps
+ * No row means "never set": every key reads as true. The settings page keeps
  * localStorage as an offline fallback, but this module is the source of truth
  * whenever the server answers.
  */

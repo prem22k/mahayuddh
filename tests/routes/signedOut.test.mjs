@@ -10,7 +10,7 @@ it("opens exactly the signed-out list", () => {
   ];
   const closed = [
     "/", "/home", "/learn", "/learn/start", "/learn/basics", "/primers/two-pointers", "/practice", "/practice/sql",
-    "/practice/two-sum", "/u/a", "/a/x", "/b/x", "/c/x", "/squad/join/ABCDEFGH", "/squad/x/recaps/y", "/squad/x/seasons/y",
+    "/practice/two-sum", "/profile", "/settings", "/u/a", "/a/x", "/b/x", "/c/x", "/squad/join/ABCDEFGH", "/squad/x/recaps/y", "/squad/x/seasons/y",
     "/welcome/x", "/privacy/x", "/welcomex", "/offline/x", "/u/opengraph-image-fan",
   ];
   for (const p of open) assert.equal(isPublicSharePath(p), true, p);
@@ -59,7 +59,7 @@ it("names a real lesson and SQL set by their own titles", async () => {
 
 it("says nothing for home, invites, unknown and hostile input", () => {
   const nothing = [
-    null, "", "/home", "/nope", "/squad/join/ABCDEFGH", "/practice/review", "/primers/nope", "/learn/nope", "/learn/basics/nope",
+    null, "", "/home", "/profile", "/settings", "/nope", "/squad/join/ABCDEFGH", "/practice/review", "/primers/nope", "/learn/nope", "/learn/basics/nope",
     "//evil.com", "https://evil.com/learn", "/\\evil.com", "/learn/<script>", "/u/<script>", "/u/%E0%A4%A", "/u/%2e%2e",
     "/practice/<b>", `/u/${"a".repeat(400)}`, `/practice/${"a".repeat(400)}`,
   ];

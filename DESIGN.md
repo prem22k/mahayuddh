@@ -600,7 +600,8 @@ at 1024px with the sidebar collapsed to icons.
   that the open section's tab cuts through. From top to bottom: the wordmark;
   a search button showing "Search" and ⌘K; the menu; a quiet "Sheets"
   group listing pinned roadmaps; and pinned to the bottom, the user card
-  (avatar, name, @handle, squad name, streak chip).
+  (avatar, name, @handle, squad name, streak chip), which opens your profile,
+  with Settings and Sign out under it.
 - **Menu**: Home, then three groups with quiet labels: Practise (Learn,
   Practice, Companies), Friends (Squad, Feed, Challenges, Leaderboard) and You
   (Profile, Notebook, Rewind). `components/layout/Sidebar.tsx` holds the list;
@@ -999,13 +1000,36 @@ pages on a laptop, one on a phone).
   hides it; then it's a row in "Waiting on you". Nothing else on Home may look
   like this.
 
+### Profile
+
+`/profile` is your own page. `/u/[username]` is the same sheet the way others
+get it. It reads like a page of a class register, at most about three phone
+screens long.
+
+- **The register.** A row for each month and a column for each day, a heavier
+  line every fifth day, and the total over a double line. A filled box was
+  checked with the site. An outlined one comes from your own marks, and only
+  you see it. The shape tells them apart, not the colour. The boxes start on
+  the day someone joined, or on their first mark if a site shows an earlier
+  one. On your own page today's box is `primary-tint` until it has a mark.
+- **What it may say.** To others, only what a site has shown us. No points,
+  ranks or levels. A part with nothing in it is left out for them; for you it
+  says how to fill it.
+- **Hidden parts.** You read "Only you see this." under the heading. Others
+  aren't told that anything is hidden.
+- **Its gold action.** "Share" when others would find something, otherwise
+  "Connect a site". Someone else's page has none.
+- **The book.** `CoverSlot` keeps 120×180px beside the name for the reader's
+  cover.
+
 ### Shared pictures
 
 Link previews (1200×630) and the rewind's picture (1080×1920 or 1080×1350) are
 pages of the same notebook: ruled paper, a printed sentence, what the person
 did filled in by pen, the mark and the site's address in print. The rewind's
 picture holds only the person's own facts, never a friend's name, and is sent
-to nobody but them. Names the drawing library can't spell are left out.
+to nobody but them. Names the drawing library can't spell are left out. A
+profile's picture has the register under its sentence, with checked days only.
 
 ### Browser details
 

@@ -64,8 +64,8 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 | `/challenges`, `/c/[id]` | 1v1 challenges inbox and public deep link |
 | `/squad`, `/squad/join/[code]`, `/squad/[id]/...` | Squad hub, invites, wall, recaps, seasons |
 | `/feed`, `/leaderboard`, `/notebook` | Activity feed, standings with snapshots, notebook + vault |
-| `/sheets/[slug]`, `/stuck`, `/profile` | Roadmaps, tiered peer help, settings |
-| `/b/[id]`, `/u/[username]` | Shareable proof cards, public portfolios |
+| `/sheets/[slug]`, `/stuck`, `/settings` | Roadmaps, tiered peer help, settings |
+| `/b/[id]`, `/profile`, `/u/[username]` | Shareable proof cards, your profile, and how others see it |
 | `/welcome`, `/login`, `/offline` | Landing, auth (+password recovery), offline hub |
 
 `/` → `/home`, `/suggestions` → `/challenges`, `/vault` → `/notebook?tab=vault`

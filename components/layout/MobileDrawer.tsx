@@ -145,7 +145,7 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className={cn(ruled, "border-t border-hairline-strong pb-[env(safe-area-inset-bottom)]")}>
-        <Link href="/profile" onClick={onClose} className={row}>
+        <Link href="/settings" onClick={onClose} className={row}>
           Settings
         </Link>
         <button type="button" onClick={() => signOut()} className={cn(row, "w-full")}>

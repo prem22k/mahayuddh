@@ -94,7 +94,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "you",
     title: "You",
-    body: "Your streak, your stats and your LeetCode connection, one click away.",
+    body: "Click your name for your profile: your year, your solves and your patterns. Settings, with your LeetCode connection, is under it.",
     targets: [
       { selector: '[data-tour="you-card"]', placement: "right" },
       {
