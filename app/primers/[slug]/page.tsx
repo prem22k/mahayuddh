@@ -314,15 +314,7 @@ export default function PrimerPage() {
   );
 
   return (
-    // Signed out there's no app shell, so no gutter: frame the page the way
-    // the other public pages (/c/[id]) do, or text runs to the phone's edge.
-    <div
-      className={cn(
-        "mx-auto lg:grid lg:justify-center",
-        "max-w-[1040px] lg:grid-cols-[minmax(0,776px)_208px] lg:gap-10",
-        !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10"
-      )}
-    >
+    <div className="mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10">
       <article className="flex min-w-0 flex-col gap-6">
         <Suspense fallback={null}>
           <TrackVisit artifact={`primer:${primer.slug}`} />
@@ -361,7 +353,7 @@ export default function PrimerPage() {
                     void invalidate("my-notes");
                     setTimeout(() => setCopyMsg(null), 4000);
                   } catch {
-                    setCopyMsg("Log in to copy this lesson");
+                    setCopyMsg("Couldn't copy. Try again");
                   }
                 }}
               >
@@ -482,14 +474,7 @@ export default function PrimerPage() {
         )}
 
         <footer ref={endRef} className="text-[15px] leading-6 text-text-secondary">
-          {!user ? (
-            <p>
-              <Link href={`/login?next=${encodeURIComponent(`/primers/${primer.slug}`)}`} className="font-semibold text-pattern underline-offset-[3px] hover:underline">
-                Log in
-              </Link>{" "}
-              to keep track of what you&apos;ve read.
-            </p>
-          ) : isRead ? (
+          {isRead ? (
             <p className="inline-flex items-center gap-1.5 font-semibold text-verified">
               <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden />
               You&apos;ve read this lesson.

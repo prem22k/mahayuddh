@@ -1,12 +1,37 @@
+import type { Metadata } from "next";
 import LoginClient from "./LoginClient";
 import { enabledOAuthProviders } from "@/lib/auth/providers";
+import { door, previewImage } from "@/lib/door";
+
+type Props = { searchParams: Promise<{ next?: string | string[] }> };
+
+const nextOf = async (searchParams: Props["searchParams"]) => {
+  const { next } = await searchParams;
+  return typeof next === "string" ? next : null;
+};
+
+// Preview scrapers follow a share link's redirect to here, so this page has to
+// carry that link's title and picture.
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const next = await nextOf(searchParams);
+  const image = previewImage(next);
+  if (!image) return {};
+  const name = door(next)?.title ?? "a squad invite";
+  const title = name.charAt(0).toUpperCase() + name.slice(1);
+  return {
+    title,
+    openGraph: { title, type: "website", siteName: "Mahayuddh", images: [image] },
+    twitter: { card: "summary_large_image", title, images: [image] },
+  };
+}
 
 /**
- * Server half of /login: asks Supabase which social providers are switched on
- * (cached five minutes) so the page renders with exactly those buttons, with
- * no layout jump and no button for a provider that would fail.
+ * Server half of /login: names what the visitor came for, and asks Supabase
+ * which social providers are switched on (cached five minutes) so the page
+ * renders with exactly those buttons, with no layout jump and no button for a
+ * provider that would fail.
  */
-export default async function LoginPage() {
-  const providers = await enabledOAuthProviders();
-  return <LoginClient providers={providers} />;
+export default async function LoginPage({ searchParams }: Props) {
+  const [providers, next] = await Promise.all([enabledOAuthProviders(), nextOf(searchParams)]);
+  return <LoginClient providers={providers} door={door(next)} />;
 }

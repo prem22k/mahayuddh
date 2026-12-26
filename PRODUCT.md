@@ -24,9 +24,10 @@
   **Learn → Battle → Prove → Explain → Challenge → Compare → Improve → Return.**
 - What it teaches (Learn): "Code from zero" (programming, speed, the STL and its
   Java and Python equivalents), 23 patterns at Beginner, Intermediate and Advanced,
-  and "SQL from zero" with queries that run on the page. Courses are readable
-  without an account. Rules for the writing: content/primers/WRITING.md and
-  content/learn/WRITING.md.
+  and "SQL from zero" with queries that run on the page. Seeing any of it needs
+  a free account (owner's decision, 2026-12-26): signed out, only the landing
+  page, sign in, privacy and terms open. Rules for the writing:
+  content/primers/WRITING.md and content/learn/WRITING.md.
 - Core loops: the Battle Loop (daily pick → timed solve → proof → revision),
   the Squad Loop (formation → shared goals → challenges → streaks), the
   Knowledge Loop (approaches, lessons, notebook), the Community Loop (feed,

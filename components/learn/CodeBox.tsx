@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Play, RotateCcw } from "lucide-react";
-import { useAuth } from "@/components/providers/AuthProvider";
 import { runButton } from "@/components/learn/SqlBlocks";
 import { LangTabs, LANGS, useCodeLang } from "@/components/primers/CodeTabs";
 import { createClient } from "@/lib/supabase/client";
@@ -40,7 +38,6 @@ export function CodeBox({ answer, output, heading }: { answer: PrimerCode; outpu
 function Box({ lang, starter, output, name: box }: { lang: PrimerCodeLang; starter: string; output: string; name: string }) {
   const id = useId();
   const path = usePathname();
-  const { user, loading } = useAuth();
   const saved = `mahayuddh_code:${path}:${lang}${box}`;
   const [text, setText] = useState(() => {
     try {
@@ -52,7 +49,6 @@ function Box({ lang, starter, output, name: box }: { lang: PrimerCodeLang; start
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CodeRun | { problem: string } | null>(null);
   const name = LANGS.find((l) => l.id === lang)!.label;
-  const needsLogin = lang !== "python" && !user && !loading;
 
   const change = (next: string) => {
     setText(next);
@@ -66,7 +62,7 @@ function Box({ lang, starter, output, name: box }: { lang: PrimerCodeLang; start
   };
 
   const check = async () => {
-    if (busy || needsLogin || !text.trim()) return;
+    if (busy || !text.trim()) return;
     setBusy(true);
     setResult(null);
     try {
@@ -106,32 +102,23 @@ function Box({ lang, starter, output, name: box }: { lang: PrimerCodeLang; start
         placeholder={lang === "python" ? "Write your program here" : undefined}
         className="block w-full resize-y overflow-x-auto rounded-md border border-hairline-strong bg-well px-4 py-3 font-mono text-base leading-6 text-text-primary placeholder:text-text-secondary focus:border-pattern md:text-[15px]"
       />
-      {needsLogin ? (
-        <p className="text-[15px] leading-6 text-text-primary">
-          <Link href={`/login?next=${encodeURIComponent(path)}`} className="font-semibold text-pattern underline underline-offset-[3px]">
-            Log in to run {name}
-          </Link>
-          . What you typed stays here. Python runs without an account.
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void check()} disabled={busy || !text.trim()} className={runButton}>
-            <Play className="h-4 w-4" strokeWidth={2} aria-hidden />
-            {busy ? "Running…" : "Check my program"}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void check()} disabled={busy || !text.trim()} className={runButton}>
+          <Play className="h-4 w-4" strokeWidth={2} aria-hidden />
+          {busy ? "Running…" : "Check my program"}
+        </button>
+        {text !== starter && !busy && (
+          <button
+            type="button"
+            onClick={() => change(starter)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-sm font-medium leading-5 text-text-secondary transition-colors hover:text-text-primary md:h-10 md:min-h-0"
+          >
+            <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            Start again
           </button>
-          {text !== starter && !busy && (
-            <button
-              type="button"
-              onClick={() => change(starter)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-sm font-medium leading-5 text-text-secondary transition-colors hover:text-text-primary md:h-10 md:min-h-0"
-            >
-              <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              Start again
-            </button>
-          )}
-          {busy && <SlowNote python={lang === "python"} />}
-        </div>
-      )}
+        )}
+        {busy && <SlowNote python={lang === "python"} />}
+      </div>
       <div aria-live="polite" className="flex flex-col gap-3">
         {result && ("problem" in result ? <p className="text-[15px] leading-6 text-text-primary">{result.problem}</p> : <Verdict run={result} output={output} />)}
       </div>

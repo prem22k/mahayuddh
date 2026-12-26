@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { OWN_PROFILE_COLUMNS } from "@/lib/data/profiles";
 import { Profile } from "@/types/database";
 import { DataCacheProvider } from "@/lib/cache/query";
+import { rememberSignedInHere } from "@/lib/signedInHere";
 import posthog from "posthog-js";
 
 /** Same user, same object: consumers keyed on `user` must not re-run on a token refresh. */
@@ -47,6 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // tab regains focus and TOKEN_REFRESHED every hour; neither is a new user,
   // and re-fetching the profile on them made every open page reload its data.
   const profileOwner = useRef<string | null>(null);
+
+  // The login page opens on Sign in for a device that has had a session.
+  useEffect(() => {
+    if (user) rememberSignedInHere();
+  }, [user]);
 
   const fetchProfile = useCallback(
     async (userId: string, currentUser?: User | null, currentSession?: Session | null) => {

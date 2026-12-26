@@ -627,8 +627,7 @@ at 1024px with the sidebar collapsed to icons.
 list from 1024px (1040px together). Course pages and SQL practice are one
 1040px sheet laid out as an open book. The language picker is a single 776px
 column of sheets. The solve dock is hidden on all of them unless a battle is
-running. Signed out, these pages add their own 16px (24px
-from 768px) gutter.
+running.
 
 **Composition pattern: page and side page.** A sheet with a wide main column
 and a narrow `surface-raised` side page. On mobile the side page stacks below.
@@ -826,7 +825,7 @@ what is waiting on you, and below a line, what is up next and the squad feed.
   the language tabs, a mono editor on `well` that starts with the frame every
   program needs, and a gold "Check my program". It answers "Right." or "Not
   yet." and why, then what the program printed or the error message, and names
-  the line to look at. Python runs in the browser. C++ and Java need a login.
+  the line to look at. Python runs in the browser; C++ and Java run on our server.
 - **Solved on another site.** A lifted sheet: the form on the left, the dated
   list on the right (stacked below 1024px). Never marked verified.
 
@@ -922,6 +921,18 @@ Rows are ruled lines on a sheet, not boxes.
 - **Highlighter stroke.** One gold stroke is drawn behind "from zero" when the
   landing page loads. It is that page's only motion, and with reduced motion it
   is simply there.
+
+### Sign in and join
+
+- **The only way in.** Every page but the landing page, privacy and terms
+  needs an account, so a signed-out visitor to any other page lands here.
+- **The door says what is behind it.** Under the wordmark, one line names what
+  they came for ("You're opening Binary Search. It's free, you just need an
+  account.", the name in ink, semibold). Otherwise it reads "Learn DSA from
+  zero, with your friends." A squad invite shows its own banner instead.
+- **The right tab first.** `?mode=` wins, an invite opens Create account, and
+  so does a shared page on a device that has never signed in. Otherwise Sign
+  in. The tab is right in the first paint, and signing in lands on that page.
 
 ### Browser details
 

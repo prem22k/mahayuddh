@@ -6,9 +6,15 @@ import { LoadingStatus, Repeat, SkeletonLine } from "./parts";
  * The account sheet while it hydrates or checks a link (/login,
  * /auth/update-password): heading, two fields and the button.
  */
-export function AuthSkeleton({ label = "Loading sign in" }: { label?: string }) {
+export function AuthSkeleton({
+  label = "Loading sign in",
+  intro = <SkeletonLine className="mt-1 h-6 justify-center" bar="h-3.5" width="w-56" />,
+}: {
+  label?: string;
+  intro?: React.ReactNode;
+}) {
   return (
-    <AuthFrame intro={<SkeletonLine className="mt-1 h-6 justify-center" bar="h-3.5" width="w-56" />}>
+    <AuthFrame intro={intro}>
       <LoadingStatus label={label} />
       <AuthCard>
         <div aria-hidden>

@@ -49,7 +49,7 @@
     "test:cache": "node --no-warnings --test tests/cache/keys.test.mjs",
     "test:notifications": "node --no-warnings --experimental-strip-types --test tests/notifications/preferences.test.mjs",
     "test:primers": "node --no-warnings --experimental-strip-types --test tests/primers/levels.test.mjs tests/primers/guides.test.mjs tests/learn/lessons.test.mjs tests/learn/newCoder.test.mjs tests/learn/codeCheck.test.mjs tests/learn/hackerrank.test.mjs tests/practice/platforms.test.mjs tests/questions/questions.test.mjs",
-    "test:routes": "node --no-warnings --test tests/routes/appRoutes.test.mjs",
+    "test:routes": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs --test tests/routes/appRoutes.test.mjs tests/routes/signedOut.test.mjs",
     "test:auth": "node --no-warnings --test tests/auth/emailLinkSession.test.mjs",
     "test:posthog": "node --no-warnings --test tests/posthog/scrub.test.mjs"
   },

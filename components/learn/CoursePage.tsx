@@ -9,13 +9,12 @@ import { useNewCoder } from "@/components/learn/useNewCoder";
 import { folderTab } from "@/components/primers/LevelTabs";
 import type { LearnOutline } from "@/lib/learn";
 import { lessonHref, PATTERNS, readCourse, saveCourse } from "@/lib/learnProgress";
-import { cn } from "@/lib/utils";
 
 const never = () => () => {};
 
 /** One course at a time, with the others a tab away. Without a slug it opens the course last read on this device. */
 export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: string }) {
-  const { user, isDone } = useLearnProgress();
+  const { isDone } = useLearnProgress();
   const last = useSyncExternalStore(never, readCourse, () => null);
   const { answer } = useNewCoder();
   // A look at one pattern shouldn't make Learn open past the beginning.
@@ -36,9 +35,9 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
   const numbers = new Map(lessonsOf(course).map((l, i) => [l.slug, i + 1]));
 
   return (
-    <div className={cn("mx-auto max-w-[1040px]", !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10")}>
-      {/* The app's top bar already says Learn; signed out there's no top bar. */}
-      <h1 className={user ? "sr-only" : "type-display-md mb-5 text-text-primary"}>Learn</h1>
+    <div className="mx-auto max-w-[1040px]">
+      {/* The app's top bar already says Learn. */}
+      <h1 className="sr-only">Learn</h1>
 
       <nav aria-label="Courses" className="relative z-10 -mb-px flex items-end gap-1 md:gap-1.5 md:pl-6">
         {courses.map((c) => {
@@ -47,7 +46,7 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
             <Link key={c.slug} href={`/learn/${c.slug}`} aria-current={on ? "page" : undefined} className={folderTab(on)}>
               <span className="text-sm font-semibold leading-[18px] md:text-[15px] md:leading-5">{c.title}</span>
               <span className="text-xs leading-4 text-text-secondary tnum">
-                {user ? `${doneIn(c)} of ${lessonsOf(c).length} done` : `${lessonsOf(c).length} lessons`}
+                {doneIn(c)} of {lessonsOf(c).length} done
               </span>
             </Link>
           );
@@ -73,7 +72,7 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
           start={start}
           chapters={course.parts.map((p) => ({
             title: p.title,
-            done: user ? p.lessons.filter((l) => isDone(course.slug, l.slug)).length : null,
+            done: p.lessons.filter((l) => isDone(course.slug, l.slug)).length,
             total: p.lessons.length,
             body: (
               <>

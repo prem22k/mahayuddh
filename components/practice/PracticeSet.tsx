@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { SiteActions, siteLink } from "@/components/practice/SiteActions";
+import { SiteActions } from "@/components/practice/SiteActions";
 import { BeforeThis } from "@/components/learn/BeforeThis";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { InlineText } from "@/components/notebook/RichText";
@@ -36,7 +36,7 @@ const LEVELS = [
 /** One pattern or SQL group: how it works on top, then its questions, each with hints that open one at a time. */
 export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNav[] }) {
   const sql = set.kind === "sql";
-  const { user, ready, solved, countSolved, glyph } = useMyStatuses({ marked: sql });
+  const { ready, solved, countSolved, glyph } = useMyStatuses({ marked: sql });
   const { guide } = set;
   const all = set.groups.flatMap((g) => g.questions);
   const next = ready ? all.find((q) => !solved(q.slug)) : all[0];
@@ -53,12 +53,7 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
   }, []);
 
   return (
-    <div
-      className={cn(
-        "mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10",
-        !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10"
-      )}
-    >
+    <div className="mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10">
       <article className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-col gap-3">
           <Crumbs trail={sql ? [["Practice", "/practice"], ["SQL", "/practice/sql"]] : [["Practice", "/practice"]]} />
@@ -157,7 +152,7 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
               </section>
             ))}
           </div>
-          {!sql && user && <MoreQuestions pattern={set.slug} />}
+          {!sql && <MoreQuestions pattern={set.slug} />}
         </div>
 
         {after && (
@@ -170,14 +165,6 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
               <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
             </Link>
           </div>
-        )}
-        {!user && (
-          <p className="text-sm leading-5 text-text-secondary sm:text-right">
-            <Link href={`/login?next=${encodeURIComponent(`/practice/${set.kind}/${set.slug}`)}`} className="font-medium underline underline-offset-[3px] hover:text-text-primary">
-              Log in
-            </Link>{" "}
-            to keep track of what you&apos;ve solved.
-          </p>
         )}
       </article>
 
@@ -265,7 +252,6 @@ function Question({
   glyph: React.ComponentProps<typeof StatusGlyph>["status"] | null;
   next: boolean;
 }) {
-  const { user } = useMyStatuses();
   const { startSolving, activeProblem } = useSolving();
   const url = q.hackerRank ?? `https://leetcode.com/problems/${q.slug}/`;
   const running = activeProblem?.slug === q.slug;
@@ -291,9 +277,9 @@ function Question({
           <InlineText text={guide.about} />
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {user && q.hackerRank !== undefined ? (
+          {q.hackerRank !== undefined ? (
             <SiteActions q={{ site: "hackerrank", slug: q.slug, title: q.title, url: q.hackerRank, difficulty: q.difficulty }} />
-          ) : user && q.hackerRank === undefined ? (
+          ) : (
             <>
               <Button onClick={() => start(q.number)} disabled={running} className="h-11 md:h-10">
                 {running ? "Timer is running" : "Solve it on LeetCode"}
@@ -302,15 +288,6 @@ function Question({
                 Notes and squad answers
               </Link>
             </>
-          ) : (
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={siteLink}
-            >
-              Solve it on {q.hackerRank ? "HackerRank" : "LeetCode"}
-            </a>
           )}
         </div>
         <div className="flex flex-col gap-2">

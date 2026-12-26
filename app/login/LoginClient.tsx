@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -18,7 +18,9 @@ import {
   authInputCls,
   authLabelCls,
 } from "@/components/auth/AuthChrome";
-import { track, peekSource } from "@/lib/analytics";
+import { track, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
+import type { Door } from "@/lib/door";
+import { hasSignedInHere } from "@/lib/signedInHere";
 import { safeNext } from "@/lib/safeNext";
 import {
   finishSignup,
@@ -32,20 +34,30 @@ import { SocialSignIn, providerLabel } from "@/components/auth/SocialSignIn";
 import { cn } from "@/lib/utils";
 import { SwitchTabs } from "@/components/ui/Paper";
 
+const noStore = () => () => {};
+
 /**
- * Suspense wrapper: LoginForm reads ?next= via useSearchParams, which opts the
- * subtree into client rendering. Without this boundary `next build` cannot
- * prerender /login.
+ * The form is drawn only in the browser: which tab opens depends on this
+ * device, and it has to be right in the first paint.
  */
-export default function LoginClient({ providers }: { providers: OAuthProviderId[] }) {
+export default function LoginClient({ providers, door }: { providers: OAuthProviderId[]; door: Door | null }) {
+  const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
+  const intro = door ? (
+    <p className="mt-1 break-words text-[15px] leading-6 text-text-secondary">
+      You&apos;re opening <strong className="font-semibold text-text-primary">{door.title}</strong>. {door.line}
+    </p>
+  ) : (
+    <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
+  );
+  const skeleton = <AuthSkeleton intro={intro} />;
   return (
-    <Suspense fallback={<AuthSkeleton />}>
-      <LoginForm providers={providers} />
+    <Suspense fallback={skeleton}>
+      {inBrowser ? <LoginForm providers={providers} intro={intro} hasDoor={!!door} /> : skeleton}
     </Suspense>
   );
 }
 
-function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
+function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]; intro: React.ReactNode; hasDoor: boolean }) {
   const supabase = createClient();
   const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -63,11 +75,13 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
   // "Joining <squad>"); sign-in still continues to the invite page to confirm.
   const inviteCode = useMemo(() => inviteCodeFrom(nextPath), [nextPath]);
 
-  // Invite arrivals land on Join (02 spec default), as does every "Start solo"
-  // / "Join" link that says ?mode=signup; everyone else on Sign in.
-  const [mode, setMode] = useState<"signin" | "signup">(
-    inviteCode || searchParams.get("mode") === "signup" ? "signup" : "signin"
-  );
+  // ?mode= wins, then an invite means Create account. Otherwise someone sent
+  // here from a page, on a device that has never signed in, is new.
+  const [mode, setMode] = useState<"signin" | "signup">(() => {
+    const asked = searchParams.get("mode");
+    if (asked === "signin" || asked === "signup") return asked;
+    return inviteCode || (searchParams.get("next") && !hasSignedInHere()) ? "signup" : "signin";
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -87,10 +101,10 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
   const [, forceTick] = useState(0);
 
   // The invited squad's public card — the same one /squad/join/[code] shows a
-  // logged-out visitor (name, member count, first few members). Deliberately
-  // fetched WITHOUT ?ref=: the invite page already counted this open, and a
-  // second count would double every referral that converts. A failed lookup
-  // just leaves the banner on the bare code.
+  // logged-out visitor (name, member count, first few members). ?ref= goes
+  // along so a referral link's open is counted: a signed-out visitor never
+  // reaches the invite page. A failed lookup just leaves the banner on the bare
+  // code.
   const [invite, setInvite] = useState<{
     name: string;
     memberCount: number;
@@ -99,7 +113,9 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
   useEffect(() => {
     if (!inviteCode) return;
     let cancelled = false;
-    fetch(`/api/squads/preview/${inviteCode}`)
+    const ref = new URL(nextPath, window.location.origin).searchParams.get("ref");
+    track("invite_opened", { invite_code: inviteCode, referred: Boolean(ref) });
+    fetch(`/api/squads/preview/${inviteCode}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (cancelled || !json?.squad?.name) return;
@@ -118,7 +134,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
     return () => {
       cancelled = true;
     };
-  }, [inviteCode]);
+  }, [inviteCode, nextPath]);
 
   /**
    * Login abuse friction (control 17).
@@ -204,9 +220,14 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
   // joining by invite already has a squad to land in, so they skip it.
   const choices = { inviteCode, answeredJoinForm: Boolean(inviteCode) };
 
-  // Where this visit came from, if a shared artifact sent it (§56 Loop B).
-  // Peeked for display, consumed at signup so one visit is credited once.
-  const source = useMemo(() => peekSource(), []);
+  // A share link's ?via= arrives inside ?next= (the page itself is behind the
+  // login), so it is remembered here and consumed at signup (§56 Loop B).
+  useEffect(() => {
+    const via = new URL(nextPath, window.location.origin).searchParams.get("via");
+    if (!via || !isValidSlug(via) || peekSource() === via) return;
+    rememberSource(via);
+    track("invite_opened", { via, artifact: via });
+  }, [nextPath]);
 
   // Fire the deep-link signup event the plan asks for (Step 2/Step 26 Loop A),
   // plus the Loop B attribution when a share link sent the visitor here.
@@ -510,12 +531,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
 
   return (
     <AuthFrame
-      intro={
-        <>
-          <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
-          {source && <p className="text-sm text-text-tertiary">You arrived from {source}</p>}
-        </>
-      }
+      intro={intro}
     >
       {tabbed && (
         <SwitchTabs
@@ -706,7 +722,7 @@ function LoginForm({ providers }: { providers: OAuthProviderId[] }) {
         )}
       </AuthCard>
 
-      {joining && !confirmEmail && <p className="mt-4 text-center text-sm leading-5 text-text-secondary">It&apos;s free. You don&apos;t need a LeetCode account.</p>}
+      {joining && !confirmEmail && <p className="mt-4 text-center text-sm leading-5 text-text-secondary">{hasDoor ? "" : "It's free. "}You don&apos;t need a LeetCode account.</p>}
     </AuthFrame>
   );
 }
