@@ -459,11 +459,12 @@ problem you failed), Squad, Streak, Proof, Approach, Pattern, Primer,
 Notebook, and Sheet. Never use jargon written to sound impressive; the
 banned list is under Do's and Don'ts.
 
-**The landing page is the same book.** It opens on a spread: what Mahayuddh
-is on the left page, a real lesson to try on the right, under the
-Beginner, Intermediate and Advanced folder tabs. Every piece on it works: the
-figure steps, the hints open, the SQL runs. Nothing there is a picture of the
-product.
+**The landing page is a book the visitor owns.** It is called "How I Learned to
+Code", and it is by whoever is reading. It stands in a gap on a shelf of
+friends' books, takes their name on its spine, comes out, opens, and page 1 is
+their first line of code. Every page after that is a piece of the product that
+works: the figure steps, the hints open, the SQL runs. The same book is beside
+the sign-up form and on their profile (`components/book/Portrait.tsx`).
 
 ## Colors
 
@@ -952,12 +953,16 @@ Rows are ruled lines on a sheet, not boxes.
 
 ### Landing page
 
-- **Example label.** Demo people and squads on the landing page are labelled
-  "Example squad". The page makes no claims about real users, counts, or
-  results; the lesson and question counts come from the content itself.
-- **Highlighter stroke.** One gold stroke is drawn behind "from zero" when the
-  landing page loads. It is that page's only motion, and with reduced motion it
-  is simply there.
+- **Example label.** The names on the shelf and the demo squad are made up and
+  labelled so. The page makes no claims about real users, counts, or results;
+  every number on it comes from the content itself.
+- **One big moment.** The book comes out, turns, opens and becomes page 1, in
+  about four seconds; a tap opens it at once. With reduced motion, or where the
+  browser can't draw it, page 1 is simply there.
+- **Pages.** Paper with its number at the foot, one idea on each. The back cover
+  is the same blue cloth.
+- **The shelf** is a finished picture (`components/landing/shelf/pictures`);
+  only the visitor's own book is drawn live. `scripts/shelf` makes the picture.
 
 ### Sign in and join
 
@@ -965,8 +970,8 @@ Rows are ruled lines on a sheet, not boxes.
   needs an account, so a signed-out visitor to any other page lands here.
 - **The door says what is behind it.** Under the wordmark, one line names what
   they came for ("You're opening Binary Search. It's free, you just need an
-  account.", the name in ink, semibold). Otherwise it reads "Learn DSA from
-  zero, with your friends." A squad invite shows its own banner instead.
+  account.", the name in ink, semibold). Otherwise it reads "Learn coding,
+  DSA and SQL from zero, with your friends." A squad invite shows its own banner instead.
 - **Google before the form.** The social buttons sit above the email form, with
   the consent line under them. Google refuses to sign anyone in inside another
   app's browser, so its button is gone there: one line says why, and a button
@@ -1093,7 +1098,7 @@ light, the wear and the weave go over the words too:
   (Priya, Rahul, Arjun, Meera, Sam, Lena), and squads of 3–7.
 - Design mobile as the same product: same components, stacked by
   priority, with 44px targets.
-- On the landing page, label demo people and squads as an example.
+- On the landing page, say that demo people and squads are examples.
 
 **Don't**
 

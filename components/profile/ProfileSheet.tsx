@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
+import { BookPortrait } from "@/components/book/Portrait";
 import { monthYear } from "@/components/proof/stamp";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled, sheetPad, SheetHeading } from "@/components/ui/Paper";
@@ -52,24 +53,27 @@ export function ProfileSheet({
 
   return (
     <article className="rounded-lg border border-hairline-strong bg-surface shadow-lifted">
-      <header className={cn(sheetPad, "space-y-3")}>
-        <h1
-          className={cn(
-            "break-words font-display font-semibold tracking-[-0.015em] text-text-primary",
-            // "Venkatanarasimharaju" has to fit a phone in one piece.
-            /\S{18}/.test(record.name) ? "text-[23px]" : "text-[28px]",
-            "leading-[34px] md:text-[34px] md:leading-[41px]"
-          )}
-        >
-          {record.name}
-        </h1>
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            {record.avatar && <Avatar name={record.name} src={record.avatar} className="h-10 w-10" />}
-            <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>
+      <header className={cn(sheetPad, "flex items-start justify-between gap-3 sm:gap-8")}>
+        <div className="min-w-0 space-y-3">
+          <h1
+            className={cn(
+              "break-words font-display font-semibold tracking-[-0.015em] text-text-primary",
+              // "Venkatanarasimharaju" has to fit a phone in one piece.
+              /\S{18}/.test(record.name) ? "text-[23px]" : "text-[28px]",
+              "leading-[34px] md:text-[34px] md:leading-[41px]"
+            )}
+          >
+            {record.name}
+          </h1>
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              {record.avatar && <Avatar name={record.name} src={record.avatar} className="h-10 w-10" />}
+              <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">{actions}</div>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">{actions}</div>
         </div>
+        <BookPortrait name={record.name} className="-my-1 h-[132px] w-[104px] md:h-[164px] md:w-[132px]" />
       </header>
 
       {any && (

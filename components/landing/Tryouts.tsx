@@ -16,7 +16,7 @@ export interface LevelPeek {
   figure: Extract<LessonBlockDoc, { kind: "window" }>;
 }
 
-/** The right-hand page of the opening spread: one real lesson, at the level the visitor picks. */
+/** One real lesson, at the level the visitor picks. */
 export function LessonPeek({ title, levels, children }: { title: string; levels: LevelPeek[]; children: React.ReactNode }) {
   const [level, setLevel] = useState<LessonLevel>("beginner");
   const now = levels.find((l) => l.value === level)!;
@@ -27,9 +27,9 @@ export function LessonPeek({ title, levels, children }: { title: string; levels:
         role="tabpanel"
         id={`panel-${level}`}
         aria-labelledby={`tab-${level}`}
-        className="flex flex-1 flex-col rounded-b-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8 md:rounded-tr-lg lg:min-h-[590px] lg:rounded-bl-none lg:border-l-hairline"
+        className="flex flex-1 flex-col rounded-b-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8 md:rounded-tr-lg lg:min-h-[590px]"
       >
-        <h2 className="type-title text-text-primary">{title}</h2>
+        <h3 className="type-title text-text-primary">{title}</h3>
         <p className="mb-5 mt-1.5 font-display text-[17px] leading-[27px] text-text-primary">
           <InlineText text={now.question} />
         </p>

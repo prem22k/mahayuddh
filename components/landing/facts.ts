@@ -1,43 +1,39 @@
-// Read while the page is built. Every number on the landing page comes from here.
+// Read while the page is built. Every number in the index comes from here.
 import { COMPANIES } from "@/content/companies";
-import { ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { questionIndex } from "@/lib/data/questions.server";
-import { courses } from "@/lib/learn";
-import { sqlEntries } from "@/lib/practice";
 import { SITES, TOPICS, type Site } from "@/lib/questions";
 
-export interface BookFacts {
-  /** The contents page: the three courses, part by part. */
-  courses: { slug: string; title: string; lessons: number; parts: { title: string; lessons: { title: string; href: string }[] }[] }[];
-  /** Every pattern in the order it is learned. */
-  patterns: { part: string; names: string[] }[];
-  /** SQL questions with hints of our own. */
-  sqlQuestions: number;
-  /** The whole question library, the largest site first. A site we couldn't read is left out. */
-  library: { total: number; sites: { site: Site; name: string; questions: number }[]; topics: { id: string; name: string; questions: number }[] };
-  companies: { slug: string; name: string; test: string }[];
+export interface BookIndex {
+  total: number;
+  /** The question sites, the largest first. One we couldn't read is left out. */
+  sites: string[];
+  letters: { letter: string; entries: { name: string; note: string }[] }[];
 }
 
-export async function bookFacts(): Promise<BookFacts> {
+/** Topics with how many questions each has, and companies with what their test is called, from A to Z. */
+export async function bookIndex(): Promise<BookIndex> {
   const { rows } = await questionIndex();
   const count = (keep: (r: (typeof rows)[number]) => boolean) => rows.reduce((n, r) => n + (keep(r) ? 1 : 0), 0);
+  const entries = [
+    ...TOPICS.map((t) => ({ name: t.name, questions: count((r) => r.topics.includes(t.id)) }))
+      .filter((t) => t.questions)
+      // "1D Dynamic Programming" is looked for under D.
+      .map((t) => ({ name: t.name.replace(/^(\dD) (.+)$/, "$2 ($1)"), note: t.questions.toLocaleString("en-IN") })),
+    ...COMPANIES.map(({ name, test }) => ({ name, note: test.startsWith(`${name} `) ? test.slice(name.length + 1) : test })),
+  ].sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+  const letters = new Map<string, BookIndex["letters"][number]>();
+  for (const entry of entries) {
+    const letter = entry.name[0].toUpperCase();
+    letters.set(letter, { letter, entries: [...(letters.get(letter)?.entries ?? []), entry] });
+  }
   return {
-    courses: courses().map((c) => ({
-      slug: c.slug,
-      title: c.title,
-      lessons: c.parts.reduce((n, p) => n + p.lessons.length, 0),
-      parts: c.parts.map((p) => ({ title: p.title, lessons: p.lessons.map((l) => ({ title: l.title, href: c.slug === "patterns" ? `/primers/${l.slug}` : `/learn/${c.slug}/${l.slug}` })) })),
-    })),
-    patterns: ROADMAP_PARTS.map((p) => ({ part: p.title, names: p.patterns.map((x) => x.pattern) })),
-    sqlQuestions: sqlEntries().reduce((n, g) => n + g.questions.length, 0),
-    library: {
-      total: rows.length,
-      sites: (Object.keys(SITES) as Site[])
-        .map((site) => ({ site, name: SITES[site], questions: count((r) => r.site === site) }))
-        .filter((s) => s.questions)
-        .sort((a, b) => b.questions - a.questions),
-      topics: TOPICS.map((t) => ({ id: t.id, name: t.name, questions: count((r) => r.topics.includes(t.id)) })).filter((t) => t.questions),
-    },
-    companies: COMPANIES.map(({ slug, name, test }) => ({ slug, name, test })),
+    total: rows.length,
+    sites: (Object.keys(SITES) as Site[])
+      .map((site) => ({ name: SITES[site], questions: count((r) => r.site === site) }))
+      .filter((s) => s.questions)
+      .sort((a, b) => b.questions - a.questions)
+      .map((s) => s.name),
+    letters: [...letters.values()],
   };
 }

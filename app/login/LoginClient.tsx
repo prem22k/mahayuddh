@@ -9,6 +9,8 @@ import { Spinner } from "@/components/ui/Spinner";
 import { AuthSkeleton } from "@/components/skeletons/AuthSkeleton";
 import { Button } from "@/components/ui/Button";
 import { AvatarStack } from "@/components/ui/Avatar";
+import { BookPortrait } from "@/components/book/Portrait";
+import { useBookName } from "@/components/landing/bookName";
 import {
   AuthAlert,
   AuthCard,
@@ -49,7 +51,7 @@ export default function LoginClient({ providers, door }: { providers: OAuthProvi
       You&apos;re opening <strong className="font-semibold text-text-primary">{door.title}</strong>. {door.line}
     </p>
   ) : (
-    <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
+    <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn coding, DSA and SQL from zero, with your friends.</p>
   );
   const skeleton = <AuthSkeleton intro={intro} social={providers.length > 0} />;
   return (
@@ -87,7 +89,10 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState("");
+  // Someone who put their name on a book on the front page doesn't type it again.
+  const [bookName] = useBookName();
+  const [typedName, setUsername] = useState<string | null>(null);
+  const username = typedName ?? bookName;
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -551,6 +556,8 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   );
 
   const tabbed = authView === "form" && !confirmEmail;
+  // "Keep this book" on the front page leads here.
+  const keeping = joining && tabbed && !inviteCode && !hasDoor && searchParams.get("mode") === "signup";
 
   const heading =
     authView === "reset"
@@ -580,7 +587,17 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
         className={cn(tabbed && "max-md:rounded-t-none")}
         {...(tabbed && { role: "tabpanel", id: `panel-${mode}`, "aria-labelledby": `tab-${mode}` })}
       >
-        <h1 className={authHeadingCls}>{heading}</h1>
+        {keeping ? (
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className={authHeadingCls}>Keep your book</h1>
+              <p className="mt-1 text-[15px] leading-6 text-text-secondary">It goes on your profile, with your name on it.</p>
+            </div>
+            <BookPortrait name={username.trim()} className="-my-2 h-[136px] w-[112px]" />
+          </div>
+        ) : (
+          <h1 className={authHeadingCls}>{heading}</h1>
+        )}
 
         {authView === "reset" ? (
           <>
