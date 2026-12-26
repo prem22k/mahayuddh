@@ -67,6 +67,7 @@ const ACTIONS: PaletteAction[] = [
   { label: "Leaderboard", hint: "Squad and global", href: "/leaderboard", keywords: "leaderboard rank" },
   { label: "Notebook", hint: "Your notes", href: "/notebook", keywords: "notebook notes vault" },
   { label: "SQL practice", hint: "152 questions with hints", href: "/practice/sql", keywords: "sql database queries practice hackerrank" },
+  { label: "Company tests", hint: "What each hiring test looks like", href: "/companies", keywords: "company companies placement hiring test tcs infosys wipro cognizant accenture capgemini deloitte zoho amazon microsoft flipkart" },
   { label: "Settings", hint: "Profile, LeetCode, notifications", href: "/profile", keywords: "settings profile account leetcode notifications" },
 ];
 

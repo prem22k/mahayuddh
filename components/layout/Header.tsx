@@ -23,6 +23,7 @@ interface HeaderProps {
 const SECTION_NAMES: Record<string, string> = {
   home: "Arena",
   practice: "Practice",
+  companies: "Company tests",
   squad: "Squad",
   feed: "Feed",
   challenges: "Challenges",

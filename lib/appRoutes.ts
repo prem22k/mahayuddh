@@ -18,6 +18,8 @@ export const APP_PAGE_ROUTES = [
   "/b/[id]",
   "/c/[id]",
   "/challenges",
+  "/companies",
+  "/companies/[slug]",
   "/feed",
   "/home",
   "/leaderboard",
