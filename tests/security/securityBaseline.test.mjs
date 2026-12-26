@@ -704,6 +704,14 @@ describe("static invariants", () => {
     );
   });
 
+  it("our server never takes a LeetCode password, and counts every try at a cookie", async () => {
+    const { readFileSync } = await import("node:fs");
+    const route = stripComments(readFileSync("app/api/sync/leetcode-history/route.ts", "utf8"));
+    assert.doesNotMatch(route, /password/i, "a password path lets anyone test stolen LeetCode logins through us");
+    assert.ok(route.indexOf("RATE_RULES.syncImport") > 0 && route.indexOf("RATE_RULES.syncImport") < route.indexOf("await fetchSolvedSlugsFromSession("));
+    assert.doesNotMatch(readFileSync("lib/leetcode.ts", "utf8"), /accounts\/login/);
+  });
+
   it("the sign-in branch is generic for a wrong password and an unknown account", async () => {
     const { readFileSync } = await import("node:fs");
     const src = stripComments(readFileSync("app/login/LoginClient.tsx", "utf8"));
@@ -715,12 +723,29 @@ describe("static invariants", () => {
     );
   });
 
+  it("strangers can't read LeetCode through us, and get no CORS header", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sync = stripComments(readFileSync("app/api/sync/leetcode/route.ts", "utf8"));
+    assert.match(sync, /if \(!isAuthorizedCron\(request\)\) \{\s*return NextResponse\.json\(\{ error: "Unauthorized" \}, \{ status: 401 \}\);/);
+    // "null" is a real origin: a sandboxed frame on any site sends it.
+    assert.doesNotMatch(readFileSync("app/api/sync/solved-slugs/route.ts", "utf8"), /Allow-Origin"?: [^\n]*"null"/);
+  });
+
   it("the cron guard compares in constant time", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("lib/supabase/service.ts", "utf8");
     assert.ok(
       /timingSafeEqual/.test(src) && !/=== secret/.test(src),
       "a plain === on the cron secret is a timing oracle"
+    );
+  });
+
+  it("account deletion proves the token before reading its sign-in time", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = stripComments(readFileSync("app/api/auth/account/route.ts", "utf8"));
+    assert.ok(
+      /auth\.getUser\(token\)/.test(src) && src.indexOf("auth.getUser(token)") < src.indexOf("isRecentSignIn(token)"),
+      "requireUser falls back to the cookie, so an unsigned token must not vouch for a recent sign-in"
     );
   });
 

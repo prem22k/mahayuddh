@@ -35,7 +35,11 @@ export async function DELETE(request: Request) {
   const limit = rateLimit({ ...RATE_RULES.write, key: rateLimitKey("write", { userId: user.id }) });
   if (!limit.ok) return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
 
-  if (!isRecentSignIn(extractBearerToken(request))) {
+  // requireUser also accepts the session cookie, so the token itself may be made
+  // up. Its sign-in time counts only once it is proved to be this person's.
+  const token = extractBearerToken(request);
+  const proven = token ? (await supabase.auth.getUser(token)).data.user?.id === user.id : false;
+  if (!proven || !isRecentSignIn(token)) {
     logSecurityEvent("account.delete_reauth_required", { route: "/api/auth/account", actor_id: user.id });
     return NextResponse.json(
       { error: "For your safety, sign in again, then delete your account.", reauth: true },

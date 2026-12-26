@@ -26,7 +26,6 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
   const leetcodeSynced = useLeetCodeSynced();
   const [activeTab, setActiveTab] = useState<"handle" | "bookmarklet" | "session">("handle");
   const [username, setUsername] = useState(profile?.leetcode_username || "");
-  const [password, setPassword] = useState("");
   const [sessionCookie, setSessionCookie] = useState("");
   const [showCookieGuide, setShowCookieGuide] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -152,7 +151,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
     }
   };
 
-  // 2. Full History Session Sync (Cookie or password)
+  // 2. Full History Session Sync (cookie)
   const handleSessionSync = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -169,7 +168,6 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
         },
         body: JSON.stringify({
           username: username.trim() || undefined,
-          password: password.trim() || undefined,
           sessionCookie: sessionCookie.trim() || undefined,
         }),
       });
@@ -181,7 +179,6 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
       }
 
       setSuccess(`Imported ${json.imported ?? 0} solved questions. Your full history is now synced!`);
-      setPassword("");
       setSessionCookie("");
       try {
         const confetti = (await import("canvas-confetti")).default;

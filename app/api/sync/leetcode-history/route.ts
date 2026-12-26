@@ -5,9 +5,10 @@ import {
   resolveUser,
   type ServiceClient,
 } from "@/lib/supabase/service";
-import { loginLeetCode, fetchSolvedSlugsFromSession } from "@/lib/leetcode";
+import { fetchSolvedSlugsFromSession } from "@/lib/leetcode";
 import { encryptSession, decryptSession } from "@/lib/leetcodeSession";
 import { readJsonBounded } from "@/lib/security/body";
+import { rateLimit, rateLimitKey, RATE_RULES } from "@/lib/security/rateLimit";
 
 // Marks a batch of solved slugs via the existing SECURITY DEFINER RPC, preserving
 // manual "attempted" flags. Chunked to stay within RPC array limits.
@@ -68,7 +69,17 @@ export async function POST(request: Request) {
     }
   }
 
-  // Bounded read. This body carries the caller's LeetCode password, so an
+  // The cooldown above starts only after an import that worked. This one counts
+  // every try, so failed cookies can't be used to flood LeetCode from our server.
+  const tries = rateLimit({ ...RATE_RULES.syncImport, key: rateLimitKey("syncImport", { userId: user.id }) });
+  if (!tries.ok) {
+    return NextResponse.json(
+      { error: "Too many tries. Wait a while, then try again." },
+      { status: 429, headers: { "Retry-After": String(tries.retryAfterSec) } }
+    );
+  }
+
+  // Bounded read. This body carries the caller's LeetCode session cookie, so an
   // unbounded parse is both a memory-exhaustion vector and a place where a
   // secret sits in an arbitrarily large buffer.
   const parsed = await readJsonBounded(request);
@@ -77,14 +88,9 @@ export async function POST(request: Request) {
   }
   const body = (parsed.value ?? {}) as {
     username?: string;
-    password?: string;
     sessionCookie?: string;
   };
-  const {
-    username,
-    password,
-    sessionCookie: inputCookie,
-  }: { username?: string; password?: string; sessionCookie?: string } = body;
+  const { username, sessionCookie: inputCookie } = body;
 
   // Ownership check: handle claim must not steal another member's handle.
   const handle = typeof username === "string" && username.trim() ? username.trim().toLowerCase() : null;
@@ -137,26 +143,6 @@ export async function POST(request: Request) {
           ...(handle ? { leetcode_username: handle } : {}),
         })
         .eq("id", user.id);
-    } else if (password) {
-      sessionCookie = await loginLeetCode(username ?? user.email ?? "", password);
-      if (!sessionCookie) {
-        return NextResponse.json(
-          {
-            error:
-              "LeetCode direct password login was blocked by Cloudflare/Captcha. Please paste your LEETCODE_SESSION cookie from browser DevTools, or connect your handle directly without a password.",
-          },
-          { status: 400 }
-        );
-      }
-      encrypted = encryptSession(sessionCookie);
-      await supabase
-        .from("profiles")
-        .update({
-          leetcode_session_encrypted: encrypted,
-          leetcode_session_synced_at: new Date().toISOString(),
-          ...(handle ? { leetcode_username: handle } : {}),
-        })
-        .eq("id", user.id);
     } else {
       // Reuse a previously stored session.
       const { data: profile } = await supabase
@@ -166,7 +152,7 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (!profile?.leetcode_session_encrypted) {
         return NextResponse.json(
-          { error: "No stored LeetCode session. Provide username + password or paste your LEETCODE_SESSION cookie." },
+          { error: "No stored LeetCode session. Paste your LEETCODE_SESSION cookie." },
           { status: 400 }
         );
       }
