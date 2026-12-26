@@ -124,7 +124,7 @@ function Columns({ row, inTopic, compact }: { row: QuestionRow } & Look) {
     <div className="flex min-w-0 flex-1 flex-col @xl:flex-row @xl:items-center @xl:gap-3">
       <span className="min-w-0 flex-1 break-words">
         {row.site === "leetcode" ? (
-          <Link href={`/practice/${row.key}`} className={titleCls}>
+          <Link href={`/practice/${row.key}`} className={cn(titleCls, "inline-flex min-h-[44px] items-center md:min-h-0")}>
             {row.title}
           </Link>
         ) : (

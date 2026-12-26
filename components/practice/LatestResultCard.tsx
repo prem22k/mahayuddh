@@ -30,6 +30,7 @@ export function LatestResultCard({
   bestSec,
   prevSec,
   verified,
+  tries,
   stats,
   copied,
   leetcodeHref,
@@ -47,6 +48,7 @@ export function LatestResultCard({
   /** Second-best solved time: the "before" in a personal-best delta. */
   prevSec: number | null;
   verified: boolean;
+  tries: number;
   /** Quiet counts line; zero items are dropped by the caller. */
   stats: string[];
   copied: boolean;
@@ -98,7 +100,11 @@ export function LatestResultCard({
           : "Start the timer to get a time next to it."
         : status === "attempted"
           ? "Start the timer and finish it."
-          : "You haven't tried it yet. Start the timer to get your first time.";
+          : bestSec != null
+            ? `Your best is ${formatDuration(bestSec)}.`
+            : tries > 0
+              ? "You've tried it before. Start the timer and go again."
+              : "You haven't tried it yet. Start the timer to get your first time.";
 
   return (
     <section aria-label="What to do next" className="flex min-w-0 flex-col gap-4 px-4 py-6 sm:px-8 md:py-8">

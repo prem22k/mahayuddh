@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 
-import { parseProblemStatusEvent, applyStatusChange, hasLeetcodeSolve } from "../lib/problemStatusEvent.ts";
+import { parseProblemStatusEvent, applyStatusChange, countTries, hasLeetcodeSolve } from "../lib/problemStatusEvent.ts";
 import { toStatusMap, countByStatus, matchesCategory, categoryProgress } from "../lib/statusMap.ts";
 import { safeNext } from "../lib/safeNext.ts";
 import {
@@ -3055,6 +3055,21 @@ describe("hasLeetcodeSolve", () => {
   });
 });
 
+describe("countTries", () => {
+  it("counts a timed try once and leaves out what isn't a try", () => {
+    const events = [
+      { kind: "failed", battle_id: "b1" }, // the event of a timed try
+      { kind: "solved", battle_id: null }, // marked by hand
+      { kind: "revisited", battle_id: null },
+      { kind: "explained", battle_id: null },
+      { kind: "stuck", battle_id: null },
+      { kind: "challenge_completed", battle_id: null }, // comes with a solve of its own
+    ];
+    assert.equal(countTries(8, events), 10);
+    assert.equal(countTries(0, []), 0);
+  });
+});
+
 // ── Pattern mastery and the Practice roadmap ────────────────────────────────
 
 describe("masteryOf", async () => {
@@ -3190,5 +3205,29 @@ describe("motion", () => {
     const button = read("components/ui/HoldButton.tsx");
     const ms = button.match(/HOLD_MS = (\d+)/)[1];
     assert.ok(button.includes(`group-data-filling:duration-${ms} `));
+  });
+});
+
+describe("browser tab titles", () => {
+  const TEMPLATE = 'template: "%s | Mahayuddh"';
+  const app = new URL("../app/", import.meta.url);
+  const files = readdirSync(app, { recursive: true }).filter((f) => /(^|\/)(page|layout)\.tsx$/.test(f) && f !== "layout.tsx");
+  const read = (f) => readFileSync(new URL(f.split("/").map(encodeURIComponent).join("/"), app), "utf8");
+  const titled = (f) => /export (const metadata|(async )?function generateMetadata)\b/.test(read(f)) && /\btitle\b/.test(read(f));
+  const folder = (f) => f.slice(0, f.lastIndexOf("/") + 1);
+
+  it("never say the site's name twice: the root template adds it", () => {
+    for (const f of files) assert.doesNotMatch(read(f).replaceAll(TEMPLATE, ""), /\|\s*Mahayuddh/, f);
+  });
+
+  it("every page has its own, on the page or in the layout beside it", () => {
+    const redirects = ["page.tsx", "vault/page.tsx"];
+    for (const f of files.filter((f) => f.endsWith("page.tsx") && !redirects.includes(f)))
+      assert.ok(titled(f) || (files.includes(`${folder(f)}layout.tsx`) && titled(`${folder(f)}layout.tsx`)), f);
+  });
+
+  it("a layout with titled pages under it says the template again, or they lose the site's name", () => {
+    for (const f of files.filter((f) => f.endsWith("layout.tsx") && titled(f)))
+      if (files.some((g) => g.startsWith(folder(f)) && folder(g) !== folder(f) && titled(g))) assert.ok(read(f).includes(TEMPLATE), f);
   });
 });

@@ -207,7 +207,9 @@ export function AccountPanel() {
           label="Delete account"
           variant="sheet"
           zIndexClass="z-300"
-          onClose={() => setDeleteOpen(false)}
+          onClose={() => {
+            if (!deleting) setDeleteOpen(false);
+          }}
           maxWidthClass="max-w-[480px]"
           panelClassName="max-md:pt-8"
         >

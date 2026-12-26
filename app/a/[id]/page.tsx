@@ -108,10 +108,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const found = await load(id);
-  if (found.status !== "public") return { title: "Approach | Mahayuddh", robots: { index: false } };
+  if (found.status !== "public") return { title: "Approach", robots: { index: false } };
   const hook = found.approach.core_idea.split("\n")[0]?.slice(0, 160) ?? "";
   return {
-    title: `${found.problemTitle} approach by @${found.authorName} | Mahayuddh`,
+    title: `${found.problemTitle} approach by @${found.authorName}`,
     description: hook,
     openGraph: {
       title: `${found.problemTitle} approach by @${found.authorName}`,

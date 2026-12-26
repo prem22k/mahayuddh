@@ -20,9 +20,23 @@ export async function getProfileByLeetcodeUsername(leetcodeUsername: string): Pr
   return data as Profile;
 }
 
+/** What you said you practise for. Browsers can't read that column, so our server reads it for its owner. */
+export async function getMyObjective(): Promise<string | null> {
+  const { data: { session } } = await createClient().auth.getSession();
+  const res = await fetch("/api/auth/profile", {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${session?.access_token}` },
+  });
+  if (!res.ok) throw new Error(`profile ${res.status}`);
+  const { profile } = (await res.json()) as { profile: { objective: string | null } };
+  return profile.objective;
+}
+
+/** `connect`: the person just typed this handle. Without it, only a handle already on the account syncs. */
 export async function syncUserProfileStats(
   userId: string,
-  leetcodeUsername: string
+  leetcodeUsername: string,
+  connect = false
 ): Promise<Profile | null> {
   const supabase = createClient();
 
@@ -34,7 +48,7 @@ export async function syncUserProfileStats(
         "Content-Type": "application/json",
         ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
       },
-      body: JSON.stringify({ username: leetcodeUsername.trim() }),
+      body: JSON.stringify({ username: leetcodeUsername.trim(), connect }),
     });
 
     if (!res.ok) {

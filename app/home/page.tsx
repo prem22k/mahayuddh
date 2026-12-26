@@ -329,7 +329,6 @@ export default function ArenaPage() {
   const pickTitle = computed?.problem.title ?? "";
   const pickDifficulty = computed?.problem.difficulty ?? "";
   const pickPattern = computed?.problem.category ?? "";
-  const pickNo = computed?.problem.order_index != null ? String(computed.problem.order_index) : "";
   const reasons = computed?.why ?? [];
 
   const usingSquadPick = squadPickEnabled && squadInputs != null;
@@ -509,7 +508,6 @@ export default function ArenaPage() {
   const about = {
     title: pickTitle,
     slug: pickSlug,
-    no: pickNo,
     difficulty: pickDifficulty,
     pattern: help?.title ?? pickPattern,
     patternHref: help?.hints.split("#")[0],

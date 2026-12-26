@@ -109,7 +109,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
     setForbiddenHandle(null);
 
     try {
-      const updated = await syncUserProfileStats(user.id, trimmed);
+      const updated = await syncUserProfileStats(user.id, trimmed, true);
       if (!updated) {
         setError("Could not find LeetCode account. Please check your username.");
         return;
@@ -373,8 +373,13 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
             </div>
           ))}
 
+        {/* Both ways need a bookmarks bar or DevTools, which a phone doesn't have. */}
+        {activeTab !== "handle" && (
+          <p className="text-[15px] leading-6 text-text-primary md:hidden">Open this on a laptop to import your history.</p>
+        )}
+
         {activeTab === "bookmarklet" && (
-          <div className="space-y-4">
+          <div className="space-y-4 max-md:hidden">
             <p className="text-sm leading-5 text-text-secondary">
               Imports every question you&apos;ve solved into your sheets, straight from a browser tab where you&apos;re
               signed in to LeetCode. No password needed. Pick one way.
@@ -424,7 +429,7 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
         )}
 
         {activeTab === "session" && (
-          <form onSubmit={handleSessionSync} className="space-y-4">
+          <form onSubmit={handleSessionSync} className="space-y-4 max-md:hidden">
             <p className="text-sm leading-5 text-text-secondary">
               Paste your <code className="font-mono text-text-primary">LEETCODE_SESSION</code> cookie from your
               browser&apos;s DevTools to import your full history.

@@ -12,11 +12,11 @@ import { cn } from "@/lib/utils";
  * handler; these only lay out what it already knows.
  */
 
-export function TodayTitle({ title, slug, no, difficulty, pattern, patternHref, badge }: { title: string; slug: string; no: string; difficulty: string; pattern: string; patternHref?: string; badge?: React.ReactNode }) {
+export function TodayTitle({ title, slug, difficulty, pattern, patternHref, badge }: { title: string; slug: string; difficulty: string; pattern: string; patternHref?: string; badge?: React.ReactNode }) {
   return (
     <div>
       <h2 className="font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-text-primary md:text-[36px]">
-        <Link href={`/practice/${slug}`} className="hover:text-pattern">
+        <Link href={`/practice/${slug}`} className="hover:text-pattern max-md:inline-flex max-md:min-h-[44px] max-md:items-center">
           {title}
         </Link>
       </h2>
@@ -24,7 +24,6 @@ export function TodayTitle({ title, slug, no, difficulty, pattern, patternHref, 
         {badge}
         <DifficultyBadgeNew difficulty={difficulty} />
         <PatternChip label={pattern} href={patternHref ?? `/patterns/${encodeURIComponent(pattern)}`} />
-        <span>Number {no}</span>
       </p>
     </div>
   );

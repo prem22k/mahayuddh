@@ -47,7 +47,7 @@ export function CoursePage({ courses, slug, easyStart }: { courses: LearnOutline
           return (
             <Link key={c.slug} href={`/learn/${c.slug}`} aria-current={on ? "page" : undefined} className={folderTab(on)}>
               <span className="text-sm font-semibold leading-[18px] md:text-[15px] md:leading-5">{c.title}</span>
-              <span className="text-xs leading-4 text-text-secondary tnum">
+              <span className="hidden text-xs leading-4 text-text-secondary tnum sm:block">
                 {doneIn(c)} of {lessonsOf(c).length} done
               </span>
             </Link>
