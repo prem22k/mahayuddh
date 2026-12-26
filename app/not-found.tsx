@@ -13,9 +13,9 @@ export default function NotFound() {
       title="This page doesn't exist"
       body="The link may be old or mistyped. Nothing of yours is lost."
       actions={[
-        { label: "Go to Arena", href: "/home", primary: true },
+        { label: "Go to Home", href: "/home", primary: true },
         { label: "Browse questions", href: "/practice" },
-        { label: "Home page", href: "/welcome" },
+        { label: "About Mahayuddh", href: "/welcome" },
       ]}
     />
   );

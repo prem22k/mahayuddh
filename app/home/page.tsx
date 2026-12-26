@@ -493,7 +493,7 @@ export default function ArenaPage() {
         <ReviewRowItem count={reviewCount} />
         {rewind && !rewind.onDesk && <LinkRow href="/rewind" title={`Your ${rewind.year}`} body="Everything you did this year, in one notebook." />}
         {!profile?.last_synced_at && (
-          <LinkRow href="/profile?tab=practice" title="Connect LeetCode" body="Your solves are checked and come in on their own." />
+          <LinkRow href="/settings?tab=practice" title="Connect LeetCode" body="Your solves are checked and come in on their own." />
         )}
       </ul>
     </aside>
@@ -633,8 +633,8 @@ export default function ArenaPage() {
 
   return (
     <div className="isolate mx-auto flex max-w-[1040px] flex-col gap-5">
-      {/* The top bar already says Arena. */}
-      <h1 className="sr-only">Arena</h1>
+      {/* The top bar already says Home. */}
+      <h1 className="sr-only">Home</h1>
 
       {rewind?.onDesk && (
         <RewindDesk

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ApproachSkeleton } from "@/components/skeletons/ApproachSkeleton";
-import { Button } from "@/components/ui/Button";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { ErrorCard } from "@/components/ui/States";
 import { ErrorScreen } from "@/components/errors/ErrorScreen";
 import { ShareRow } from "@/components/ui/ShareRow";
@@ -146,7 +146,7 @@ export default function ApproachPage() {
         body="This approach doesn't exist, or its author made it private or deleted it."
         actions={[
           { label: "Back to practice", href: "/practice", primary: true },
-          { label: "Go to Arena", href: "/home" },
+          { label: "Go to Home", href: "/home" },
         ]}
       />
     );
@@ -326,22 +326,16 @@ export default function ApproachPage() {
                 ))}
               </div>
             </div>
-            <Button
-              variant="ghost"
-              onClick={async () => {
-                if (!window.confirm("Delete this approach?")) return;
-                try {
-                  await deleteApproach(approach.id);
-                  void invalidate("approaches-for-problem", "ranked-feed");
-                  router.push(`/practice/${approach.problem_slug}`);
-                } catch {
-                  // keep on page
-                }
+            <HoldButton
+              ask="Delete this approach?"
+              done="Approach deleted."
+              onHeld={async () => {
+                await deleteApproach(approach.id);
+                void invalidate("approaches-for-problem", "ranked-feed");
+                router.push(`/practice/${approach.problem_slug}`);
               }}
-              className="h-11 text-error md:h-10"
-            >
-              Delete approach
-            </Button>
+              className="-mx-3"
+            />
           </section>
         )}
       </article>

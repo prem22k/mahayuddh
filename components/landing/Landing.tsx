@@ -104,8 +104,7 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
                 Learn one pattern. Solve many questions.
               </h2>
               <p className={cn(body, "mb-8 mt-3 max-w-[62ch]")}>
-                We don&apos;t teach one answer at a time. A pattern has steps that never change and a few choices you make. Here are three different questions, solved by the same
-                sliding window.
+                A pattern has steps that never change and a few choices you make. Here are three different questions, solved by the same sliding window.
               </p>
               <Recipe {...recipe} />
             </div>

@@ -241,7 +241,7 @@ export async function getSeasonResult(
     result.solves === 0
       ? "No solves logged this season."
       : result.challengesSent === 0
-        ? `${result.solves} solves, but nobody challenged anybody — the loop was only half running.`
+        ? `${result.solves} solves, but nobody challenged anybody. The loop was only half running.`
         : `${result.solves} solves, ${result.challengesSent} challenges out${result.challengesCompleted > 0 ? `, ${result.challengesCompleted} answered` : ""}.`;
 
   // Measured objective progress. A stored target wins; the free-text parse is

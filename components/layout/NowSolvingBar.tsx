@@ -846,7 +846,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               I&apos;m stuck
             </button>
             {(!verificationNotice.linked || verificationNotice.needsVerify) && (
-              <Link href="/profile#leetcode" className={noteLink}>
+              <Link href="/settings#leetcode" className={noteLink}>
                 {verificationNotice.needsVerify ? "Confirm LeetCode" : "Connect LeetCode"}
               </Link>
             )}
@@ -987,7 +987,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
             {/* Phone: the timer stays in reach; the title opens the rest. */}
             <div className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
               {capsuleMenuOpen && (
-                <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex flex-col p-2">
+                <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex origin-bottom flex-col p-2">
                   <button
                     onClick={() => {
                       setCapsuleMenuOpen(false);
@@ -1140,7 +1140,7 @@ function BarNote({ title, live, onClose, children }: { title: string; live?: boo
     <div
       role={live ? "status" : "region"}
       aria-label={live ? undefined : title}
-      className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-160 w-[440px] max-w-[calc(100vw-2rem)] -translate-x-1/2 px-5 pb-3 pt-4 md:bottom-24"
+      className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-160 w-[440px] max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 px-5 pb-3 pt-4 md:bottom-24"
     >
       <div className="mb-1.5 flex items-start justify-between gap-3">
         <h3 className="type-title min-w-0 text-text-primary">{title}</h3>
@@ -1222,7 +1222,7 @@ function BattleMenu({
         <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
       </button>
       {open && (
-        <div role="menu" className="popover-panel absolute bottom-11 right-0 flex w-60 flex-col p-2">
+        <div role="menu" className="popover-panel absolute bottom-11 right-0 flex w-60 origin-bottom-right flex-col p-2">
           <button
             role="menuitem"
             onClick={choose(onFail)}

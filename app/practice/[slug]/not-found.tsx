@@ -9,7 +9,7 @@ export default function ProblemNotFound() {
       body="We don't have this question, or the link has a typo."
       actions={[
         { label: "See all questions", href: "/practice", primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );

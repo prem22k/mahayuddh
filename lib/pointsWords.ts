@@ -22,7 +22,7 @@ export function aboutYou(a: {
     return {
       line: "You have no points yet.",
       note: "Points come from solves we can see on LeetCode, Codeforces or AtCoder. Connect one, and your new solves count.",
-      action: { label: "Connect an account", href: "/profile?tab=practice" },
+      action: { label: "Connect an account", href: "/settings?tab=practice" },
     };
   }
   const { thisWeek: n, lastWeek: m } = a;
@@ -34,7 +34,7 @@ export function aboutYou(a: {
     return {
       line,
       note: "Your LeetCode solves don't count yet, because we haven't checked that the account is yours. It takes a few minutes.",
-      action: { label: "Check my account", href: "/profile#leetcode" },
+      action: { label: "Check my account", href: "/settings#leetcode" },
     };
   }
   const note =

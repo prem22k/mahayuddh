@@ -99,7 +99,7 @@ self.addEventListener("push", (event) => {
 
   try {
     const payload = event.data.json();
-    const title = payload.title || "⚔️ Mahayuddh Alert";
+    const title = payload.title || "Mahayuddh Alert";
     const options = {
       body: payload.body || "New update in your DSA Arena.",
       icon: payload.icon || "/icon-192.png",

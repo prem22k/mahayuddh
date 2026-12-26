@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Replaying the first-run tour (the profile page's "Replay the tour").
+ * Replaying the first-run tour (the settings page's "Replay the tour").
  *
  * Clears `profiles.tour_completed_at`, then asks the mounted <FirstRunTour />
  * to refresh the profile and take the visitor to /home, where the tour starts.

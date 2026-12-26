@@ -5,9 +5,11 @@ import React, { useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { useCachedQuery } from "@/lib/cache/query";
 import type { PointsRow } from "@/lib/data/leaderboard";
 import { syncUserProfileStats } from "@/lib/data/profiles";
 import { postConnect, type MySite } from "@/lib/data/siteAccounts";
+import { getSquadMates } from "@/lib/data/squads";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { countsLine } from "@/lib/pointsWords";
 import { profileHref } from "@/lib/profiles/username";
@@ -36,6 +38,7 @@ const LEVELS = [
 ] as const;
 
 export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: string | null }) {
+  const mates = useCachedQuery(["my-squads", "mates"], getSquadMates).data;
   return (
     <table className="w-full border-b border-hairline tnum">
       <thead>
@@ -64,7 +67,12 @@ export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: strin
         {rows.map((row) => {
           const mine = row.user_id === userId;
           const challenge = !mine && (
-            <Link href={`/challenges?to=${row.user_id}`} aria-label={`Challenge ${row.username}`} className={linkCls}>
+            <Link
+              href={`/challenges?to=${row.user_id}`}
+              aria-label={`Challenge ${row.username}`}
+              // Only a squad mate can be challenged. The space stays, so the table doesn't jump.
+              className={cn(linkCls, !mates?.some((m) => m.id === row.user_id) && "invisible")}
+            >
               Challenge
             </Link>
           );
@@ -110,12 +118,12 @@ export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: strin
 export function CheckSolves({ leetcode, sites }: { leetcode: string | null; sites: MySite[] | undefined }) {
   const { user } = useAuth();
   const synced = useLeetCodeSynced();
-  const [busy, setBusy] = useState(false);
+  /** Sites that have answered, out of the ones we asked. Null when nobody is waiting. */
+  const [checked, setChecked] = useState<{ count: number; of: number } | null>(null);
   const [done, setDone] = useState<{ ok: string; errors: string[] } | null>(null);
 
   const check = async () => {
-    if (!user) return;
-    setBusy(true);
+    if (!user || checked) return;
     setDone(null);
     const jobs: Promise<{ name: string; error: string | null }>[] = (sites ?? []).map(async ({ site }) => {
       const reply = await postConnect({ action: "sync", site });
@@ -131,7 +139,9 @@ export function CheckSolves({ leetcode, sites }: { leetcode: string | null; site
         )
       );
     }
-    const results = await Promise.all(jobs);
+    setChecked({ count: 0, of: jobs.length });
+    const answered = () => setChecked((c) => c && { ...c, count: c.count + 1 });
+    const results = await Promise.all(jobs.map((job) => job.finally(answered)));
     await synced();
     const failed = results.filter((r) => r.error);
     const worked = results.filter((r) => !r.error).map((r) => r.name);
@@ -139,14 +149,35 @@ export function CheckSolves({ leetcode, sites }: { leetcode: string | null; site
       ok: failed.length === 0 && sites ? "Up to date." : worked.length ? `${worked.join(" and ")} up to date.` : "",
       errors: failed.map((r) => `${r.name}: ${r.error}`),
     });
-    setBusy(false);
+    setChecked(null);
   };
+  // One site is either finished or not, so there is nothing to fill.
+  const counting = checked && checked.of > 1;
 
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button variant="secondary" className="min-h-[44px]" onClick={() => void check()} disabled={busy}>
-          {busy ? "Checking" : "Check for new solves"}
+        {/* aria-disabled, not disabled: the button keeps the keyboard's place while it works. */}
+        <Button
+          variant="secondary"
+          className="relative grid min-h-[44px] overflow-hidden aria-disabled:cursor-default"
+          onClick={() => void check()}
+          aria-disabled={!!checked}
+        >
+          {counting && (
+            <span
+              aria-hidden
+              className="absolute inset-0 bg-verified-tint transition-[clip-path] duration-300 ease-out"
+              style={{ clipPath: `inset(0 ${100 - (100 * checked.count) / checked.of}% 0 0)` }}
+            />
+          )}
+          {/* The longest label holds the width. */}
+          <span aria-hidden className="invisible col-start-1 row-start-1">
+            Check for new solves
+          </span>
+          <span className="relative col-start-1 row-start-1 tnum">
+            {counting ? `${checked.count} of ${checked.of} checked` : checked ? "Checking" : "Check for new solves"}
+          </span>
         </Button>
         <span className="text-sm text-text-secondary">We also check every few hours.</span>
       </div>

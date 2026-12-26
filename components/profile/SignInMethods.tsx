@@ -12,7 +12,7 @@ import { isOAuthProviderId, orderedProviders, type OAuthProviderId } from "@/lib
 import { useCachedQuery } from "@/lib/cache/query";
 
 /**
- * Profile → Account: the sign-in rows.
+ * Settings → Account: the sign-in rows.
  *
  * Lists every way into this account (email + password, GitHub, Google, ...),
  * connects another provider to it (Supabase manual identity linking), and
@@ -101,7 +101,7 @@ export function SignInMethods() {
   const connect = async (provider: OAuthProviderId) => {
     setMessage(null);
     setBusy(`connect:${provider}`);
-    const back = `/profile?linked=${provider}`;
+    const back = `/settings?linked=${provider}`;
     const { error } = await createClient().auth.linkIdentity({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(back)}` },

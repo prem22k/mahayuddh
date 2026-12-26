@@ -228,7 +228,7 @@ export async function decideTriage(entry: TriageEntry): Promise<void> {
   if (!saved || saved.length === 0) {
     throw new DataError(
       "triage",
-      "Nothing was saved — labelling a feature is admin-only, and your notes were not kept. Copy them somewhere before closing this."
+      "Nothing was saved. Labelling a feature is admin-only, and your notes were not kept. Copy them somewhere before closing this."
     );
   }
 }

@@ -258,13 +258,11 @@ export default function NotebookPage() {
   };
 
   const deleteOpen = async (id: string) => {
-    if (window.confirm("Delete this note?")) {
-      await deleteNote(id);
-      if (selectedId === id) setSelectedId(null);
-      setReading(false);
-      void myNotesQuery.refresh();
-      await invalidate("my-notes", "shared-with-me", "note-by-id");
-    }
+    await deleteNote(id);
+    if (selectedId === id) setSelectedId(null);
+    setReading(false);
+    void myNotesQuery.refresh();
+    await invalidate("my-notes", "shared-with-me", "note-by-id");
   };
 
   const copyTemplate = async (id: string) => {
@@ -393,7 +391,7 @@ export default function NotebookPage() {
                       openEdit(selected);
                       setShowEditor(true);
                     }}
-                    onDelete={() => void deleteOpen(selected.id)}
+                    onDelete={() => deleteOpen(selected.id)}
                     onRetryBody={() => void noteDetailQuery.refresh()}
                     shareName={shareName}
                     onShareNameChange={setShareName}

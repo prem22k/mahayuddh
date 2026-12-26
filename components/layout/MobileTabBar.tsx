@@ -3,45 +3,32 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Swords, GraduationCap, Code, Users, MessageSquareText } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { isNavActive } from "./Sidebar";
+import { HOME, isNavActive, NAV_GROUPS } from "./Sidebar";
 
-interface Tab {
-  name: string;
-  href: string;
-  icon: LucideIcon;
-  aliases: string[];
-}
-
-const TABS: Tab[] = [
-  { name: "Arena", href: "/home", icon: Swords, aliases: ["/"] },
-  { name: "Learn", href: "/learn", icon: GraduationCap, aliases: ["/primers"] },
-  { name: "Practice", href: "/practice", icon: Code, aliases: [] },
-  { name: "Squad", href: "/squad", icon: Users, aliases: [] },
-  { name: "Feed", href: "/feed", icon: MessageSquareText, aliases: [] },
-];
+/**
+ * The five a beginner needs, in the order they need them: what to do today,
+ * learn it, practise it, see the test it's for, and the friends to do it with.
+ * Feed isn't one: it's empty until you have a squad, and Home shows its latest.
+ */
+const FIVE = ["/home", "/learn", "/practice", "/companies", "/squad"];
+const TABS = [HOME, ...NAV_GROUPS.flatMap((group) => group.places)].filter((place) => FIVE.includes(place.href));
 
 export function MobileTabBar() {
   const pathname = usePathname();
 
-  const isActive = (tab: Tab) => isNavActive(pathname, tab.href, tab.aliases);
-
   return (
     <nav className="mobile-tabbar" aria-label="Primary">
       {TABS.map((tab) => {
-        const active = isActive(tab);
         const Icon = tab.icon;
         return (
           <Link
             key={tab.href}
             href={tab.href}
-            className={cn("mobile-tab", active && "active")}
-            aria-current={active ? "page" : undefined}
-            data-tour={`tab-${tab.name.toLowerCase()}`}
+            className="mobile-tab group aria-[current=page]:font-semibold aria-[current=page]:text-text-primary"
+            aria-current={isNavActive(pathname, tab) ? "page" : undefined}
+            data-tour={`tab-${tab.href.slice(1)}`}
           >
-            <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            <Icon className="h-6 w-6" />
             <span>{tab.name}</span>
           </Link>
         );

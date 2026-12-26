@@ -114,7 +114,7 @@ export function explainRates(
     return "No recommendations have been shown yet. This appears after you have been offered one.";
   }
   if (overall.shown < minEvidence) {
-    return `Shown ${overall.shown} so far. Too few to say anything useful about the reasons — this stays quiet until there are ${minEvidence}.`;
+    return `Shown ${overall.shown} so far. Too few to say anything useful about the reasons. This stays quiet until there are ${minEvidence}.`;
   }
 
   const pct = Math.round((overall.rate ?? 0) * 100);

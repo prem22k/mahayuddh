@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
@@ -10,11 +11,13 @@ import { ChallengeLinkSkeleton } from "@/components/skeletons/ChallengeLinkSkele
 import { ChallengePass, type ProblemMeta } from "@/components/challenges/ChallengePass";
 import { ChainTrack } from "@/components/challenges/ChainTrack";
 import { dueParts, fmtClock } from "@/components/challenges/challengeFormat";
+import { useNewCoder } from "@/components/learn/useNewCoder";
 import { ArtifactFrame } from "@/components/recap/ArtifactChrome";
 import { sheetCls, sheetPad, SheetHeading } from "@/components/ui/Paper";
 import { getSuggestionById, getChallengeChain, acceptSuggestion } from "@/lib/data/suggestions";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { chainState } from "@/lib/chains";
+import { saveStartPoint } from "@/lib/startPoint";
 import { track } from "@/lib/analytics";
 import { Suggestion } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
@@ -29,6 +32,7 @@ export default function ChallengeDeepLinkPage() {
   const { user } = useAuth();
   const { startSolving } = useSolving();
   const invalidate = useInvalidate();
+  const newCoder = useNewCoder().answer;
   // Every read below goes through the client cache (lib/cache/query.tsx): a
   // revisit renders from cache at once and refreshes in the background; the
   // skeleton only shows on the very first load.
@@ -74,7 +78,7 @@ export default function ChallengeDeepLinkPage() {
         title="Challenge not found"
         body="This link points to no challenge. It may have been withdrawn."
         actions={[
-          { label: "Go to Arena", href: "/", primary: true },
+          { label: "Go to Home", href: "/", primary: true },
           { label: "Browse questions", href: "/practice" },
         ]}
       />
@@ -166,6 +170,16 @@ export default function ChallengeDeepLinkPage() {
                   Pass it on
                 </button>
               </div>
+              {/* A link can bring someone who has never coded: the question can't be their first page. */}
+              {(newCoder === "yes" || newCoder === "unsure") && (
+                <Link
+                  href="/learn/start"
+                  onClick={() => saveStartPoint("zero")}
+                  className="mt-2 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline max-sm:w-full max-sm:justify-center"
+                >
+                  New to coding? Start here first
+                </Link>
+              )}
             </>
           }
           after={

@@ -60,7 +60,7 @@ export default async function CompanyPage({ params }: Params) {
 
   return (
     <article className="mx-auto flex max-w-[776px] flex-col gap-3">
-      <Crumbs trail={[["Company tests", "/companies"]]} />
+      <Crumbs trail={[["Companies", "/companies"]]} />
       <div className={`${sheetCls} overflow-hidden`}>
         <header className="px-4 py-7 text-center sm:px-8 md:px-12">
           <h1 className="flex flex-col items-center gap-4 text-balance font-display text-[26px] font-semibold leading-[1.2] tracking-[-0.015em] text-text-primary sm:text-[30px]">

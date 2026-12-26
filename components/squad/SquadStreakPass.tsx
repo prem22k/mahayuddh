@@ -132,7 +132,8 @@ export function SquadStreakPass({
         )}
 
         <div className="mt-6 flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
-          <Button size="lg" className="shrink-0" onClick={onSolve}>
+          {/* Alone in the squad, the page's gold button is the invite above. */}
+          <Button size="lg" variant={members.length === 1 ? "secondary" : "primary"} className="shrink-0" onClick={onSolve}>
             Solve today&apos;s question
           </Button>
           {lockLine && <p className="min-w-0 break-words text-sm leading-5 text-text-secondary">{lockLine}</p>}
