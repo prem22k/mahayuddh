@@ -48,8 +48,9 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Usage events.</strong> Which features you use (for example &ldquo;battle started&rdquo; or
-            &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. We do not use
-            third-party advertising or tracking scripts.
+            &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. Before you sign in, we
+            count things like an opened invite link or the sign-up page, and the app it was opened in (for example
+            Instagram), with nothing that says who you are. We do not use third-party advertising or tracking scripts.
           </li>
           <li>
             <strong>Technical.</strong> Your IP address is used in memory to limit how often requests can be made;

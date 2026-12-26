@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -18,8 +18,9 @@ import {
   authInputCls,
   authLabelCls,
 } from "@/components/auth/AuthChrome";
-import { track, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
+import { track, flushAnalytics, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
 import type { Door } from "@/lib/door";
+import { inAppBrowser } from "@/lib/inAppBrowser";
 import { hasSignedInHere } from "@/lib/signedInHere";
 import { safeNext } from "@/lib/safeNext";
 import {
@@ -228,6 +229,17 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     rememberSource(via);
     track("invite_opened", { via, artifact: via });
   }, [nextPath]);
+
+  // Counted once a visit. Sent at once, because an app can close its own
+  // browser without telling the page.
+  const app = inAppBrowser(navigator.userAgent);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (mode !== "signup" || authLoading || user || counted.current) return;
+    counted.current = true;
+    track("signup_seen", app ? { app } : undefined);
+    void flushAnalytics();
+  }, [mode, authLoading, user, app]);
 
   // Fire the deep-link signup event the plan asks for (Step 2/Step 26 Loop A),
   // plus the Loop B attribution when a share link sent the visitor here.

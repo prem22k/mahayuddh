@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
 import { OBJECTIVES } from "@/lib/objectives";
+import { track } from "@/lib/analytics";
 import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
@@ -213,8 +214,9 @@ export default function OnboardingPage() {
   }, [step, squadChoice, profile?.leetcode_username, profile?.active_squad_id, connectedHandle]);
 
   // Complete setup: mark onboarded, refresh profile, continue to goTo
-  const finishAndGoHome = useCallback(async () => {
+  const finishAndGoHome = useCallback(async (skipped = false) => {
     setFinishing(true);
+    track("setup_finished", { skipped });
     try {
       await api("/api/auth/profile", "PATCH", { onboarded: true });
     } catch {
@@ -231,7 +233,7 @@ export default function OnboardingPage() {
   // Handle "Skip setup" top-right text button
   const handleSkipSetup = async () => {
     if (finishing) return;
-    await finishAndGoHome();
+    await finishAndGoHome(true);
   };
 
   // Step 1: Your name

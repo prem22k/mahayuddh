@@ -6,6 +6,7 @@ import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import type { Rewind, SquadRewind } from "@/lib/rewind";
 import { REWIND_SEEN } from "@/hooks/useRewindYear";
 import { parseNonNegativeInt, useStoredState } from "@/hooks/useStoredState";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { Book, useReducedMotion, useTurning, type Spread } from "./Book";
 import { Cover } from "./Cover";
@@ -220,6 +221,7 @@ export function MyRewind({ data }: { data: Rewind }) {
   );
   const missing = MISSING[data.leetcode];
   const [, setSeen] = useStoredState(REWIND_SEEN, 0, parseNonNegativeInt);
+  useEffect(() => track("rewind_opened"), []);
   return (
     <RewindShow
       spreads={spreads}
