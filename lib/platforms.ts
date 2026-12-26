@@ -26,7 +26,7 @@ export const csesKey = (id: string) => `cses-${id}`;
 export const codeforcesKey = (contest: number, index: string) => `codeforces-${contest}-${index.toLowerCase()}`;
 export const atcoderKey = (task: string) => `atcoder-${task.toLowerCase().replaceAll("_", "-")}`;
 
-/** Sites that can't tell us about solves, so people mark their questions by hand. */
+/** Sites whose questions people can mark by hand. Codeforces and AtCoder also tick themselves once connected (lib/siteAccounts.ts). */
 export const MARKED_SITES = ["hackerrank", "codeforces", "atcoder", "cses"] as const;
 export type MarkedSite = (typeof MARKED_SITES)[number];
 

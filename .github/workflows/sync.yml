@@ -54,6 +54,27 @@ jobs:
             exit 1
           fi
 
+  sites:
+    name: Read connected Codeforces and AtCoder accounts
+    runs-on: ubuntu-latest
+    if: github.event.schedule == '0 */3 * * *' || github.event_name == 'workflow_dispatch'
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Read them page by page
+        run: |
+          if [ -z "$APP_URL" ]; then echo "::error::APP_URL repo variable is not set"; exit 1; fi
+          OFFSET=0
+          for i in $(seq 1 60); do
+            RESP=$(curl -sS -f --max-time 90 -X POST "https://${APP_URL}/api/sync/sites?offset=${OFFSET}" \
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "::error::Reading accounts from offset $OFFSET failed"; exit 1; }
+            echo "$RESP"
+            # A site being down is not our fault, and the next run tries again, so it only warns.
+            if [ "$(echo "$RESP" | jq -r '.failed | length')" != "0" ]; then echo "::warning::Some accounts couldn't be read: $(echo "$RESP" | jq -c '.failed')"; fi
+            OFFSET=$(echo "$RESP" | jq -r '.next // empty')
+            if [ -z "$OFFSET" ]; then break; fi
+          done
+
   catalog:
     name: Sync LeetCode Problem Catalog
     runs-on: ubuntu-latest

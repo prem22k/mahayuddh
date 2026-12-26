@@ -6,6 +6,7 @@
  */
 import { createClient } from "@/lib/supabase/server";
 import { fetchYearActivity } from "@/lib/leetcode";
+import { siteKeyOf } from "@/lib/platforms";
 import { patternEntries } from "@/lib/practice";
 import {
   buildRewind,
@@ -177,7 +178,7 @@ export async function getMyRewind(year: number): Promise<Rewind | null> {
   const proven = !!handle && !!profile.leetcode_verified_at;
   const { from, to } = yearBoundsUTC(year);
 
-  const [calendar, events, sessions, external, lessons, squad] = await Promise.all([
+  const [calendar, events, sessions, marked, siteSolves, lessons, squad] = await Promise.all([
     proven ? fetchYearActivity(handle, year) : null,
     eventsOf(supabase, user.id, year),
     rows<{ id: string; ended_at: string }>((a, b) =>
@@ -194,11 +195,24 @@ export async function getMyRewind(year: number): Promise<Rewind | null> {
         .order("id")
         .range(a, b)
     ),
+    rows<{ question_key: string; level: string | null; solved_at: string }>((a, b) =>
+      supabase
+        .from("site_solves")
+        .select("question_key,level,solved_at")
+        .eq("user_id", user.id)
+        .gte("solved_at", from)
+        .lt("solved_at", to)
+        .order("solved_at")
+        .order("question_key")
+        .range(a, b)
+    ),
     rows<{ read_at: string }>((a, b) =>
       supabase.from("primer_progress").select("read_at").eq("user_id", user.id).gte("read_at", from).lt("read_at", to).order("primer_slug").range(a, b)
     ),
     mySquad(supabase, user.id, profile.active_squad_id, year),
   ]);
+
+  const onRecord = new Set<string | null>(siteSolves.map((s) => s.question_key));
 
   return buildRewind({
     year,
@@ -209,7 +223,11 @@ export async function getMyRewind(year: number): Promise<Rewind | null> {
     calendar,
     events,
     sessions: sessions.map((s) => ({ id: s.id, endedAt: s.ended_at })),
-    external: external.map((x) => ({ key: x.url ?? `${x.platform}:${x.title.trim().toLowerCase()}`, difficulty: x.difficulty, at: x.created_at })),
+    external: [
+      ...siteSolves.map((s) => ({ key: s.question_key, difficulty: s.level, at: s.solved_at })),
+      // The site's own record of a question replaces your mark on it.
+      ...marked.filter((x) => !onRecord.has(siteKeyOf(x.url))).map((x) => ({ key: x.url ?? `${x.platform}:${x.title.trim().toLowerCase()}`, difficulty: x.difficulty, at: x.created_at })),
+    ],
     lessonsReadAt: lessons.map((l) => l.read_at),
     squad,
     ...(await catalogue(supabase, events)),

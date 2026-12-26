@@ -139,12 +139,13 @@ export function fileRow(site: "hackerrank" | "cses", [title, url, level, groups]
 /** A row of content/practice/codeforces.json: name, "contest/index", rating, the tags that feed a topic. */
 export type CodeforcesRow = [name: string, path: string, rating: number | null, tags: string[]];
 
+export const codeforcesLevel = (rating: number | null): Level | null => (rating === null ? null : rating <= 1000 ? "Easy" : rating <= 1600 ? "Medium" : "Hard");
+
 export function codeforcesRow([title, path, rating, tags]: CodeforcesRow): QuestionRow {
   const url = `https://codeforces.com/problemset/problem/${path}`;
   const key = siteKeyOf(url);
   if (!key) throw new Error(`not a Codeforces question: ${path}`);
-  const level = rating === null ? null : rating <= 1000 ? "Easy" : rating <= 1600 ? "Medium" : "Hard";
-  return { key, site: "codeforces", title, url, level, topics: topicsOf("codeforces", tags, title), code: path.replace("/", "") };
+  return { key, site: "codeforces", title, url, level: codeforcesLevel(rating), topics: topicsOf("codeforces", tags, title), code: path.replace("/", "") };
 }
 
 /** A row of content/practice/atcoder.json: name, "contest/task", estimated difficulty, and the letter when the task's own name doesn't end in it. */

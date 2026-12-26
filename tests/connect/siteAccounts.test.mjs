@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  CONNECT_SITES, atcoderSolves, codeFrom, codeforcesSolves, hasCode, isConnectSite, listedQuestions, parseAtcoderUser, readHandle,
+} from "../../lib/siteAccounts.ts";
+
+test("a username is read from what people paste", () => {
+  for (const [site, typed, want] of [
+    ["codeforces", "tourist", "tourist"],
+    ["codeforces", "  @tourist ", "tourist"],
+    ["codeforces", "https://codeforces.com/profile/tourist", "tourist"],
+    ["codeforces", "http://www.codeforces.com/profile/some.one_1-2?x=1", "some.one_1-2"],
+    ["codeforces", "m1.codeforces.com/profile/tourist/", "tourist"],
+    ["atcoder", "https://atcoder.jp/users/chokudai?lang=en", "chokudai"],
+    ["atcoder", "atcoder.jp/users/chokudai/history", "chokudai"],
+    ["atcoder", "abc_123", "abc_123"],
+  ]) assert.equal(readHandle(site, typed), want, typed);
+
+  for (const [site, typed] of [
+    ["codeforces", ""], ["codeforces", "ab"], ["codeforces", "a".repeat(25)], ["codeforces", "two words"], ["codeforces", "a;b&c=d"],
+    ["codeforces", "https://atcoder.jp/users/chokudai"], ["codeforces", "https://evil.com/codeforces.com/profile/tourist"],
+    ["codeforces", null], ["codeforces", ["tourist"]], ["codeforces", { toString: () => "tourist" }],
+    ["atcoder", "a.b.c"], ["atcoder", "a-b-c"], ["atcoder", "../../etc"], ["atcoder", "a".repeat(17)],
+  ]) assert.equal(readHandle(site, typed), null, String(typed));
+});
+
+test("only the sites we can read can be connected", () => {
+  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder"]);
+  for (const x of ["github", "leetcode", "constructor", "__proto__", "", null, 1]) assert.equal(isConnectSite(x), false, String(x));
+});
+
+test("a code is ten capital letters with none that look alike, and is found however it was saved", () => {
+  const code = codeFrom(Uint8Array.from({ length: 32 }, (_, i) => i * 31));
+  assert.match(code, /^MY[A-HJKMNP-Z]{8}$/);
+  for (let i = 0; i < 256; i++) assert.match(codeFrom(new Uint8Array(8).fill(i)), /^MY[A-HJKMNP-Z]{8}$/);
+  const [a, b] = [code.slice(0, 5), code.slice(5)];
+  for (const saved of [[code], [code.toLowerCase()], [` ${a} ${b} `], ["Some University", `${code}, India`]]) assert.ok(hasCode(saved, code), saved.join());
+  for (const saved of [[], [""], [a], [a, b], [code.slice(0, -1)]]) assert.equal(hasCode(saved, code), false, saved.join());
+});
+
+test("an AtCoder profile page gives the name, ratings and affiliation", () => {
+  const page = (rows) => `<h3><a href="/users/some_one" class="username"><span class="user-green">some_one</span></a></h3><table>${rows}</table>`;
+  const full = page(`
+    <tr><th class="no-break">Birth Year</th><td>2003</td></tr>
+    <tr><th class="no-break">Affiliation</th><td class="break-all">A &amp; B &#39;College&#39; MYABCDEFGH</td></tr>
+    <tr><th class="no-break">Rating</th><td><span class='user-green'>812</span> <span class="bold small">(Provisional)</span></td></tr>
+    <tr><th class="no-break">Highest Rating</th>
+      <td><span class='user-green'>954</span> <span class="gray">&rsaquo;</span></td></tr>`);
+  assert.deepEqual(parseAtcoderUser(full), { handle: "some_one", rating: 812, maxRating: 954, texts: ["A & B 'College' MYABCDEFGH"] });
+  assert.deepEqual(parseAtcoderUser(page("")), { handle: "some_one", rating: null, maxRating: null, texts: [] });
+  for (const html of ["", "<html>Just a moment...</html>", '<a href="/users/<script>" class="username">']) assert.equal(parseAtcoderUser(html), null);
+});
+
+const listed = listedQuestions(
+  [["Two Rounds One Question", "1500/A", 900, []], ["Later Question", "1501/B", null, []], ["Same Name", "100/A", 1700, []]],
+  [["Placing Marbles", "abc081/abc081_a", 10], ["Frog 1", "dp/dp_a", 500]]
+);
+const T = 1_700_000_000;
+const cf = (contestId, index, more = {}) => ({
+  verdict: "OK", creationTimeSeconds: T, author: { members: [{}] },
+  ...more, problem: { contestId, index, name: "x", type: "PROGRAMMING", ...more.problem },
+});
+
+test("Codeforces: only a person's own accepted answers to real questions", () => {
+  const none = [
+    cf(4, "A", { verdict: "WRONG_ANSWER" }),
+    cf(4, "A", { verdict: undefined }),
+    cf(100_001, "A"),
+    cf(undefined, "A"),
+    cf(4, "A", { problem: { type: "QUESTION" } }),
+    cf(4, "A", { problem: { tags: ["*special"] } }),
+    cf(4, "A", { author: { members: [{}, {}] } }),
+  ];
+  assert.deepEqual(codeforcesSolves(none, listed), []);
+  assert.deepEqual(codeforcesSolves([cf(4, "A", { problem: { rating: 1200 } })], listed), [{ key: "codeforces-4-a", level: "Medium", at: new Date(T * 1000).toISOString() }]);
+});
+
+test("Codeforces: a question counts once, on the first day, with the level we list", () => {
+  const twin = (contestId, index, seconds) => cf(contestId, index, { creationTimeSeconds: seconds, problem: { name: "Two Rounds One Question", rating: 3000 } });
+  // The same question in the Div. 2 round next door, then again under its listed number.
+  assert.deepEqual(codeforcesSolves([twin(1500, "A", T + 90), twin(1499, "C", T + 5), twin(1499, "C", T + 60)], listed), [
+    { key: "codeforces-1500-a", level: "Easy", at: new Date((T + 5) * 1000).toISOString() },
+  ]);
+  // A different question that only shares its name, years apart.
+  assert.equal(codeforcesSolves([cf(1400, "A", { problem: { name: "Same Name" } })], listed)[0].key, "codeforces-1400-a");
+  // Not rated yet, whether we list it or not.
+  assert.deepEqual(codeforcesSolves([cf(1501, "B"), cf(2222, "F1")], listed).map((s) => [s.key, s.level]), [["codeforces-1501-b", null], ["codeforces-2222-f1", null]]);
+});
+
+test("AtCoder: accepted answers in the contests we know, never the heuristic ones", () => {
+  const ac = (problem_id, epoch_second = T, result = "AC") => ({ problem_id, epoch_second, result });
+  const got = atcoderSolves(
+    [ac("abc081_a", T + 9), ac("abc081_a", T), ac("abc081_a", T - 5, "WA"), ac("dp_a"), ac("abc400_b"), ac("abc400_f"), ac("arc200_a"), ac("abc401_a", T, "WJ"), ac("ahc001_a"), ac("future_contest_2022_a"), ac("abc400_a; drop")],
+    listed
+  );
+  assert.deepEqual(got.map((s) => [s.key, s.level]), [["atcoder-abc081-a", "Easy"], ["atcoder-dp-a", "Medium"], ["atcoder-abc400-b", "Easy"], ["atcoder-abc400-f", null], ["atcoder-arc200-a", null]]);
+  assert.equal(got[0].at, new Date(T * 1000).toISOString());
+});
+
+test("every question in our lists keeps its own key and level when a site reports it", () => {
+  const json = (name) => JSON.parse(readFileSync(new URL(`../../content/practice/${name}.json`, import.meta.url), "utf8"));
+  const [codeforces, atcoder] = [json("codeforces"), json("atcoder")];
+  const real = listedQuestions(codeforces, atcoder);
+  const solvedCf = codeforcesSolves(codeforces.map(([name, path]) => cf(parseInt(path, 10), path.split("/").pop(), { problem: { name } })), real);
+  const solvedAc = atcoderSolves(atcoder.map(([, path]) => ({ problem_id: path.split("/").pop(), epoch_second: T, result: "AC" })), real);
+  assert.equal(solvedCf.length + solvedAc.length, real.level.size);
+  for (const s of [...solvedCf, ...solvedAc]) assert.equal(s.level, real.level.get(s.key), s.key);
+  // The database refuses any other shape of key.
+  for (const s of [...solvedCf, ...solvedAc]) assert.match(s.key, /^[a-z0-9-]{1,80}$/);
+});

@@ -17,7 +17,7 @@ export const siteLink =
 const quietLink =
   "inline-flex h-11 items-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:h-10";
 
-/** A question on a site that can't tell us about solves. `slug` is the key its marks are filed under. */
+/** A question on a site where people can mark it themselves. `slug` is the key its marks are filed under. */
 export interface SiteQuestion {
   site: MarkedSite;
   slug: string;
@@ -28,7 +28,7 @@ export interface SiteQuestion {
 
 /** Your own mark on one such question. It goes in the same log as solves from any other site. */
 export function useSiteMark(q: SiteQuestion) {
-  const { ready, solved, markIds } = useMyStatuses({ marked: true });
+  const { ready, solved, proven, markIds } = useMyStatuses({ marked: true });
   const invalidate = useInvalidate();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
@@ -52,12 +52,12 @@ export function useSiteMark(q: SiteQuestion) {
     }
   };
 
-  return { ready, done, busy, message, toggle };
+  return { ready, done, proven: proven(q.slug), busy, message, toggle };
 }
 
 /** Opens the question and lets you mark it yourself. */
 export function SiteActions({ q, quiet }: { q: SiteQuestion; quiet?: boolean }) {
-  const { ready, done, busy, message, toggle } = useSiteMark(q);
+  const { ready, done, proven, busy, message, toggle } = useSiteMark(q);
 
   return (
     <>
@@ -70,9 +70,11 @@ export function SiteActions({ q, quiet }: { q: SiteQuestion; quiet?: boolean }) 
           Solved
         </span>
       )}
-      <Button variant="secondary" onClick={() => void toggle()} loading={busy} disabled={busy || !ready} className="h-11 md:h-10">
-        {done ? "Undo" : "I solved it"}
-      </Button>
+      {!proven && (
+        <Button variant="secondary" onClick={() => void toggle()} loading={busy} disabled={busy || !ready} className="h-11 md:h-10">
+          {done ? "Undo" : "I solved it"}
+        </Button>
+      )}
       <p role="status" className={cn("text-sm leading-5", message?.bad ? "text-error" : "text-text-secondary")}>
         {message?.text}
       </p>

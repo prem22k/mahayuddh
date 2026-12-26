@@ -27,6 +27,7 @@ const HASH_TAB: Record<string, Tab> = {
   squads: "you",
   practice: "practice",
   leetcode: "practice",
+  sites: "practice",
   notifications: "notifications",
   privacy: "privacy",
   account: "account",
@@ -63,7 +64,7 @@ function Settings() {
     document.getElementById(`tab-${tab}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     const id = window.location.hash.slice(1);
     // Only sections below the top of their tab need scrolling to.
-    if (!authLoading && (id === "squads" || id === "practice")) {
+    if (!authLoading && ["squads", "practice", "sites"].includes(id)) {
       document.getElementById(id)?.scrollIntoView({ block: "start" });
     }
   }, [authLoading, tab]);

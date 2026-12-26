@@ -26,15 +26,22 @@ async function all<T>(read: (from: number, to: number) => PromiseLike<{ data: T[
 /** What this person has solved, read with their own session so the database decides what they may see. */
 async function solvedBy(userId: string): Promise<Set<string>> {
   const db = await createClient();
-  const [statuses, marks] = await Promise.all([
+  const [statuses, marks, proven] = await Promise.all([
     all<{ problem_slug: string }>((from, to) =>
       db.from("user_problem_status").select("problem_slug").eq("user_id", userId).eq("status", "solved").order("problem_slug").range(from, to)
     ),
     all<{ url: string | null }>((from, to) =>
       db.from("external_solves").select("url").eq("user_id", userId).in("platform", [...MARKED_SITES]).order("id").range(from, to)
     ),
+    all<{ question_key: string }>((from, to) =>
+      db.from("site_solves").select("question_key").eq("user_id", userId).order("question_key").range(from, to)
+    ),
   ]);
-  return new Set([...statuses.map((s) => s.problem_slug.toLowerCase()), ...marks.flatMap((m) => siteKeyOf(m.url) ?? [])]);
+  return new Set([
+    ...statuses.map((s) => s.problem_slug.toLowerCase()),
+    ...marks.flatMap((m) => siteKeyOf(m.url) ?? []),
+    ...proven.map((s) => s.question_key),
+  ]);
 }
 
 /** GET /api/questions?q&site&topic&level&todo=1&pattern&page: one page of the question library. */

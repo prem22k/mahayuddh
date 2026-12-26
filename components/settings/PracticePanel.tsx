@@ -10,6 +10,7 @@ import { profileUrl } from "@/components/ui/ProblemLink";
 import { Button } from "@/components/ui/Button";
 import { ErrorCard } from "@/components/ui/States";
 import { SettingsRow, SettingsSection, outlineAction } from "@/components/settings/SettingsCard";
+import { SitesPanel } from "@/components/settings/SitesPanel";
 import { OBJECTIVES } from "@/lib/objectives";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
@@ -143,12 +144,14 @@ export function PracticePanel() {
           </>
         ) : (
           <SettingsRow label="LeetCode" caption="Connect LeetCode to verify your solves. Everything works without it.">
-            <Button onClick={() => setConnectOpen(true)} className="h-11 md:h-10">
+            <Button variant="secondary" onClick={() => setConnectOpen(true)} className="h-11 md:h-9">
               Connect
             </Button>
           </SettingsRow>
         )}
       </SettingsSection>
+
+      <SitesPanel />
 
       <SettingsSection id="practice" title="Your goal" note="What are you practising for?">
         <div className="py-3.5">

@@ -27,7 +27,7 @@ export interface Rewind {
    * "failed" when LeetCode didn't answer this time.
    */
   leetcode: "yes" | "prove" | "none" | "failed";
-  /** The first day the register can know about: 1 January with LeetCode, else the day they joined. */
+  /** The first day the register can know about: 1 January with LeetCode, else the day they joined or their first solve on a connected site. */
   from: string;
   /** Every day something was done, and how much. */
   days: Record<string, number>;
@@ -332,13 +332,14 @@ export function buildRewind(input: RewindInput): Rewind {
       .sort((a, b) => b.together - a.together || a.name.localeCompare(b.name)),
   };
 
-  const joined = dayOf(input.joinedAt);
+  // Connected sites also hold what someone did before they joined.
+  const first = [dayOf(input.joinedAt), keys[0] ?? range.last, range.last].sort()[0];
   const rewind: Omit<Rewind, "remark"> = {
     year: input.year,
     name: input.name,
     soFar: range.soFar,
     leetcode: input.leetcode,
-    from: input.leetcode === "yes" || joined < range.start ? range.start : joined > range.last ? range.last : joined,
+    from: input.leetcode === "yes" || first < range.start ? range.start : first,
     days,
     present: keys.length,
     longestRun: longestRunOf(keys),
