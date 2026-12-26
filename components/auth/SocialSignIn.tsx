@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { OAUTH_PROVIDERS, type OAuthProviderId } from "@/lib/auth/providers";
 import { PROVIDER_MARKS } from "@/components/auth/ProviderMarks";
@@ -14,8 +17,34 @@ export function providerLabel(id: OAuthProviderId): string {
   return LABEL[id];
 }
 
+/** Why Google is missing inside another app's browser, and the way back to it. */
+function OpenInBrowser({ app }: { app: string }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <div>
+      <p className="text-[15px] leading-6 text-text-secondary">
+        Google doesn&apos;t let you sign in from inside {app}. Use your email below, or open this page in your browser.
+      </p>
+      <Button
+        type="button"
+        variant="secondary"
+        size="full"
+        className="mt-3 h-11"
+        onClick={async () => setCopied(await copyText(window.location.href))}
+      >
+        {copied ? "Link copied" : "Copy link"}
+      </Button>
+      <p role="status" className="mt-2 text-sm leading-5 text-text-secondary empty:hidden">
+        {copied === true && "Open your browser and paste it there."}
+        {copied === false && "Couldn't copy it. The app's menu can open this page in your browser."}
+      </p>
+    </div>
+  );
+}
+
 /**
- * The other ways in: an "or" rule, then quiet outlined buttons.
+ * The quick ways in, above the email form: quiet outlined buttons, the lines
+ * that go with them (children), then an "or use email" rule.
  *
  * Layout follows the count: one provider gets a full-width "Continue with X";
  * two share a row; three or more sit in a three-column grid of mark + name
@@ -28,30 +57,33 @@ export function providerLabel(id: OAuthProviderId): string {
  */
 export function SocialSignIn({
   providers,
+  app,
   busy,
   onSelect,
+  children,
 }: {
   providers: OAuthProviderId[];
+  /** The app whose browser the page is open in, or null. */
+  app: string | null;
   busy: OAuthProviderId | null;
   onSelect: (id: OAuthProviderId) => void;
+  children?: React.ReactNode;
 }) {
-  if (providers.length === 0) return null;
-  const single = providers.length === 1;
+  if (providers.length === 0) return children;
+  const noGoogle = app !== null && providers.includes("google");
+  const shown = noGoogle ? providers.filter((id) => id !== "google") : providers;
+  const single = shown.length === 1;
 
   return (
-    <div>
-      <div className="mb-4 flex items-center gap-3" aria-hidden>
-        <span className="h-px flex-1 bg-hairline" />
-        <span className="text-sm text-text-secondary">or continue with</span>
-        <span className="h-px flex-1 bg-hairline" />
-      </div>
+    <div className="space-y-4">
+      {noGoogle && <OpenInBrowser app={app} />}
       <div
         className={cn(
-          "grid gap-2",
-          single ? "grid-cols-1" : providers.length === 2 ? "grid-cols-2" : "grid-cols-2 min-[390px]:grid-cols-3"
+          "grid gap-2 empty:hidden",
+          single ? "grid-cols-1" : shown.length === 2 ? "grid-cols-2" : "grid-cols-2 min-[390px]:grid-cols-3"
         )}
       >
-        {providers.map((id) => {
+        {shown.map((id) => {
           const Mark = PROVIDER_MARKS[id];
           const isBusy = busy === id;
           return (
@@ -77,6 +109,12 @@ export function SocialSignIn({
             </button>
           );
         })}
+      </div>
+      {children}
+      <div className="flex items-center gap-3">
+        <span className="h-px flex-1 bg-hairline" />
+        <span className="text-sm text-text-secondary">or use email</span>
+        <span className="h-px flex-1 bg-hairline" />
       </div>
     </div>
   );

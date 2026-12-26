@@ -50,7 +50,7 @@ export default function LoginClient({ providers, door }: { providers: OAuthProvi
   ) : (
     <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
   );
-  const skeleton = <AuthSkeleton intro={intro} />;
+  const skeleton = <AuthSkeleton intro={intro} social={providers.length > 0} />;
   return (
     <Suspense fallback={skeleton}>
       {inBrowser ? <LoginForm providers={providers} intro={intro} hasDoor={!!door} /> : skeleton}
@@ -91,6 +91,9 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  // Messages sit by the button they answer: the social ones at the top of the
+  // sheet, or the email one at its foot.
+  const [alertsFirst, setAlertsFirst] = useState(true);
   // Password recovery is its own view, not a mode: it must not disturb the
   // Join/Sign-in segmented control or its defaults.
   const [authView, setAuthView] = useState<"form" | "reset">("form");
@@ -330,6 +333,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   // signup and sends a returning one on to ?next=. The Join choices are saved
   // first because this page is left behind.
   const startOAuth = async (provider: OAuthProviderId) => {
+    setAlertsFirst(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     setOauthBusy(provider);
@@ -356,6 +360,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAlertsFirst(false);
     setErrorMsg(null);
     setSuccessMsg(null);
     setLoading(true);
@@ -631,7 +636,26 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4">
+              {alertsFirst && alerts}
+              <SocialSignIn providers={providers} app={app} busy={oauthBusy} onSelect={startOAuth}>
+                {joining && (
+                  <p className="text-sm leading-5 text-text-secondary">
+                    By joining you confirm you&apos;re 18 or over and agree to the{" "}
+                    <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                )}
+              </SocialSignIn>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {joining && (
                 <>
                   <div>
@@ -707,27 +731,11 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
                 </div>
               </div>
 
-              {alerts}
+              {!alertsFirst && alerts}
 
               <Button type="submit" variant="primary" size="full" loading={loading} className="h-11">
                 {!loading && primaryLabel}
               </Button>
-
-              <SocialSignIn providers={providers} busy={oauthBusy} onSelect={startOAuth} />
-
-              {joining && (
-                <p className="text-sm leading-5 text-text-secondary">
-                  By joining you confirm you&apos;re 18 or over and agree to the{" "}
-                  <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
-                    Terms
-                  </Link>{" "}
-                  and{" "}
-                  <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
-                    Privacy Policy
-                  </Link>
-                  .
-                </p>
-              )}
             </form>
           </>
         )}
