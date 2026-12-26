@@ -4,7 +4,7 @@
  * here, so the browser and the node tests can both import it.
  */
 import { ROADMAP } from "../content/primers/roadmap.ts";
-import { siteKeyOf } from "./platforms.ts";
+import { siteKeyOf, siteOfKey } from "./platforms.ts";
 
 export const SITES = { leetcode: "LeetCode", hackerrank: "HackerRank", codeforces: "Codeforces", atcoder: "AtCoder", cses: "CSES" } as const;
 export type Site = keyof typeof SITES;
@@ -193,6 +193,47 @@ export interface Query {
   /** A pattern page's "More questions": its topic, without the questions already on its path. */
   pattern?: string;
   page: number;
+}
+
+export const MAX_KEYS = 100;
+
+/** Reads ?keys=a,b,c. Returns the keys, or what's wrong with them in plain words. */
+export function parseKeys(value: string): string[] | string {
+  const keys = value.split(",");
+  if (keys.length > MAX_KEYS) return `Ask for at most ${MAX_KEYS} questions at a time.`;
+  if (!keys.every((k) => /^[a-z0-9-]{1,80}$/.test(k))) return "One of those questions isn't right.";
+  return keys;
+}
+
+/** The rows for these keys in the order asked, leaving out any we don't know. */
+export function rowsByKeys(rows: QuestionRow[], keys: string[]): QuestionRow[] {
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+  return keys.flatMap((k) => byKey.get(k) ?? []);
+}
+
+/** A chosen question as it's stored in a list someone made. */
+export const listRow = (q: QuestionRow, index: number) => ({
+  title: q.title,
+  title_slug: q.key,
+  // shortcut: the column can't be empty, so no level is stored as Medium and never shown for other sites; make it nullable at the next schema change.
+  difficulty: q.level ?? ("Medium" as const),
+  category: topicById.get(q.topics[0])?.name ?? SITES[q.site],
+  order_index: index + 1,
+});
+
+/**
+ * A stored list as rows to draw, in its own order. A LeetCode question the library doesn't know (paid, renamed)
+ * is drawn from what was stored; another site's can't be linked from its key, so it's only counted.
+ */
+export function ownRows(stored: { title: string; title_slug: string; difficulty: Level }[], found: QuestionRow[]) {
+  const byKey = new Map(found.map((r) => [r.key, r]));
+  const rows = stored.flatMap((p): QuestionRow | [] => {
+    const known = byKey.get(p.title_slug);
+    if (known) return known;
+    if (siteOfKey(p.title_slug) !== "leetcode") return [];
+    return { key: p.title_slug, site: "leetcode", title: p.title, url: `https://leetcode.com/problems/${p.title_slug}/`, level: p.difficulty, topics: [] };
+  });
+  return { rows, unknown: stored.length - rows.length };
 }
 
 /** Reads the query string. Returns the query, or what's wrong with it in plain words. */

@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { slugifyTitle } from "@/lib/slug";
+import { MARKED_SITES } from "@/lib/platforms";
+import { listRow, type QuestionRow } from "@/lib/questions";
 import { CustomList, ListProblem, UserProblemStatus, TriState, Problem } from "@/types/database";
 import { CURATED_SHEETS } from "@/lib/data/curatedSheetsData";
 import { DataError } from "@/lib/data/errors";
@@ -47,10 +49,11 @@ export async function getAllLists(): Promise<CustomList[]> {
 
 export async function getAllProblems(): Promise<ListProblem[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("list_problems")
-    .select(LIST_PROBLEM_COLUMNS)
-    .order("order_index", { ascending: true });
+  // Ready-made lists only: people's own lists name topics differently and would take over their rows.
+  let query = supabase.from("list_problems").select(`${LIST_PROBLEM_COLUMNS},custom_lists!inner(is_curated)`).eq("custom_lists.is_curated", true);
+  // Every caller treats a row as a LeetCode question, so other sites' keys stay out.
+  for (const site of MARKED_SITES) query = query.not("title_slug", "like", `${site}-%`);
+  const { data, error } = await query.order("order_index", { ascending: true });
 
   if (!error && data && data.length > 0) {
     return data as ListProblem[];
@@ -139,7 +142,7 @@ export async function createCustomList(
   userId: string,
   title: string,
   description: string,
-  problemSlugs: string[]
+  questions: QuestionRow[]
 ): Promise<{ success: boolean; slug?: string; error?: string }> {
   const supabase = createClient();
   // Cap the base at 75 chars: the 4-char suffix must fit the 80-char slug check.
@@ -162,67 +165,12 @@ export async function createCustomList(
     return { success: false, error: listError?.message || "Failed to create list" };
   }
 
-  if (problemSlugs.length > 0) {
-    const uniqueSlugs = Array.from(new Set(problemSlugs));
-    const resolvedMap = new Map<string, { title: string; title_slug: string; difficulty: string; category: string }>();
-
-    // 1. Try resolving from list_problems
-    const { data: existingListProblems } = await supabase
-      .from("list_problems")
-      .select("title, title_slug, difficulty, category")
-      .in("title_slug", uniqueSlugs);
-
-    (existingListProblems || []).forEach((p) => {
-      resolvedMap.set(p.title_slug, p);
-    });
-
-    // 2. Resolve missing from problems catalog
-    const missingSlugs = uniqueSlugs.filter((s) => !resolvedMap.has(s));
-    if (missingSlugs.length > 0) {
-      const { data: catalogProblems } = await supabase
-        .from("problems")
-        .select("title, title_slug, difficulty, topics")
-        .in("title_slug", missingSlugs);
-
-      (catalogProblems || []).forEach((c) => {
-        resolvedMap.set(c.title_slug, {
-          title: c.title,
-          title_slug: c.title_slug,
-          difficulty: c.difficulty,
-          category: c.topics?.[0] || "General",
-        });
-      });
-    }
-
-    // 3. Resolve any remaining from static curated sheets
-    for (const slug of uniqueSlugs) {
-      if (!resolvedMap.has(slug)) {
-        for (const sheet of CURATED_SHEETS) {
-          const found = sheet.problems.find((p) => p.title_slug === slug);
-          if (found) {
-            resolvedMap.set(slug, {
-              title: found.title,
-              title_slug: found.title_slug,
-              difficulty: found.difficulty,
-              category: found.category,
-            });
-            break;
-          }
-        }
-      }
-    }
-
-    const problemsToInsert = Array.from(resolvedMap.values()).map((p, idx) => ({
-      list_id: listData.id,
-      title: p.title,
-      title_slug: p.title_slug,
-      difficulty: p.difficulty,
-      category: p.category,
-      order_index: idx + 1,
-    }));
-
-    if (problemsToInsert.length > 0) {
-      await supabase.from("list_problems").insert(problemsToInsert);
+  if (questions.length > 0) {
+    const { error } = await supabase.from("list_problems").insert(questions.map((q, i) => ({ list_id: listData.id, ...listRow(q, i) })));
+    if (error) {
+      // An empty list is worse than none.
+      await supabase.from("custom_lists").delete().eq("id", listData.id);
+      return { success: false, error: "Couldn't save the questions, so the list wasn't made. Try again." };
     }
   }
 
