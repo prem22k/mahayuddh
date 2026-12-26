@@ -120,13 +120,18 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     memberCount: number;
     members: { name: string; src: string | null }[];
   } | null>(null);
+  // The code belongs to no squad: say so before someone signs up to join it.
+  const [noSquad, setNoSquad] = useState(false);
   useEffect(() => {
     if (!inviteCode) return;
     let cancelled = false;
     const ref = new URL(nextPath, window.location.origin).searchParams.get("ref");
     track("invite_opened", { invite_code: inviteCode, referred: Boolean(ref) });
     fetch(`/api/squads/preview/${inviteCode}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!cancelled) setNoSquad(r.status === 404);
+        return r.ok ? r.json() : null;
+      })
       .then((json) => {
         if (cancelled || !json?.squad?.name) return;
         type Sample = { profile?: { username?: string; avatar_url?: string | null } | { username?: string; avatar_url?: string | null }[] };
@@ -521,7 +526,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   const primaryLabel =
     mode === "signin"
       ? "Sign in"
-      : inviteCode
+      : inviteCode && !noSquad
         ? invite
           ? `Join ${invite.name}`
           : "Join squad"
@@ -670,13 +675,17 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
                 {invite && invite.members.length > 0 && <AvatarStack people={invite.members} className="shrink-0" />}
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">
-                    You were invited to {invite ? invite.name : "join a squad"}
+                    {noSquad ? "We couldn't find that squad" : `You were invited to ${invite ? invite.name : "join a squad"}`}
                   </p>
                   <p className="text-sm text-text-secondary tnum">
                     {invite && `${invite.memberCount} member${invite.memberCount === 1 ? "" : "s"}, `}
                     code <span className="font-mono">{inviteCode}</span>
                   </p>
-                  <p className="text-sm text-text-secondary">Create your account and you&apos;re in.</p>
+                  <p className="text-sm text-text-secondary">
+                    {noSquad
+                      ? "Ask your friend for a new link, or create your account and join a squad later."
+                      : "Create your account and you're in."}
+                  </p>
                 </div>
               </div>
             )}

@@ -28,6 +28,7 @@ export function NoteReader({
   onShareNameChange,
   onShare,
   formError,
+  sharedWith,
 }: {
   note: NotebookNoteSummary;
   body: string | undefined;
@@ -41,6 +42,8 @@ export function NoteReader({
   onShareNameChange: (v: string) => void;
   onShare: () => void;
   formError: string | null;
+  /** The person this note was just shared with. */
+  sharedWith: string | null;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
 
@@ -85,7 +88,7 @@ export function NoteReader({
       </div>
 
       <div className="mt-8 flex flex-wrap gap-2 border-t border-hairline pt-4">
-        <Button variant="secondary" className={tap} onClick={onEdit}>
+        <Button variant="secondary" className={tap} disabled={body === undefined} onClick={onEdit}>
           Edit
         </Button>
         {isOwner && (
@@ -117,6 +120,7 @@ export function NoteReader({
         </form>
       )}
       {formError && <p role="alert" className="mt-2 text-sm text-error">{formError}</p>}
+      {sharedWith && <p role="status" className="mt-2 text-sm text-verified">Shared with @{sharedWith}.</p>}
     </article>
   );
 }

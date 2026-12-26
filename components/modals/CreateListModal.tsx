@@ -133,7 +133,13 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
     "h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-tertiary md:h-10";
 
   return (
-    <ModalShell label="New question list" onClose={onClose} maxWidthClass="max-w-[560px]" panelClassName="flex max-h-[90vh] flex-col">
+    <ModalShell
+      label="New question list"
+      onClose={onClose}
+      dirty={!!title.trim() || !!description.trim() || chosen.length > 0}
+      maxWidthClass="max-w-[560px]"
+      panelClassName="flex max-h-[90vh] flex-col"
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="type-title text-text-primary">New question list</h2>
         <button

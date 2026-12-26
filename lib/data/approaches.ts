@@ -70,6 +70,9 @@ export async function createApproach(params: {
     })
     .select("*")
     .maybeSingle();
+  if (error?.code === "54000") {
+    throw new DataError("approaches", "You've reached today's limit for write-ups. Copy your text and save it tomorrow.", { retryable: false });
+  }
   if (error || !data) {
     throw new DataError("approaches", "Couldn't save approach. Try again.", { cause: error });
   }

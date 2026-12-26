@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { copyText } from "@/lib/clipboard";
 import { track } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
+import { CopyFailed } from "@/components/ui/CopyFailed";
 import { ShareRow } from "@/components/ui/ShareRow";
 import { getOrCreateMyReferralLink, getMyReferralLinks, type ReferralLink } from "@/lib/data/referrals";
 import { dataErrorMessage } from "@/lib/data/errors";
@@ -118,6 +119,7 @@ export function InviteLink({ squadId, squadName }: { squadId: string; squadName:
           label="Share"
         />
       </div>
+      {copied === false && <CopyFailed url={`${window.location.origin}${link.path}`} />}
 
       {/* Opens next to joins, because the gap between them is the useful part. */}
       <p className="text-sm leading-5 text-text-secondary tnum">

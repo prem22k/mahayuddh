@@ -49,6 +49,7 @@
     "test:integration:profile": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/profileRecord.mjs",
     "test:integration:connect": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/connect.mjs",
     "test:integration:lcverify": "node --no-warnings tests/integration/leetcodeVerify.mjs",
+    "test:integration:squad-writes": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/squadWrites.mjs",
     "test:integration:policies": "node --no-warnings tests/integration/dbPolicies.mjs",
     "test:cache": "node --no-warnings --test tests/cache/keys.test.mjs",
     "test:notifications": "node --no-warnings --experimental-strip-types --test tests/notifications/preferences.test.mjs",

@@ -102,7 +102,7 @@ try {
     metadata: { duration_sec: 600, source: "none" }, created_at: endedAt,
   });
 
-  const shared = await shareSolvedBattle(battle, "Two pointers, finally");
+  const shared = await shareSolvedBattle(battle, squadId, "Two pointers, finally");
   if (!shared.ok) throw new Error(`shareSolvedBattle: ${shared.error}`);
   const { data: solveRows } = await db
     .from("feed_events").select("object_type,metadata").eq("user_id", userId).eq("event_type", "solve").eq("problem_slug", slug);
