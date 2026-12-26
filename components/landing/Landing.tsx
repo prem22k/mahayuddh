@@ -218,9 +218,9 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
 
       <footer className="mt-auto border-t border-hairline-strong">
         <div className={cn(wrap, "flex flex-col gap-2 py-6 md:flex-row md:items-center md:justify-between")}>
-          <p className="flex items-center gap-2.5">
+          <p className="flex items-center gap-2">
             <Monogram size="sm" />
-            <span className="font-brand text-[15px] font-semibold tracking-tight">Mahayuddh</span>
+            <span className="font-display text-[15px] font-[650] tracking-[-0.02em]">Mahayuddh</span>
           </p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
             {[

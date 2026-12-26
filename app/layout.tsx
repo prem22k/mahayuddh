@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/siteUrl";
 
 /**
  * Literata (a book face) for headings and lesson text, Source Sans 3 for UI,
- * JetBrains Mono tabular for measurement and code, Space Grotesk for the wordmark.
+ * JetBrains Mono tabular for measurement and code.
  *
  * Self-hosted from app/fonts (the Google Fonts latin variable files, OFL
  * licensed, licenses alongside). next/font/google downloads them during
@@ -21,13 +21,6 @@ const display = localFont({
   src: "./fonts/literata-latin.woff2",
   weight: "400 700",
   variable: "--font-display-face",
-  display: "swap",
-});
-
-const brand = localFont({
-  src: "./fonts/space-grotesk-latin.woff2",
-  weight: "300 700",
-  variable: "--font-brand-face",
   display: "swap",
 });
 
@@ -100,7 +93,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${brand.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body className="bg-canvas text-text-primary antialiased">
         <AuthProvider>
           <SolvingProvider>

@@ -9,6 +9,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { parseProblemStatusEvent, applyStatusChange, hasLeetcodeSolve } from "../lib/problemStatusEvent.ts";
 import { toStatusMap, countByStatus, matchesCategory, categoryProgress } from "../lib/statusMap.ts";
@@ -3111,5 +3112,14 @@ describe("open tabs pick one to save the timer", () => {
     assert.equal(leader.filter(Boolean).length, 1);
     leave.forEach((stop) => stop());
     spy.close();
+  });
+});
+
+describe("brand mark", () => {
+  it("draws the same letter in the page and in the icon file", () => {
+    const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+    const letter = read("../components/landing/Brand.tsx").match(/LETTER_PATH =\s*"([^"]+)"/)?.[1];
+    assert.ok(letter);
+    assert.ok(read("../public/icon.svg").includes(`d="${letter}"`));
   });
 });

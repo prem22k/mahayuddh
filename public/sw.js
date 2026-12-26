@@ -4,7 +4,7 @@
 // responses: those can vary by signed-in user and must not cross sessions.
 // ============================================================
 
-const CACHE_NAME = "mahayuddh-v3";
+const CACHE_NAME = "mahayuddh-v4";
 const STATIC_ASSETS = ["/", "/offline"];
 const STATIC_ASSET_PATHS = new Set([
   ...STATIC_ASSETS,
