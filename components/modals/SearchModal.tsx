@@ -244,7 +244,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         key: "a:search-every-site",
         action: {
           label: `Search every site for '${typed}'`,
-          hint: "LeetCode, HackerRank and CSES",
+          hint: "LeetCode, HackerRank, Codeforces, AtCoder and CSES",
           href: `/practice/all?q=${encodeURIComponent(typed.slice(0, 100))}`,
           keywords: "",
         },

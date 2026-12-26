@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CoursePage } from "@/components/learn/CoursePage";
-import { courses } from "@/lib/learn";
+import { courses, easyStartCount } from "@/lib/learn";
 
 export const dynamicParams = false;
 
@@ -18,5 +18,5 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function LearnCoursePage({ params }: Params) {
   const { track } = await params;
   if (!courses().some((c) => c.slug === track)) notFound();
-  return <CoursePage courses={courses()} slug={track} />;
+  return <CoursePage courses={courses()} slug={track} easyStart={easyStartCount()} />;
 }

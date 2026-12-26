@@ -4,16 +4,18 @@ import React, { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Chapters, chapterLink } from "@/components/learn/Chapters";
+import { EasyStartRow } from "@/components/learn/EasyStartRow";
 import { useLearnProgress } from "@/components/learn/useLearnProgress";
 import { useNewCoder } from "@/components/learn/useNewCoder";
 import { folderTab } from "@/components/primers/LevelTabs";
 import type { LearnOutline } from "@/lib/learn";
 import { lessonHref, PATTERNS, readCourse, saveCourse } from "@/lib/learnProgress";
+import { cn } from "@/lib/utils";
 
 const never = () => () => {};
 
 /** One course at a time, with the others a tab away. Without a slug it opens the course last read on this device. */
-export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: string }) {
+export function CoursePage({ courses, slug, easyStart }: { courses: LearnOutline[]; slug?: string; easyStart: number }) {
   const { isDone } = useLearnProgress();
   const last = useSyncExternalStore(never, readCourse, () => null);
   const { answer } = useNewCoder();
@@ -53,7 +55,13 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
         })}
       </nav>
 
-      <div className="rounded-b-lg border border-hairline-strong bg-surface shadow-lifted md:rounded-lg">
+      <div
+        className={cn(
+          "rounded-b-lg border border-hairline-strong bg-surface shadow-lifted md:rounded-lg",
+          // The chapter list only rounds its corner when it ends the sheet.
+          course.slug === "basics" && "lg:[&_[role=tablist]]:rounded-bl-none"
+        )}
+      >
         <div className="flex flex-col gap-4 border-b border-hairline-strong px-4 py-5 sm:px-8 md:flex-row md:items-center md:justify-between md:gap-10">
           <p className="max-w-[60ch] text-[15px] leading-6 text-text-secondary">{course.intro}</p>
           {next && (
@@ -118,6 +126,11 @@ export function CoursePage({ courses, slug }: { courses: LearnOutline[]; slug?: 
             )
           }
         />
+        {course.slug === "basics" && (
+          <div className="border-t border-hairline-strong px-4 sm:px-8">
+            <EasyStartRow count={easyStart} />
+          </div>
+        )}
       </div>
     </div>
   );

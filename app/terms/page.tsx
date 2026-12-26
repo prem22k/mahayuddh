@@ -90,9 +90,10 @@ const sections: LegalSection[] = [
     heading: "LeetCode and other sites",
     body: (
       <p>
-        Mahayuddh is not affiliated with or endorsed by LeetCode. LeetCode is a trademark of its owner. Problem
-        titles and links point to LeetCode, where the problems themselves live. Connecting your LeetCode account is
-        optional, and your use of LeetCode is governed by LeetCode&rsquo;s own terms.
+        Mahayuddh is not affiliated with or endorsed by LeetCode, HackerRank, Codeforces, AtCoder, CSES or any other
+        site we link to. Their names are trademarks of their owners. Question names and links point to those sites,
+        where the questions themselves live. Connecting an account is optional, and your use of each site is governed
+        by its own terms.
       </p>
     ),
   },

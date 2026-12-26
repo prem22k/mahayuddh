@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { questionIndex } from "@/lib/data/questions.server";
 import { getPatternSet } from "@/lib/practice";
-import { siteKeyOf } from "@/lib/platforms";
+import { MARKED_SITES, siteKeyOf } from "@/lib/platforms";
 import { findQuestions, parseQuery } from "@/lib/questions";
 import { redactForLog } from "@/lib/security/log";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +31,7 @@ async function solvedBy(userId: string): Promise<Set<string>> {
       db.from("user_problem_status").select("problem_slug").eq("user_id", userId).eq("status", "solved").order("problem_slug").range(from, to)
     ),
     all<{ url: string | null }>((from, to) =>
-      db.from("external_solves").select("url").eq("user_id", userId).in("platform", ["hackerrank", "cses"]).order("id").range(from, to)
+      db.from("external_solves").select("url").eq("user_id", userId).in("platform", [...MARKED_SITES]).order("id").range(from, to)
     ),
   ]);
   return new Set([...statuses.map((s) => s.problem_slug.toLowerCase()), ...marks.flatMap((m) => siteKeyOf(m.url) ?? [])]);

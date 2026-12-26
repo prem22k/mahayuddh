@@ -4,9 +4,9 @@
  * here, so the browser and the node tests can both import it.
  */
 import { ROADMAP } from "../content/primers/roadmap.ts";
-import { csesKey, hackerRankKey, siteKeyOf } from "./platforms.ts";
+import { siteKeyOf } from "./platforms.ts";
 
-export const SITES = { leetcode: "LeetCode", hackerrank: "HackerRank", cses: "CSES" } as const;
+export const SITES = { leetcode: "LeetCode", hackerrank: "HackerRank", codeforces: "Codeforces", atcoder: "AtCoder", cses: "CSES" } as const;
 export type Site = keyof typeof SITES;
 
 export const LEVELS = ["Easy", "Medium", "Hard"] as const;
@@ -21,6 +21,8 @@ export interface QuestionRow {
   level: Level | null;
   topics: string[];
   number?: number;
+  /** What the site itself calls it: "4A", "ABC086 A". */
+  code?: string;
 }
 
 export interface Topic {
@@ -32,6 +34,10 @@ export interface Topic {
   leetcode?: string[];
   /** HackerRank subdomains, or the track for the language ones. */
   hackerrank?: string[];
+  /** Codeforces tags. Graphs need two tags, so they are in topicsOf. */
+  codeforces?: string[];
+  /** AtCoder has no labels; its one topic is worked out in atcoderRow. */
+  atcoder?: never;
   /** CSES groups. */
   cses?: string[];
   /** Said on the pattern page where the match is loose. */
@@ -41,41 +47,42 @@ export interface Topic {
 const PATTERN_FEEDS: Record<string, Omit<Topic, "id" | "name" | "pattern">> = {
   "arrays-hashing": { leetcode: ["Hash Table"], hackerrank: ["arrays"] },
   "prefix-sum": { leetcode: ["Prefix Sum"], cses: ["Range Queries"], note: "CSES's range questions get hard quickly." },
-  "two-pointers": { leetcode: ["Two Pointers"] },
+  "two-pointers": { leetcode: ["Two Pointers"], codeforces: ["two pointers"] },
   "sliding-window": { leetcode: ["Sliding Window"], cses: ["Sliding Window Problems"] },
-  "binary-search": { leetcode: ["Binary Search"], hackerrank: ["search"], note: "HackerRank's search questions don't all need binary search." },
+  "binary-search": { leetcode: ["Binary Search"], hackerrank: ["search"], codeforces: ["binary search"], note: "HackerRank's search questions don't all need binary search." },
   stack: { hackerrank: ["stacks", "queues"] },
   "monotonic-stack": { leetcode: ["Monotonic Stack"] },
   "linked-list": { leetcode: ["Linked List", "Doubly-Linked List"], hackerrank: ["linked-lists"] },
   intervals: { note: "LeetCode has no label for these, so we found them by name." },
   "heap-top-k": { leetcode: ["Heap (Priority Queue)"], hackerrank: ["heap"] },
-  greedy: { leetcode: ["Greedy"], hackerrank: ["greedy"] },
-  "tree-dfs": { hackerrank: ["trees"], cses: ["Tree Algorithms"] },
+  greedy: { leetcode: ["Greedy"], hackerrank: ["greedy"], codeforces: ["greedy"] },
+  "tree-dfs": { hackerrank: ["trees"], cses: ["Tree Algorithms"], codeforces: ["trees"], note: "Codeforces calls any tree a tree, not only binary ones." },
   "tree-bfs": {},
   bst: { leetcode: ["Binary Search Tree"], hackerrank: ["balanced-trees"] },
   trie: { leetcode: ["Trie"], hackerrank: ["trie"] },
   "graphs-bfs": { hackerrank: ["graph-theory"], cses: ["Graph Algorithms", "Advanced Graph Problems"] },
   "topological-sort": { leetcode: ["Topological Sort"] },
-  "union-find": { leetcode: ["Union-Find", "Union Find"], hackerrank: ["disjoint-set"] },
-  "shortest-path": { leetcode: ["Shortest Path"] },
+  "union-find": { leetcode: ["Union-Find", "Union Find"], hackerrank: ["disjoint-set"], codeforces: ["dsu"] },
+  "shortest-path": { leetcode: ["Shortest Path"], codeforces: ["shortest paths"] },
   backtracking: { leetcode: ["Backtracking"], hackerrank: ["recursion"], note: "HackerRank files these under recursion, so not all of them undo a choice." },
-  "dp-1d": { hackerrank: ["dynamic-programming"], cses: ["Dynamic Programming"], note: "LeetCode has one label for all dynamic programming, so a few of these need a table." },
+  "dp-1d": { hackerrank: ["dynamic-programming"], cses: ["Dynamic Programming"], codeforces: ["dp"], note: "LeetCode and Codeforces have one label for all dynamic programming, so a few of these need a table." },
   "dp-2d": {},
-  "bit-manipulation": { leetcode: ["Bit Manipulation"], hackerrank: ["bit-manipulation"], cses: ["Bitwise Operations"] },
+  "bit-manipulation": { leetcode: ["Bit Manipulation"], hackerrank: ["bit-manipulation"], cses: ["Bitwise Operations"], codeforces: ["bitmasks"] },
 };
 
 export const TOPICS: Topic[] = [
   ...ROADMAP.map((p) => ({ id: p.slug, name: p.pattern, pattern: true, ...PATTERN_FEEDS[p.slug] })),
   ...(
     [
-      { id: "strings", name: "Strings", leetcode: ["String"], hackerrank: ["strings"], cses: ["String Algorithms"] },
-      { id: "maths", name: "Maths", leetcode: ["Math", "Number Theory"], cses: ["Mathematics", "Counting Problems"] },
-      { id: "sorting", name: "Sorting", leetcode: ["Sorting"], hackerrank: ["arrays-and-sorting"], cses: ["Sorting and Searching"] },
-      { id: "grids", name: "Grids and simulation", leetcode: ["Matrix", "Simulation"], hackerrank: ["implementation", "warmup"] },
+      { id: "easy-start", name: "Easy start" },
+      { id: "strings", name: "Strings", leetcode: ["String"], hackerrank: ["strings"], codeforces: ["strings", "string suffix structures"], cses: ["String Algorithms"] },
+      { id: "maths", name: "Maths", leetcode: ["Math", "Number Theory"], codeforces: ["math", "number theory", "combinatorics", "probabilities", "matrices", "fft", "chinese remainder theorem"], cses: ["Mathematics", "Counting Problems"] },
+      { id: "sorting", name: "Sorting", leetcode: ["Sorting"], hackerrank: ["arrays-and-sorting"], codeforces: ["sortings"], cses: ["Sorting and Searching"] },
+      { id: "grids", name: "Grids and simulation", leetcode: ["Matrix", "Simulation"], hackerrank: ["implementation", "warmup"], codeforces: ["implementation"] },
       { id: "design", name: "Design a class", leetcode: ["Design"] },
       { id: "sql", name: "SQL", leetcode: ["Database"], hackerrank: ["sql"] },
-      { id: "games", name: "Games", leetcode: ["Game Theory"], hackerrank: ["game-theory"] },
-      { id: "geometry", name: "Geometry", leetcode: ["Geometry"], cses: ["Geometry"] },
+      { id: "games", name: "Games", leetcode: ["Game Theory"], hackerrank: ["game-theory"], codeforces: ["games"] },
+      { id: "geometry", name: "Geometry", leetcode: ["Geometry"], codeforces: ["geometry"], cses: ["Geometry"] },
       { id: "cpp-basics", name: "C++ basics", hackerrank: ["cpp"] },
       { id: "java-basics", name: "Java basics", hackerrank: ["java"] },
       { id: "python-basics", name: "Python basics", hackerrank: ["python"] },
@@ -103,6 +110,8 @@ export function topicsOf(site: Site, labels: string[], title: string): string[] 
     if (has("Dynamic Programming")) extra.add(labels.some((l) => l === "Matrix" || l === "Longest Common Subsequence" || /knapsack/i.test(l)) ? "dp-2d" : "dp-1d");
     if (has("Sweep Line") || /\binterval/i.test(title)) extra.add("intervals");
   }
+  // Their "trees" already feeds tree-dfs, so a graph search there is about a tree.
+  if (site === "codeforces" && !has("trees") && (has("graphs") || has("dfs and similar"))) extra.add("graphs-bfs");
   return TOPICS.filter((t) => extra.has(t.id) || t[site]?.some(has)).map((t) => t.id);
 }
 
@@ -123,8 +132,33 @@ export type FileRow = [title: string, url: string, level: string | null, groups:
 
 export function fileRow(site: "hackerrank" | "cses", [title, url, level, groups]: FileRow): QuestionRow {
   const key = siteKeyOf(url);
-  if (!key || !key.startsWith(site === "cses" ? csesKey("") : hackerRankKey(""))) throw new Error(`not a ${site} question link: ${url}`);
+  if (!key?.startsWith(`${site}-`)) throw new Error(`not a ${site} question link: ${url}`);
   return { key, site, title, url, level: LEVELS.find((l) => l === level) ?? null, topics: topicsOf(site, groups, title) };
+}
+
+/** A row of content/practice/codeforces.json: name, "contest/index", rating, the tags that feed a topic. */
+export type CodeforcesRow = [name: string, path: string, rating: number | null, tags: string[]];
+
+export function codeforcesRow([title, path, rating, tags]: CodeforcesRow): QuestionRow {
+  const url = `https://codeforces.com/problemset/problem/${path}`;
+  const key = siteKeyOf(url);
+  if (!key) throw new Error(`not a Codeforces question: ${path}`);
+  const level = rating === null ? null : rating <= 1000 ? "Easy" : rating <= 1600 ? "Medium" : "Hard";
+  return { key, site: "codeforces", title, url, level, topics: topicsOf("codeforces", tags, title), code: path.replace("/", "") };
+}
+
+/** A row of content/practice/atcoder.json: name, "contest/task", estimated difficulty, and the letter when the task's own name doesn't end in it. */
+export type AtcoderRow = [name: string, path: string, difficulty: number | null, letter?: string];
+
+export function atcoderRow([title, path, difficulty, borrowed]: AtcoderRow): QuestionRow {
+  const [contest, task] = path.split("/");
+  const url = `https://atcoder.jp/contests/${contest}/tasks/${task}?lang=en`;
+  const key = siteKeyOf(url);
+  if (!key) throw new Error(`not an AtCoder question: ${path}`);
+  const letter = borrowed ?? task.slice(task.lastIndexOf("_") + 1).toUpperCase();
+  const beginner = contest.startsWith("abc") && (letter === "A" || letter === "B");
+  const level = difficulty === null ? (beginner ? "Easy" : null) : difficulty < 400 ? "Easy" : difficulty < 1200 ? "Medium" : "Hard";
+  return { key, site: "atcoder", title, url, level, topics: beginner && level === "Easy" ? ["easy-start"] : [], code: `${contest.toUpperCase()} ${letter}` };
 }
 
 const rank = (level: Level | null) => (level ? LEVELS.indexOf(level) : LEVELS.length);
@@ -138,9 +172,10 @@ export const sortRows = (rows: QuestionRow[]) =>
 export const plain = (s: string) =>
   s.normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-/** 0 the exact number, 1 starts with it, 2 a word starts with it, 3 it's in there somewhere, null no match. */
+/** 0 the exact number or code, 1 starts with it, 2 a word starts with it, 3 it's in there somewhere, null no match. */
 function matchRank(row: QuestionRow, q: string): number | null {
   if (row.number !== undefined && String(row.number) === q) return 0;
+  if (row.code && row.code.replaceAll(" ", "").toLowerCase() === q.replaceAll(" ", "")) return 0;
   const title = plain(row.title);
   if (title.startsWith(q)) return 1;
   if (title.includes(` ${q}`)) return 2;

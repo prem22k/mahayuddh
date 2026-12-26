@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock } from "lucide-react";
 import { LessonBlocks, lessonReadMinutes } from "@/components/primers/LessonBlocks";
 import { LevelTabs, useLessonLevel } from "@/components/primers/LevelTabs";
 import { Crumbs } from "@/components/learn/Crumbs";
+import { EasyStartRow } from "@/components/learn/EasyStartRow";
 import { SqlSetup } from "@/components/learn/SqlBlocks";
 import { TryThese } from "@/components/learn/TryThese";
 import { useLearnProgress } from "@/components/learn/useLearnProgress";
@@ -16,7 +17,7 @@ import type { LearnLessonDoc, LearnOutline } from "@/lib/learn";
 import { chapterId, learnKey, PATTERNS, saveCourse } from "@/lib/learnProgress";
 import { cn } from "@/lib/utils";
 
-export function LearnLessonView({ track, lesson, setup = "", practice }: { track: LearnOutline; lesson: LearnLessonDoc; setup?: string; practice?: string }) {
+export function LearnLessonView({ track, lesson, setup = "", practice, easyStart }: { track: LearnOutline; lesson: LearnLessonDoc; setup?: string; practice?: string; easyStart?: number }) {
   const router = useRouter();
   const invalidate = useInvalidate();
   const { user, isDone } = useLearnProgress();
@@ -85,6 +86,11 @@ export function LearnLessonView({ track, lesson, setup = "", practice }: { track
             newToHackerRank={lesson.newToHackerRank}
             more={practice ? { href: practice, label: `All practice questions for ${part.title.toLowerCase()}` } : undefined}
           />
+          {easyStart && (
+            <div className="border-y border-hairline">
+              <EasyStartRow count={easyStart} />
+            </div>
+          )}
         </div>
         </div>
 

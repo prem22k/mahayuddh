@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { TRACKS } from "@/content/learn";
+import ATCODER from "@/content/practice/atcoder.json";
+import { atcoderRow, type AtcoderRow } from "@/lib/questions";
 import type { LearnLesson, LearnTrack, Practice } from "@/content/learn/types";
 import type { LessonBlock } from "@/content/primers/types";
 import { ROADMAP, ROADMAP_PARTS } from "@/content/primers/roadmap";
@@ -53,6 +55,9 @@ export function courses(): LearnOutline[] {
   return [basics, patterns, ...rest];
 }
 
+/** How many questions the "Easy start" topic holds. */
+export const easyStartCount = () => (ATCODER as unknown as AtcoderRow[]).filter((r) => atcoderRow(r).topics.includes("easy-start")).length;
+
 /** A snippet in all three languages, read from disk. Build time only, like getLearnLesson. */
 export function readSnippet(track: string, name: string): PrimerCode {
   const read = (ext: string) => visibleCode(readFileSync(path.join(process.cwd(), "content/learn", track, "code", `${name}.${ext}`), "utf8"));
@@ -74,7 +79,7 @@ function hintsFor(leetcode: string): string | undefined {
 export function getLearnLesson(
   track: string,
   slug: string
-): { track: LearnOutline; lesson: LearnLessonDoc; setup?: string; practice?: string } | null {
+): { track: LearnOutline; lesson: LearnLessonDoc; setup?: string; practice?: string; easyStart?: number } | null {
   const t = TRACKS.find((x) => x.slug === track);
   const lesson = t?.parts.flatMap((p) => p.lessons).find((l) => l.slug === slug);
   if (!t || !lesson) return null;
@@ -98,5 +103,7 @@ export function getLearnLesson(
     },
     setup: t.setup,
     practice: group && sqlPage(group.title),
+    // Only after the last lesson of "Code from zero".
+    easyStart: t.slug === "basics" && t.parts.at(-1)?.lessons.at(-1) === lesson ? easyStartCount() : undefined,
   };
 }
