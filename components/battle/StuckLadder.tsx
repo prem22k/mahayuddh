@@ -84,7 +84,7 @@ export function StuckLadder({
     return (
       <div
         role="status"
-        className="popover-panel fixed bottom-24 left-1/2 z-150 w-md max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 p-4"
+        className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-150 w-md md:bottom-24 max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 p-4"
       >
         <p className="text-[15px] font-semibold leading-6 text-text-primary">Asked for a {LEVEL_LABEL[level].toLowerCase()}</p>
         <p className="mt-0.5 text-sm leading-5 text-text-secondary">
@@ -101,7 +101,7 @@ export function StuckLadder({
       tabIndex={-1}
       role="dialog"
       aria-label={`Stuck on ${problemTitle}`}
-      className="popover-panel outline-none fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 flex-col"
+      className="popover-panel outline-none fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-150 flex max-h-[calc(100dvh-13rem)] w-md md:bottom-24 md:max-h-[calc(100dvh-8rem)] max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 flex-col"
     >
       <div className="flex shrink-0 items-start justify-between gap-3 p-4">
         <div className="min-w-0">
@@ -149,7 +149,7 @@ export function StuckLadder({
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold leading-6 text-text-primary">{LEVEL_LABEL[l]}</span>
                   <span className="block text-sm leading-5 text-text-secondary">{LEVEL_PROMISE[l]}</span>
-                  {selected && <span className="mt-1 block font-display text-sm leading-5 text-text-secondary">{LEVEL_EXAMPLE[l]}</span>}
+                  {selected && <span className="mt-1 block font-display text-sm leading-5 text-text-secondary">For example: {LEVEL_EXAMPLE[l]}</span>}
                 </span>
               </button>
             );

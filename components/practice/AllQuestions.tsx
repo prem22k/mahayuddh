@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/Button";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { sheetPad } from "@/components/ui/Paper";
 import { EmptyState, ErrorCard, Handoff, Skeleton } from "@/components/ui/States";
-import { useFocusInside } from "@/hooks/useFocusInside";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getQuestionPage, getQuestions } from "@/lib/data/questions";
 import { LEVELS, PAGE_SIZE, SITES, TOPICS, type QuestionRow } from "@/lib/questions";
@@ -298,13 +297,9 @@ export function AllQuestions() {
 
 /** A question from another site, named before we send you there. */
 function PickedDialog({ row, note, picking, onAgain, onClose }: { row: QuestionRow; note: string; picking: boolean; onAgain?: () => void; onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-
-  useFocusInside(box);
-
   return (
-    <ModalShell label={`Picked for you: ${row.title}`} onClose={onClose} variant="sheet" maxWidthClass="max-w-md">
-      <div ref={box}>
+    <ModalShell label={`Picked for you: ${row.title}`} onClose={onClose} variant="sheet" maxWidthClass="max-w-md" closeButton>
+      <div>
         <h2 className="type-title text-text-primary" aria-live="polite">
           {row.title}
         </h2>
