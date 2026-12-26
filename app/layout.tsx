@@ -19,7 +19,7 @@ import { siteUrl } from "@/lib/siteUrl";
  */
 const display = localFont({
   src: "./fonts/literata-latin.woff2",
-  weight: "400 700",
+  weight: "400 900",
   variable: "--font-display-face",
   display: "swap",
 });

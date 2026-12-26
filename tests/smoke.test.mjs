@@ -54,7 +54,7 @@ import {
 import { verifiedMetricUnit, metricUnit, rankingBasis, isWindowed } from "../lib/leaderboardLabels.ts";
 import { RITUALS } from "../lib/rituals.ts";
 import { buildJourney, journeyWindow, median } from "../lib/journey.ts";
-import { withVia, viaSlug, artifactPath, shareTargets } from "../lib/share.ts";
+import { withVia, viaSlug, artifactPath, shareTargets, snapchatTarget } from "../lib/share.ts";
 // Imported from policy.ts, not gate.ts: gate.ts reaches the database through
 // "@/" aliases, which the plain node test runner cannot resolve. All the logic
 // worth unit testing therefore lives in the alias-free policy module.
@@ -1683,6 +1683,13 @@ describe("shareTargets", () => {
     }
     const whats = targets.find((t) => t.id === "whatsapp");
     assert.ok(whats.href.includes("a%20%26%20b"));
+  });
+
+  it("offers each app's own web link, and Snapchat apart", () => {
+    const targets = shareTargets("https://x.dev", "t");
+    assert.deepEqual(targets.map((t) => t.id), ["whatsapp", "x", "threads", "linkedin", "telegram"]);
+    assert.equal(targets[2].href, "https://www.threads.com/intent/post?text=t&url=https%3A%2F%2Fx.dev");
+    assert.equal(snapchatTarget("https://x.dev/r/00a?via=rewind:2026").href, "https://www.snapchat.com/share?link=https%3A%2F%2Fx.dev%2Fr%2F00a%3Fvia%3Drewind%3A2026");
   });
 
   it("omits Discord, which has no public share intent", () => {

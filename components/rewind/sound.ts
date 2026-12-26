@@ -25,9 +25,15 @@ interface Phrase {
   /** When the pen is writing: beat, length. */
   pen?: [number, number][];
   stamp?: number;
+  /** How many days each week had: every week with any is a note, higher for more. */
+  weeks?: number[];
   /** What to play when this one is over; the same again if it isn't given. */
   then?: string;
 }
+
+/** The year's 52 weeks as one run of notes, and the beat its name is stamped on. */
+export const RUN = { from: 1, every: 1 / 8, title: 8 };
+const LADDER = ["D4", "F#4", "A4", "B4", "D5", "F#5", "A5"];
 
 export const PHRASES: Record<string, Phrase> = {
   attendance: {
@@ -91,6 +97,19 @@ export const PHRASES: Record<string, Phrase> = {
     bell: [[12, "D6"], [12, "F#6"], [12.5, "A6"], [13, "D7"]],
     pen: [[1, 4.5], [6, 2.5], [9.5, 1]],
     stamp: 12,
+    then: "next",
+  },
+  // Quiet while the weeks play themselves, then the title comes down on the third bar.
+  cover: {
+    chords: ["G", "A", "D", "D"],
+    lead: ". . . . . . . . | . . . . . . . . | D6 . . A5 . F#5 A5 . | D5 . . . A4 . D5 .",
+    second: ". . . . . . . . | . . . . . . . . | F#5 . . . . D5 . . | F#4 . . . . . A4 .",
+    arp: 0.22,
+    bass: 0.7,
+    pad: 0.65,
+    drum: [0, 4, 6, 7, 7.5],
+    bell: [[8, "D6"], [8, "F#6"], [8.5, "A6"], [9, "D7"]],
+    stamp: 8,
     then: "next",
   },
   next: {
@@ -366,6 +385,10 @@ export function tune(ctx: BaseAudioContext): Band {
       for (const b of p.drum ?? []) if (within(b)) drum(when(b, 7), 0.22 * (b % 4 === 0 ? 1 : 0.6));
       for (const [b, note] of p.bell ?? []) if (within(b)) sample(plucked("bell", note), at + b * beat, 0.09, 0.3, 0.9);
       for (const [b, long] of p.pen ?? []) if (within(b)) pen(at + b * beat, long * beat);
+      p.weeks?.forEach((days, week) => {
+        const b = RUN.from + week * RUN.every;
+        if (days && within(b)) sample(plucked("kalimba", LADDER[days - 1]), at + b * beat, 0.15, week / 52 - 0.5, 0.6);
+      });
       if (p.stamp !== undefined && within(p.stamp)) stamp(at + p.stamp * beat);
     },
   };
@@ -413,15 +436,15 @@ export class Score {
   private beatNow = () => (performance.now() - this.start) / BEAT;
 
   /** Turns to a page's phrase. Returns when its first beat falls. */
-  page(name: string, turning = true): number {
+  page(name: string, weeks?: number[]): number {
     const now = performance.now();
     // The first beat after the page lies flat, on the beat that is already running.
-    const earliest = now + (turning ? 520 : 60);
+    const earliest = now + 520;
     const running = this.phrase && this.heldAt === null;
     this.start = running ? this.start + Math.ceil((earliest - this.start) / BEAT) * BEAT : earliest;
-    this.phrase = PHRASES[name] ?? PHRASES.next;
+    this.phrase = { ...(PHRASES[name] ?? PHRASES.next), weeks };
     this.done = 0;
-    if (turning && this.on && this.band && this.live?.state === "running") this.band.swish(this.live.currentTime + 0.02);
+    if (this.on && this.band && this.live?.state === "running") this.band.swish(this.live.currentTime + 0.02);
     this.timer ??= setInterval(this.feed, 90);
     return this.start;
   }

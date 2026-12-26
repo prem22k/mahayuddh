@@ -1,27 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Link2, MessageCircle, MessageSquare, Send, Share2 } from "lucide-react";
+import { Check, Link2, MessageSquare, Share2 } from "lucide-react";
+import { AppLogo } from "@/components/ui/AppLogo";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
 import { shareTargets, withVia, type ShareArtifact, type ShareTarget } from "@/lib/share";
 
 type ExpandedTarget = ShareTarget["id"] | "discord";
-const EXPANDED_TARGETS: ExpandedTarget[] = ["whatsapp", "telegram", "x", "linkedin", "discord"];
-
-/** Neutral glyphs: lucide carries no brand marks, and brand colors are not tokens. */
-function TargetGlyph({ id }: { id: ShareTarget["id"] }) {
-  if (id === "whatsapp") return <MessageCircle className="h-4 w-4" strokeWidth={1.5} aria-hidden />;
-  if (id === "telegram") return <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden />;
-  // The label "X" is already the mark; a glyph beside it would read "X X".
-  if (id === "x") return null;
-  return (
-    <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center tnum text-[12px] font-semibold leading-none">
-      in
-    </span>
-  );
-}
+const EXPANDED_TARGETS: ExpandedTarget[] = ["whatsapp", "telegram", "x", "threads", "linkedin", "discord"];
 
 /**
  * Share row (Bible §40, §56).
@@ -201,7 +189,7 @@ export function ShareRow({
               onClick={() => fire(t.id)}
               className={tile}
             >
-              <TargetGlyph id={id} />
+              <AppLogo app={id} />
               {t.label}
             </a>
           );
