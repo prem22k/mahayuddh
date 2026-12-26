@@ -435,17 +435,10 @@ export default function ArenaPage() {
 
   const handleStart = () => {
     if (!computed) return;
-    startSolving({
-      id: computed.problem.order_index,
-      title: pickTitle,
-      slug: pickSlug,
-      difficulty: pickDifficulty,
-      category: pickPattern,
-      // The solving happens in the LeetCode tab opened below, so the timer
-      // keeps running while this tab is hidden (see SolvingProvider).
-      openedOnLeetCode: true,
-    });
-    window.open(`https://leetcode.com/problems/${pickSlug}/`, "_blank", "noopener");
+    startSolving(
+      { id: computed.problem.order_index, title: pickTitle, slug: pickSlug, difficulty: pickDifficulty, category: pickPattern },
+      `https://leetcode.com/problems/${pickSlug}/`
+    );
   };
 
   if (loading || authLoading || rewind === undefined) return <ArenaSkeleton />;

@@ -257,8 +257,7 @@ function Question({
   const running = activeProblem?.slug === q.slug;
 
   const start = (id: number) => {
-    startSolving({ id, title: q.title, slug: q.slug, difficulty: q.difficulty, category: set.kind === "sql" ? "Database" : set.title, openedOnLeetCode: true });
-    window.open(url, "_blank", "noopener");
+    startSolving({ id, title: q.title, slug: q.slug, difficulty: q.difficulty, category: set.kind === "sql" ? "Database" : set.title }, url);
   };
 
   return (

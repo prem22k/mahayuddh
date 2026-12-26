@@ -1,15 +1,23 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
-/** ModalShell closes on Esc; keeping the keyboard inside a dialog, and giving focus back after, is this. */
-export function useFocusInside(box: RefObject<HTMLElement | null>) {
+const FIELDS = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
+
+/** Keeps the keyboard inside something open over the page, and gives focus back after. Dialogs get this from useDialog. */
+export function useFocusInside(box: RefObject<HTMLElement | null>, listening: () => boolean = () => true) {
+  // Read while drawing: a field with autoFocus has taken it by the time effects run.
+  const [before] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+  const isListening = useRef(listening);
+  useLayoutEffect(() => {
+    isListening.current = listening;
+  });
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const items = () => Array.from(box.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? []);
-    items()[0]?.focus();
+    const items = () =>
+      Array.from(box.current?.querySelectorAll<HTMLElement>(FIELDS) ?? []).filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0);
+    if (!box.current?.contains(document.activeElement)) items()[0]?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
+      if (e.key !== "Tab" || !isListening.current()) return;
       const all = items();
       const at = all.indexOf(document.activeElement as HTMLElement);
       e.preventDefault();
@@ -20,5 +28,5 @@ export function useFocusInside(box: RefObject<HTMLElement | null>) {
       window.removeEventListener("keydown", onKey);
       before?.focus();
     };
-  }, [box]);
+  }, [box, before]);
 }

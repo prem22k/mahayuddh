@@ -65,7 +65,7 @@ export default function ProblemPage() {
   const params = useParams<{ slug: string }>();
   const slug = (params.slug || "").toLowerCase();
   const { user, profile } = useAuth();
-  const { startSolving } = useSolving();
+  const { startSolving, activeProblem } = useSolving();
   const userId = user?.id ?? null;
   const invalidate = useInvalidate();
 
@@ -393,6 +393,7 @@ export default function ProblemPage() {
             tries={tries}
             stats={stats}
             copied={proofCopied}
+            running={activeProblem?.slug === slug}
             leetcodeHref={problemUrl(slug)}
             tools={tools}
             onStart={startBattle}

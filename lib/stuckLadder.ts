@@ -69,7 +69,7 @@ export function isSpoilerLevel(level: StuckLevel): boolean {
 export const VISIBILITY_LABEL: Record<StuckVisibility, string> = {
   squad: "My squad",
   public: "Anyone on Mahayuddh",
-  anon: "Without my name: nobody sees who is stuck",
+  anon: "Everyone can see the question. Your name is not shown next to it.",
 };
 
 /**

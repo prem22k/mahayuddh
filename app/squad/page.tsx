@@ -297,20 +297,20 @@ function SquadHub() {
   const modals = (
     <>
       {modal === "create" && (
-        <ModalShell label="Create squad" onClose={() => setModal(null)}>
+        <ModalShell label="Create squad" onClose={() => setModal(null)} closeButton>
           <h2 className="type-title mb-1 text-text-primary">Create a squad</h2>
           <p className="mb-4 text-[15px] leading-6 text-text-secondary">2–7 friends works best. You&apos;ll get an invite code to share.</p>
           <CreateSquadForm onDone={adoptSquad} />
         </ModalShell>
       )}
       {modal === "join" && (
-        <ModalShell label="Join squad" onClose={() => setModal(null)}>
+        <ModalShell label="Join squad" onClose={() => setModal(null)} closeButton>
           <h2 className="type-title mb-4 text-text-primary">Join with an invite code</h2>
           <JoinSquadForm onDone={adoptSquad} />
         </ModalShell>
       )}
       {modal === "goal" && activeId && (
-        <ModalShell label="Set squad goal" onClose={() => setModal(null)}>
+        <ModalShell label="Set squad goal" onClose={() => setModal(null)} closeButton>
           <h2 className="type-title mb-1 text-text-primary">Set a squad goal</h2>
           <p className="mb-4 text-[15px] leading-6 text-text-secondary">
             Several goals can run at once. Each one counts solves inside its own window, from its start date.

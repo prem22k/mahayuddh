@@ -36,7 +36,7 @@ import {
   type PickerFilters,
 } from "./QuestionPicker";
 import { Button } from "@/components/ui/Button";
-import { useMenu } from "@/hooks/useMenu";
+import { useCloseOutside, useMenu } from "@/hooks/useMenu";
 import { OPEN_PICKER } from "@/lib/questionPicker";
 import type { ListProblem } from "@/types/database";
 
@@ -518,7 +518,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
 
   const handleAbandon = useCallback(async () => {
     if (!activeProblem || submittingRef.current) return;
-    if (!window.confirm("Abandon this battle? The timer stops; nothing is recorded as attempted.")) return;
+    if (!window.confirm("Stop without a result? This try is kept as not finished.")) return;
     if (battleId) {
       await endBattle(battleId, "abandoned", { duration_sec: elapsedSec }).catch(() => null);
     }
@@ -735,7 +735,6 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
         slug,
         difficulty: p.difficulty,
         category: p.category,
-        openedOnLeetCode: true,
       });
       setIsPickerOpen(false);
     },
@@ -869,7 +868,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
       )}
 
       {isScratchpadOpen && activeProblem && (
-        <BarNote title={`Notes on ${activeProblem.title}`} onClose={() => setIsScratchpadOpen(false)}>
+        <BarNote id="bar-notes" title={`Notes on ${activeProblem.title}`} onClose={() => setIsScratchpadOpen(false)}>
           <textarea
             value={scratchpadNote}
             onChange={(e) => handleSaveNote(e.target.value)}
@@ -936,6 +935,8 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   onClick={() => setIsScratchpadOpen(!isScratchpadOpen)}
+                  aria-expanded={isScratchpadOpen}
+                  aria-controls="bar-notes"
                   className="flex h-8 items-center rounded-md px-2.5 text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
                 >
                   Notes
@@ -959,18 +960,10 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                     <Play className="ml-0.5 h-4 w-4" strokeWidth={1.75} />
                   )}
                 </button>
-                <span
-                  onClickCapture={() => {
-                    if (activeProblem && !activeProblem.openedOnLeetCode) {
-                      setActiveProblem({ ...activeProblem, openedOnLeetCode: true });
-                    }
-                  }}
-                >
-                  <ProblemLink
-                    slug={activeProblem.slug}
-                    className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
-                  />
-                </span>
+                <ProblemLink
+                  slug={activeProblem.slug}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
+                />
                 <button
                   onClick={() => handleComplete()}
                   disabled={submitting || !canEnd}
@@ -991,6 +984,13 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
             <div ref={capsule} className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
               {capsuleMenuOpen && (
                 <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex origin-bottom flex-col p-2">
+                  <Link
+                    href={`/practice/${activeProblem.slug}`}
+                    onClick={() => setCapsuleMenuOpen(false)}
+                    className="flex min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-text-primary hover:bg-surface-overlay"
+                  >
+                    Open the question
+                  </Link>
                   <button
                     onClick={() => {
                       setCapsuleMenuOpen(false);
@@ -1137,10 +1137,17 @@ const noteActions = "mt-3 flex flex-wrap items-center gap-x-5 gap-y-1";
 const noteLink =
   "inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline disabled:text-text-disabled disabled:no-underline";
 
-/** A slip of paper above the timer bar: one thing to say, and what to do about it. */
-function BarNote({ title, live, onClose, children }: { title: string; live?: boolean; onClose: () => void; children: React.ReactNode }) {
+/**
+ * A slip of paper above the timer bar: one thing to say, and what to do about it. With an `id` it is something a person
+ * opened, so a press anywhere else closes it. Without one it is news, and waits to be read.
+ */
+function BarNote({ id, title, live, onClose, children }: { id?: string; title: string; live?: boolean; onClose: () => void; children: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useCloseOutside(root, id !== undefined, onClose);
   return (
     <div
+      ref={root}
+      id={id}
       role={live ? "status" : "region"}
       aria-label={live ? undefined : title}
       className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-160 w-[440px] max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 px-5 pb-3 pt-4 md:bottom-24"
