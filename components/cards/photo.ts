@@ -34,3 +34,21 @@ export const jpegOf = async (canvas: HTMLCanvasElement, name: string): Promise<F
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.9));
   return blob && new File([blob], name, { type: "image/jpeg" });
 };
+
+/** Puts a picture on the clipboard, ready to paste into a post. False where the browser won't. */
+export async function copyPicture(file: File): Promise<boolean> {
+  if (!readsBack()) return false;
+  // A clipboard takes only PNG. Safari wants to be asked during the click, so it is given the promise of one.
+  const png = async () => {
+    const photo = await createImageBitmap(file);
+    const canvas = canvasOf(photo.width, photo.height);
+    canvas.getContext("2d")!.drawImage(photo, 0, 0);
+    return new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("No picture."))), "image/png"));
+  };
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
