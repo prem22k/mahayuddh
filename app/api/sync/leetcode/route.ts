@@ -147,7 +147,7 @@ async function persistStats(
     streak?: number | null;
     avatar?: string | null;
   },
-  opts?: { userId?: string }
+  opts?: { userId?: string; connect?: boolean }
 ): Promise<boolean> {
   const supabase = getServiceClient();
   if (!supabase) {
@@ -195,21 +195,21 @@ async function persistStats(
 
   // Authenticated self-sync: write by user id (also claims handle on first connect).
   // Single server-side writer; clients never update stats directly.
-  updateData.leetcode_username = leetcodeUsername.trim().toLowerCase();
-  const { error } = await supabase
-    .from("profiles")
-    .update(updateData)
-    .eq("id", opts.userId);
+  updateData.leetcode_username = handleBeingWritten;
+  // A refresh writes only while the handle is still on the account, so one that was
+  // already on its way when they pressed Disconnect doesn't connect it again.
+  const write = (values: typeof updateData) => {
+    const mine = supabase.from("profiles").update(values).eq("id", opts.userId!);
+    return opts.connect ? mine : mine.eq("leetcode_username", handleBeingWritten);
+  };
+  const { error } = await write(updateData);
 
   if (error) {
     // streak_updated_at lands with its migration; until then, retry without it
     // rather than failing the whole sync.
     if (updateData.streak_updated_at && /streak_updated_at/i.test(error.message)) {
       const { streak_updated_at: _drop, ...withoutStamp } = updateData;
-      const { error: retryErr } = await supabase
-        .from("profiles")
-        .update(withoutStamp)
-        .eq("id", opts.userId);
+      const { error: retryErr } = await write(withoutStamp);
       if (retryErr) {
         console.error("Sync persistence error:", retryErr);
         return false;
@@ -470,11 +470,12 @@ export async function POST(request: Request) {
     // Bounded read: this route is a credentialed sync, so an unbounded body is
     // both a memory-exhaustion vector and an unauthenticated upstream-call
     // amplifier if the auth check below were ever moved after the parse.
-    const parsed = await readJsonBounded<{ username?: unknown }>(request);
+    const parsed = await readJsonBounded<{ username?: unknown; connect?: unknown }>(request);
     if (!parsed.ok) {
       return NextResponse.json({ error: "Request body too large." }, { status: 413 });
     }
     const { username } = parsed.value ?? {};
+    const connect = parsed.value?.connect === true;
 
     if (!username || typeof username !== "string") {
       return NextResponse.json({ error: "Username is required" }, { status: 400 });
@@ -511,6 +512,14 @@ export async function POST(request: Request) {
             handle,
           },
           { status: 403 }
+        );
+      }
+      // Any tab that was open before they disconnected still syncs when they come back
+      // to it. Only the forms where a person types a handle may put one on the account.
+      if (!owner && !connect) {
+        return NextResponse.json(
+          { error: "LeetCode isn't connected. Reload the page, then connect it again." },
+          { status: 409 }
         );
       }
     }
@@ -564,7 +573,7 @@ export async function POST(request: Request) {
       ranking: data.profile.ranking ?? null,
       streak: data.calendar.streak,
       avatar: data.profile.avatar ?? null,
-    }, { userId: authedUserId });
+    }, { userId: authedUserId, connect });
 
     // 2. Verify + infer ONLY from LeetCode-proof recent submissions. Self-attested
     // rows are never trusted here — that was a full verify bypass.

@@ -1275,3 +1275,23 @@ describe("functions added after the signed-in-only migration", () => {
     }
   });
 });
+
+describe("disconnecting LeetCode", () => {
+  it("takes the handle, its numbers and the stored session off the account", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = stripComments(readFileSync("app/api/auth/profile/route.ts", "utf8"));
+    const cleared = src.match(/const NO_LEETCODE = \{([^}]*)\}/)[1];
+    const claim = readFileSync("supabase/migrations/20261105000000_leetcode_ownership.sql", "utf8");
+    // What releasing a handle clears in the database, this clears too.
+    const released = claim.match(/set leetcode_username = null,([\s\S]*?)where/)[1].matchAll(/(\w+) = (?:null|0)/g);
+    for (const col of ["leetcode_username", "leetcode_session_encrypted", ...[...released].map((m) => m[1])]) assert.match(cleared, new RegExp(`\\b${col}: (null|0)`), col);
+  });
+
+  it("stays disconnected: a tab left open can't put the handle back", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = stripComments(readFileSync("app/api/sync/leetcode/route.ts", "utf8"));
+    assert.match(src, /if \(!owner && !connect\) \{\s*return NextResponse\.json\([\s\S]{0,160}status: 409/);
+    assert.match(src, /opts\.connect \? mine : mine\.eq\("leetcode_username", handleBeingWritten\)/);
+    assert.doesNotMatch(readFileSync("components/providers/LeetCodeAutoSync.tsx", "utf8"), /connect:/);
+  });
+});

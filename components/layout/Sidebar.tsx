@@ -48,7 +48,7 @@ export const NAV_GROUPS: { name: string; places: NavPlace[] }[] = [
     name: "Practise",
     places: [
       { name: "Learn", href: "/learn", icon: LearnIcon, aliases: ["/primers"] },
-      { name: "Practice", href: "/practice", icon: PracticeIcon, aliases: ["/patterns"] },
+      { name: "Practice", href: "/practice", icon: PracticeIcon, aliases: ["/patterns", "/sheets"] },
       { name: "Companies", href: "/companies", icon: CompaniesIcon },
     ],
   },

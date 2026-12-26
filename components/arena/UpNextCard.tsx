@@ -33,7 +33,7 @@ export function UpNext({
         Got more time?
       </h2>
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link href={`/practice/${slug}`} className="text-base font-semibold leading-6 text-text-primary hover:text-pattern">
+        <Link href={`/practice/${slug}`} className="inline-flex min-h-[44px] items-center text-base font-semibold leading-6 text-text-primary hover:text-pattern md:min-h-0">
           {title}
         </Link>
         <DifficultyBadgeNew difficulty={difficulty} size="sm" />

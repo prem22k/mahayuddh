@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "question" : "questions"}`;
 const linkCls = "font-semibold text-pattern underline-offset-[3px] hover:underline";
 /** The button that opened this is gone, so the keyboard and the screen reader go on from here. */
-const focusOnMount = (el: HTMLElement | null) => el?.focus();
+export const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 /** Codeforces and AtCoder: connect once, and solves there tick themselves here. */
 export function SitesPanel() {

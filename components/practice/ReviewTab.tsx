@@ -121,7 +121,7 @@ export function ReviewTab() {
                   <li key={r.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <Link href={`/practice/${r.problem_slug}`} className="text-base font-semibold leading-6 text-text-primary hover:text-pattern">
+                        <Link href={`/practice/${r.problem_slug}`} className="inline-flex min-h-[44px] items-center text-base font-semibold leading-6 text-text-primary hover:text-pattern md:min-h-0">
                           {meta?.title || offer?.title || r.problem_slug}
                         </Link>
                         {meta && <DifficultyBadgeNew difficulty={meta.difficulty} size="sm" />}

@@ -65,7 +65,7 @@ export async function finishSignup(
       const syncRes = await fetch("/api/sync/leetcode", {
         method: "POST",
         headers: json,
-        body: JSON.stringify({ username: lcHandle }),
+        body: JSON.stringify({ username: lcHandle, connect: true }),
       });
       if (!syncRes.ok) console.warn("Post-signup LeetCode sync failed; background sync will retry.");
     } catch (err) {

@@ -12,6 +12,7 @@ import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/compone
 import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
 import { OBJECTIVES } from "@/lib/objectives";
 import { track } from "@/lib/analytics";
+import { getMyObjective } from "@/lib/data/profiles";
 import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
@@ -172,10 +173,10 @@ export default function OnboardingPage() {
       setStep(first);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once the account has loaded
       setUsernameDraft(bookName.trim() || profile.username || "");
-      const existingObjective = (profile as { objective?: string | null }).objective;
-      if (existingObjective) {
-        setObjective(existingObjective);
-      }
+      // A goal from the sign-up form is already filled in, unless they were quicker.
+      getMyObjective()
+        .then((saved) => setObjective((picked) => picked || (saved ?? "")))
+        .catch(() => {});
     }
   }, [profile, first, bookName]);
 
@@ -274,8 +275,7 @@ export default function OnboardingPage() {
     setErrorMsg(null);
     if (start) saveStartPoint(start);
 
-    const existingObjective = (profile as { objective?: string | null })?.objective ?? "";
-    if (objective && objective !== existingObjective) {
+    if (objective) {
       setIsSubmitting(true);
       const res = await api("/api/auth/profile", "PATCH", { objective });
       setIsSubmitting(false);
@@ -308,7 +308,7 @@ export default function OnboardingPage() {
     setErrorMsg(null);
     setForbiddenHandle(null);
 
-    const res = await api("/api/sync/leetcode", "POST", { username: handle });
+    const res = await api("/api/sync/leetcode", "POST", { username: handle, connect: true });
     setIsConnectingLc(false);
 
     if (res.ok) {

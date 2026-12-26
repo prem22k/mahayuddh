@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip, SelfReportedBadge, VerifiedBadge } from "@/components/ui/Badge";
 import { InlineText } from "@/components/notebook/RichText";
 import { visibilityLabel } from "@/components/notebook/noteMeta";
+import { ROADMAP } from "@/content/primers/roadmap";
 import { formatDuration } from "@/lib/format";
 import type { SolveProof } from "@/components/approach/solveProof";
 import type { ApproachVisibility } from "@/types/database";
@@ -43,6 +44,8 @@ export function ApproachHeader({
   proof: SolveProof | null;
 }) {
   const time = proof ? formatDuration(proof.seconds) : null;
+  // People type the pattern themselves, so only one of ours has a page to open.
+  const known = ROADMAP.find((p) => p.pattern.toLowerCase() === pattern?.trim().toLowerCase());
   return (
     <header className="space-y-3 px-4 py-6 sm:px-8 md:py-8">
       <h1 className="break-words font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] text-text-primary md:text-[34px] md:leading-10">
@@ -53,7 +56,7 @@ export function ApproachHeader({
       <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
         {problem.number && <span className="tnum">Question {problem.number}</span>}
         {problem.difficulty && <DifficultyBadgeNew difficulty={problem.difficulty} />}
-        {pattern && <PatternChip label={pattern} href={`/patterns/${encodeURIComponent(pattern)}`} />}
+        {pattern && <PatternChip label={pattern} href={known && `/practice/patterns/${known.slug}`} />}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
