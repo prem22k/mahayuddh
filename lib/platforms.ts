@@ -30,6 +30,9 @@ export const atcoderKey = (task: string) => `atcoder-${task.toLowerCase().replac
 export const MARKED_SITES = ["hackerrank", "codeforces", "atcoder", "cses"] as const;
 export type MarkedSite = (typeof MARKED_SITES)[number];
 
+/** Which site a question key belongs to. LeetCode keys are bare slugs, every other site's has its name in front. */
+export const siteOfKey = (key: string): MarkedSite | "leetcode" => MARKED_SITES.find((s) => key.startsWith(`${s}-`)) ?? "leetcode";
+
 /** Finds the question in any link to one of those sites, so one pasted by hand counts too. */
 export function siteKeyOf(url: string | null): string | null {
   const slug = url?.match(/^https:\/\/(?:www\.)?hackerrank\.com\/(?:[^?#]*\/)?challenges\/([a-z0-9-]+)(?=[/?#]|$)/)?.[1];

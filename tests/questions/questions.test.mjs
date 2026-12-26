@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
-  TOPICS, atcoderRow, codeforcesRow, fileRow, findQuestions, leetcodeRow, parseQuery, plain, sortRows, topicsOf,
+  TOPICS, atcoderRow, codeforcesRow, fileRow, findQuestions, leetcodeRow, listRow, ownRows, parseKeys, parseQuery, plain, rowsByKeys, sortRows, topicsOf,
 } from "../../lib/questions.ts";
-import { siteKeyOf, hackerRankKey, csesKey, codeforcesKey, atcoderKey } from "../../lib/platforms.ts";
+import { siteKeyOf, siteOfKey, hackerRankKey, csesKey, codeforcesKey, atcoderKey } from "../../lib/platforms.ts";
 import { HACKERRANK_SQL } from "../../content/learn/sql/hackerrank.ts";
 
 const json = (name) => JSON.parse(readFileSync(new URL(`../../content/practice/${name}.json`, import.meta.url), "utf8"));
@@ -196,4 +196,50 @@ test("search finds a question by its code, whatever the case and spaces", () => 
   const first = (q) => findQuestions(all, parseQuery(new URLSearchParams({ q })), new Set()).rows[0]?.key;
   for (const q of ["4a", "4 A"]) assert.equal(first(q), codeforcesKey(4, "A"), q);
   for (const q of ["abc 086 a", "abc086a", "ABC086 A"]) assert.equal(first(q), atcoderKey("abc086_a"), q);
+});
+
+test("a key says which site it belongs to", () => {
+  assert.equal(siteOfKey("two-sum"), "leetcode");
+  assert.equal(siteOfKey(hackerRankKey("two-characters")), "hackerrank");
+  assert.equal(siteOfKey(codeforcesKey(4, "A")), "codeforces");
+  assert.equal(siteOfKey(atcoderKey("abc086_a")), "atcoder");
+  assert.equal(siteOfKey(csesKey("1068")), "cses");
+});
+
+test("asking by key: at most 100 good keys, order kept, unknown ones left out", () => {
+  assert.deepEqual(parseKeys("two-sum,cses-1068"), ["two-sum", "cses-1068"]);
+  assert.equal(parseKeys(Array(100).fill("a").join()).length, 100);
+  for (const bad of [Array(101).fill("a").join(), "", "a,", "A", "a b", "../x", "a".repeat(81)]) assert.equal(typeof parseKeys(bad), "string", bad);
+  assert.deepEqual(rowsByKeys(rows, ["cses-1130", "nope", "3sum"]).map((r) => r.key), ["cses-1130", "3sum"]);
+});
+
+test("a stored list row has a level and a category even when the question has neither", () => {
+  const tree = rows.find((r) => r.key === "cses-1130");
+  assert.deepEqual(listRow({ ...tree, topics: [] }, 0), { title: "Tree Matching", title_slug: "cses-1130", difficulty: "Medium", category: "CSES", order_index: 1 });
+  assert.equal(listRow(tree, 4).category, TOPICS.find((t) => t.id === tree.topics[0]).name);
+});
+
+test("a list draws an unknown LeetCode question from what was stored and only counts another site's", () => {
+  const stored = ["paid-one", "cses-1130", "atcoder-gone"].map((k) => ({ title: k, title_slug: k, difficulty: "Hard" }));
+  const { rows: drawn, unknown } = ownRows(stored, rowsByKeys(rows, ["cses-1130"]));
+  assert.deepEqual(drawn.map((r) => [r.key, r.level]), [["paid-one", "Hard"], ["cses-1130", null]]);
+  assert.equal(drawn[0].url, "https://leetcode.com/problems/paid-one/");
+  assert.equal(unknown, 1);
+});
+
+test("every key in the question files fits the list_problems slug check", () => {
+  const dir = new URL("../../content/practice/", import.meta.url);
+  const known = { codeforces: codeforcesRow, atcoder: atcoderRow, cses: (r) => fileRow("cses", r), hackerrank: (r) => fileRow("hackerrank", r) };
+  let checked = 0;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+    const name = file.slice(0, -5);
+    const data = json(name);
+    // places.json is page to slugs, titles.json is slug to its name. A new file must be added here.
+    const keys = known[name]
+      ? data.map((r) => known[name](r).key)
+      : name === "places" ? Object.values(data).flat() : name === "titles" ? Object.keys(data) : assert.fail(`no keys read from ${file}`);
+    for (const key of keys) assert.match(key, /^[a-z0-9-]{1,80}$/, `${file}: ${key}`);
+    checked += keys.length;
+  }
+  assert.ok(checked > 15_000, String(checked));
 });

@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getAllProblems, createCustomList } from "@/lib/data/sheets";
+import { createCustomList } from "@/lib/data/sheets";
+import { getQuestionPage } from "@/lib/data/questions";
+import { dataErrorMessage } from "@/lib/data/errors";
+import { SITES, type QuestionRow } from "@/lib/questions";
 import { Button } from "@/components/ui/Button";
-import { DifficultyBadgeNew } from "@/components/ui/Badge";
 import { ruled } from "@/components/ui/Paper";
 import { ModalShell } from "@/components/ui/ModalShell";
-import { ListProblem } from "@/types/database";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 interface CreateListModalProps {
@@ -17,67 +18,80 @@ interface CreateListModalProps {
   onListCreated: (slug: string) => void;
 }
 
-export function CreateListModal({
-  isOpen,
-  onClose,
-  onListCreated,
-}: CreateListModalProps) {
+/** Mounted only while open, so closing it forgets what was typed. */
+export function CreateListModal({ isOpen, ...props }: CreateListModalProps) {
+  return isOpen ? <NewList {...props} /> : null;
+}
+
+const siteAndLevel = (q: QuestionRow) => (q.level ? `${SITES[q.site]}, ${q.level}` : SITES[q.site]);
+
+function QuestionName({ q }: { q: QuestionRow }) {
+  return (
+    <span className="min-w-0 flex-1 break-words">
+      <span className="block text-[15px] leading-5 text-text-primary">{q.title}</span>
+      <span className="block text-[13px] leading-5 text-text-secondary">{siteAndLevel(q)}</span>
+    </span>
+  );
+}
+
+function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen">) {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [allProblems, setAllProblems] = useState<ListProblem[]>([]);
-  const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
-  const [loadingProblems, setLoadingProblems] = useState(false);
+  const [chosen, setChosen] = useState<QuestionRow[]>([]);
+  const [found, setFound] = useState<{ q: string; rows: QuestionRow[]; partial: boolean } | null>(null);
+  const [failed, setFailed] = useState<{ q: string; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [said, setSaid] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const chosenRef = useRef<HTMLParagraphElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const q = searchQuery.trim();
+  const searchFailed = failed?.q === q;
+  const searching = !!q && !searchFailed && found?.q !== q;
 
   useEffect(() => {
-    async function loadIndex() {
-      if (isOpen && allProblems.length === 0) {
-        setLoadingProblems(true);
-        try {
-          const problems = await getAllProblems();
-          setAllProblems(problems);
-        } catch (e) {
-          console.error("Failed to load problem index:", e);
-        } finally {
-          setLoadingProblems(false);
+    const timer = setTimeout(() => titleInputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!q) return;
+    // An answer to an older search must not replace a newer one.
+    let stale = false;
+    const timer = setTimeout(() => {
+      getQuestionPage(new URLSearchParams({ q }).toString()).then(
+        ({ rows, partial }) => {
+          if (stale) return;
+          setFound({ q, rows, partial });
+          setFailed(null);
+        },
+        (e) => {
+          if (!stale) setFailed({ q, message: dataErrorMessage(e, "Couldn't load the questions. Try again.") });
         }
-      }
-    }
-    loadIndex();
-  }, [isOpen, allProblems.length]);
+      );
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [q, attempt]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => titleInputRef.current?.focus(), 50);
-    } else {
-      setTitle("");
-      setDescription("");
-      setSearchQuery("");
-      setSelectedSlugs([]);
-      setError(null);
-    }
-  }, [isOpen]);
+  const add = (row: QuestionRow) => {
+    if (chosen.some((c) => c.key === row.key)) return;
+    setChosen([...chosen, row]);
+    setSaid(`Added ${row.title}. ${chosen.length + 1} in your list.`);
+  };
 
-  if (!isOpen) return null;
-
-  // The index has one row per list, so the same question repeats.
-  const uniqueProblems = Array.from(new Map(allProblems.map((p) => [p.title_slug, p])).values());
-
-  const filteredProblems = uniqueProblems.filter(
-    (p) =>
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.title_slug.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const toggleProblemSelection = (slug: string) => {
-    setSelectedSlugs((prev) =>
-      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
-    );
+  // The pressed button goes away, so focus moves to the list it was part of.
+  const remove = (keys: QuestionRow[], message: string) => {
+    setChosen(keys);
+    setSaid(message);
+    chosenRef.current?.focus();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -99,7 +113,7 @@ export function CreateListModal({
         user.id,
         title,
         description,
-        selectedSlugs
+        chosen
       );
 
       if (res.success && res.slug) {
@@ -133,94 +147,159 @@ export function CreateListModal({
       </div>
       <p className="text-sm leading-5 text-text-secondary">Anyone with the link can open it.</p>
 
-      <form onSubmit={handleCreate} className="mt-3 flex min-h-0 flex-col gap-4 overflow-y-auto">
+      <form onSubmit={handleCreate} className="mt-3 flex min-h-0 flex-col">
+        <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-4">
+          <label className="block text-sm font-semibold text-text-primary">
+            Name
+            <input
+              ref={titleInputRef}
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Graphs to revise"
+              className={cn(field, "mt-1 font-normal")}
+            />
+          </label>
+          <label className="block text-sm font-semibold text-text-primary">
+            Description (optional)
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="What is this list for?"
+              className={cn(field, "mt-1 font-normal")}
+            />
+          </label>
+
+          <div>
+            <label className="block text-sm font-semibold text-text-primary">
+              Find questions
+              <input
+                ref={searchRef}
+                type="search"
+                value={searchQuery}
+                maxLength={100}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter would make the list before it's ready.
+                  if (e.key === "Enter") e.preventDefault();
+                  // The first Escape clears the search; only the next one reaches the dialog and drops the list.
+                  if (e.key === "Escape" && searchQuery) {
+                    e.stopPropagation();
+                    setSearchQuery("");
+                  }
+                }}
+                className={cn(field, "mt-1 font-normal")}
+              />
+            </label>
+            {/* Always there, so screen readers hear the text change. */}
+            <p role="status" className={q && !searchFailed && (searching || !found?.rows.length) ? "mt-2 py-2 text-sm text-text-secondary" : "sr-only"}>
+              {!q || searchFailed ? "" : searching ? "Looking for questions…" : found?.rows.length ? `${found.rows.length} shown.` : "No questions match."}
+            </p>
+            <div className="mt-2 max-h-56 overflow-y-auto" aria-busy={searching}>
+              {!q ? (
+                <p className="py-2 text-sm text-text-secondary">Type a name, a number or a code, like Two Sum, 4A or ABC086 A.</p>
+              ) : searchFailed ? (
+                <div role="alert" className="flex flex-wrap items-center gap-3 py-2">
+                  <p className="text-sm text-error">{failed.message}</p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="h-11"
+                    onClick={() => {
+                      // This button goes away, and focus would fall behind the dialog.
+                      searchRef.current?.focus();
+                      setFailed(null);
+                      setAttempt((n) => n + 1);
+                    }}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {found?.partial && <p className="py-2 text-sm text-text-secondary">LeetCode questions didn&apos;t load. Try again in a minute.</p>}
+                  {!!found?.rows.length && (
+                    <ul className={ruled}>
+                      {found.rows.map((row) => {
+                        const added = chosen.some((c) => c.key === row.key);
+                        return (
+                          <li key={row.key} className="flex min-h-[44px] items-center gap-3 py-2">
+                            <QuestionName q={row} />
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              className="h-11 shrink-0"
+                              aria-label={added ? `${row.title}, added` : `Add ${row.title}`}
+                              // Not `disabled`, which would drop keyboard focus.
+                              aria-disabled={added}
+                              onClick={() => add(row)}
+                            >
+                              {added ? "Added" : "Add"}
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex min-h-[44px] items-center justify-between gap-3">
+              <p ref={chosenRef} tabIndex={-1} className="text-sm font-semibold text-text-primary">
+                In your list <span className="tnum font-normal text-text-secondary">{chosen.length} chosen</span>
+              </p>
+              {chosen.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => remove([], "Removed every question.")}
+                  className="min-h-[44px] text-sm font-semibold text-pattern underline-offset-[3px] hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+            {chosen.length > 0 && (
+              <ol className={ruled}>
+                {chosen.map((row) => (
+                  <li key={row.key} className="flex min-h-[44px] items-center gap-3 py-2">
+                    <QuestionName q={row} />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 shrink-0"
+                      aria-label={`Remove ${row.title}`}
+                      onClick={() => remove(chosen.filter((c) => c.key !== row.key), `Removed ${row.title}. ${chosen.length - 1} in your list.`)}
+                    >
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p aria-live="polite" className="sr-only">
+              {said}
+            </p>
+          </div>
+
+        </div>
+
+        {/* Outside the part that scrolls, so the button and its error are always in sight. */}
         {error && (
-          <p role="alert" className="text-sm text-error">
+          <p role="alert" className="pb-3 text-sm text-error">
             {error}
           </p>
         )}
-        <label className="block text-sm font-semibold text-text-primary">
-          Name
-          <input
-            ref={titleInputRef}
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Graphs to revise"
-            className={cn(field, "mt-1 font-normal")}
-          />
-        </label>
-        <label className="block text-sm font-semibold text-text-primary">
-          Description (optional)
-          <input
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="What is this list for?"
-            className={cn(field, "mt-1 font-normal")}
-          />
-        </label>
-
-        <div>
-          <div className="flex min-h-[28px] items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-text-primary">
-              Questions <span className="tnum font-normal text-text-secondary">{selectedSlugs.length} chosen</span>
-            </p>
-            {selectedSlugs.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedSlugs([])}
-                className="min-h-[44px] text-sm font-semibold text-pattern underline-offset-[3px] hover:underline md:min-h-0"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name or topic"
-            aria-label="Search questions"
-            className={cn(field, "mt-1")}
-          />
-          <div className="mt-2 max-h-56 overflow-y-auto">
-            {loadingProblems ? (
-              <p role="status" className="py-4 text-sm text-text-secondary">
-                Loading questions…
-              </p>
-            ) : filteredProblems.length === 0 ? (
-              <p className="py-4 text-sm text-text-secondary">No questions match.</p>
-            ) : (
-              <ul className={ruled}>
-                {filteredProblems.slice(0, 30).map((p) => (
-                  <li key={p.id}>
-                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 py-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedSlugs.includes(p.title_slug)}
-                        onChange={() => toggleProblemSelection(p.title_slug)}
-                        className="h-4 w-4 shrink-0 accent-primary"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] text-text-primary">{p.title}</span>
-                        <span className="block truncate text-[13px] text-text-secondary">{p.category}</span>
-                      </span>
-                      <DifficultyBadgeNew difficulty={p.difficulty} />
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-4">
-          <Button type="submit" loading={isSubmitting} disabled={!title.trim()}>
+          <Button type="submit" className="h-11 md:h-10" loading={isSubmitting} disabled={!title.trim()}>
             Create list
           </Button>
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" className="h-11 md:h-10" onClick={onClose}>
             Cancel
           </Button>
         </div>

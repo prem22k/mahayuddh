@@ -357,6 +357,21 @@ try {
   const { data: seenByOwner } = await b.cli.from("content_impact").select("forker_id").eq("source_id", appr.id);
   ok("the forker still sees their own", (seenByOwner ?? []).length === 1);
 
+  // ── 11. A list someone makes is never a ready-made one ────────────────────
+  const listOf = (u, extra) => u.cli.from("custom_lists").insert({ slug: `${tag}-${Math.random().toString(36).slice(2, 6)}`, title: "Mine", created_by: u.id, ...extra }).select("id").maybeSingle();
+  const { error: readyMade } = await listOf(a, { is_curated: true });
+  ok("nobody can make a ready-made list from the browser", !!readyMade);
+  const { data: ownList, error: ownErr } = await listOf(a, { is_curated: false });
+  ok("but anyone can make a list of their own", !!ownList && !ownErr, ownErr?.message);
+  const { error: rowErr } = await a.cli.from("list_problems").insert({ list_id: ownList?.id, title: "Watermelon", title_slug: "codeforces-4-a", difficulty: "Easy", category: "Maths", order_index: 1 });
+  ok("with a question from any site in it", !rowErr, rowErr?.message);
+  const { error: flip } = await a.cli.from("custom_lists").update({ is_curated: true }).eq("id", ownList?.id);
+  const { data: kept } = await db.from("custom_lists").select("is_curated").eq("id", ownList?.id).maybeSingle();
+  ok("and cannot turn it into a ready-made one later", !!flip && kept?.is_curated === false);
+  const { error: renamed } = await a.cli.from("custom_lists").update({ title: "Renamed" }).eq("id", ownList?.id);
+  ok("while renaming it still works", !renamed, renamed?.message);
+  await db.from("custom_lists").delete().eq("id", ownList?.id);
+
   // ── 10. Signed out, nothing in public can be read or called ───────────────
   // PostgREST's own description lists every table, view and function.
   const spec = await (await fetch(`${URL}/rest/v1/`, { headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}` } })).json();

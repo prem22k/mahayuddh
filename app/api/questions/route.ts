@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { questionIndex } from "@/lib/data/questions.server";
 import { getPatternSet } from "@/lib/practice";
 import { MARKED_SITES, siteKeyOf } from "@/lib/platforms";
-import { findQuestions, parseQuery } from "@/lib/questions";
+import { findQuestions, parseKeys, parseQuery, rowsByKeys } from "@/lib/questions";
 import { redactForLog } from "@/lib/security/log";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/supabase/service";
@@ -48,6 +48,19 @@ async function solvedBy(userId: string): Promise<Set<string>> {
 export async function GET(request: Request) {
   const auth = await requireUser(request, "/api/questions");
   if (auth.response) return auth.response;
+
+  const keysParam = new URL(request.url).searchParams.get("keys");
+  if (keysParam !== null) {
+    const keys = parseKeys(keysParam);
+    if (typeof keys === "string") return NextResponse.json({ error: keys }, { status: 400, headers: HEADERS });
+    try {
+      const index = await questionIndex();
+      return NextResponse.json({ rows: rowsByKeys(index.rows, keys) }, { headers: HEADERS });
+    } catch (e) {
+      console.error("[questions] failed:", redactForLog({ message: e instanceof Error ? e.message : String(e) }));
+      return NextResponse.json({ error: "Couldn't load the questions. Try again." }, { status: 503, headers: HEADERS });
+    }
+  }
 
   const query = parseQuery(new URL(request.url).searchParams);
   if (typeof query === "string") return NextResponse.json({ error: query }, { status: 400, headers: HEADERS });
