@@ -133,10 +133,10 @@ export default function SquadWallPage() {
         <div className="rounded-lg border border-hairline-strong bg-surface px-4 shadow-lifted sm:px-8">
           <EmptyState
             heading="This squad is private"
-            body="Only its members can see its wall. Its name and rank are on the squad leaderboard."
+            body="Only its members can see its wall."
             action={
               <Link href="/leaderboard" className={linkCls}>
-                Squad leaderboard
+                Leaderboard
               </Link>
             }
           />

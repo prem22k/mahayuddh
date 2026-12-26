@@ -1,0 +1,163 @@
+"use client";
+
+import Link from "next/link";
+import React, { useState } from "react";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import type { PointsRow } from "@/lib/data/leaderboard";
+import { syncUserProfileStats } from "@/lib/data/profiles";
+import { postConnect, type MySite } from "@/lib/data/siteAccounts";
+import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
+import { countsLine } from "@/lib/pointsWords";
+import { profileHref } from "@/lib/profiles/username";
+import { CONNECT_SITES } from "@/lib/siteAccounts";
+import { syncErrorMessage } from "@/lib/syncError";
+import { cn } from "@/lib/utils";
+
+const thCls = "py-2 text-left align-bottom text-sm font-semibold leading-5 text-text-secondary";
+export const linkCls =
+  "inline-flex min-h-[44px] items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline";
+
+export function Place({ place }: { place: number | null }) {
+  if (place !== null) return <>{place}</>;
+  return (
+    <span className="font-normal text-text-tertiary">
+      <span aria-hidden>–</span>
+      <span className="sr-only">No place yet</span>
+    </span>
+  );
+}
+
+const LEVELS = [
+  ["easy", "Easy", "1 point"],
+  ["medium", "Medium", "3 points"],
+  ["hard", "Hard", "5 points"],
+] as const;
+
+export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: string | null }) {
+  return (
+    <table className="w-full border-b border-hairline tnum">
+      <thead>
+        <tr className="border-b border-hairline-strong">
+          <th scope="col" className={cn(thCls, "w-12 pl-2 pr-3 max-sm:pl-1 max-sm:pr-2")}>
+            Place
+          </th>
+          <th scope="col" className={thCls}>
+            Name
+          </th>
+          {LEVELS.map(([key, label, worth]) => (
+            <th key={key} scope="col" className={cn(thCls, "hidden whitespace-nowrap pl-4 text-right md:table-cell")}>
+              {label}
+              <span className="block text-xs font-normal leading-4">{worth}</span>
+            </th>
+          ))}
+          <th scope="col" className={cn(thCls, "pl-3 text-right max-sm:pl-2 max-sm:pr-1")}>
+            Points
+          </th>
+          <th scope="col" className="w-px max-sm:hidden">
+            <span className="sr-only">Challenge</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-hairline">
+        {rows.map((row) => {
+          const mine = row.user_id === userId;
+          const challenge = !mine && (
+            <Link href={`/challenges?to=${row.user_id}`} aria-label={`Challenge ${row.username}`} className={linkCls}>
+              Challenge
+            </Link>
+          );
+          return (
+            <tr key={row.user_id} className={cn("h-16", mine && "bg-primary-tint")}>
+              <td className="pl-2 pr-3 text-[15px] font-semibold text-text-primary max-sm:pl-1 max-sm:pr-2">
+                <Place place={row.place} />
+              </td>
+              <td className="w-full max-w-0 py-1">
+                <span className="flex min-w-0 items-center gap-3">
+                  <Avatar name={row.username} src={row.avatar_url} size="md" className="max-sm:hidden" />
+                  <span className="min-w-0">
+                    <span className="flex min-w-0 items-center">
+                      <Link href={profileHref(row.username)} className={cn(linkCls, "min-w-0 md:min-h-0")}>
+                        <span className="truncate">{row.username}</span>
+                      </Link>
+                      {mine && <span className="shrink-0 whitespace-pre text-[15px] text-text-secondary"> (you)</span>}
+                    </span>
+                    <span className="block text-sm leading-5 text-text-secondary md:hidden">{countsLine(row)}</span>
+                  </span>
+                </span>
+              </td>
+              {LEVELS.map(([key]) => (
+                <td key={key} className={cn("hidden pl-4 text-right text-[15px] md:table-cell", row[key] ? "text-text-primary" : "text-text-tertiary")}>
+                  {row[key]}
+                </td>
+              ))}
+              <td className="pl-3 text-right text-[17px] font-semibold text-text-primary max-sm:py-1 max-sm:pl-2 max-sm:pr-1 max-sm:align-top">
+                <span className="max-sm:flex max-sm:h-11 max-sm:items-center max-sm:justify-end">{row.points}</span>
+                {/* On a phone its own column would leave no room for names. The margins line it up with the counts. */}
+                {challenge && <span className="-mb-1.5 -mt-2.5 flex justify-end sm:hidden">{challenge}</span>}
+              </td>
+              <td className="pl-6 pr-2 text-right max-sm:hidden">{challenge}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** Reads every account you have at once, so one slow site doesn't hold the others. */
+export function CheckSolves({ leetcode, sites }: { leetcode: string | null; sites: MySite[] | undefined }) {
+  const { user } = useAuth();
+  const synced = useLeetCodeSynced();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ ok: string; errors: string[] } | null>(null);
+
+  const check = async () => {
+    if (!user) return;
+    setBusy(true);
+    setDone(null);
+    const jobs: Promise<{ name: string; error: string | null }>[] = (sites ?? []).map(async ({ site }) => {
+      const reply = await postConnect({ action: "sync", site });
+      const error = reply.status === "synced" ? null : reply.status === "error" ? reply.error : "That didn't work. Try again.";
+      return { name: CONNECT_SITES[site].name, error };
+    });
+    if (leetcode) {
+      const fallback = "Could not sync LeetCode stats. Please try again.";
+      jobs.unshift(
+        syncUserProfileStats(user.id, leetcode).then(
+          (ok) => ({ name: "LeetCode", error: ok ? null : "Could not sync LeetCode stats. Check the handle and try again." }),
+          async (e) => ({ name: "LeetCode", error: e instanceof Response ? await syncErrorMessage(e, fallback) : fallback })
+        )
+      );
+    }
+    const results = await Promise.all(jobs);
+    await synced();
+    const failed = results.filter((r) => r.error);
+    const worked = results.filter((r) => !r.error).map((r) => r.name);
+    setDone({
+      ok: failed.length === 0 && sites ? "Up to date." : worked.length ? `${worked.join(" and ")} up to date.` : "",
+      errors: failed.map((r) => `${r.name}: ${r.error}`),
+    });
+    setBusy(false);
+  };
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button variant="secondary" className="min-h-[44px]" onClick={() => void check()} disabled={busy}>
+          {busy ? "Checking" : "Check for new solves"}
+        </Button>
+        <span className="text-sm text-text-secondary">We also check every few hours.</span>
+      </div>
+      <p role="status" className="mt-2 text-sm text-verified">
+        {done?.ok}
+      </p>
+      {done && done.errors.length > 0 && (
+        <p role="alert" className="mt-1 text-sm leading-5 text-error">
+          {done.errors.join(" ")}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -44,6 +44,7 @@ import { generateVerifyCode, normalizeLeetCodeHandle, profileHasCode, VERIFY_COD
 import {
   buildRecap,
   weekOf,
+  weekLabel,
   biggestImprovement,
   inWindow,
   recapShareText,
@@ -51,7 +52,7 @@ import {
   recapRecency,
   countWeekFeedRows,
 } from "../lib/recap.ts";
-import { verifiedMetricUnit, metricUnit, rankingBasis, isWindowed } from "../lib/leaderboardLabels.ts";
+import { aboutYou, countsLine } from "../lib/pointsWords.ts";
 import { RITUALS } from "../lib/rituals.ts";
 import { buildJourney, journeyWindow, median } from "../lib/journey.ts";
 import { withVia, viaSlug, artifactPath, shareTargets } from "../lib/share.ts";
@@ -2842,43 +2843,38 @@ describe("getChallengeChain", () => {
   });
 });
 
-// ── Leaderboard: "verified" is only said when it is true ────────────────────
+// ── Leaderboard ─────────────────────────────────────────────────────────────
 
-describe("verifiedMetricUnit", () => {
-  it("all time: a proven handle says verified", () => {
-    assert.equal(verifiedMetricUnit("all", true).long, "verified solves");
+describe("weekLabel", () => {
+  it("names the Monday to Sunday week in India, and the one before it", () => {
+    const sunday = new Date("2026-12-27T18:00:00Z"); // 23:30 Sunday in India
+    assert.equal(weekLabel(sunday, "week"), "21 to 27 December");
+    assert.equal(weekLabel(sunday, "last_week"), "14 to 20 December");
   });
-  it("all time: an unverified handle is labelled plainly, not verified", () => {
-    const u = verifiedMetricUnit("all", false);
-    assert.equal(u.long, "solves on LeetCode");
-    assert.doesNotMatch(u.long, /verified/);
-  });
-  it("last 7 days counts server-vouched events, verified for anyone", () => {
-    assert.equal(verifiedMetricUnit("week", false).long, "verified this week");
-    assert.equal(verifiedMetricUnit("week", true).long, "verified this week");
+  it("turns over at Monday midnight in India and names both months and years", () => {
+    assert.equal(weekLabel(new Date("2026-12-27T19:00:00Z"), "week"), "28 December to 3 January");
   });
 });
 
-describe("leaderboard labels", () => {
-  it("the time window applies only to counted metrics", () => {
-    for (const m of ["verified", "solves", "improved", "pattern"]) assert.equal(isWindowed(m), true);
-    for (const m of ["streak", "hard", "rating"]) assert.equal(isWindowed(m), false);
+describe("points words", () => {
+  const you = (o) => aboutYou({ window: "week", thisWeek: 0, lastWeek: 0, unchecked: false, connected: true, ...o });
+  it("says both weeks, the chosen one first", () => {
+    assert.equal(you({ thisWeek: 1, lastWeek: 4 }).line, "You have 1 point this week.");
+    assert.equal(you({ thisWeek: 1, lastWeek: 4 }).note, "Last week you had 4.");
+    assert.equal(you({ thisWeek: 2 }).note, "Last week you had none.");
+    assert.equal(you({}).line, "No points yet this week.");
+    assert.equal(you({}).note, "One easy question gets you your first.");
+    assert.equal(you({ window: "last_week", lastWeek: 3 }).line, "You had 3 points last week.");
+    assert.equal(you({ window: "last_week" }).note, "So far this week you have none.");
   });
-  it("a windowed unit names its window", () => {
-    assert.equal(metricUnit("solves", "month", false).long, "solves in 30 days");
-    assert.equal(verifiedMetricUnit("month", false).long, "verified in 30 days");
+  it("asks for a check before a connection, and a connection before solving", () => {
+    assert.equal(you({ unchecked: true, connected: false }).action.href, "/profile#leetcode");
+    assert.equal(you({ connected: false }).action.href, "/profile?tab=practice");
+    assert.equal(you({}).action.href, "/practice");
   });
-  it("a point-in-time board says the window does not apply", () => {
-    for (const m of ["streak", "hard", "rating"]) assert.match(rankingBasis(m, "week"), /does not apply/);
-  });
-  it("one is singular", () => {
-    assert.equal(metricUnit("solves", "month", false, null, 1).long, "solve in 30 days");
-    assert.equal(metricUnit("verified", "all", true, null, 1).long, "verified solve");
-    assert.equal(metricUnit("improved", "all", false, null, 1).long, "problem got faster");
-    assert.equal(metricUnit("solves", "month", false, null, 2).long, "solves in 30 days");
-  });
-  it("By pattern without a pattern asks for one", () => {
-    assert.match(rankingBasis("pattern", "week", null), /Pick a pattern/);
+  it("lists counts hardest first and leaves out zeros", () => {
+    assert.equal(countsLine({ easy: 4, medium: 0, hard: 2 }), "2 hard, 4 easy");
+    assert.equal(countsLine({ easy: 0, medium: 0, hard: 0 }), "Nothing yet");
   });
 });
 

@@ -1078,14 +1078,11 @@ describe("wave A: streaks and weekly counts", () => {
     );
   });
 
-  it("member solves are a real 7-day window, not all-time", async () => {
+  it("member rows show this week's proven points, not hand ticks", async () => {
     const { readFileSync } = await import("node:fs");
-    const src = stripComments(readFileSync("lib/data/squads.ts", "utf8"));
-    assert.ok(/problem_events/.test(src), "weekly counts must read the event timeline");
-    assert.ok(
-      /7 \* 86_400_000|7 \* 86400|sinceISO/.test(src),
-      "weekly counts must bound to the last 7 days"
-    );
+    const src = stripComments(readFileSync("app/squad/page.tsx", "utf8"));
+    assert.ok(/getPointsBoard\("squad", "week"/.test(src), "member rows must read the points board for this week");
+    assert.ok(!/problem_events|problem_statuses/.test(src), "member rows must not count hand ticks");
   });
 
   it("the two streaks are labeled distinctly", async () => {

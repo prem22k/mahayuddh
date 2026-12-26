@@ -96,26 +96,6 @@ export async function getSquadDetail(squadId: string): Promise<{
   };
 }
 
-/** Solves per member in the last 7 days (same window pattern as getSolvesWindow). */
-export async function getSquadSolveCounts(userIds: string[]): Promise<Record<string, number>> {
-  const counts: Record<string, number> = {};
-  for (const id of userIds) counts[id] = 0;
-  if (userIds.length === 0) return counts;
-  const supabase = createClient();
-  const sinceISO = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const { data, error } = await supabase
-    .from("problem_events")
-    .select("user_id")
-    .in("user_id", userIds)
-    .eq("kind", "solved")
-    .gte("created_at", sinceISO);
-  if (error || !data) return counts;
-  for (const row of data as { user_id: string }[]) {
-    counts[row.user_id] = (counts[row.user_id] ?? 0) + 1;
-  }
-  return counts;
-}
-
 export async function createSquad(params: { name: string; description?: string }): Promise<Squad> {
   const token = await accessToken();
   const res = await fetch("/api/squads", {
