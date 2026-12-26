@@ -667,3 +667,123 @@
 .held * {
   animation-play-state: paused !important;
 }
+
+/* ── On Home, in season ── */
+.homeDesk {
+  position: relative;
+  z-index: -1; /* under the sheet that follows */
+  height: 212px;
+  perspective: 1600px;
+}
+.homeWords {
+  position: relative;
+  z-index: 1;
+  max-width: calc(100% - 170px); /* the notebook's width, tilted */
+  padding: 2px 0 0 2px;
+}
+.homeTitle {
+  font: 600 28px / 32px var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.homeNote {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-text-secondary);
+}
+.lying {
+  --zoom: 0.41;
+  --beat: 420ms;
+  position: absolute;
+  top: 6px;
+  width: calc(360px * var(--zoom));
+  height: calc(560px * var(--zoom));
+  border-radius: 2px 5px 5px 2px;
+  /* The first page, seen when the cover lifts. */
+  background:
+    linear-gradient(to right, rgba(40, 34, 20, 0.22), transparent 22%),
+    repeating-linear-gradient(to bottom, transparent 0 11px, color-mix(in srgb, var(--color-pattern) 22%, transparent) 11px 12px) 0 34px / 100% 100% no-repeat,
+    var(--color-surface);
+  box-shadow:
+    2px 1px 0 var(--color-surface),
+    3px 1px 0 var(--color-hairline-strong),
+    0 22px 34px -18px rgba(40, 34, 20, 0.5),
+    0 4px 10px -4px rgba(40, 34, 20, 0.28);
+  transform-style: preserve-3d;
+}
+.lyingFront {
+  right: 2px;
+  transform: rotate(6deg);
+}
+.lyingBehind {
+  display: none;
+}
+.lyingLid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transform-origin: 0 50%;
+  transition: transform 420ms cubic-bezier(0.3, 0, 0.1, 1);
+}
+.lyingPen {
+  position: absolute;
+  left: 12%;
+  top: 56%;
+  width: 92%;
+  rotate: -24deg;
+  filter: drop-shadow(0 4px 3px rgba(40, 34, 20, 0.32));
+}
+@media (hover: hover) {
+  .lying:hover .lyingLid {
+    transform: rotateY(-24deg);
+  }
+}
+@media (min-width: 768px) {
+  .homeDesk {
+    height: 262px;
+  }
+  .homeWords {
+    max-width: calc(100% - 300px);
+    padding: 28px 0 0 6px;
+  }
+  .homeTitle {
+    font-size: 40px;
+    line-height: 46px;
+  }
+  .homeNote {
+    margin-top: 8px;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .lying {
+    --zoom: 0.6;
+    top: 8px;
+  }
+  .lyingFront {
+    right: 34px;
+    transform: rotate(7deg);
+  }
+}
+/* Room for the squad's notebook too. */
+@media (min-width: 1280px) {
+  .homeWords {
+    max-width: 430px;
+  }
+  .homeTitle {
+    font-size: 46px;
+    line-height: 52px;
+  }
+  .lyingBehind {
+    display: block;
+    top: 26px;
+    right: 250px;
+    transform: rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyingLid {
+    transition: none;
+  }
+}

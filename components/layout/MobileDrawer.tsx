@@ -29,10 +29,10 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
   const displayName = profile?.username || user?.email?.split("@")[0] || "Squad Member";
 
   const items = [
+    ...(rewindYear ? [{ name: `${rewindYear} Rewind`, href: "/rewind" }] : []),
     { name: "Challenges", href: "/challenges", count: incomingChallenges },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Notebook", href: "/notebook" },
-    ...(rewindYear ? [{ name: "Rewind", href: "/rewind" }] : []),
     { name: "Stuck requests", href: "/stuck" },
   ];
 

@@ -6,10 +6,12 @@ export function rewindYear(now = Date.now()): number {
   return month === 12 ? year : year - 1;
 }
 
-/** December and January, when the site points people to it. The page itself is always there. */
+/** 15 December to 15 January, when the site points people to it. The page itself is always there. */
 export function rewindSeason(now = Date.now()): boolean {
-  return ["12", "01"].includes(squadDayKeyFromMs(now).slice(5, 7));
+  const day = squadDayKeyFromMs(now).slice(5);
+  return day >= "12-15" || day <= "01-15";
 }
+export const SEASON_ENDS = "15 January";
 
 /** The first and last instants of an IST year, for queries. */
 export function yearBoundsUTC(year: number) {

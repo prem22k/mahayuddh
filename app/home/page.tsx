@@ -46,9 +46,10 @@ import { ErrorCard } from "@/components/ui/States";
 import { ArenaSkeleton } from "@/components/skeletons/ArenaSkeleton";
 import { SquadSolvedLine, TodayTitle, TodayUnavailable, WhyThisOne } from "@/components/arena/Today";
 import { UpNext } from "@/components/arena/UpNextCard";
-import { ruled, sheetCls } from "@/components/ui/Paper";
+import { ruled } from "@/components/ui/Paper";
+import { useShellCounts } from "@/components/layout/useShellCounts";
 import { SquadFeed } from "@/components/arena/SquadFeed";
-import { RewindWaiting, useRewindWaiting } from "@/components/rewind/Waiting";
+import { RewindDesk, useRewindOnHome } from "@/components/rewind/Waiting";
 import { ChallengeRowItem, GoalRow, LinkRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { ListProblem, TriState, FeedEvent } from "@/types/database";
@@ -97,7 +98,8 @@ export default function ArenaPage() {
   const userId = user?.id ?? null;
   const squadId = profile?.active_squad_id ?? null;
 
-  const rewindYear = useRewindWaiting(userId, !!profile?.leetcode_verified_at);
+  const rewind = useRewindOnHome(userId, !!profile?.leetcode_verified_at);
+  const { squadName } = useShellCounts();
 
   // Every read below goes through the client cache (lib/cache/query.tsx): a
   // revisit renders from cache at once and refreshes in the background; the
@@ -447,18 +449,13 @@ export default function ArenaPage() {
     window.open(`https://leetcode.com/problems/${pickSlug}/`, "_blank", "noopener");
   };
 
-  if (loading || authLoading) return <ArenaSkeleton />;
+  if (loading || authLoading || rewind === undefined) return <ArenaSkeleton />;
 
   const waiting = (
     <aside
       aria-labelledby="waiting-h"
       className="border-t border-hairline-strong bg-surface-raised px-4 py-6 sm:px-8 lg:border-l lg:border-t-0 lg:px-7 lg:py-9"
     >
-      {rewindYear && (
-        <div className="mb-6 border-b border-hairline-strong pb-6 max-lg:hidden">
-          <RewindWaiting year={rewindYear} />
-        </div>
-      )}
       <h2 id="waiting-h" className="type-title text-text-primary">
         {openLoops === 0 ? "All caught up" : "Waiting on you"}
       </h2>
@@ -494,6 +491,7 @@ export default function ArenaPage() {
           <LinkRow href="/squad" title="Invite your friends" body="Get the same question every day and keep a streak together." />
         )}
         <ReviewRowItem count={reviewCount} />
+        {rewind && !rewind.onDesk && <LinkRow href="/rewind" title={`Your ${rewind.year}`} body="Everything you did this year, in one notebook." />}
         {!profile?.last_synced_at && (
           <LinkRow href="/profile?tab=practice" title="Connect LeetCode" body="Your solves are checked and come in on their own." />
         )}
@@ -634,15 +632,18 @@ export default function ArenaPage() {
   );
 
   return (
-    <div className="mx-auto flex max-w-[1040px] flex-col gap-5">
+    <div className="isolate mx-auto flex max-w-[1040px] flex-col gap-5">
       {/* The top bar already says Arena. */}
       <h1 className="sr-only">Arena</h1>
 
-      {/* On a phone the rest of the list is far below today's question. */}
-      {rewindYear && (
-        <div className={`${sheetCls} rounded-t-lg p-4 lg:hidden`}>
-          <RewindWaiting year={rewindYear} />
-        </div>
+      {rewind?.onDesk && (
+        <RewindDesk
+          year={rewind.year}
+          read={rewind.read}
+          name={profile?.username ?? ""}
+          squad={squadId && squadName && squadMemberIds.length > 1 ? { id: squadId, name: squadName } : null}
+          onHide={rewind.hide}
+        />
       )}
       {newCoder.answer === "unsure" && <StartQuestion />}
       {newCoder.answer === "yes" && <NextLesson lessonsRead={newCoder.lessonsRead} />}
