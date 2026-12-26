@@ -140,8 +140,8 @@ export default async function PublicApproachPage({
   return (
     <div className="min-h-screen bg-canvas text-text-primary">
       <header className="mx-auto flex h-14 w-full max-w-[760px] items-center justify-between px-4">
-        <Link href="/welcome" className="flex items-center gap-2 font-brand text-lg font-semibold tracking-tight">
-          <LogoMark className="h-5 w-5" />
+        <Link href="/welcome" className="group/mark flex items-center gap-[9px] font-display text-lg font-[650] tracking-[-0.02em]">
+          <LogoMark className="h-6 w-6" />
           Mahayuddh
         </Link>
         <div className="flex items-center gap-2">

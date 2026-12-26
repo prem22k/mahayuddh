@@ -36,9 +36,9 @@ export function ArtifactFrame({
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2 font-brand text-lg font-semibold tracking-[-0.01em] text-text-primary"
+              className="group/mark flex shrink-0 items-center gap-[9px] font-display text-lg font-[650] tracking-[-0.02em] text-text-primary"
             >
-              <LogoMark className="h-5 w-5" />
+              <LogoMark className="h-6 w-6" />
               Mahayuddh
             </Link>
             {crumb && (

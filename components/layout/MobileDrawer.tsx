@@ -38,9 +38,9 @@ export function MobileDrawer({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-hairline-strong py-3 pl-4 pr-2">
-        <Link href="/home" className="flex min-h-[44px] items-center gap-2.5" onClick={onClose}>
-          <LogoMark className="h-[22px] w-[22px]" />
-          <span className="font-brand text-lg font-semibold tracking-tight text-text-primary">
+        <Link href="/home" className="group/mark flex min-h-[44px] items-center gap-[9px]" onClick={onClose}>
+          <LogoMark className="h-6 w-6" />
+          <span className="font-display text-lg font-[650] tracking-[-0.02em] text-text-primary">
             Mahayuddh
           </span>
         </Link>

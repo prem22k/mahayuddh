@@ -93,9 +93,9 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
   return (
     <header className="shell-header select-none">
       {/* Mobile S2: wordmark left, streak + search + bell + menu right. */}
-      <Link href="/home" className="flex items-center gap-2 md:hidden" aria-label="Mahayuddh home">
-        <LogoMark className="h-5 w-5" />
-        <span className="font-brand text-[17px] font-semibold tracking-tight text-text-primary">
+      <Link href="/home" className="group/mark flex items-center gap-[9px] md:hidden" aria-label="Mahayuddh home">
+        <LogoMark className="h-[23px] w-[23px]" />
+        <span className="font-display text-[17px] font-[650] tracking-[-0.02em] text-text-primary">
           Mahayuddh
         </span>
       </Link>

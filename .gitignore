@@ -67,3 +67,5 @@ stitch_frames/
 
 # Python for the browser, copied from node_modules before each build.
 public/pyodide/
+# build-icons.mjs rebuilds the icon files in public/ (DESIGN.md, The mark).
+!scripts/build-icons.mjs

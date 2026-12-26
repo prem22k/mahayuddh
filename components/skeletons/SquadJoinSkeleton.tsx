@@ -18,9 +18,9 @@ export function JoinFrame({ aside, children }: { aside?: React.ReactNode; childr
   return (
     <div className="min-h-screen bg-canvas px-4 pb-12 text-text-primary">
       <header className="mx-auto flex min-h-16 w-full max-w-[1040px] items-center justify-between gap-3">
-        <Link href="/welcome" className="flex min-h-[44px] items-center gap-2.5">
+        <Link href="/welcome" className="group/mark flex min-h-[44px] items-center gap-2">
           <LogoMark className="h-[22px] w-[22px]" />
-          <span className="font-brand text-base font-semibold">Mahayuddh</span>
+          <span className="font-display text-base font-[650] tracking-[-0.02em]">Mahayuddh</span>
         </Link>
         {aside}
       </header>
