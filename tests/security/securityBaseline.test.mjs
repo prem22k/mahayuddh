@@ -1232,3 +1232,15 @@ describe("wave D: deep-continue CTAs", () => {
     }
   });
 });
+
+describe("functions added after the signed-in-only migration", () => {
+  it("revoke Postgres's default PUBLIC execute, so a signed-out request can't call them", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    for (const file of readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql") && f > "20261226000001")) {
+      const sql = readFileSync(`supabase/migrations/${file}`, "utf8").toLowerCase();
+      for (const [, name] of sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z0-9_]+)\s*\(/g)) {
+        assert.match(sql, new RegExp(`revoke [^;]*on (?:function|routine) (?:public\\.)?${name}\\b[^;]*from [^;]*public`), `${file}: ${name}`);
+      }
+    }
+  });
+});

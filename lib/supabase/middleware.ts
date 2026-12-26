@@ -154,10 +154,9 @@ export async function updateSession(request: NextRequest) {
     // Authenticated visitor on /login: honour ?next= so a challenge deep link
     // resumes at the battle instead of the Arena (Bible §42).
     if (user && isLoginPage) {
-      const url = request.nextUrl.clone();
-      url.pathname = safeNext(request.nextUrl.searchParams.get("next")) ?? "/home";
-      url.search = "";
-      return createRedirect(url, supabaseResponse);
+      // Parsed as a URL, so a query inside ?next= (an invite's ?ref=) survives.
+      const next = safeNext(request.nextUrl.searchParams.get("next")) ?? "/home";
+      return createRedirect(new URL(next, request.url), supabaseResponse);
     }
   } catch (err) {
     console.warn("Supabase auth check in middleware encountered an error:", err);

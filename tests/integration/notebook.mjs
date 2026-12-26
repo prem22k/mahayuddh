@@ -106,10 +106,10 @@ async function main() {
     assert(!error, `read failed for a user with no notes: ${error?.message}`);
   });
 
-  await check("an anonymous visitor can read public notes without recursion", async () => {
+  await check("an anonymous visitor is refused", async () => {
     const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL, anonKey, { auth: { persistSession: false } });
     const { error } = await anon.from("notebook_notes").select("id").limit(1);
-    assert(!error, `anon read failed: ${error?.message}`);
+    assert(error?.code === "42501", `anon read was not refused: ${error?.message ?? "no error"}`);
   });
 
   // ── and that access is still correct ───────────────────────────────────────
@@ -214,19 +214,12 @@ async function main() {
   });
 
   // ── the helpers are not a public oracle ────────────────────────────────────
-  await check("an anonymous caller gets false, not an answer about somebody else", async () => {
-    // anon needs EXECUTE for the public-notes policy to evaluate, so the helper
-    // is reachable. What must not be reachable is the ANSWER: with no user
-    // argument, auth.uid() is NULL, so the subquery matches nothing.
+  await check("an anonymous caller cannot ask at all", async () => {
     const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL, anonKey, { auth: { persistSession: false } });
-    const { data: ownerAnswer, error: oErr } = await anon.rpc("owns_note", { p_note_id: note.id });
-    assert(!oErr, `anon calling owns_note errored: ${oErr?.message}`);
-    assert(ownerAnswer === false, `anon learned note ownership: ${ownerAnswer}`);
-    const { data: shareAnswer, error: sErr } = await anon.rpc("note_shared_with", {
-      p_note_id: note.id, p_need_edit: false,
-    });
-    assert(!sErr, `anon calling note_shared_with errored: ${sErr?.message}`);
-    assert(shareAnswer === false, `anon learned who a note is shared with: ${shareAnswer}`);
+    const { error: oErr } = await anon.rpc("owns_note", { p_note_id: note.id });
+    assert(oErr?.code === "42501", `anon could call owns_note: ${oErr?.message ?? "no error"}`);
+    const { error: sErr } = await anon.rpc("note_shared_with", { p_note_id: note.id, p_need_edit: false });
+    assert(sErr?.code === "42501", `anon could call note_shared_with: ${sErr?.message ?? "no error"}`);
   });
 
   await check("a signed-in stranger gets false for someone else's note", async () => {

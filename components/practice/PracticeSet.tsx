@@ -35,7 +35,7 @@ const LEVELS = [
 /** One pattern or SQL group: how it works on top, then its questions, each with hints that open one at a time. */
 export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNav[] }) {
   const sql = set.kind === "sql";
-  const { user, ready, solved, countSolved, glyph } = useMyStatuses({ hackerRank: sql });
+  const { ready, solved, countSolved, glyph } = useMyStatuses({ hackerRank: sql });
   const { guide } = set;
   const all = set.groups.flatMap((g) => g.questions);
   const next = ready ? all.find((q) => !solved(q.slug)) : all[0];
@@ -52,12 +52,7 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
   }, []);
 
   return (
-    <div
-      className={cn(
-        "mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10",
-        !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10"
-      )}
-    >
+    <div className="mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10">
       <article className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-col gap-3">
           <Crumbs trail={sql ? [["Practice", "/practice"], ["SQL", "/practice/sql"]] : [["Practice", "/practice"]]} />
@@ -168,14 +163,6 @@ export function PracticeSet({ set, nav }: { set: PracticeSetDoc; nav: PracticeNa
               <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
             </Link>
           </div>
-        )}
-        {!user && (
-          <p className="text-sm leading-5 text-text-secondary sm:text-right">
-            <Link href={`/login?next=${encodeURIComponent(`/practice/${set.kind}/${set.slug}`)}`} className="font-medium underline underline-offset-[3px] hover:text-text-primary">
-              Log in
-            </Link>{" "}
-            to keep track of what you&apos;ve solved.
-          </p>
         )}
       </article>
 

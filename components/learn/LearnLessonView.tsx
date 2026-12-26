@@ -42,12 +42,7 @@ export function LearnLessonView({ track, lesson, setup = "", practice }: { track
   };
 
   return (
-    <div
-      className={cn(
-        "mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10",
-        !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10"
-      )}
-    >
+    <div className="mx-auto max-w-[1040px] lg:grid lg:grid-cols-[minmax(0,776px)_208px] lg:justify-center lg:gap-10">
       <article className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-col gap-3">
           <Crumbs trail={[["Learn", "/learn"], [track.title, `/learn/${track.slug}`], [part.title, `/learn/${track.slug}#${chapterId(part.title)}`]]} />
@@ -138,14 +133,6 @@ export function LearnLessonView({ track, lesson, setup = "", practice }: { track
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />
           </button>
         </nav>
-        {!user && (
-          <p className="text-sm leading-5 text-text-secondary sm:text-right">
-            <Link href={`/login?next=${encodeURIComponent(nextHref)}`} className="font-medium underline underline-offset-[3px] hover:text-text-primary">
-              Log in
-            </Link>{" "}
-            to keep your place.
-          </p>
-        )}
       </article>
 
       <aside className="hidden lg:block">

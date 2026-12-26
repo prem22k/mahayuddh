@@ -2,28 +2,20 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/components/providers/AuthProvider";
 import { FolderTabs, sheetCls } from "@/components/ui/Paper";
-import { cn } from "@/lib/utils";
 
 export function PracticeTabs({ patterns, sql, children }: { patterns: number; sql: number; children: React.ReactNode }) {
-  const { user } = useAuth();
   const path = usePathname();
   const tabs = [
     { label: "Patterns", hint: `${patterns} questions`, href: "/practice" },
     { label: "SQL", hint: `${sql} questions`, href: "/practice/sql" },
-    // These two are about your own history, so they need an account.
-    ...(user
-      ? [
-          { label: "Lists", hint: "And other sites", href: "/practice/sheets" },
-          { label: "Review", hint: "What to do again", href: "/practice/review" },
-        ]
-      : []),
+    { label: "Lists", hint: "And other sites", href: "/practice/sheets" },
+    { label: "Review", hint: "What to do again", href: "/practice/review" },
   ];
   return (
-    <div className={cn("mx-auto max-w-[1040px]", !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10")}>
-      {/* The app's top bar already says Practice; signed out there's no top bar. */}
-      <h1 className={user ? "sr-only" : "type-display-md mb-5 text-text-primary"}>Practice</h1>
+    <div className="mx-auto max-w-[1040px]">
+      {/* The app's top bar already says Practice. */}
+      <h1 className="sr-only">Practice</h1>
       <FolderTabs label="Practice" tabs={tabs.map((t) => ({ ...t, on: path === t.href }))} />
       <div className={sheetCls}>{children}</div>
     </div>

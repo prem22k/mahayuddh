@@ -860,3 +860,10 @@
     background-size: 0 0.42em;
   }
 }
+
+/* The landing page's "See what's inside" jump. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#inside-h) {
+    scroll-behavior: smooth;
+  }
+}

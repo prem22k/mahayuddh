@@ -94,6 +94,7 @@ try {
 
   const a = await withProfile("a");
   const b = await withProfile("b");
+  const stranger = fresh.cli; // signed in, in no squad
   const s1 = await squadOf(a, 1); // a's squad
   const s2 = await squadOf(b, 2); // b's squad; a is not a member
 
@@ -125,7 +126,9 @@ try {
   ok("a signed-out visitor cannot read invite codes", !!anonCode);
   await db.from("squads").update({ visibility: "public" }).eq("id", s2.id);
   const { data: anonName, error: anonNameErr } = await anon.from("squads").select("id, name").eq("id", s2.id);
-  ok("but can still read a public squad's name", !anonNameErr && anonName?.length === 1, anonNameErr?.message);
+  ok("nor even a public squad's name", !!anonNameErr && !anonName);
+  const { data: pubName, error: pubNameErr } = await stranger.from("squads").select("id, name").eq("id", s2.id);
+  ok("which a signed-in stranger can read", !pubNameErr && pubName?.length === 1, pubNameErr?.message);
   const { error: aCode } = await a.cli.from("squads").select("invite_code").eq("id", s2.id);
   ok("a signed-in non-member cannot read a squad's code", !!aCode);
   const { data: myCodes, error: myCodesErr } = await a.cli.rpc("my_squad_invite_codes");
@@ -201,18 +204,18 @@ try {
       (asAnon ?? []).length === 0 && (asOutsider ?? []).length === 0 && (asMember ?? []).length > 0,
       `anon ${(asAnon ?? []).length}, outsider ${(asOutsider ?? []).length}, member ${(asMember ?? []).length}`);
   }
-  const { data: pubMembers } = await anon.from("squad_members").select("user_id").eq("squad_id", pub);
-  ok("public squad: anyone can see who is in it", (pubMembers ?? []).length === 1);
+  const { data: pubMembers } = await stranger.from("squad_members").select("user_id").eq("squad_id", pub);
+  ok("public squad: anyone signed in can see who is in it", (pubMembers ?? []).length === 1);
 
   // Squad leaderboard: verified solves per member. s1: a + c, 3 verified solves -> 1.5.
   const c = await withProfile("c");
   await db.from("squad_members").insert({ squad_id: priv, user_id: c.id, role: "member" });
   const verified = (uid, slug) => ({ user_id: uid, problem_slug: slug, kind: "solved", metadata: { source: "leetcode" } });
   await db.from("problem_events").insert([verified(a.id, "two-sum"), verified(a.id, "valid-anagram"), verified(c.id, "two-sum"), verified(b.id, "two-sum")]);
-  const { data: boardAnon } = await anon.rpc("squad_leaderboard", { p_window: "week", p_limit: 100, p_offset: 0 });
+  const { data: boardOut } = await stranger.rpc("squad_leaderboard", { p_window: "week", p_limit: 100, p_offset: 0 });
   // Outsiders get no id for a private squad, so find it by name.
-  const privRow = (boardAnon ?? []).find((r) => r.name === `${tag} squad 1`);
-  const pubRow = (boardAnon ?? []).find((r) => r.squad_id === pub);
+  const privRow = (boardOut ?? []).find((r) => r.name === `${tag} squad 1`);
+  const pubRow = (boardOut ?? []).find((r) => r.squad_id === pub);
   ok("a private squad still appears on the squad board by name", privRow?.name === `${tag} squad 1`);
   ok("ranked by verified solves per member (3 solves / 2 members = 1.5)", Number(privRow?.value) === 1.5, String(privRow?.value));
   ok("but outsiders do not learn its size", privRow?.member_count === null && privRow?.is_public === false);
@@ -233,8 +236,8 @@ try {
   const { data: stillPrivate } = await db.from("squads").select("visibility").eq("id", priv).single();
   ok("nor by writing the column directly", stillPrivate?.visibility === "private", directFlip?.message);
   const { error: adminFlip } = await a.cli.rpc("set_squad_visibility", { p_squad: priv, p_visibility: "public" });
-  const { data: nowPublic } = await anon.from("squad_members").select("user_id").eq("squad_id", priv);
-  ok("the admin can make it public, and then anyone sees its members", !adminFlip && (nowPublic ?? []).length === 2, adminFlip?.message);
+  const { data: nowPublic } = await stranger.from("squad_members").select("user_id").eq("squad_id", priv);
+  ok("the admin can make it public, and then anyone signed in sees its members", !adminFlip && (nowPublic ?? []).length === 2, adminFlip?.message);
   await a.cli.rpc("set_squad_visibility", { p_squad: priv, p_visibility: "private" });
   await db.from("problem_events").delete().in("user_id", [a.id, b.id, c.id]);
 
@@ -249,15 +252,15 @@ try {
   await db.from("profiles").update({ active_squad_id: emptySquad.id }).eq("id", lone.id);
   const { data: emptyBoard } = await lone.cli.rpc("leaderboard", { p_scope: "squad", p_metric: "solves", p_window: "all" });
   ok("an empty squad's board is empty, not the global board", (emptyBoard ?? []).length === 0, `${(emptyBoard ?? []).length} rows`);
-  const { data: wild } = await anon.rpc("leaderboard", { p_scope: "global", p_metric: "pattern", p_window: "all", p_pattern: "%" });
+  const { data: wild } = await stranger.rpc("leaderboard", { p_scope: "global", p_metric: "pattern", p_window: "all", p_pattern: "%" });
   ok("'%' as a pattern is literal, not a match-everything wildcard", (wild ?? []).length === 0, `${(wild ?? []).length} rows`);
 
   // Squad board hides a private squad's id from outsiders; bad window = nothing.
-  const { data: sb } = await anon.rpc("squad_leaderboard", { p_window: "all", p_limit: 100, p_offset: 0 });
+  const { data: sb } = await stranger.rpc("squad_leaderboard", { p_window: "all", p_limit: 100, p_offset: 0 });
   ok("the squad board gives outsiders no id for a private squad", (sb ?? []).filter((r) => !r.is_public && !r.is_mine).every((r) => r.squad_id === null));
   const { data: sbMine } = await a.cli.rpc("squad_leaderboard", { p_window: "all", p_limit: 100, p_offset: 0 });
   ok("but members get their own squad's id", (sbMine ?? []).some((r) => r.is_mine && r.squad_id === priv));
-  const { data: sbBad } = await anon.rpc("squad_leaderboard", { p_window: "bogus", p_limit: 100, p_offset: 0 });
+  const { data: sbBad } = await stranger.rpc("squad_leaderboard", { p_window: "bogus", p_limit: 100, p_offset: 0 });
   ok("an unknown window returns nothing", (sbBad ?? []).length === 0);
 
   // Rank history of a private squad is for its members.
@@ -272,8 +275,8 @@ try {
   ok("a private squad's rank history is hidden from outsiders and signed-out visitors",
     (snapAnon ?? []).length === 0 && (snapOut ?? []).length === 0, `anon ${(snapAnon ?? []).length}, outsider ${(snapOut ?? []).length}`);
   ok("and shown to its members", (snapMem ?? []).length === 1);
-  const { data: snapGlobal } = await anon.from("leaderboard_snapshots").select("user_id").eq("metric", `${tag}:week`);
-  ok("global rank history stays public", (snapGlobal ?? []).length === 1);
+  const { data: snapGlobal } = await stranger.from("leaderboard_snapshots").select("user_id").eq("metric", `${tag}:week`);
+  ok("global rank history stays open to anyone signed in", (snapGlobal ?? []).length === 1);
   await db.from("leaderboard_snapshots").delete().in("scope", [`squad:${priv}`]);
   await db.from("leaderboard_snapshots").delete().eq("metric", `${tag}:week`);
 
@@ -311,16 +314,15 @@ try {
   ok("but its two people see it", (await seen(a.cli)) === 1 && (await seen(b.cli)) === 1);
   ok("and so do their squadmates (the squad page lists them)", (await seen(c.cli)) === 1);
   // The /c/<id> link is the invitation: whoever holds it can open that one
-  // challenge, signed in or not, even with no shared squad.
-  const { data: viaLinkAnon, error: linkErr } = await anon.rpc("get_challenge", { p_id: dm.id });
-  ok("the challenge link opens for a signed-out visitor holding it",
-    !linkErr && viaLinkAnon?.id === dm.id && viaLinkAnon?.from_profile?.id === a.id && viaLinkAnon?.to_profile?.id === b.id,
-    linkErr?.message);
+  // challenge once signed in, even with no shared squad.
+  const { error: linkAnon } = await anon.rpc("get_challenge", { p_id: dm.id });
+  ok("a signed-out visitor cannot open a challenge link's data", !!linkAnon);
   const { data: viaLinkLone } = await lone.cli.rpc("get_challenge", { p_id: dm.id });
-  ok("and for a signed-in stranger holding it", viaLinkLone?.id === dm.id);
-  const { data: listAnon } = await anon.from("suggestions").select("id").limit(50);
-  ok("but nobody without the link can list challenges", (listAnon ?? []).length === 0);
-  const { data: noSuch } = await anon.rpc("get_challenge", { p_id: "00000000-0000-0000-0000-000000000000" });
+  ok("but a signed-in stranger holding it can",
+    viaLinkLone?.id === dm.id && viaLinkLone?.from_profile?.id === a.id && viaLinkLone?.to_profile?.id === b.id);
+  const { data: listOut } = await lone.cli.from("suggestions").select("id").limit(50);
+  ok("but nobody without the link can list challenges", (listOut ?? []).length === 0);
+  const { data: noSuch } = await lone.cli.rpc("get_challenge", { p_id: "00000000-0000-0000-0000-000000000000" });
   ok("an unknown id is simply nothing", noSuch === null);
 
   const { error: aiAnon } = await anon.rpc("ai_calls_remaining", { p_squad: priv });
@@ -350,10 +352,30 @@ try {
   await db.from("notebook_notes").insert({
     owner_id: b.id, title: "my fork", body_md: "x", visibility: "private", fork_of: appr.id, fork_of_type: "approach",
   });
-  const { data: seenByAnon } = await anon.from("content_impact").select("forker_id").eq("source_id", appr.id);
-  ok("a stranger cannot see a fork made into a private note", (seenByAnon ?? []).length === 0);
+  const { data: seenByStranger } = await lone.cli.from("content_impact").select("forker_id").eq("source_id", appr.id);
+  ok("a stranger cannot see a fork made into a private note", (seenByStranger ?? []).length === 0);
   const { data: seenByOwner } = await b.cli.from("content_impact").select("forker_id").eq("source_id", appr.id);
   ok("the forker still sees their own", (seenByOwner ?? []).length === 1);
+
+  // ── 10. Signed out, nothing in public can be read or called ───────────────
+  // PostgREST's own description lists every table, view and function.
+  const spec = await (await fetch(`${URL}/rest/v1/`, { headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}` } })).json();
+  const open = [];
+  for (const table of Object.keys(spec.definitions)) {
+    const { error } = await anon.from(table).select("*").limit(1);
+    if (error?.code !== "42501") open.push(`${table}: ${error?.code ?? "read"}`);
+  }
+  const dummy = (p) => p.enum?.[0] ?? (p.format === "uuid" ? "00000000-0000-0000-0000-000000000000"
+    : p.type === "integer" || p.type === "number" ? 1 : p.type === "boolean" ? false : p.type === "array" ? [] : p.format?.includes("json") ? {}
+    : p.format?.includes("date") || p.format?.includes("timestamp") ? "2026-01-01" : "x");
+  for (const [path, ops] of Object.entries(spec.paths)) {
+    if (!path.startsWith("/rpc/")) continue;
+    const props = ops.post?.parameters?.find((p) => p.in === "body")?.schema?.properties ?? {};
+    const { error } = await anon.rpc(path.slice(5), Object.fromEntries(Object.entries(props).map(([k, p]) => [k, dummy(p)])));
+    if (error?.code !== "42501") open.push(`${path}: ${error?.code ?? "ran"}`);
+  }
+  ok(`a signed-out visitor is refused on all ${Object.keys(spec.definitions).length} tables and views and every function`,
+    Object.keys(spec.definitions).length > 40 && open.length === 0, open.join("; "));
 
   console.log(`\n${pass} passed, ${fail} failed`);
 } catch (err) {

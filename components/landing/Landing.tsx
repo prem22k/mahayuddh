@@ -19,7 +19,6 @@ export interface LandingContent {
 }
 
 const SIGNUP = "/login?mode=signup";
-const FIRST_LESSON = "/learn/start";
 
 const wrap = "mx-auto w-full max-w-[1200px] px-4 md:px-8";
 const h2 = "text-balance font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-text-primary md:text-[36px]";
@@ -41,15 +40,9 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
       <header className={cn(wrap, "flex h-16 items-center justify-between gap-3")}>
         <Wordmark />
         <nav aria-label="Main" className="flex items-center gap-1 text-[15px] font-semibold leading-6">
-          {[
-            ["Learn", "/learn", "max-md:hidden"],
-            ["Practice", "/practice", "max-md:hidden"],
-            ["Sign in", "/login", ""],
-          ].map(([label, href, cls]) => (
-            <Link key={href} href={href} className={cn("inline-flex min-h-[44px] items-center px-3 text-text-secondary transition-colors hover:text-text-primary", cls)}>
-              {label}
-            </Link>
-          ))}
+          <Link href="/login" className="inline-flex min-h-[44px] items-center px-3 text-text-secondary transition-colors hover:text-text-primary">
+            Sign in
+          </Link>
           <Link href={SIGNUP} className="ml-1 inline-flex h-11 items-center rounded-md border border-hairline-strong bg-surface px-4 text-text-primary transition-colors hover:bg-surface-raised md:h-10">
             Join free
           </Link>
@@ -70,11 +63,11 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
               <Link href={SIGNUP} className={gold}>
                 Create free account
               </Link>
-              <Link href={FIRST_LESSON} className={quiet}>
-                Try a lesson first
-              </Link>
+              <a href="#inside-h" className={quiet}>
+                See what&apos;s inside
+              </a>
             </div>
-            <p className="mt-4 text-sm leading-5 text-text-secondary">Lessons are open to everyone. You don&apos;t need a LeetCode account.</p>
+            <p className="mt-4 text-sm leading-5 text-text-secondary">It&apos;s free. You don&apos;t need a LeetCode account.</p>
           </div>
           <LessonPeek title={lesson.title} levels={lesson.levels}>
             <Link href={lesson.href} className={cn(penLink, "mt-auto self-start pt-3")}>
@@ -86,7 +79,7 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
 
         <section aria-labelledby="inside-h" className={cn(wrap, "grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]")}>
           <div>
-            <h2 id="inside-h" className={h2}>
+            <h2 id="inside-h" tabIndex={-1} className={cn(h2, "scroll-mt-6")}>
               What&apos;s inside
             </h2>
             <p className={cn(body, "mt-3 max-w-[40ch]")}>Go from top to bottom, or open the part you need.</p>
@@ -209,9 +202,6 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
             <Link href={SIGNUP} className={gold}>
               Create free account
             </Link>
-            <Link href={FIRST_LESSON} className={quiet}>
-              Open the first lesson
-            </Link>
           </div>
         </section>
       </main>
@@ -224,8 +214,6 @@ export function Landing({ lesson, contents, recipe, hints, sql }: LandingContent
           </p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
             {[
-              ["Learn", "/learn"],
-              ["Practice", "/practice"],
               ["Privacy", "/privacy"],
               ["Terms", "/terms"],
               ["Sign in", "/login"],

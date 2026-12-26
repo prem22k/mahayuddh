@@ -12,7 +12,6 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { LANGUAGES } from "@/content/learn/languages";
 import { ROADMAP } from "@/content/primers/roadmap";
 import type { LearnOutline } from "@/lib/learn";
-import { cn } from "@/lib/utils";
 import type { PrimerCode, PrimerCodeLang } from "@/types/database";
 
 const SHEET = "rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8 md:px-10 md:py-8";
@@ -20,7 +19,7 @@ const SHEET = "rounded-lg border border-hairline-strong bg-surface px-4 py-6 sha
 /** A new reader's first page: the same program in three languages, what each is good for, and one choice. */
 export function PickLanguage({ basics, samples }: { basics: LearnOutline; samples: { label: string; does: string; code: PrimerCode }[] }) {
   const router = useRouter();
-  const { user, isDone } = useLearnProgress();
+  const { isDone } = useLearnProgress();
   const [label, setLabel] = useState(samples[0].label);
   const sample = samples.find((s) => s.label === label) ?? samples[0];
   const lessons = basics.parts.flatMap((p) => p.lessons);
@@ -32,7 +31,7 @@ export function PickLanguage({ basics, samples }: { basics: LearnOutline; sample
   };
 
   return (
-    <div className={cn("mx-auto flex max-w-[776px] flex-col gap-8", !user && "px-4 pb-12 pt-6 md:px-6 md:pt-10")}>
+    <div className="mx-auto flex max-w-[776px] flex-col gap-8">
       <header>
         <Crumbs trail={[["Learn", "/learn"], [basics.title, `/learn/${basics.slug}`]]} />
         <h1 className="type-display-md mt-1 text-text-primary">Pick your language</h1>

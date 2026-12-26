@@ -42,5 +42,11 @@ export async function GET(request: Request) {
   }
   // Used, expired or malformed link. A signup link that was already used has
   // still confirmed the address, so the login page's wording covers both.
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  // next is /auth/callback?next=/auth/finish?next=<target>: keep the target so
+  // signing in still lands there.
+  let target: string | null = next;
+  while (target?.startsWith("/auth/")) target = safeNext(new URL(target, origin).searchParams.get("next"));
+  const login = new URL("/login?error=auth_callback_failed", origin);
+  if (target && target !== "/home") login.searchParams.set("next", target);
+  return NextResponse.redirect(login.toString());
 }
