@@ -1,17 +1,25 @@
 import TITLES from "@/content/practice/titles.json";
 import { SQL_PRACTICE } from "@/content/learn/sql/practice";
+import { HACKERRANK_SQL } from "@/content/learn/sql/hackerrank";
 import { sql } from "@/content/learn/sql";
 import type { LadderProblem, PatternGuide } from "@/content/primers/types";
 import { ROADMAP, ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { chapterId, lessonHref, PATTERNS } from "@/lib/learnProgress";
+import { hackerRankKey, hackerRankUrl } from "@/lib/platforms";
 import type { LadderItem } from "@/lib/primerMastery";
 
-export interface PracticeQuestion {
+interface LeetCodeQuestion {
   number: number;
   slug: string;
   title: string;
   difficulty: "Easy" | "Medium" | "Hard";
+  hackerRank?: undefined;
 }
+
+/** Marked solved by hand: HackerRank gives us no way to see solves. */
+export type HackerRankQuestion = Omit<LeetCodeQuestion, "number" | "hackerRank"> & { hackerRank: string };
+
+export type PracticeQuestion = LeetCodeQuestion | HackerRankQuestion;
 
 /** Everything on one practice page: how the pattern works, then its questions. */
 export interface PracticeSetDoc {
@@ -41,8 +49,8 @@ const TIERS = [
 // Content files are read while building: every page that calls these is static.
 const primerOf = async (slug: string): Promise<{ ladder: LadderProblem[]; prerequisites: string[] }> => (await import(`@/content/primers/${slug}/primer.ts`)).primer;
 
-const question = (slug: string): PracticeQuestion => {
-  const [number, title, difficulty] = (TITLES as unknown as Record<string, [number, string, PracticeQuestion["difficulty"]]>)[slug];
+const question = (slug: string): LeetCodeQuestion => {
+  const [number, title, difficulty] = (TITLES as unknown as Record<string, [number, string, LeetCodeQuestion["difficulty"]]>)[slug];
   return { slug, number, title, difficulty };
 };
 
@@ -70,8 +78,14 @@ export async function patternEntries(): Promise<{ title: string; patterns: (Prac
   );
 }
 
+const onHackerRank = (group: string): HackerRankQuestion[] =>
+  (HACKERRANK_SQL[group] ?? []).map(({ slug, title, difficulty }) => ({ slug: hackerRankKey(slug), title, difficulty, hackerRank: hackerRankUrl(slug) }));
+
 export const sqlEntries = (): PracticeEntry[] =>
-  SQL_PRACTICE.map((g) => ({ slug: sqlGroupSlug(g.title), title: g.title, blurb: g.note, questions: g.questions.map((q) => ({ slug: q.slug })) }));
+  SQL_PRACTICE.map((g) => {
+    const slug = sqlGroupSlug(g.title);
+    return { slug, title: g.title, blurb: g.note, questions: [...g.questions, ...onHackerRank(slug)].map((q) => ({ slug: q.slug })) };
+  });
 
 export async function getPatternSet(slug: string): Promise<PracticeSetDoc | null> {
   const entry = ROADMAP.find((p) => p.slug === slug);
@@ -95,14 +109,15 @@ export async function getSqlSet(slug: string): Promise<PracticeSetDoc | null> {
   if (!group) return null;
   const { guide } = await import(`@/content/learn/sql/guides/${slug}.ts`);
   const part = sql.parts.find((p) => p.title === group.title);
-  const byLevel = (["Easy", "Medium", "Hard"] as const).map((d) => ({ title: d, questions: group.questions.filter((q) => q.difficulty === d) }));
+  const byLevel: PracticeSetDoc["groups"] = (["Easy", "Medium", "Hard"] as const).map((d) => ({ title: d, questions: group.questions.filter((q) => q.difficulty === d) }));
+  const moreGuides = Object.fromEntries((HACKERRANK_SQL[slug] ?? []).map((q) => [hackerRankKey(q.slug), q.guide]));
   return {
     kind: "sql",
     slug,
     title: group.title,
     part: "SQL",
-    guide,
-    groups: byLevel.filter((g) => g.questions.length > 0),
+    guide: { ...guide, questions: { ...guide.questions, ...moreGuides } },
+    groups: [...byLevel, { title: "On HackerRank", questions: onHackerRank(slug) }].filter((g) => g.questions.length > 0),
     // The last group has no part of its own: it uses the whole course.
     lessons: (part?.lessons ?? sql.parts[sql.parts.length - 1].lessons).map((l) => ({ title: l.title, href: lessonHref("sql", l.slug) })),
   };

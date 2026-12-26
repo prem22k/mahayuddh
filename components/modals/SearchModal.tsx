@@ -66,7 +66,7 @@ const ACTIONS: PaletteAction[] = [
   { label: "Challenges", hint: "Send or answer a 1v1", href: "/challenges", keywords: "challenge 1v1 duel send" },
   { label: "Leaderboard", hint: "Squad and global", href: "/leaderboard", keywords: "leaderboard rank" },
   { label: "Notebook", hint: "Your notes", href: "/notebook", keywords: "notebook notes vault" },
-  { label: "SQL practice", hint: "94 questions with hints", href: "/practice/sql", keywords: "sql database queries practice" },
+  { label: "SQL practice", hint: "152 questions with hints", href: "/practice/sql", keywords: "sql database queries practice hackerrank" },
   { label: "Settings", hint: "Profile, LeetCode, notifications", href: "/profile", keywords: "settings profile account leetcode notifications" },
 ];
 
