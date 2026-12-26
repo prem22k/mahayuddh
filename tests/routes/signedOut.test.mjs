@@ -70,5 +70,6 @@ it("only ever points a preview picture at this site", () => {
   assert.equal(previewImage("/u/asha?ref=x"), "/u/asha/opengraph-image");
   assert.equal(previewImage("/squad/join/ABCDEFGH"), "/squad/join/ABCDEFGH/opengraph-image");
   assert.equal(previewImage("/squad/s1/seasons/s2"), "/squad/s1/seasons/s2/opengraph-image");
-  for (const next of ["/a/x", "/c/x", "/home", "//evil.com/u/x", "https://evil.com/u/x", null]) assert.equal(previewImage(next), null, String(next));
+  assert.equal(previewImage("/c/x"), "/c/x/opengraph-image");
+  for (const next of ["/a/x", "/home", "//evil.com/u/x", "https://evil.com/u/x", null]) assert.equal(previewImage(next), null, String(next));
 });

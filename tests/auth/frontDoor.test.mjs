@@ -1,9 +1,10 @@
 /**
- * What the sign-up page works out before anyone has an account.
+ * What we work out, count and show before anyone has an account.
  * Run: npm run test:auth
  */
 import { it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { inAppBrowser } from "../../lib/inAppBrowser.ts";
 import { cameForSomething } from "../../lib/auth/finishSignup.ts";
 
@@ -47,6 +48,12 @@ it("keeps the setup away from people who followed a link someone sent", () => {
   const plain = ["/home", "/squad", "/practice", "/practice/two-sum", "/learn/start", "/companies", "/rewinds", "/challenges"];
   for (const next of sent) assert.equal(cameForSomething(next), true, next);
   for (const next of plain) assert.equal(cameForSomething(next), false, next);
+});
+
+it("names the question on a challenge's preview picture, and reads nothing the sender typed", () => {
+  const code = readFileSync(new URL("../../app/c/[id]/opengraph-image.tsx", import.meta.url), "utf8");
+  const read = [...code.matchAll(/\.select\("(.*?)"\)/g)].map((m) => m[1]);
+  assert.deepEqual(read, ["problem_slug,sender:from_user (username)", "title,difficulty"]);
 });
 
 it("sends each event once, even when the page is left before the answer", async () => {
