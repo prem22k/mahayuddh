@@ -836,9 +836,16 @@ Rows are ruled lines on a sheet, not boxes.
 - **Question row.** Status control, title with a second metadata line,
   difficulty, and a pen-blue text action. The next one to do has its title
   highlighted in `primary-tint`.
-- **Leaderboard row.** A 64px table row: rank (15px 600, no medals and no
-  gold), avatar, name, the value (17px 600) and a pen-blue "Challenge". Your
-  row is `primary-tint`, repeated in a bar stuck to the bottom.
+- **Leaderboard row.** A 64px table row: place (15px 600, no medals and no
+  gold; a quiet en dash at no points), avatar (from 640px), username linking
+  to their page, how many easy, medium and hard, points (17px 600) and a
+  pen-blue "Challenge". Zero counts are quiet. Below 768px the three counts
+  move under the name ("2 hard, 1 medium, 4 easy"), and below 640px
+  "Challenge" moves under the points. Your row is
+  `primary-tint` with "(you)" and no "Challenge". The page says your points
+  in one line above the table, with its only gold button; contest ratings (one
+  list per site) and your college sit on the side page from 1280px, below it
+  on anything narrower.
 - **Feed item.** Avatar, a one-line sentence ("Priya solved Coin Change II
   in 14:22"), a relative timestamp, and an optional approach excerpt. When
   it applies, a quiet "Proven useful" note appears when someone acted on the post (solved, copied, or answered). Actions:

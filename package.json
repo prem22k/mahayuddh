@@ -45,6 +45,7 @@
     "test:integration:lcsync": "node tests/integration/leetcodeSyncFeed.mjs",
     "test:integration:streak": "node tests/integration/myStreak.mjs",
     "test:integration:sites": "node --no-warnings tests/integration/siteAccounts.mjs",
+    "test:integration:points": "node --no-warnings tests/integration/pointsBoard.mjs",
     "test:integration:connect": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/connect.mjs",
     "test:integration:lcverify": "node --no-warnings tests/integration/leetcodeVerify.mjs",
     "test:integration:policies": "node --no-warnings tests/integration/dbPolicies.mjs",

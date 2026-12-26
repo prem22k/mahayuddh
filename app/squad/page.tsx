@@ -22,13 +22,14 @@ import { SheetHeading, SwitchTabs, ruled, sheetCls, sheetPad } from "@/component
 import {
   getMySquads,
   getSquadDetail,
-  getSquadSolveCounts,
   switchActiveSquad,
   leaveSquad,
   completeSquadGoal,
   setSquadVisibility,
 } from "@/lib/data/squads";
 import { getSquadChallengeRows } from "@/lib/data/challenges";
+import { getPointsBoard } from "@/lib/data/leaderboard";
+import { pointsWord } from "@/lib/pointsWords";
 import {
   getSquadStreak,
   getMemberWeekGrid,
@@ -55,7 +56,6 @@ import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 const NO_SQUADS: Squad[] = [];
 const NO_MEMBERS: SquadMember[] = [];
 const NO_GOALS: GoalProgress[] = [];
-const NO_SOLVE_COUNTS: Record<string, number> = {};
 const NO_GRID: Record<string, boolean[]> = {};
 const NO_SEASONS: SquadSeason[] = [];
 
@@ -142,8 +142,9 @@ function SquadHub() {
       ? ["squad-stats", activeId, memberKey, season?.id ?? "none"]
       : null,
     async () => {
-      const [solveCounts, activeGoals, seasonMetrics, chainRows] = await Promise.all([
-        getSquadSolveCounts(memberIds),
+      const [points, activeGoals, seasonMetrics, chainRows] = await Promise.all([
+        // Member rows show proven points only; a tick by hand gives none.
+        getPointsBoard("squad", "week", activeId as string).catch(() => null),
         getActiveGoals(activeId as string).catch(() => []),
         season ? computeSeasonMetrics(season, memberIds).catch(() => null) : Promise.resolve(null),
         getSquadChallengeRows(activeId as string).catch(() => []),
@@ -153,10 +154,10 @@ function SquadHub() {
       );
       const goalProgress = progress.filter((p): p is GoalProgress => p !== null);
       const hotChain = longestActiveChain(chainRows);
-      return { solveCounts, goalProgress, seasonMetrics, hotChain };
+      return { points, goalProgress, seasonMetrics, hotChain };
     }
   );
-  const solveCounts = squadStatsQuery.data?.solveCounts ?? NO_SOLVE_COUNTS;
+  const points = squadStatsQuery.data?.points;
   const goalProgress = squadStatsQuery.data?.goalProgress ?? NO_GOALS;
   const seasonMetrics = squadStatsQuery.data?.seasonMetrics ?? null;
   const hotChain = squadStatsQuery.data?.hotChain ?? null;
@@ -241,7 +242,7 @@ function SquadHub() {
     setVisibilityError(null);
     try {
       await setSquadVisibility(activeSquad.id, next);
-      await invalidate("my-squads", "squad-detail", "squad-leaderboard");
+      await invalidate("my-squads", "squad-detail", "squad-points");
     } catch (err) {
       setVisibilityError(dataErrorMessage(err, "Couldn't change who sees the squad. Try again."));
     } finally {
@@ -489,7 +490,8 @@ function SquadHub() {
                                   {m.role === "admin" && <span className="ml-2 text-sm font-normal text-text-secondary">Admin</span>}
                                 </p>
                                 <p className="text-sm leading-5 text-text-secondary tnum">
-                                  {solveCounts[m.user_id] ?? 0} solves this week, {m.profile?.streak ?? 0}-day LeetCode streak
+                                  {points && `${pointsWord(points.find((r) => r.user_id === m.user_id)?.points ?? 0)} this week, `}
+                                  {m.profile?.streak ?? 0}-day LeetCode streak
                                 </p>
                               </div>
                               {mine ? (

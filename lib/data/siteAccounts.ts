@@ -43,7 +43,7 @@ export async function disconnectSite(site: ConnectSite) {
 }
 
 /** What to read again after connecting, syncing or disconnecting. */
-export const SITE_QUERIES = ["my-sites", "site-solves", "my-streak", "questions"];
+export const SITE_QUERIES = ["my-sites", "site-solves", "my-streak", "questions", "points-board", "squad-points", "site-ratings"];
 
 export type ConnectReply =
   | { status: "code"; handle: string; code: string }

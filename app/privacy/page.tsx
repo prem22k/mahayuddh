@@ -24,7 +24,7 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review
-            queue, bookmarks, sheet progress and practice objective, and questions you add from other sites. If you connect a LeetCode username, the public
+            queue, bookmarks, sheet progress and practice objective, questions you add from other sites, and your college, if you add it. If you connect a LeetCode username, the public
             profile stats we read for it. If you connect Codeforces or AtCoder, your username and rating there, and
             which questions you solved and when. Disconnecting deletes them.
           </li>
@@ -87,10 +87,16 @@ const sections: LegalSection[] = [
           and the squad leaderboard.
         </p>
         <p>
-          Some pages are public by design and can be opened by anyone with the link, and indexed by search engines:
-          your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
-          and a squad&rsquo;s frozen weekly recaps and season results. Posts you make to the global feed and your
-          place on the global leaderboard show your username.
+          You need an account to open anything here except the front page and these documents. Once signed in, anyone can
+          open your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
+          and a squad&rsquo;s frozen weekly recaps and season results. The small picture a link shows in a chat or a post
+          can be seen by anyone who gets the link.
+        </p>
+        <p>
+          The leaderboard shows other members your username, your points and how many easy, medium and hard questions they
+          came from, counted only from solves we can see on LeetCode, Codeforces and AtCoder. It also shows your contest
+          rating on each site you connected or checked. Questions you tick by hand are never counted there. If you add your
+          college, people who typed the same one see you together in its list; your college isn&rsquo;t shown anywhere else.
         </p>
       </>
     ),

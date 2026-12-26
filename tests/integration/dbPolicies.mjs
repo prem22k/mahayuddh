@@ -280,28 +280,6 @@ try {
   await db.from("leaderboard_snapshots").delete().in("scope", [`squad:${priv}`]);
   await db.from("leaderboard_snapshots").delete().eq("metric", `${tag}:week`);
 
-  // The snapshot route only freezes a squad the caller is in, with its members.
-  const BASE = process.env.BASE_URL || env.BASE_URL || "http://localhost:3000";
-  const serverUp = await fetch(`${BASE}/robots.txt`, { signal: AbortSignal.timeout(5000) }).then((r) => r.ok).catch(() => false);
-  if (serverUp) {
-    const tokenOf = async (u) => (await u.cli.auth.getSession()).data.session.access_token;
-    const post = async (u, body) => (await fetch(`${BASE}/api/leaderboard/snapshot`, {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await tokenOf(u)}` },
-      body: JSON.stringify(body),
-    })).status;
-    ok("snapshot route: an outsider cannot freeze another squad's board",
-      (await post(outsider, { scope: `squad:${priv}`, metric: "solves:week", rows: [{ user_id: outsider.id, rank: 1, value: 9 }] })) === 403);
-    ok("snapshot route: a member cannot slip a non-member into the board",
-      (await post(a, { scope: `squad:${priv}`, metric: "solves:week", rows: [{ user_id: outsider.id, rank: 1, value: 9 }] })) === 400);
-    ok("snapshot route: a made-up metric is refused",
-      (await post(a, { scope: `squad:${priv}`, metric: "anything:goes", rows: [{ user_id: a.id, rank: 1, value: 1 }] })) === 400);
-    ok("snapshot route: a member freezes their own squad's board",
-      (await post(a, { scope: `squad:${priv}`, metric: "solves:week", rows: [{ user_id: a.id, rank: 1, value: 2 }, { user_id: c.id, rank: 2, value: 1 }] })) === 200);
-    await db.from("leaderboard_snapshots").delete().eq("scope", `squad:${priv}`);
-  } else {
-    console.log("SKIP  snapshot route checks (no server at BASE_URL)");
-  }
-
   // ── 9. Challenges, AI budget, squad columns ───────────────────────────────
   // a (s1, with c) challenges b (s2). lone shares no squad with either.
   const { data: dm } = await db.from("suggestions").insert({

@@ -3,20 +3,11 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 type Primitive = string | number | boolean;
-type Area = "local" | "session";
 
 // Same-tab writes don't fire "storage", so every setter also pings these.
 const listeners = new Set<() => void>();
 // Values storage refused to keep (private mode, quota), for this visit only.
 const unsaved = new Map<string, string>();
-
-function area(kind: Area): Storage | null {
-  try {
-    return kind === "local" ? window.localStorage : window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
 
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
@@ -40,39 +31,34 @@ function subscribe(onChange: () => void) {
 export function useStoredState<T extends Primitive>(
   key: string,
   fallback: T,
-  parse: (raw: string | null) => T | null,
-  kind: Area = "local"
+  parse: (raw: string | null) => T | null
 ): [T, (next: T) => void] {
   const read = useCallback(() => {
-    const slot = `${kind}:${key}`;
-    let raw: string | null = unsaved.get(slot) ?? null;
-    if (!unsaved.has(slot)) {
+    let raw: string | null = unsaved.get(key) ?? null;
+    if (!unsaved.has(key)) {
       try {
-        raw = area(kind)?.getItem(key) ?? null;
+        raw = window.localStorage.getItem(key);
       } catch {
         // Unreadable; use the default.
       }
     }
     return parse(raw) ?? fallback;
-  }, [key, kind, parse, fallback]);
+  }, [key, parse, fallback]);
 
   const value = useSyncExternalStore(subscribe, read, () => fallback);
 
   const set = useCallback(
     (next: T) => {
-      const slot = `${kind}:${key}`;
       try {
-        const store = area(kind);
-        if (!store) throw new Error("no storage");
-        store.setItem(key, String(next));
-        unsaved.delete(slot);
+        window.localStorage.setItem(key, String(next));
+        unsaved.delete(key);
       } catch {
         // Not remembered past this visit; still changes this view.
-        unsaved.set(slot, String(next));
+        unsaved.set(key, String(next));
       }
       listeners.forEach((l) => l());
     },
-    [key, kind]
+    [key]
   );
 
   return [value, set];
@@ -84,12 +70,7 @@ export function oneOf<T extends string>(allowed: readonly T[]) {
     raw != null && (allowed as readonly string[]).includes(raw) ? (raw as T) : null;
 }
 
-export const parseBool = (raw: string | null): boolean | null =>
-  raw === "true" ? true : raw === "false" ? false : null;
-
 export const parseNonNegativeInt = (raw: string | null): number | null => {
   const n = raw == null ? NaN : Number(raw);
   return Number.isInteger(n) && n >= 0 ? n : null;
 };
-
-export const parseString = (raw: string | null): string | null => raw;

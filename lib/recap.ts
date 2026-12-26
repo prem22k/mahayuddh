@@ -91,6 +91,14 @@ export function weekOf(date: Date): RecapWindow {
   return { weekStart: start.toISOString().slice(0, 10), weekEnd: end.toISOString().slice(0, 10) };
 }
 
+/** "21 to 27 December": the leaderboard's week, Monday to Sunday in India. */
+export function weekLabel(now: Date, window: "week" | "last_week"): string {
+  const { weekStart, weekEnd } = weekOf(new Date(now.getTime() - (window === "last_week" ? 7 * 86_400_000 : 0)));
+  const say = (iso: string, month: boolean) =>
+    new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: month ? "long" : undefined, timeZone: "UTC" });
+  return `${say(weekStart, weekStart.slice(0, 7) !== weekEnd.slice(0, 7))} to ${say(weekEnd, true)}`;
+}
+
 /** The week's first and last instants in UTC, for querying timestamps. */
 export function weekBoundsUtc(w: RecapWindow): { from: string; to: string } {
   const start = Date.parse(`${w.weekStart}T00:00:00.000Z`) - SQUAD_TZ_OFFSET_MS;

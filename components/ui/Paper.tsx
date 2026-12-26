@@ -85,10 +85,10 @@ export function SwitchTabs<T extends string>({
             aria-controls={`panel-${t.value}`}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.value)}
-            className={folderTab(on)}
+            className={cn(folderTab(on), "md:max-w-[240px] md:flex-initial")}
           >
             <span className="text-sm font-semibold leading-[18px] md:text-[15px] md:leading-5">{t.label}</span>
-            {t.hint && <span className="hidden text-xs leading-4 text-text-secondary tnum sm:block">{t.hint}</span>}
+            {t.hint && <span className="hidden truncate text-xs leading-4 text-text-secondary tnum sm:block">{t.hint}</span>}
           </button>
         );
       })}

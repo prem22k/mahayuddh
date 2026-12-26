@@ -64,7 +64,7 @@ const ACTIONS: PaletteAction[] = [
   { label: "Practice", hint: "Sheets and patterns", href: "/practice", keywords: "practice sheets problems questions" },
   { label: "Your squad", hint: "Goals, streak, wall", href: "/squad", keywords: "squad team invite join" },
   { label: "Challenges", hint: "Send or answer a 1v1", href: "/challenges", keywords: "challenge 1v1 duel send" },
-  { label: "Leaderboard", hint: "Squad and global", href: "/leaderboard", keywords: "leaderboard rank" },
+  { label: "Leaderboard", hint: "Points this week", href: "/leaderboard", keywords: "leaderboard rank" },
   { label: "Notebook", hint: "Your notes", href: "/notebook", keywords: "notebook notes vault" },
   { label: "SQL practice", hint: "152 questions with hints", href: "/practice/sql", keywords: "sql database queries practice hackerrank" },
   { label: "Company tests", hint: "What each hiring test looks like", href: "/companies", keywords: "company companies placement hiring test tcs infosys wipro cognizant accenture capgemini deloitte zoho amazon microsoft flipkart" },
