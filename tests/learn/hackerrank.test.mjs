@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { basics } from "../../content/learn/basics/index.ts";
 import { hackerrank, starterPrograms } from "../../content/learn/basics/hackerrank.ts";
-import { hackerRankKeyOf } from "../../lib/platforms.ts";
+import { siteKeyOf } from "../../lib/platforms.ts";
 
 const LANGS = ["cpp", "java", "python"];
 // DESIGN.md's list. "vector" is left out: here it has its DSA meaning.
@@ -27,7 +27,7 @@ describe("code from zero: HackerRank exercises", () => {
   it("every exercise is complete, short and plain", () => {
     for (const q of exercises) {
       assert.ok(q.note && q.hint && q.difficulty, q.title);
-      assert.ok(hackerRankKeyOf(q.href), q.href);
+      assert.ok(siteKeyOf(q.href), q.href);
       if (q.lang) assert.ok(LANGS.includes(q.lang), q.href);
       assert.ok(q.note.split(/\s+/).length <= 25, `long note: ${q.title}`);
       for (const text of [q.note, q.hint, q.watch ?? ""]) {

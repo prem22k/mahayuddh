@@ -9,13 +9,9 @@ import {
   deleteCustomList,
   getSheetWithCatalog,
   getSquadProblemStatuses,
-  setProblemStatus,
   batchSetProblemStatuses,
-  getUserStatusesBySlugs,
-  toStatusMap,
 } from "@/lib/data/sheets";
 import { PINNED_SHEETS } from "@/lib/data/sheetProgress";
-import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { categoryProgress, matchesCategory, type CategoryProgress } from "@/lib/statusMap";
 import { SheetSkeleton } from "@/components/skeletons/SheetSkeleton";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -27,6 +23,7 @@ import { getActiveSquadMembers } from "@/lib/data/squads";
 import { track } from "@/lib/analytics";
 import { ListProblem, Problem, TriState } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
+import { useStatusToggle } from "@/components/practice/useStatusToggle";
 import { QuestionRow } from "@/components/matrix/QuestionRow";
 import { SquadTable } from "@/components/matrix/SquadTable";
 import { Crumbs } from "@/components/learn/Crumbs";
@@ -86,10 +83,7 @@ function SheetContent() {
     { freshForMs: 10 * 60_000 }
   );
 
-  const myStatuses = useCachedQuery(
-    userId ? ["my-statuses"] : null,
-    async () => toStatusMap(await getUserStatusesBySlugs(userId as string))
-  );
+  const myStatuses = useStatusToggle();
 
   const list = sheetQuery.data?.list ?? null;
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -141,45 +135,6 @@ function SheetContent() {
   const viewerVerified = viewerVerifiedQuery.data ?? NO_VIEWER_VERIFIED;
 
   const loading = sheetQuery.isLoading || (userId !== null && myStatuses.isLoading);
-
-  // Refresh status when the dock marks a problem done. Payloads are
-  // validated — junk events are ignored, never merged.
-  const setMyStatuses = myStatuses.setData;
-  useEffect(() => {
-    const onStatusChanged = (e: Event) => {
-      const parsed = parseProblemStatusEvent(e);
-      if (parsed) {
-        void setMyStatuses((prev) => applyStatusChange(prev ?? {}, parsed.slug, parsed.status));
-      }
-    };
-    window.addEventListener("problem-status-changed", onStatusChanged);
-    return () => window.removeEventListener("problem-status-changed", onStatusChanged);
-  }, [setMyStatuses]);
-
-  const handleToggle = async (problemSlug: string, next: TriState): Promise<boolean> => {
-    // Optimistic UI update, rolled back when the write fails.
-    const prev = statuses[problemSlug];
-    void myStatuses.setData((p) => applyStatusChange(p ?? {}, problemSlug, next));
-    if (!user) return true;
-    const ok = await setProblemStatus(user.id, problemSlug, next);
-    if (!ok) {
-      void myStatuses.setData((p) => {
-        const rolled = { ...(p ?? {}) };
-        if (prev) rolled[problemSlug] = prev;
-        else delete rolled[problemSlug];
-        return rolled;
-      });
-    } else if (next === "solved" || next === "attempted") {
-      // Roadmap toggles are self-reported proof; the timeline records them.
-      // Re-solving an already-solved row is a revisit, not a fresh solve.
-      const kind = next === "solved" && prev === "solved" ? "revisited" : next;
-      logProblemEvent({ problemSlug, kind }).catch(() => {});
-      if (next === "solved") track("battle_solved", { problem_slug: problemSlug, via: "roadmap" });
-      if (kind === "revisited") track("revisit_done", { problem_slug: problemSlug, via: "roadmap" });
-      void invalidate("problem-history", "home-squad-activity", "pinned-sheet-progress");
-    }
-    return ok;
-  };
 
   const handleBatchToggleTopic = async (categoryName: string, next: TriState) => {
     const categoryProblems = problems.filter((p) => p.category === categoryName);
@@ -387,7 +342,7 @@ function SheetContent() {
                           <ProblemStatusCell
                             status={status}
                             verified={verified}
-                            onToggle={(next) => handleToggle(problem.title_slug, next)}
+                            onToggle={(next) => myStatuses.toggle(problem.title_slug, next)}
                             size="sm"
                             slug={problem.title_slug}
                           />

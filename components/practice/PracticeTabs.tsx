@@ -12,9 +12,10 @@ export function PracticeTabs({ patterns, sql, children }: { patterns: number; sq
   const tabs = [
     { label: "Patterns", hint: `${patterns} questions`, href: "/practice" },
     { label: "SQL", hint: `${sql} questions`, href: "/practice/sql" },
-    // These two are about your own history, so they need an account.
+    // These are about your own history, so they need an account.
     ...(user
       ? [
+          { label: "All questions", short: "All", hint: "Every site, one search", href: "/practice/all" },
           { label: "Lists", hint: "And other sites", href: "/practice/sheets" },
           { label: "Review", hint: "What to do again", href: "/practice/review" },
         ]

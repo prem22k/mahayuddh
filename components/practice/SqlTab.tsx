@@ -9,7 +9,7 @@ import { ruled, sheetPad } from "@/components/ui/Paper";
 import type { PracticeEntry } from "@/lib/practice";
 
 export function SqlTab({ groups }: { groups: PracticeEntry[] }) {
-  const { ready, countSolved } = useMyStatuses({ hackerRank: true });
+  const { ready, countSolved } = useMyStatuses({ marked: true });
   const next = ready ? groups.find((g) => countSolved(g.questions) < g.questions.length) : groups[0];
   const started = ready && countSolved(groups.flatMap((g) => g.questions)) > 0;
   return (

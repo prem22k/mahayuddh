@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { CodeBlock } from "@/components/approach/CodeBlock";
 import { InlineText } from "@/components/notebook/RichText";
-import { HackerRankActions } from "@/components/practice/HackerRankActions";
+import { SiteActions } from "@/components/practice/SiteActions";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { useCodeLang } from "@/components/primers/CodeTabs";
 import { DifficultyBadgeNew } from "@/components/ui/Badge";
@@ -14,7 +14,7 @@ import { ruled, SheetHeading } from "@/components/ui/Paper";
 import { StatusGlyph } from "@/components/ui/ProblemRow";
 import { starterPrograms } from "@/content/learn/basics/hackerrank";
 import type { LearnLessonDoc } from "@/lib/learn";
-import { hackerRankKeyOf } from "@/lib/platforms";
+import { siteKeyOf } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
 type Item = NonNullable<LearnLessonDoc["practice"]>[number];
@@ -37,9 +37,9 @@ export function TryThese(props: Props) {
 
 function List({ items, newToHackerRank, more }: Props & { items: Item[] }) {
   const lang = useCodeLang();
-  const { ready, solved, glyph } = useMyStatuses({ hackerRank: true });
+  const { ready, solved, glyph } = useMyStatuses({ marked: true });
   const ours = items.filter((q) => q.hint);
-  const key = (q: Item) => hackerRankKeyOf(q.href) ?? q.href;
+  const key = (q: Item) => siteKeyOf(q.href) ?? q.href;
   const next = ready ? ours.find((q) => !solved(key(q))) : ours[0];
   // Picked once, so marking a question solved doesn't shut it on the reader.
   const [start, setStart] = useState<string | null>(null);
@@ -76,7 +76,7 @@ function List({ items, newToHackerRank, more }: Props & { items: Item[] }) {
                       <InlineText text={q.note} />
                     </p>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <HackerRankActions q={{ slug: key(q), title: q.title, difficulty: q.difficulty, hackerRank: q.href }} quiet />
+                      <SiteActions q={{ site: "hackerrank", slug: key(q), title: q.title, url: q.href, difficulty: q.difficulty }} quiet />
                     </div>
                     <div className="flex flex-col gap-2">
                       <Fold label="Hint">

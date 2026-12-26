@@ -237,6 +237,19 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
     const problemItems: Item[] = combined
       .slice(0, 50)
       .map((p) => ({ kind: "problem", key: `p:${p.title_slug}`, problem: p }));
+    if (q) {
+      const typed = query.trim();
+      problemItems.push({
+        kind: "action",
+        key: "a:search-every-site",
+        action: {
+          label: `Search every site for '${typed}'`,
+          hint: "LeetCode, HackerRank and CSES",
+          href: `/practice/all?q=${encodeURIComponent(typed.slice(0, 100))}`,
+          keywords: "",
+        },
+      });
+    }
 
     const patternItems: Item[] = [];
     const peopleItems: Item[] = [];
@@ -280,7 +293,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   }, [combined, primers, members, catalogResults, query]);
 
   const counts = {
-    problems: groups[0].items.length,
+    problems: groups[0].items.filter((i) => i.kind === "problem").length,
     patterns: groups[1].items.length,
     people: groups[2].items.length,
   };

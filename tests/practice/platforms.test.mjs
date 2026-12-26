@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { hackerRankKey, hackerRankKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink } from "../../lib/platforms.ts";
+import { hackerRankKey, siteKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink } from "../../lib/platforms.ts";
 
 const read = (u) => {
   const r = readQuestionLink(u);
@@ -40,8 +40,8 @@ describe("question links from other sites", () => {
     const key = hackerRankKey("the-pads");
     const pasted = readQuestionLink("https://www.hackerrank.com/challenges/the-pads/problem?isFullScreen=true").url;
     for (const url of [hackerRankUrl("the-pads"), pasted, "https://www.hackerrank.com/challenges/the-pads", "https://www.hackerrank.com/contests/x/challenges/the-pads"])
-      assert.equal(hackerRankKeyOf(url), key, url);
-    for (const url of [null, "https://www.hackerrank.com/domains/sql", "https://nothackerrank.com/challenges/the-pads"]) assert.equal(hackerRankKeyOf(url), null);
+      assert.equal(siteKeyOf(url), key, url);
+    for (const url of [null, "https://www.hackerrank.com/domains/sql", "https://nothackerrank.com/challenges/the-pads"]) assert.equal(siteKeyOf(url), null);
   });
   it("offers only sites the database accepts", () => {
     const sql = readFileSync("supabase/migrations/20261223000002_external_solves.sql", "utf8");
