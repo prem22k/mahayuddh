@@ -85,7 +85,7 @@ export function StuckLadder({
     return (
       <div
         role="status"
-        className="fixed bottom-24 left-1/2 z-150 w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-hairline-strong bg-surface p-4 shadow-overlay"
+        className="popover-panel fixed bottom-24 left-1/2 z-150 w-md max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 p-4"
       >
         <p className="text-[15px] font-semibold leading-6 text-text-primary">Asked for a {LEVEL_LABEL[level].toLowerCase()}</p>
         <p className="mt-0.5 text-sm leading-5 text-text-secondary">
@@ -99,7 +99,7 @@ export function StuckLadder({
     <div
       role="dialog"
       aria-label={`Stuck on ${problemTitle}`}
-      className="fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col rounded-lg border border-hairline-strong bg-surface shadow-overlay"
+      className="popover-panel fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 flex-col"
     >
       <div className="flex shrink-0 items-start justify-between gap-3 p-4">
         <div className="min-w-0">

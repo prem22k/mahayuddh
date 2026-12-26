@@ -27,6 +27,7 @@ import { FirstSolvePushPrompt } from "@/components/ui/FirstSolvePushPrompt";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { ErrorCard } from "@/components/ui/States";
 import { SwitchTabs, SheetHeading, ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
@@ -542,17 +543,16 @@ export default function ProblemPage() {
                                 <option value="squad">Squad</option>
                                 <option value="public">Public</option>
                               </select>
-                              <button
-                                type="button"
-                                onClick={async () => {
+                              <HoldButton
+                                ask="Delete this write-up?"
+                                done="Write-up deleted."
+                                onHeld={async () => {
                                   await deleteApproach(a.id);
                                   // Deleted approaches vanish from every read of this list.
-                                  void invalidate("approaches-for-problem");
+                                  await invalidate("approaches-for-problem");
                                 }}
-                                className="ml-auto inline-flex min-h-[44px] items-center text-sm font-semibold text-error underline-offset-[3px] hover:underline"
-                              >
-                                Delete
-                              </button>
+                                className="-mr-3 ml-auto"
+                              />
                             </>
                           )}
                         </div>

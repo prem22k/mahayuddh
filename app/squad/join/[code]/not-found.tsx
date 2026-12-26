@@ -9,7 +9,7 @@ export default function SquadJoinNotFound() {
       body="Check the code with the person who sent it, or start your own squad."
       actions={[
         { label: "Start your own squad", href: "/welcome", primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );

@@ -56,7 +56,7 @@
 
 ## Terminology
 
-- Arena (home), Battle (timed solve), Revenge (re-attempt of a failed problem),
+- Home ("arena" in code only), Battle (timed solve), Revenge (re-attempt of a failed problem),
   Squad, Sheets/roadmaps, Patterns/topics, Learn, Lessons ("primers" in code and URLs only), Notebook/vault,
   Suggestions/challenges, Streak flame, Contest rating.
 

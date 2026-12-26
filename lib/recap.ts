@@ -320,7 +320,7 @@ export function buildRecap(input: RecapInput): RecapBody {
     solves === 0
       ? "A quiet week. Nobody logged a solve."
       : challengesSent === 0
-        ? `${solves} ${solves === 1 ? "solve" : "solves"} logged, but nobody challenged anybody — the loop is only half running.`
+        ? `${solves} ${solves === 1 ? "solve" : "solves"} logged, but nobody challenged anybody. The loop is only half running.`
         : `${solves} ${solves === 1 ? "solve" : "solves"}, ${challengesSent} ${challengesSent === 1 ? "challenge" : "challenges"} out${challengesCompleted > 0 ? `, ${challengesCompleted} answered` : ""}.`;
 
   return {
@@ -359,7 +359,7 @@ export function activeMembers(
 /** WhatsApp / Discord share text (§40). A template, not an auto-post. */
 export function recapShareText(weeks: { squadName: string; body: RecapBody; url: string }): string {
   const { squadName, body, url } = weeks;
-  const lines = [`${squadName} — week of ${body.window.weekStart}`];
+  const lines = [`${squadName}: week of ${body.window.weekStart}`];
   if (body.solves > 0) lines.push(`${body.solves} solves.`);
   if (body.challengesSent > 0) {
     lines.push(

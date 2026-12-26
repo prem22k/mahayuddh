@@ -228,7 +228,7 @@ export function NotificationBell() {
             className="fixed inset-0 z-10 cursor-default"
           />
           {/* Fixed on phones so the panel never hangs off the left edge. */}
-          <div className="popover-panel z-20 overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-14 sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]">
+          <div className="popover-panel z-20 origin-top-right overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:origin-[calc(100%-58px)_0] sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]">
             <div className="flex items-center justify-between gap-3 border-b border-hairline-strong px-4 py-1.5">
               <span className="type-title text-text-primary">Notifications</span>
               {items.length > 0 && (

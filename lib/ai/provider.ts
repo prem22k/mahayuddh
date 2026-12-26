@@ -211,7 +211,7 @@ function buildLadderInstruction(
         ? "A pattern is a name and a shape they should recognise. No code, no worked steps."
         : level === "direction"
           ? "A direction is what to think about next, in order. Still no code and no worked solution."
-          : "They explicitly asked for a full explanation. Give a clear explanation. Still no finished code block — they are practising, not copying.",
+          : "They explicitly asked for a full explanation. Give a clear explanation. Still no finished code block: they are practising, not copying.",
     p.userText ? `They said: ${clip(p.userText, 1200)}` : "",
     p.scratchpad ? `Their scratchpad so far: ${clip(p.scratchpad, 3000)}` : "",
     'Reply with exactly one line of JSON: {"level":"<level>","text":"<your reply>"}',

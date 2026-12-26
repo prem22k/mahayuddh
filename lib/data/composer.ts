@@ -272,7 +272,7 @@ export async function shareTeaching(
     .maybeSingle();
   if (!row) return { ok: false, error: "That one is gone." };
   if (row.visibility !== "public") {
-    return { ok: false, error: "Make it public first — sharing a private one would publish it." };
+    return { ok: false, error: "Make it public first. Sharing a private one would publish it." };
   }
 
   const { error } = await supabase.from("feed_events").insert({
