@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { MARK_SHAPES } from "@/components/landing/Brand";
+import { pictureFonts } from "@/lib/pictureFonts";
 import { siteHost } from "@/lib/siteUrl";
 
 export const alt = "Mahayuddh: learn DSA from zero, with your friends";
@@ -9,10 +10,10 @@ export const contentType = "image/png";
 const DAYS = [2, 1, 5, 1, 3, 2];
 
 /** The link preview for the site: the headline, and the sliding window from the landing page's lesson. */
-export default function WelcomeOpengraphImage() {
+export default async function WelcomeOpengraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", padding: 48, background: "#eceae4", fontFamily: "sans-serif", color: "#1f2533" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", padding: 48, background: "#eceae4", fontFamily: "Sans", color: "#1f2533" }}>
         <div
           style={{
             display: "flex",
@@ -26,7 +27,7 @@ export default function WelcomeOpengraphImage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 28 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: "Book" }}>
               <svg width="38" height="38" viewBox="0 0 64 64">
                 {MARK_SHAPES}
               </svg>
@@ -35,7 +36,7 @@ export default function WelcomeOpengraphImage() {
             <div style={{ color: "#474e5e" }}>{siteHost()}</div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", fontSize: 84, fontWeight: 700, lineHeight: 1.12, letterSpacing: -2 }}>
+          <div style={{ display: "flex", flexDirection: "column", fontFamily: "Book", fontSize: 84, lineHeight: 1.12, letterSpacing: -2 }}>
             <div style={{ display: "flex", gap: 22 }}>
               Learn DSA
               <div style={{ display: "flex", padding: "0 10px", background: "#f8d88f", borderRadius: 6 }}>from zero,</div>
@@ -69,6 +70,6 @@ export default function WelcomeOpengraphImage() {
         </div>
       </div>
     ),
-    { ...size }
+    { ...size, fonts: await pictureFonts() }
   );
 }

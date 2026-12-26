@@ -1,7 +1,8 @@
-import { ImageResponse } from "next/og";
+import { legible, previewPaper } from "@/components/share/PreviewPaper";
 import { getServiceClient } from "@/lib/supabase/service";
-import { buildPublicCard, BattleCardInput, formatDuration } from "@/lib/battleCard";
-import type { Battle, ProblemEvent, Approach, Suggestion, Problem } from "@/types/database";
+import { buildPublicCard } from "@/lib/battleCard";
+import { shownSolveSec } from "@/lib/format";
+import type { Battle, Problem } from "@/types/database";
 
 export const alt = "A shared Mahayuddh battle card";
 export const size = { width: 1200, height: 630 };
@@ -16,18 +17,10 @@ export const contentType = "image/png";
 export default async function BattleOpengraphImage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
   const supabase = getServiceClient();
-
-  let title = "Battle";
-  let who = "A Mahayuddh developer";
-  let duration: string | null = null;
-  let pattern: string | null = null;
-  let difficulty: string | null = null;
-  let attempts = 0;
-  let isRecord = false;
 
   if (supabase) {
     try {
@@ -40,141 +33,39 @@ export default async function BattleOpengraphImage({
         .maybeSingle();
 
       if (battle) {
-        const slug = (battle.problem_slug as string).toLowerCase();
-        const ownerId = battle.user_id as string;
+        const [ownerRes, catalogRes] = await Promise.all([
+          supabase.from("profiles").select("username").eq("id", battle.user_id as string).maybeSingle(),
+          supabase
+            .from("problems")
+            .select("title_slug,title,difficulty,topics")
+            .eq("title_slug", (battle.problem_slug as string).toLowerCase())
+            .maybeSingle(),
+        ]);
 
-        const [ownerRes, catalogRes, battlesRes, eventsRes, approachesRes, challengesRes] =
-          await Promise.all([
-            supabase.from("profiles").select("username").eq("id", ownerId).maybeSingle(),
-            supabase
-              .from("problems")
-              .select("title_slug,title,difficulty,topics")
-              .eq("title_slug", slug)
-              .maybeSingle(),
-            supabase
-              .from("battles")
-              .select("id,problem_slug,started_at,duration_sec,outcome,user_id")
-              .eq("user_id", ownerId)
-              .eq("problem_slug", slug)
-              .order("started_at", { ascending: false })
-              .limit(50),
-            supabase
-              .from("problem_events")
-              .select("id,problem_slug,kind,duration_sec,created_at")
-              .eq("user_id", ownerId)
-              .eq("problem_slug", slug)
-              .order("created_at", { ascending: false })
-              .limit(100),
-            supabase
-              .from("approaches")
-              .select("id,user_id,problem_slug,core_idea,visibility,created_at")
-              .eq("user_id", ownerId)
-              .eq("problem_slug", slug)
-              .limit(5),
-            supabase
-              .from("suggestions")
-              .select("id,from_user,to_user,problem_slug,status,created_at")
-              .or(`from_user.eq.${ownerId},to_user.eq.${ownerId}`)
-              .eq("problem_slug", slug)
-              .limit(50),
-          ]);
-
-        const input: BattleCardInput = {
+        const card = buildPublicCard({
           battle: battle as Battle,
           ownerUsername: (ownerRes.data as { username: string } | null)?.username ?? null,
           squadName: null,
           problem: (catalogRes.data as Problem | null) ?? null,
-          allBattles: (battlesRes.data ?? []) as Battle[],
-          events: (eventsRes.data ?? []) as ProblemEvent[],
-          approaches: (approachesRes.data ?? []) as Approach[],
-          challenges: (challengesRes.data ?? []) as Suggestion[],
-        };
-        const card = buildPublicCard(input);
-        title = card.title;
-        who = card.ownerUsername ? `@${card.ownerUsername}` : who;
-        duration = formatDuration(card.solvedSec);
-        pattern = card.pattern;
-        difficulty = card.difficulty;
-        attempts = card.stats.attempts;
-        isRecord = card.isPersonalRecord;
+          // The picture shows no history, so none is read.
+          allBattles: [],
+          events: [],
+          approaches: [],
+          challenges: [],
+        });
+        const who = legible(card.ownerUsername) ? { pen: `@${card.ownerUsername}` } : "Someone";
+        const solved = battle.outcome === "solved";
+        const sec = shownSolveSec(card.solvedSec);
+        const time = sec == null ? null : sec < 60 ? `${sec} sec` : `${Math.round(sec / 60)} min`;
+        return previewPaper(
+          [who, solved ? " solved " : " is working on ", { pen: card.title }, ...(time ? [" in ", { pen: time }] : []), "."],
+          [card.difficulty, card.pattern].filter(Boolean).join(" · ") || "Learn DSA from zero, with your friends"
+        );
       }
     } catch {
       // Render the generic card rather than failing the preview.
     }
   }
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#fbfaf7",
-          padding: 72,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
-            BATTLE
-          </div>
-          {difficulty ? (
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 700,
-                color: "#474e5e",
-                border: "1px solid #cbc9c5",
-                borderRadius: 999,
-                padding: "4px 16px",
-              }}
-            >
-              {difficulty}
-            </div>
-          ) : null}
-          {pattern ? (
-            <div style={{ fontSize: 22, color: "#474e5e" }}>{pattern}</div>
-          ) : null}
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 76, fontWeight: 800, color: "#1f2533", lineHeight: 1.05 }}>
-            {title}
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-            <div style={{ fontSize: 64, fontWeight: 800, color: "#0d7449", fontFamily: "monospace" }}>
-              {duration ?? "—"}
-            </div>
-            <div style={{ fontSize: 28, color: "#474e5e" }}>
-              {who}
-              {attempts > 0 ? ` · ${attempts} ${attempts === 1 ? "attempt" : "attempts"}` : ""}
-            </div>
-          </div>
-          {isRecord ? (
-            <div
-              style={{
-                alignSelf: "flex-start",
-                fontSize: 24,
-                fontWeight: 700,
-                color: "#0d7449",
-                border: "1px solid #0d7449",
-                borderRadius: 999,
-                padding: "6px 18px",
-              }}
-            >
-              Personal best
-            </div>
-          ) : null}
-        </div>
-
-        <div style={{ fontSize: 26, fontWeight: 700, color: "#474e5e" }}>
-          Mahayuddh: learn DSA from zero, with your friends
-        </div>
-      </div>
-    ),
-    { ...size }
-  );
+  return previewPaper(["A solve on Mahayuddh."], "Learn DSA from zero, with your friends");
 }

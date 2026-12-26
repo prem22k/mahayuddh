@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { cut, legible, penNumbers, previewPaper } from "@/components/share/PreviewPaper";
 import { getSeasonResult } from "@/lib/data/seasonResult";
 
 export const alt = "A squad season result on Mahayuddh";
@@ -15,71 +15,11 @@ export const contentType = "image/png";
 export default async function SeasonOpengraphImage({
   params,
 }: {
-  params: { id: string; seasonId: string };
+  params: Promise<{ id: string; seasonId: string }>;
 }) {
-  const result = await getSeasonResult(params.id, params.seasonId);
+  const { id, seasonId } = await params;
+  const result = await getSeasonResult(id, seasonId);
+  if (!result) return previewPaper(["A squad's season of practice."], "Learn DSA from zero, with your friends");
 
-  const cells = result
-    ? [
-        { label: "SOLVES", value: String(result.solves) },
-        { label: "PROBLEMS", value: String(result.problems) },
-        { label: "CHALLENGES", value: String(result.challengesSent) },
-        { label: "ANSWERED", value: String(result.challengesCompleted) },
-        { label: "APPROACHES", value: String(result.approachesWritten) },
-      ]
-    : [];
-
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#fbfaf7",
-          padding: 64,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 26, fontWeight: 700, color: "#855600" }}>
-            SEASON RESULT
-          </div>
-          <div style={{ fontSize: 24, color: "#474e5e" }}>
-            {result?.startsAt ?? ""}
-          </div>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 62, fontWeight: 800, color: "#1f2533", lineHeight: 1.06 }}>
-            {result?.squadName ?? "A squad"}
-          </div>
-          <div style={{ fontSize: 30, color: "#474e5e" }}>{result?.name ?? ""}</div>
-          {result?.headline ? (
-            <div style={{ fontSize: 28, color: "#474e5e", lineHeight: 1.3 }}>
-              {result.headline}
-            </div>
-          ) : null}
-        </div>
-
-        <div style={{ display: "flex", gap: 32 }}>
-          {cells.map((c) => (
-            <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ fontSize: 40, fontWeight: 800, color: "#1f2533" }}>{c.value}</div>
-              <div style={{ fontSize: 18, letterSpacing: 2, color: "#474e5e" }}>
-                {c.label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ fontSize: 25, fontWeight: 700, color: "#474e5e" }}>
-          Mahayuddh: learn DSA from zero, with your friends
-        </div>
-      </div>
-    ),
-    { ...size }
-  );
+  return previewPaper(penNumbers(result.headline), `${cut(legible(result.squadName) ?? "A squad", 30)} · ${result.name}`);
 }
