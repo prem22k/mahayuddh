@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { MARK_SHAPES } from "@/components/landing/Brand";
 import { pictureFonts } from "@/lib/pictureFonts";
+import { em, ems, graphemes } from "@/lib/pictureText";
 import { siteHost } from "@/lib/siteUrl";
 
 /** The sentence on a link preview: strings are printed, `pen` is what was filled in by hand. */
@@ -19,23 +20,7 @@ const ROOM = SIZE.width - LEFT - 70;
 /** A headline is kept word for word; its counts are the part written by hand. */
 export const penNumbers = (text: string): Sentence => text.split(/(\d+)/).map((t, i) => (i % 2 ? { pen: t } : t));
 
-const graphemes = (s: string) => Array.from(new Intl.Segmenter().segment(s), (g) => g.segment);
-
-/** Cuts a long name, never through the middle of a letter or an emoji. */
-export function cut(s: string, max: number): string {
-  const g = graphemes(s);
-  return g.length > max ? `${g.slice(0, max - 1).join("").trimEnd()}…` : s;
-}
-
-/** next/og can't join the letters of scripts like Hindi or Telugu, and a misspelt name is worse than none. */
-export const legible = (name: string | null | undefined) => (name && !/[^\P{L}\p{Script=Latin}]/u.test(name) ? name : null);
-
 const curly = (text: string) => text.replaceAll("'", "\u2019");
-
-// shortcut: widths in ems are guessed by kind of letter, on the wide side; read the font's own widths if a line ever overflows.
-const em = (g: string) =>
-  g > "\u024f" && g !== "…" && g !== "—" ? 1.05 : /[MW@m—%]/.test(g) ? 0.98 : /[ijlI.,:;'!| ]/.test(g) ? 0.32 : /[A-Z0-9w…_]/.test(g) ? 0.72 : 0.56;
-const ems = (s: string) => graphemes(s).reduce((n, g) => n + em(g), 0);
 
 type Run = { text: string; pen: boolean };
 type Word = Run[];

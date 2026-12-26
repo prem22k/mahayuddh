@@ -46,8 +46,9 @@ import { ErrorCard } from "@/components/ui/States";
 import { ArenaSkeleton } from "@/components/skeletons/ArenaSkeleton";
 import { SquadSolvedLine, TodayTitle, TodayUnavailable, WhyThisOne } from "@/components/arena/Today";
 import { UpNext } from "@/components/arena/UpNextCard";
-import { ruled } from "@/components/ui/Paper";
+import { ruled, sheetCls } from "@/components/ui/Paper";
 import { SquadFeed } from "@/components/arena/SquadFeed";
+import { RewindWaiting, useRewindWaiting } from "@/components/rewind/Waiting";
 import { ChallengeRowItem, GoalRow, LinkRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { ListProblem, TriState, FeedEvent } from "@/types/database";
@@ -95,6 +96,8 @@ export default function ArenaPage() {
   void refreshProfile;
   const userId = user?.id ?? null;
   const squadId = profile?.active_squad_id ?? null;
+
+  const rewindYear = useRewindWaiting(userId, !!profile?.leetcode_verified_at);
 
   // Every read below goes through the client cache (lib/cache/query.tsx): a
   // revisit renders from cache at once and refreshes in the background; the
@@ -451,6 +454,11 @@ export default function ArenaPage() {
       aria-labelledby="waiting-h"
       className="border-t border-hairline-strong bg-surface-raised px-4 py-6 sm:px-8 lg:border-l lg:border-t-0 lg:px-7 lg:py-9"
     >
+      {rewindYear && (
+        <div className="mb-6 border-b border-hairline-strong pb-6 max-lg:hidden">
+          <RewindWaiting year={rewindYear} />
+        </div>
+      )}
       <h2 id="waiting-h" className="type-title text-text-primary">
         {openLoops === 0 ? "All caught up" : "Waiting on you"}
       </h2>
@@ -630,6 +638,12 @@ export default function ArenaPage() {
       {/* The top bar already says Arena. */}
       <h1 className="sr-only">Arena</h1>
 
+      {/* On a phone the rest of the list is far below today's question. */}
+      {rewindYear && (
+        <div className={`${sheetCls} rounded-t-lg p-4 lg:hidden`}>
+          <RewindWaiting year={rewindYear} />
+        </div>
+      )}
       {newCoder.answer === "unsure" && <StartQuestion />}
       {newCoder.answer === "yes" && <NextLesson lessonsRead={newCoder.lessonsRead} />}
 

@@ -1,4 +1,5 @@
-import { legible, previewPaper } from "@/components/share/PreviewPaper";
+import { previewPaper } from "@/components/share/PreviewPaper";
+import { legible } from "@/lib/pictureText";
 import { getPublicJourney } from "@/lib/data/journey.server";
 import { decodePathSegment } from "@/lib/pathSegment";
 import { findProfileByUsername } from "@/lib/profiles/username";

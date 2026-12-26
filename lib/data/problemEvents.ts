@@ -33,6 +33,23 @@ export async function logProblemEvent(params: {
   console.warn("logProblemEvent failed:", error.message);
 }
 
+/** Whether the caller did anything between two instants. An undated history import isn't something they did then. */
+export async function hasOwnEvents({ from, to }: { from: string; to: string }): Promise<boolean> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data, error } = await supabase
+    .from("problem_events")
+    .select("id")
+    .eq("user_id", user.id)
+    .gte("created_at", from)
+    .lt("created_at", to)
+    .or("metadata->>imported.is.null,metadata->>imported.neq.true")
+    .limit(1);
+  if (error) throw new DataError("history", "Couldn't load your history. Retry.", { cause: error });
+  return (data ?? []).length > 0;
+}
+
 export async function getProblemTimeline(
   problemSlug: string,
   userId?: string | null,

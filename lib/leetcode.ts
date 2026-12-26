@@ -5,7 +5,7 @@
  * EXTERNAL DEPENDENCIES (undocumented-endpoint ban — see execution plan Step 0.5):
  * - POST https://leetcode.com/graphql — public, no auth. Operations:
  *   getUserProfile, getRecentSubmissions, userProfileCalendar,
- *   problemsetQuestionListV2, getUserOwnership. Rate: polite (~1 req/1.5s in cron, 12s timeout,
+ *   userYearCalendar, problemsetQuestionListV2, getUserOwnership. Rate: polite (~1 req/1.5s in cron, 12s timeout,
  *   300-600s ISR revalidate). Fallback when down: callers return null / keep
  *   last persisted stats (never regress cumulative totals); UI shows retry.
  * - GET/POST https://leetcode.com/accounts/login/ — credential login, returns
@@ -226,6 +226,58 @@ export async function fetchUserCalendar(username: string): Promise<UserCalendarS
     };
   } catch (error) {
     console.error("Error fetching user calendar:", error);
+    return null;
+  }
+}
+
+/** `submissionCalendar` is a JSON string of `{ "<unix seconds>": submissions }`. Keeps only that year's sane entries. */
+export function parseYearActivity(raw: unknown, year: number): Record<string, number> | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const entries = Object.entries(parsed);
+    if (entries.length > 366) return null;
+    return Object.fromEntries(
+      entries.filter(
+        (e): e is [string, number] =>
+          /^\d{1,11}$/.test(e[0]) &&
+          new Date(Number(e[0]) * 1000).getUTCFullYear() === year &&
+          Number.isInteger(e[1]) &&
+          (e[1] as number) >= 1 &&
+          (e[1] as number) <= 10_000
+      )
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Submissions on each day of one year. Null when LeetCode didn't answer. */
+export async function fetchYearActivity(username: string, year: number): Promise<Record<string, number> | null> {
+  const query = `
+    query userYearCalendar($username: String!, $year: Int) {
+      matchedUser(username: $username) {
+        userCalendar(year: $year) {
+          activeYears
+          submissionCalendar
+        }
+      }
+    }
+  `;
+
+  try {
+    const res = await fetch(
+      LEETCODE_GRAPHQL_ENDPOINT,
+      leetcodeInit({ query, variables: { username, year } }, { revalidate: 21600 })
+    );
+
+    if (!res.ok) throw new Error(`LeetCode year calendar HTTP ${res.status}`);
+
+    const data = await res.json();
+    return parseYearActivity(data?.data?.matchedUser?.userCalendar?.submissionCalendar, year);
+  } catch (error) {
+    console.error("Error fetching year calendar:", error);
     return null;
   }
 }

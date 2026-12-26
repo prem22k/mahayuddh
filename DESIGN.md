@@ -934,6 +934,39 @@ Rows are ruled lines on a sheet, not boxes.
   so does a shared page on a device that has never signed in. Otherwise Sign
   in. The tab is right in the first paint, and signing in lands on that page.
 
+### Rewind
+
+`/rewind` and `/squad/[id]/rewind` are the one place that shows the whole
+notebook instead of a sheet from it: no app frame, the closed cover from the
+mark with the reader's name on its label, then one opening at a time (two
+pages on a laptop, one on a phone).
+
+- **Print, pen, teacher.** Every page is a printed sentence with a gap. The
+  drawing makes the case, the pen fills the gap, then a teacher adds a short
+  note. Only here and on shared pictures is there handwriting (Literata
+  Italic, pen blue), and only here is `error` red praise instead of an error.
+- **Its other exceptions.** The gold cover and strips of tape are objects, not
+  actions, and the "Promoted to 2027" stamp is pen blue. One row or column on a
+  page may carry the highlighter.
+- **One clock.** Page turns, drawing and music share a 600ms beat, 16 to a
+  page. Music is made in the browser, starts only from "Open the notebook",
+  and stops with pause, mute or a hidden tab. With reduced motion every page is
+  already drawn and waits to be turned.
+- **What it may say.** Only dated, recorded work, on Indian days. No ranks,
+  percentiles or comparisons, and nothing that singles out who did less: a
+  squad's register is in joining order. With nothing to show it is a cover and
+  a blank first page.
+- **Season.** Home, the menu and the squad page point to it from 1 December to
+  31 January; Home stops once the report card has been reached.
+
+### Shared pictures
+
+Link previews (1200×630) and the rewind's picture (1080×1920 or 1080×1350) are
+pages of the same notebook: ruled paper, a printed sentence, what the person
+did filled in by pen, the mark and the site's address in print. The rewind's
+picture holds only the person's own facts, never a friend's name, and is sent
+to nobody but them. Names the drawing library can't spell are left out.
+
 ### Browser details
 
 - Text selection is `primary-tint` with `text-primary`.

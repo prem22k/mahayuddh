@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { InviteLink } from "@/components/squad/InviteLink";
 import { copyText } from "@/lib/clipboard";
+import { useRewindYear } from "@/hooks/useRewindYear";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { SquadSkeleton } from "@/components/skeletons/SquadSkeleton";
 import { ModalShell } from "@/components/ui/ModalShell";
@@ -71,6 +72,7 @@ export default function SquadPage() {
 
 function SquadHub() {
   const router = useRouter();
+  const rewindYear = useRewindYear();
   const { user, profile, refreshProfile } = useAuth();
   const userId = user?.id ?? null;
   const invalidate = useInvalidate();
@@ -412,6 +414,7 @@ function SquadHub() {
                     <nav aria-label="Squad links">
                       <h2 className="type-title mb-3 text-text-primary">What you&apos;ve done</h2>
                       <ul className={ruled}>
+                        {rewindYear && linkRow(`/squad/${activeSquad.id}/rewind`, `Your squad's ${rewindYear}`, "The whole year in one notebook")}
                         {linkRow(`/squad/${activeSquad.id}/wall`, "Squad wall", "Milestones you've reached")}
                         {linkRow(
                           `/squad/${activeSquad.id}/recaps`,

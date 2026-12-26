@@ -59,6 +59,8 @@ const DOORS: [RegExp, (...m: string[]) => string | undefined][] = [
   [new RegExp(`^/c/${ID}$`), () => "a challenge"],
   [new RegExp(`^/b/${ID}$`), () => "a solve"],
   [new RegExp(`^/a/${ID}$`), () => "an approach"],
+  [/^\/rewind$/, () => "your year in a notebook"],
+  [new RegExp(`^/squad/${ID}/rewind$`), () => "a squad's year in a notebook"],
   [new RegExp(`^/squad/${ID}/recaps/${ID}$`), () => "a squad recap"],
   [new RegExp(`^/squad/${ID}/seasons/${ID}$`), () => "a season result"],
 ];

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { sheetPad } from "@/components/ui/Paper";
 import { EmptyState, ErrorCard, Skeleton } from "@/components/ui/States";
+import { useFocusInside } from "@/hooks/useFocusInside";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getQuestionPage, getQuestions } from "@/lib/data/questions";
 import { LEVELS, PAGE_SIZE, SITES, TOPICS, type QuestionRow } from "@/lib/questions";
@@ -290,24 +291,7 @@ export function AllQuestions() {
 function PickedDialog({ row, note, picking, onAgain, onClose }: { row: QuestionRow; note: string; picking: boolean; onAgain?: () => void; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
 
-  // ModalShell closes on Esc; keeping the keyboard inside, and giving focus back, is ours to do.
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const items = () => Array.from(box.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? []);
-    items()[0]?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-      const all = items();
-      const at = all.indexOf(document.activeElement as HTMLElement);
-      e.preventDefault();
-      all[at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      before?.focus();
-    };
-  }, []);
+  useFocusInside(box);
 
   return (
     <ModalShell label={`Picked for you: ${row.title}`} onClose={onClose} variant="sheet" maxWidthClass="max-w-md">

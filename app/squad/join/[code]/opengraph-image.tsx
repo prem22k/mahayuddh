@@ -1,4 +1,5 @@
-import { cut, legible, previewPaper } from "@/components/share/PreviewPaper";
+import { previewPaper } from "@/components/share/PreviewPaper";
+import { cut, legible } from "@/lib/pictureText";
 import { getServiceClient } from "@/lib/supabase/service";
 
 export const alt = "A squad invite on Mahayuddh";

@@ -15,8 +15,10 @@ import {
   ChartColumn,
   BookOpen,
   LogOut,
+  Rewind,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRewindYear } from "@/hooks/useRewindYear";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { UserStatsDossierModal } from "@/components/profile/UserStatsDossierModal";
 import { Avatar } from "@/components/ui/Avatar";
@@ -38,6 +40,9 @@ export const coreNav = [
   { name: "Notebook", href: "/notebook", icon: BookOpen, aliases: ["/vault"] },
 ];
 
+/** In the menu in December and January only. */
+const REWIND = { name: "Rewind", href: "/rewind", icon: Rewind, aliases: [] };
+
 export function isNavActive(pathname: string | null, href: string, aliases: string[] = []) {
   if (!pathname) return false;
   if (pathname === href || aliases.includes(pathname)) return true;
@@ -47,6 +52,7 @@ export function isNavActive(pathname: string | null, href: string, aliases: stri
 
 export function Sidebar({ onSearchOpen }: SidebarProps) {
   const pathname = usePathname();
+  const rewindYear = useRewindYear();
   const { profile, user, signOut } = useAuth();
   const { incomingChallenges, squadName, sheets, streak } = useShellCounts();
   const [isDossierOpen, setIsDossierOpen] = useState(false);
@@ -92,7 +98,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
           </button>
 
           <nav className="flex flex-col gap-0.5" aria-label="Primary">
-            {coreNav.map((item) => {
+            {(rewindYear ? [...coreNav, REWIND] : coreNav).map((item) => {
               const isActive = isNavActive(pathname, item.href, item.aliases);
               const Icon = item.icon;
               const count = item.name === "Challenges" ? incomingChallenges : 0;
