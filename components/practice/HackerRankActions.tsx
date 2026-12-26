@@ -13,8 +13,12 @@ import { cn } from "@/lib/utils";
 export const siteLink =
   "inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium leading-5 text-on-primary transition-colors hover:bg-primary-hover md:h-10";
 
+/** For pages whose one gold action is something else. */
+const quietLink =
+  "inline-flex h-11 items-center rounded-md bg-surface-overlay px-4 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-surface-hover md:h-10";
+
 /** Opens the question and lets you mark it yourself. It goes in the same log as solves from any other site. */
-export function HackerRankActions({ q }: { q: HackerRankQuestion }) {
+export function HackerRankActions({ q, quiet }: { q: HackerRankQuestion; quiet?: boolean }) {
   const { ready, solved, markIds } = useMyStatuses({ hackerRank: true });
   const invalidate = useInvalidate();
   const [busy, setBusy] = useState(false);
@@ -38,7 +42,7 @@ export function HackerRankActions({ q }: { q: HackerRankQuestion }) {
 
   return (
     <>
-      <a href={q.hackerRank} target="_blank" rel="noopener noreferrer" className={siteLink}>
+      <a href={q.hackerRank} target="_blank" rel="noopener noreferrer" className={quiet ? quietLink : siteLink}>
         Solve it on HackerRank
       </a>
       {done && (

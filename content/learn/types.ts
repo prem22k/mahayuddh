@@ -10,7 +10,19 @@ export interface LearnLesson {
   blocks: LessonBlock[];
   levels?: Record<"intermediate" | "advanced", Lesson>;
   /** Questions to solve elsewhere, easiest first. */
-  practice?: { title: string; href: string; note: string }[];
+  practice?: Practice[];
+}
+
+/** A question to try. No `lang` means it's for every language. Ours with a `hint` open on the page. */
+export interface Practice {
+  title: string;
+  href: string;
+  note: string;
+  lang?: "cpp" | "java" | "python";
+  difficulty?: "Easy" | "Medium" | "Hard";
+  hint?: string;
+  /** The trap that fails a right-looking answer. */
+  watch?: string;
 }
 
 export interface LearnTrack {

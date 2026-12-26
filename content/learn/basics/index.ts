@@ -1,4 +1,5 @@
-import type { LearnTrack } from "../types.ts";
+import type { LearnLesson, LearnTrack } from "../types.ts";
+import { hackerrank } from "./hackerrank.ts";
 import { lesson as firstProgram } from "./first-program.ts";
 import { lesson as variables } from "./variables.ts";
 import { lesson as numbers } from "./numbers.ts";
@@ -27,7 +28,7 @@ import { lesson as nodes } from "./nodes.ts";
 import { lesson as readingAQuestion } from "./reading-a-question.ts";
 import { lesson as firstTen } from "./first-ten.ts";
 
-export const basics: LearnTrack = {
+const course: LearnTrack = {
   slug: "basics",
   title: "Code from zero",
   intro: "Never written code? Begin here. Every program is shown in C++, Java and Python, and you can switch at any time.",
@@ -39,3 +40,11 @@ export const basics: LearnTrack = {
     { title: "Your first questions", lessons: [readingAQuestion, firstTen] },
   ],
 };
+
+/** The small HackerRank exercises come before whatever a lesson already lists. */
+function withExercises(lesson: LearnLesson): LearnLesson {
+  const practice = [...(hackerrank[lesson.slug] ?? []), ...(lesson.practice ?? [])];
+  return practice.length ? { ...lesson, practice } : lesson;
+}
+
+export const basics: LearnTrack = { ...course, parts: course.parts.map((p) => ({ ...p, lessons: p.lessons.map(withExercises) })) };
