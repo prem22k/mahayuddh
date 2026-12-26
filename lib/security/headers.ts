@@ -19,29 +19,24 @@ import { posthogAssetsHost } from "../posthog/config.ts";
  *     and a script nonce-free `script-src 'unsafe-inline'` are the honest
  *     values today. A nonce needs the request path made dynamic everywhere,
  *     which costs more than the control is worth on a server-rendered app with
- *     zero `dangerouslySetInnerHTML` call sites. The residual risk is stated in
- *     the report rather than papered over with a policy the app cannot hold.
+ *     one `dangerouslySetInnerHTML` call site (components/approach/CodeBlock),
+ *     which prints highlight.js output with the code escaped. The residual risk
+ *     is stated in the report rather than papered over with a policy the app
+ *     cannot hold.
  */
 
 /** Same-origin static/SSR assets plus what the browser genuinely talks to. */
-const CONNECT_SRC = [
-  "'self'",
-  // Supabase over HTTPS and its websocket endpoint. The deployment's own host is
-  // added from the environment when it is not the default `*.supabase.co`.
-  "https://*.supabase.co",
-  "wss://*.supabase.co",
-];
+const CONNECT_SRC = ["'self'"];
 
-function supabaseConnectOrigin(): string | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) return null;
+/** Our own Supabase project. Any project would do before the address is known, as in a build without it. */
+function supabaseConnectOrigins(): string[] {
   try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "wss:") return null;
-    return `${parsed.protocol}//${parsed.host}`;
+    const { protocol, host } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    if (protocol === "https:") return [`https://${host}`, `wss://${host}`];
   } catch {
-    return null;
+    // Unset or not an address.
   }
+  return ["https://*.supabase.co", "wss://*.supabase.co"];
 }
 
 /**
@@ -73,13 +68,8 @@ function devOnlyScriptSources(): string[] {
 }
 
 export function contentSecurityPolicy(isDev: boolean): string {
-  const connect = [...CONNECT_SRC];
+  const connect = [...CONNECT_SRC, ...supabaseConnectOrigins()];
   if (isDev) connect.push(...devOnlyConnectSources());
-
-  // The project host when Supabase is served from a custom domain, which the
-  // `*.supabase.co` wildcard would miss.
-  const customSupabase = supabaseConnectOrigin();
-  if (customSupabase && !connect.includes(customSupabase)) connect.push(customSupabase);
 
   // wasm-unsafe-eval lets the SQL lessons compile SQLite (public/sql). It allows
   // WebAssembly only; eval of JavaScript stays blocked.

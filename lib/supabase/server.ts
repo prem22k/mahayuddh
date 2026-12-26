@@ -24,9 +24,11 @@ interface CookieToSet {
  * (lib/supabase/client.ts) reads the same cookie to hold a session for RLS-scoped
  * client queries; flipping it to true logs every client-side query out. The
  * residual risk is that an XSS bug could read the session, and the mitigation is
- * the CSP plus the absence of any `dangerouslySetInnerHTML` call site — not a
- * flag that would break the architecture. Recorded as residual risk rather than
- * silently "fixed" in a way that stops the product working.
+ * the CSP plus escaped output (React's default; the one
+ * `dangerouslySetInnerHTML`, in components/approach/CodeBlock, prints code that
+ * highlight.js has escaped) — not a flag that would break the architecture.
+ * Recorded as residual risk rather than silently "fixed" in a way that stops
+ * the product working.
  */
 export const SESSION_COOKIE_OPTIONS = {
   path: "/",

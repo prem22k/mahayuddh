@@ -49,7 +49,7 @@ explicit comment) because it is rebuildable derived data.
    (`CRON_SECRET`), GitHub repo secret (`CRON_SECRET` for `sync.yml`).
 3. Redeploy Vercel + Render (env-only change needs a restart).
 4. Verify: replay one sync page with the new secret (above). A wrong secret
-   returns 401/400 and logs `cron.denied` without leaking the value.
+   returns 401 and logs `cron.denied` without leaking the value.
 5. Old secret stops working immediately — there is no grace period.
 
 ## Supabase unpause
