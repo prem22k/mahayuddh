@@ -161,7 +161,7 @@ export function YouPanel({ onPractice }: { onPractice: () => void }) {
           </SettingsRow>
         )}
 
-        <SettingsRow label="Public page" caption={publicPath}>
+        <SettingsRow label="Public page" caption={`/u/${displayName}`}>
           <Link href={publicPath} className={outlineAction}>
             View public page
           </Link>

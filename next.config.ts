@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
       { source: "/primers", destination: "/learn/patterns", permanent: false },
       { source: "/patterns", destination: "/practice", permanent: false },
       { source: "/learn/sql/practice", destination: "/practice/sql", permanent: true },
+      // Streak and new member alerts point at a squad's own address, which has no page.
+      { source: "/squad/:id([0-9a-f]{8}-[0-9a-f-]{27})", destination: "/squad", permanent: false },
       // Short enough to type: printed at the foot of every shared cover.
       { source: "/:year(20\\d\\d)", destination: "/rewind?via=cover%3A:year", permanent: false },
       // One address for each place a post goes up, so a sign-up says which post it came from: /2026/linkedin, /start/whatsapp.

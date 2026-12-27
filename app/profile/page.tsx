@@ -54,6 +54,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 </Link>
               )
             )}
+            <Link
+              href="/settings"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-hairline-strong bg-surface px-3.5 text-[15px] font-semibold text-text-primary transition-colors hover:bg-surface-raised md:h-10"
+            >
+              Edit profile
+            </Link>
             <Link href={path} className={profileLink}>
               See what others see
             </Link>
