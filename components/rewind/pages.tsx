@@ -174,7 +174,7 @@ function AttendanceNotes({ r }: { r: Rewind }) {
           </Pen>
         </p>
       )}
-      <p className={s.source}>{r.leetcode === "yes" ? "Days from LeetCode and Mahayuddh" : "Days on Mahayuddh"}</p>
+      <p className={s.source}>{r.leetcode === "yes" ? "Days from LeetCode and Mahayuddh" : r.leetcode === "unproven" ? "Days from LeetCode" : "Days on Mahayuddh"}</p>
     </>
   );
 }

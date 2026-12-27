@@ -87,7 +87,7 @@ function measure(vw: number, vh: number): View {
 
 type Phase = "wait" | "go" | "done";
 
-function Paper({ no, phase, h, children }: { no?: number; phase: Phase; h: number; children?: React.ReactNode }) {
+function Paper({ no, phase, h, mark, children }: { no?: number; phase: Phase; h: number; mark?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className={cn(s.page, phase === "wait" && s.wait, phase === "go" && s.go)} style={{ height: h }}>
       {no && (
@@ -95,6 +95,7 @@ function Paper({ no, phase, h, children }: { no?: number; phase: Phase; h: numbe
           Page No. <span className={s.inked}>{no}</span>
         </p>
       )}
+      {mark}
       {children}
     </div>
   );
@@ -109,9 +110,11 @@ interface Props {
   sync: number;
   /** Pages already drawn: they stay drawn when you go back. */
   seen: ReadonlySet<number>;
+  /** Written at the head of every page. */
+  mark?: React.ReactNode;
 }
 
-export function Book({ spreads, cover, at, sync, seen }: Props) {
+export function Book({ spreads, cover, at, sync, seen, mark }: Props) {
   const reduced = useReducedMotion();
   const [view, setView] = useState<View | null>(null);
   useLayoutEffect(() => {
@@ -145,7 +148,7 @@ export function Book({ spreads, cover, at, sync, seen }: Props) {
     const sp = spreads[k - 1];
     if (!sp) return null;
     return (
-      <Paper no={k * 2 - 1} phase={phase(k)} h={h}>
+      <Paper no={k * 2 - 1} phase={phase(k)} h={h} mark={mark}>
         <div className={cn(s.words, s.wordsWide)}>
           {sp.say}
           {(sp.aside || sp.leftOnly) && (
@@ -162,7 +165,7 @@ export function Book({ spreads, cover, at, sync, seen }: Props) {
     const sp = spreads[k - 1];
     if (!sp) return null;
     return (
-      <Paper no={wide ? k * 2 : k} phase={phase(k)} h={h}>
+      <Paper no={wide ? k * 2 : k} phase={phase(k)} h={h} mark={!wide && mark}>
         {wide ? <div style={{ height: LINE * 3 }} /> : <div className={s.words}>{sp.say}</div>}
         {drawn[k - 1]}
         {!wide && sp.aside && <div className={cn(s.aside, s.asideUnder)}>{sp.aside}</div>}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { Rewind, SquadRewind } from "@/lib/rewind";
@@ -12,7 +12,7 @@ import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import type { YearTitle } from "@/lib/yearTitle";
-import { AddLeetCode } from "./AddLeetCode";
+import { AddLeetCode, type LookedUp } from "./AddLeetCode";
 import { Book, useTurning, type Spread } from "./Book";
 import { Cover } from "./Cover";
 import { Finale, getReady, type Colours, type Ending } from "./Finale";
@@ -41,12 +41,16 @@ interface ShowProps {
   ending?: Ending;
   /** Runs when the page with the buttons is reached. */
   onEnd?: () => void;
+  /** It was just asked for, so it opens by itself. */
+  opens?: boolean;
+  /** For a year nobody has proven is theirs: every page says so, with this way to prove it. */
+  prove?: () => void;
 }
 
 const NONE: ReadonlySet<number> = new Set();
 const CLOSED = { at: 0, start: 0, sync: 0, seen: NONE };
 
-function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, onEnd }: ShowProps) {
+function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, onEnd, opens, prove }: ShowProps) {
   const reduced = useReducedMotion();
   const last = spreads.length + (ending ? 1 : 0);
   // `start` is when the page's first beat falls; `sync` is how far off that was when it was turned to.
@@ -88,6 +92,13 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
     if (withSound) void score.sound(true);
     turn(1);
   };
+  const openItself = useEffectEvent(() => at === 0 && open(true));
+  useEffect(() => {
+    if (!opens) return;
+    // First the name goes on the cover.
+    const wait = setTimeout(openItself, 1200);
+    return () => clearTimeout(wait);
+  }, [opens]);
 
   const hold = useCallback(
     (on: boolean) => {
@@ -140,12 +151,28 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
     setPage(CLOSED);
   };
 
+  // Not on the page behind the final cover, where the button could still be reached with Tab.
+  const mark = prove && !bound && (
+    <p className={s.unproven}>
+      Not proven yet.
+      <button
+        type="button"
+        onClick={() => {
+          hold(true);
+          prove();
+        }}
+      >
+        Prove it
+      </button>
+    </p>
+  );
+
   return (
     <div ref={stage} className={cn(s.stage, !playing && s.held, bound && s.bound)} style={bound && colours && ({ "--table": colours.table, "--print": colours.print } as React.CSSProperties)} {...turning}>
       <h1 className="sr-only">
         {name}: {year} rewind
       </h1>
-      <Book spreads={spreads} cover={<Cover key={run} name={name} year={year} />} at={Math.min(at, spreads.length)} sync={page.sync} seen={page.seen} />
+      <Book spreads={spreads} cover={<Cover key={run} name={name} year={year} />} at={Math.min(at, spreads.length)} sync={page.sync} seen={page.seen} mark={mark} />
       {bound && <Finale key={run} ending={bound} start={page.start} sync={page.sync} held={!playing} still={reduced || page.seen.has(at)} onColours={setColours} />}
 
       <div className={s.bar}>
@@ -217,11 +244,19 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
 }
 
 const link = "font-semibold text-pattern underline-offset-[3px] hover:underline";
-/** What would fill in the rest of the year. */
-const ADD: Partial<Record<Rewind["leetcode"], string>> = { none: "Add your LeetCode year", prove: "Prove your LeetCode name" };
+const ADD = "See your LeetCode year";
 
 /** There is no title only for a year with nothing in it: that notebook ends on a blank page. */
-export function MyRewind({ data, title, token }: { data: Rewind; title?: YearTitle; token: string | null }) {
+export function MyRewind({ data: mine, title: myTitle, token }: { data: Rewind; title?: YearTitle; token: string | null }) {
+  // What would fill in the rest of the year is on LeetCode.
+  const add = mine.leetcode === "none" || mine.leetcode === "prove";
+  /** The public year of a name typed in here. It lives in this page only, until the name is proven and the real year comes. */
+  const [look, setLook] = useState<LookedUp & { no: number }>();
+  const typed = add ? look : undefined;
+  const { data, title } = typed ?? { data: mine, title: myTitle };
+  const [sheet, setSheet] = useState<"look" | "prove">();
+  const prove = useMemo(() => (typed ? () => setSheet("prove") : undefined), [typed]);
+
   const spreads = useMemo(
     () =>
       personalSpreads(
@@ -232,46 +267,64 @@ export function MyRewind({ data, title, token }: { data: Rewind; title?: YearTit
       ),
     [data]
   );
-  const ending = useMemo(() => title && { data, title, token }, [data, title, token]);
+  const ending = useMemo(() => title && { data, title, token: prove ? null : token, prove }, [data, title, token, prove]);
   const { profile } = useAuth();
-  const [adding, setAdding] = useState(false);
-  const add = ADD[data.leetcode];
   const [, setSeen] = useStoredState(REWIND_SEEN, 0, parseNonNegativeInt);
   useEffect(() => track("rewind_opened"), []);
   // An empty notebook is not what anyone came for, so filling it is the main button.
   const empty = !title;
+  const lookUp = (words: string) => (
+    <button type="button" className={link} onClick={() => setSheet("look")}>
+      {words}
+    </button>
+  );
   return (
     <>
       <RewindShow
+        key={look?.no}
         spreads={spreads}
         name={data.name}
         year={data.year}
         closeHref="/home"
         first={
           add && empty ? (
-            <button type="button" className={gold} onClick={() => setAdding(true)}>
-              {add}
+            <button type="button" className={gold} onClick={() => setSheet("look")}>
+              {ADD}
             </button>
           ) : undefined
         }
         onCover={
           <p className={s.missing}>
             {data.leetcode === "failed" && "LeetCode didn't answer, so its days are missing. Try again in a few minutes."}
-            {add && empty && "Nothing is written in it yet. Your LeetCode days fill it in."}
-            {add && !empty && (
+            {typed ? (
               <>
-                Only your days on Mahayuddh are in it.{" "}
-                <button type="button" className={link} onClick={() => setAdding(true)}>
-                  {add}
-                </button>
+                Not proven yet.{" "}
+                <button type="button" className={link} onClick={prove}>
+                  Prove it&apos;s yours
+                </button>{" "}
+                or {lookUp("try another name")}
               </>
+            ) : (
+              add && (empty ? "Nothing is written in it yet. Type your LeetCode name to see your days in it." : <>Only your days on Mahayuddh are in it. {lookUp(ADD)}</>)
             )}
           </p>
         }
         ending={ending}
-        onEnd={() => setSeen(data.year)}
+        onEnd={typed ? undefined : () => setSeen(data.year)}
+        opens={!!typed}
+        prove={prove}
       />
-      {adding && <AddLeetCode linked={profile?.leetcode_username ?? null} onClose={() => setAdding(false)} />}
+      {sheet && (
+        <AddLeetCode
+          linked={typed?.data.name ?? profile?.leetcode_username ?? null}
+          prove={sheet === "prove"}
+          onFound={(found) => {
+            setLook((was) => ({ ...found, no: (was?.no ?? 0) + 1 }));
+            setSheet(undefined);
+          }}
+          onClose={() => setSheet(undefined)}
+        />
+      )}
     </>
   );
 }

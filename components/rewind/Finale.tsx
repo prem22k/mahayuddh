@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Check, Link2 } from "lucide-react";
 import { STEP, type Press } from "@/components/cover/plate";
 import { copyPicture } from "@/components/cards/photo";
@@ -36,6 +37,8 @@ export interface Ending {
   data: Rewind;
   title: YearTitle;
   token: string | null;
+  /** For a year nobody has proven is theirs: the way to prove it. Until then there is nothing to share. */
+  prove?: () => void;
 }
 
 /** One finished story picture. There is nothing to set: it is picked, and shared. */
@@ -92,6 +95,7 @@ function cardsFor(ending: Ending): Card[] {
 
 /** Loads the photos and makes the pictures before the end is reached: on a phone that takes long enough to stop the show. */
 export async function getReady(ending: Ending) {
+  if (ending.prove) return;
   const cards = cardsFor(ending);
   for (const card of cards) {
     await fileFor(cards, card);
@@ -114,7 +118,7 @@ interface Props {
 /** The last moment: the notebook gets a cover of its own, one mark a week, and then the year's name. Then it is one of a few cards to share. */
 export function Finale({ ending, start, sync, held, still, onColours }: Props) {
   const reduced = useReducedMotion();
-  const { data, title, token } = ending;
+  const { data, title, token, prove } = ending;
   const [host] = useState(() => window.location.host);
   const cards = cardsFor(ending);
   const bookAt = cards.findIndex((c) => c.id === "book");
@@ -261,7 +265,23 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
       </div>
 
       <p className={s.finaleWhy}>{card.line}</p>
-      {landed ? <ShareCard key={card.id} card={card} cards={cards} title={title} year={data.year} token={token} /> : <div className={s.share} aria-hidden />}
+      {prove ? (
+        <div className={s.share}>
+          <button type="button" className={s.main} onClick={prove}>
+            Prove it&apos;s yours
+          </button>
+          <p className={s.hint}>Not proven yet, so it can&apos;t be shared.</p>
+          <div className={s.links}>
+            <Link href="/home" className={s.second}>
+              Start practising
+            </Link>
+          </div>
+        </div>
+      ) : landed ? (
+        <ShareCard key={card.id} card={card} cards={cards} title={title} year={data.year} token={token} />
+      ) : (
+        <div className={s.share} aria-hidden />
+      )}
     </section>
   );
 }

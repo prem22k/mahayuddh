@@ -19,7 +19,8 @@ import { Spinner } from "@/components/ui/Spinner";
 
 /**
  * Pages a not-yet-onboarded account may still open: the setup itself, the
- * auth flow, the landing and legal pages, and the offline fallback. Every
+ * auth flow, the landing and legal pages, the offline fallback, and a year
+ * (theirs or a shared one): the setup comes when they leave it. Every
  * other signed-in page sends them to /onboarding first and comes back after.
  */
 function skipsOnboarding(path: string): boolean {
@@ -31,6 +32,8 @@ function skipsOnboarding(path: string): boolean {
     path === "/privacy" ||
     path === "/terms" ||
     path === "/offline" ||
+    path === "/rewind" ||
+    path.startsWith("/r/") ||
     !isAppPage(path) // the 404 page
   );
 }

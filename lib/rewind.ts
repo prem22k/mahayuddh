@@ -24,9 +24,10 @@ export interface Rewind {
   /**
    * `leetcode`: "yes" when the whole year came from a proven account, "prove"
    * when a name is linked but not proven, "none" when nothing is linked,
-   * "failed" when LeetCode didn't answer this time.
+   * "failed" when LeetCode didn't answer this time. "unproven" is the public
+   * year of a name someone typed: it could be anyone's, so it is never shared.
    */
-  leetcode: "yes" | "prove" | "none" | "failed";
+  leetcode: "yes" | "prove" | "none" | "failed" | "unproven";
   /** The first day the register can know about: 1 January with LeetCode, else the day they joined or their first solve on a connected site. */
   from: string;
   /** The last day it can know about: today, or 31 December once the year is over. */
@@ -126,7 +127,7 @@ export interface RewindInput extends Catalogue, DoneHere {
   name: string;
   joinedAt: string;
   leetcode: Rewind["leetcode"];
-  /** LeetCode's `{ "<unix seconds>": submissions }`, only when `leetcode` is "yes". */
+  /** LeetCode's `{ "<unix seconds>": submissions }`, only when `leetcode` is "yes" or "unproven". */
   calendar: Record<string, number> | null;
   external: { key: string; difficulty: string | null; at: string; sql?: boolean }[];
   squad: { id: string; name: string; friends: { name: string; avatar: string | null; events: RewindEvent[] }[] } | null;

@@ -150,6 +150,23 @@
   font-size: 12px;
   color: var(--color-text-tertiary);
 }
+/* On a year nobody has proven is theirs. The button fills the printed head, so it is large enough on a small phone too. */
+.unproven {
+  position: absolute;
+  left: 56px;
+  top: 8px;
+  font-size: 14px;
+  line-height: 50px;
+  color: var(--color-error);
+}
+.unproven button {
+  height: 50px;
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--color-pattern);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .words {
   position: relative;
   /* Down to the line, the way you write on one. */
@@ -668,6 +685,10 @@
 }
 .held * {
   animation-play-state: paused !important;
+}
+/* Buttons that come in while it is paused are simply there. */
+.held .share {
+  animation: none;
 }
 
 /* ── The end: the year's cover, then a few finished cards to share ── */
