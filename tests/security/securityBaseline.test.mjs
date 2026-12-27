@@ -16,6 +16,8 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
+import { importToken, readImportToken } from "../../lib/importToken.ts";
+import { OWN_PROFILE_COLUMNS, PUBLIC_PROFILE_COLUMNS } from "../../lib/data/profileColumns.ts";
 import {
   checkCrossOriginRequest,
   csrfVerdict,
@@ -1293,5 +1295,89 @@ describe("disconnecting LeetCode", () => {
     assert.match(src, /if \(!owner && !connect\) \{\s*return NextResponse\.json\([\s\S]{0,160}status: 409/);
     assert.match(src, /opts\.connect \? mine : mine\.eq\("leetcode_username", handleBeingWritten\)/);
     assert.doesNotMatch(readFileSync("components/providers/LeetCodeAutoSync.tsx", "utf8"), /connect:/);
+  });
+});
+
+describe("the 1-click import token", () => {
+  const [me, session] = ["0b9c6c0e-6f0f-4a57-9d3e-5a1b2c3d4e5f", "7d1f2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b"];
+  const now = Date.parse("2026-12-27T10:00:00Z");
+  beforeEach(() => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test key";
+  });
+
+  it("names one person and one sign-in for 15 minutes", () => {
+    const token = importToken(me, session, now);
+    assert.deepEqual(readImportToken(token, now), { userId: me, sessionId: session });
+    assert.deepEqual(readImportToken(token, now + 15 * 60_000 - 1), { userId: me, sessionId: session });
+    assert.equal(readImportToken(token, now + 15 * 60_000), null);
+  });
+
+  it("refuses every changed byte, every other spelling and every other length", () => {
+    const token = importToken(me, session, now);
+    const bytes = Buffer.from(token, "base64url");
+    for (let i = 0; i < bytes.length; i++) {
+      const changed = Buffer.from(bytes);
+      changed[i] ^= 1;
+      assert.equal(readImportToken(changed.toString("base64url"), now), null, `byte ${i}`);
+    }
+    for (const bad of [null, "", "x", `${token}=`, `${token} `, token.slice(0, -1), `${token}AAAA`, "A".repeat(token.length), "A".repeat(5000)]) {
+      assert.equal(readImportToken(bad, now), null, String(bad).slice(0, 20));
+    }
+  });
+
+  it("refuses one signed with another key or for another purpose", async () => {
+    const token = importToken(me, session, now);
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "another key";
+    assert.equal(readImportToken(token, now), null);
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test key";
+    const { createHmac } = await import("node:crypto");
+    const body = Buffer.from(token, "base64url").subarray(32);
+    const other = createHmac("sha256", "test key").update("rewind|").update(body).digest();
+    assert.equal(readImportToken(Buffer.concat([other, body]).toString("base64url"), now), null);
+  });
+
+  it("is never made without a key or with something that isn't an id", () => {
+    assert.equal(importToken("me", session, now), null);
+    assert.equal(importToken(me, "", now), null);
+    const kept = process.env.SUPABASE_SECRET_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.SUPABASE_SECRET_KEY;
+    assert.equal(importToken(me, session, now), null);
+    if (kept) process.env.SUPABASE_SECRET_KEY = kept;
+  });
+
+  it("is all the bookmark carries, and all the import takes", async () => {
+    const { readFileSync } = await import("node:fs");
+    const modal = stripComments(readFileSync("components/modals/ConnectLeetCodeModal.tsx", "utf8"));
+    const carried = [...modal.matchAll(/'x-mahayuddh-token': ?'\$\{([^}]*)\}'/g)].map((m) => m[1]);
+    assert.deepEqual(carried, ["bookmark?.token", "bookmark?.token"]);
+    const route = stripComments(readFileSync("app/api/sync/solved-slugs/route.ts", "utf8"));
+    assert.match(route, /readImportToken\(/);
+    assert.doesNotMatch(route, /resolveUser|requireUser|extractBearerToken|getUser|Authorization/);
+  });
+});
+
+describe("what people keep to themselves", () => {
+  it("is taken off the profiles table column by column, and read by its owner through my_profile()", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lock = readFileSync("supabase/migrations/20261231000003_privacy_lock.sql", "utf8");
+    const prepare = readFileSync("supabase/migrations/20261231000002_privacy_prepare.sql", "utf8");
+    const shared = PUBLIC_PROFILE_COLUMNS.split(",");
+    const own = OWN_PROFILE_COLUMNS.split(",").filter((c) => !shared.includes(c));
+    const taken = lock.match(/revoke select \(([^)]*)\)\s*on public\.profiles/i)[1].split(",").map((c) => c.trim());
+    assert.deepEqual([...taken].sort(), [...own].sort());
+    const given = prepare.match(/function public\.my_profile\(\)\s*returns table \(([\s\S]*?)\n\)/i)[1];
+    for (const col of OWN_PROFILE_COLUMNS.split(",")) assert.match(given, new RegExp(`\\b${col}\\b`), col);
+  });
+
+  it("is not asked for in any read of other people's rows", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const own = OWN_PROFILE_COLUMNS.split(",").filter((c) => !PUBLIC_PROFILE_COLUMNS.split(",").includes(c));
+    for (const file of readdirSync("lib/data").filter((f) => f.endsWith(".ts"))) {
+      const src = stripComments(readFileSync(`lib/data/${file}`, "utf8"));
+      for (const [embed] of src.matchAll(/profiles(?:![a-z_]+)?\s*\(([^)]*)\)/g)) {
+        for (const col of own) assert.ok(!embed.includes(col), `${file}: ${embed}`);
+      }
+    }
   });
 });
