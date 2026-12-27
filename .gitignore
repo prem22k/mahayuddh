@@ -42,6 +42,8 @@ scripts/*
 !scripts/push-migrations.sh
 # set-backup-db-url.sh sets the secret backup.yml needs, after testing the login.
 !scripts/set-backup-db-url.sh
+# restore-accounts.mjs is step 4 of docs/RESTORE.md.
+!scripts/restore-accounts.mjs
 
 # TypeScript cache
 *.tsbuildinfo
