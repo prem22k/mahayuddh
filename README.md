@@ -148,7 +148,7 @@ All five must pass — CI enforces them on every push to `main` and every PR:
 npm run sync:all        # catalog + sheets, manual
 ```
 
-In production, `.github/workflows/sync.yml` runs the LeetCode sync every 3h, the catalog weekly, and streak nudges daily; `backup.yml` dumps irreplaceable tables nightly; `probe.yml` health-checks prod every 5 min with Render failover. All need `APP_URL` + `CRON_SECRET` (+ `RENDER_API_KEY` for failover) as repo variables/secrets.
+In production, `.github/workflows/sync.yml` runs the LeetCode sync every 3h, the catalog weekly, and streak nudges daily; `contests.yml` updates the contest timetable every 3h; `backup.yml` dumps irreplaceable tables nightly; `probe.yml` health-checks prod every 5 min with Render failover. All need `APP_URL` + `CRON_SECRET` (+ `RENDER_API_KEY` for failover) as repo variables/secrets.
 
 ## Deploy
 
