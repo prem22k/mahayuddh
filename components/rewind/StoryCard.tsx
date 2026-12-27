@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { STORY } from "@/components/cards/letters";
-import { canvasOf, jpegOf, loadPhoto, readsBack } from "@/components/cards/photo";
+import { canvasOf, jpegOf, loadFace, loadPhoto, readsBack } from "@/components/cards/photo";
 import { cn } from "@/lib/utils";
 
 /** What a card is drawn with: its photos, and the names of the two typefaces. */
@@ -23,8 +23,8 @@ async function artFor(sources: Record<string, string>): Promise<Art> {
   const names = Object.keys(sources);
   const [photos] = await Promise.all([
     Promise.all(names.map((n) => loadPhoto(sources[n]))),
-    document.fonts.load(`700 72px ${display}`),
-    document.fonts.load(`600 16px ${sans}`),
+    loadFace("700 72px", display),
+    loadFace("600 16px", sans),
   ]);
   return { photos: Object.fromEntries(names.map((n, i) => [n, photos[i]])), display, sans };
 }

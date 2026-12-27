@@ -18,6 +18,13 @@ export function loadPhoto(src: string): Promise<HTMLImageElement> {
   return photo;
 }
 
+/**
+ * Waits for the first typeface in a list, which is ours. Next.js puts a stand-in after it, made from
+ * a font that Android doesn't have, and asking for that one fails even when ours is there.
+ * Without ours the picture is drawn in the next one: better than no picture.
+ */
+export const loadFace = (size: string, families: string) => document.fonts.load(`${size} ${families.split(",")[0]}`).catch(() => []);
+
 export const canvasOf = (width: number, height: number) => Object.assign(document.createElement("canvas"), { width, height });
 
 /** Some browsers hand a page noise instead of the pixels it drew, so a file made from them would be ruined. */

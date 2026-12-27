@@ -453,3 +453,18 @@ describe("any year at all", () => {
     assert.deepEqual(unseen, []);
   });
 });
+
+it("a phone without the stand-in font still gets its pictures", async () => {
+  const { loadFace } = await import("../../components/cards/photo.ts");
+  const asked = [];
+  const was = globalThis.document;
+  // As on Android: anything that names the stand-in fails as a whole.
+  globalThis.document = { fonts: { load: (font) => (asked.push(font), /Fallback/.test(font) ? Promise.reject(new Error("NetworkError")) : Promise.resolve([{}])) } };
+  try {
+    assert.equal((await loadFace("700 72px", '"display", "display Fallback", "Literata", Georgia, serif')).length, 1);
+    assert.deepEqual(asked, ['700 72px "display"']);
+    assert.deepEqual(await loadFace("700 72px", '"display Fallback"'), [], "a font that fails must not stop the picture");
+  } finally {
+    globalThis.document = was;
+  }
+});
