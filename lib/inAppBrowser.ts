@@ -22,3 +22,14 @@ const APPS: [RegExp, string][] = [
 export function inAppBrowser(userAgent: string): string | null {
   return APPS.find(([mark]) => mark.test(userAgent))?.[1] ?? null;
 }
+
+/**
+ * An address that opens `page` in the person's own browser from inside another
+ * app, or null. Android only, and only Instagram: LinkedIn's browser is reported
+ * to hang on these. Try an app on a real phone before adding it here.
+ */
+export function outsideLink(userAgent: string, page: string): string | null {
+  if (!/Android/.test(userAgent) || inAppBrowser(userAgent) !== "Instagram") return null;
+  const { host, pathname, search } = new URL(page);
+  return `intent://${host}${pathname}${search}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(page)};end`;
+}

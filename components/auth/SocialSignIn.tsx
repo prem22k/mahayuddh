@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { copyText } from "@/lib/clipboard";
+import { outsideLink } from "@/lib/inAppBrowser";
 import { cn } from "@/lib/utils";
 import { OAUTH_PROVIDERS, type OAuthProviderId } from "@/lib/auth/providers";
 import { PROVIDER_MARKS } from "@/components/auth/ProviderMarks";
@@ -20,11 +21,23 @@ export function providerLabel(id: OAuthProviderId): string {
 /** Why Google is missing inside another app's browser, and the way back to it. */
 function OpenInBrowser({ app }: { app: string }) {
   const [copied, setCopied] = useState<boolean | null>(null);
+  const outside = outsideLink(navigator.userAgent, window.location.href) !== null;
   return (
     <div>
       <p className="text-[15px] leading-6 text-text-secondary">
-        Google doesn&apos;t let you sign in from inside {app}. Use your email below, or open this page in your browser.
+        Google doesn&apos;t let you sign in from inside {app}. {outside ? "Open this page in your browser, or use your email below." : "Use your email below, or open this page in your browser."}
       </p>
+      {outside && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="full"
+          className="mt-3 h-11"
+          onClick={() => window.location.assign(outsideLink(navigator.userAgent, window.location.href)!)}
+        >
+          Open in my browser
+        </Button>
+      )}
       <Button
         type="button"
         variant="secondary"
