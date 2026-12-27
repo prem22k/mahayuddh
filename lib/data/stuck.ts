@@ -19,8 +19,7 @@ const REQUEST_COLUMNS = `
 `;
 
 /**
- * Open requests the caller can answer. RLS decides visibility; `anon` requests
- * come back without the author, so callers must not assume one is present.
+ * Open requests the caller can answer. RLS decides visibility.
  */
 export async function getOpenStuckRequests(limit = 30): Promise<StuckRequest[]> {
   const supabase = createClient();
@@ -32,6 +31,8 @@ export async function getOpenStuckRequests(limit = 30): Promise<StuckRequest[]> 
     .select(REQUEST_COLUMNS)
     .eq("status", "open")
     .neq("user_id", user.id)
+    // Asked without a name, from a page opened before that choice went away.
+    .neq("visibility", "anon")
     .order("created_at", { ascending: false })
     .limit(limit);
 
@@ -129,28 +130,24 @@ export async function createStuckRequest(params: {
   const request = data as StuckRequest;
   track("stuck_requested", { level: params.level, visibility });
 
-  // Squad activity (§50). `anon` visibility does not mean anonymous author:
-  // the feed row is the author's own, and readers never see the body.
+  // Squad activity (§50).
   let inFeed = false;
-  if (visibility !== "anon") {
-    const { logFeedEvent } = await import("@/lib/data/feed");
-    const { getActiveSquadId } = await import("@/lib/data/squads");
-    const userId = (await supabase.auth.getUser()).data.user?.id ?? null;
-    const squadId = params.squadId ?? (userId ? await getActiveSquadId(userId) : null);
-    if (squadId) {
-      // The only feed row for this ask; callers pass title and caption here
-      // rather than logging a second one.
-      const caption = (params.caption ?? "").trim().slice(0, 280);
-      inFeed = await logFeedEvent({
-        eventType: "stuck",
-        squadId,
-        problemSlug: params.problemSlug,
-        problemTitle: params.problemTitle ?? null,
-        objectType: "stuck_request",
-        objectId: request.id,
-        metadata: caption ? { level: params.level, caption } : { level: params.level },
-      }).catch(() => false);
-    }
+  const { logFeedEvent } = await import("@/lib/data/feed");
+  const { getActiveSquadId } = await import("@/lib/data/squads");
+  const squadId = params.squadId ?? (await getActiveSquadId());
+  if (squadId) {
+    // The only feed row for this ask; callers pass title and caption here
+    // rather than logging a second one.
+    const caption = (params.caption ?? "").trim().slice(0, 280);
+    inFeed = await logFeedEvent({
+      eventType: "stuck",
+      squadId,
+      problemSlug: params.problemSlug,
+      problemTitle: params.problemTitle ?? null,
+      objectType: "stuck_request",
+      objectId: request.id,
+      metadata: caption ? { level: params.level, caption } : { level: params.level },
+    }).catch(() => false);
   }
 
   return { ok: true, request, inFeed };
@@ -308,10 +305,12 @@ export async function getStuckRequestsForPattern(
     .from("stuck_requests")
     .select(
       "id, user_id, problem_slug, battle_id, level, visibility, squad_id, status, last_reminded_at, created_at, " +
-        "author:user_id (id, username, leetcode_username, avatar_url)",
+        "author:user_id (id, username, avatar_url)",
     )
     .eq("status", "open")
     .in("problem_slug", unique)
+    // Asked without a name, from a page opened before that choice went away.
+    .neq("visibility", "anon")
     // Not `.neq("user_id", …)`: this is a public hub and the reader is not
     // necessarily signed in, so there is no caller to exclude.
     .order("created_at", { ascending: false })

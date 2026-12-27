@@ -2,7 +2,7 @@
  * Classifies the result of a zero-row column check for /api/health.
  *
  * "mismatch" only for errors that mean the deployed code and the database
- * disagree: a missing column or table, or a missing grant. Anything else
+ * disagree: a missing column, table or function, or a missing grant. Anything else
  * (timeouts, 5xx, network) is "unknown", so a blip never reads as a schema
  * problem.
  */
@@ -13,6 +13,7 @@ const MISMATCH_CODES = new Set([
   "42P01", // undefined_table
   "42501", // insufficient_privilege: a column grant is missing
   "PGRST200", // PostgREST: relationship not in its schema cache
+  "PGRST202", // PostgREST: function not in its schema cache
   "PGRST204", // PostgREST: column not in its schema cache
 ]);
 

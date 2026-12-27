@@ -130,7 +130,7 @@ export default function PatternPage() {
   const squadStatusesQ = useCachedQuery(
     user && topic && questions.length > 0 ? ["pattern-squad-statuses", topic] : null,
     async () => {
-      const squadId = await getActiveSquadId(user!.id);
+      const squadId = await getActiveSquadId();
       const memberIds = squadId ? await getSquadMemberIds(squadId) : [user!.id];
       const rows = await getSquadProblemStatuses(questions.map((s) => s.title_slug), memberIds);
       return { rows, inSquad: squadId !== null };
@@ -347,8 +347,7 @@ export default function PatternPage() {
           ) : (
             <ul className={cn(ruled, "mt-3")}>
               {asks.slice(0, 3).map((a) => {
-                // Anonymous asks never show who is stuck.
-                const who = a.visibility === "anon" ? null : a.author?.username ?? null;
+                const who = a.author?.username ?? null;
                 const difficulty = difficultyOf(a.problem_slug);
                 return (
                   <li key={a.id} className="flex items-center gap-3 py-3">

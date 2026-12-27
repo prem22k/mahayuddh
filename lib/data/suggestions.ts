@@ -18,8 +18,8 @@ export async function getSuggestions(): Promise<Suggestion[]> {
     .from("suggestions")
     .select(`
       *,
-      from_profile:from_user (id, username, leetcode_username, avatar_url),
-      to_profile:to_user (id, username, leetcode_username, avatar_url)
+      from_profile:from_user (id, username, avatar_url),
+      to_profile:to_user (id, username, avatar_url)
     `)
     .or(`from_user.eq.${user.id},to_user.eq.${user.id}`)
     .order("created_at", { ascending: false });
@@ -73,8 +73,8 @@ export async function getSuggestionById(id: string): Promise<Suggestion | null> 
     .from("suggestions")
     .select(`
       *,
-      from_profile:from_user (id, username, leetcode_username, avatar_url),
-      to_profile:to_user (id, username, leetcode_username, avatar_url)
+      from_profile:from_user (id, username, avatar_url),
+      to_profile:to_user (id, username, avatar_url)
     `)
     .eq("id", id)
     .maybeSingle();
@@ -179,8 +179,8 @@ export async function createSuggestion(params: {
     })
     .select(`
       *,
-      from_profile:from_user (id, username, leetcode_username, avatar_url),
-      to_profile:to_user (id, username, leetcode_username, avatar_url)
+      from_profile:from_user (id, username, avatar_url),
+      to_profile:to_user (id, username, avatar_url)
     `)
     .maybeSingle();
 

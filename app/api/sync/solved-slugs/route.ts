@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  getServiceClient,
-  extractBearerToken,
-  resolveUser,
-} from "@/lib/supabase/service";
+import { getServiceClient } from "@/lib/supabase/service";
+import { readImportToken } from "@/lib/importToken";
 import { normalizeSlugList } from "@/lib/slug";
 import { readJsonBounded } from "@/lib/security/body";
 import { siteUrl } from "@/lib/siteUrl";
@@ -18,7 +15,7 @@ function corsHeadersFor(request: Request) {
     ...(allowed && { "Access-Control-Allow-Origin": origin }),
     Vary: "Origin",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-mahayuddh-token",
+    "Access-Control-Allow-Headers": "Content-Type, x-mahayuddh-token",
   };
 }
 
@@ -27,14 +24,12 @@ export async function OPTIONS(request: Request) {
 }
 
 const MAX_SLUGS = 2000;
+const OLD_BOOKMARK =
+  "This bookmark or script has run out. In Mahayuddh, open Settings, Practice, Import, then 1-click sync, and take a new one.";
 const IMPORT_COOLDOWN_MS = 60_000;
 
 export async function POST(request: Request) {
   const cors = corsHeadersFor(request);
-  // Auth JWT via standard Bearer or the bookmarklet's custom header.
-  const token =
-    extractBearerToken(request) || request.headers.get("x-mahayuddh-token");
-
   const supabase = getServiceClient();
 
   if (!supabase) {
@@ -44,15 +39,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const authedUser = await resolveUser(token);
-  const userId = authedUser?.id ?? null;
-
-  if (!userId) {
-    return NextResponse.json(
-      { error: "Unauthorized. Provide your Mahayuddh auth token." },
-      { status: 401, headers: cors }
-    );
+  // Only the bookmark's own token: a session has no business on leetcode.com.
+  const caller = readImportToken(request.headers.get("x-mahayuddh-token"));
+  const open = caller ? await supabase.rpc("session_is_open", { p_user: caller.userId, p_session: caller.sessionId }) : null;
+  if (open?.error) {
+    return NextResponse.json({ error: "Couldn't check your bookmark. Try again." }, { status: 503, headers: cors });
   }
+  if (!caller || !open?.data) {
+    return NextResponse.json({ error: OLD_BOOKMARK }, { status: 401, headers: cors });
+  }
+  const { userId } = caller;
 
   // Shared throttle: same 60s cooldown as /api/sync/leetcode POST.
   const { data: limit } = await supabase

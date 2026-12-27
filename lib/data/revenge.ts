@@ -68,7 +68,7 @@ export async function detectRevengeCompletion(
     const supabase = createClient();
     const { data: session } = await supabase.auth.getUser();
     const squadId = session?.user
-      ? await getActiveSquadId(session.user.id)
+      ? await getActiveSquadId()
       : null;
     if (squadId) {
       await logFeedEvent({

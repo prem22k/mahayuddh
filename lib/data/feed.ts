@@ -96,8 +96,8 @@ export async function getRankedFeed(
 
 /**
  * Feed rows a squad produced since `weekStart` (a recap-style Monday date), for
- * the rail's weekly counts. Read straight from feed_events, not from the ranked
- * top-N, so a busy week is not capped. RLS already limits squad rows to members.
+ * the rail's weekly counts. Not from the ranked top-N, so a busy week is not
+ * capped. The function answers members only.
  */
 export async function getSquadWeekFeedRows(
   squadId: string,
@@ -105,11 +105,9 @@ export async function getSquadWeekFeedRows(
 ): Promise<{ event_type: string; object_type: string | null }[]> {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from("feed_events")
-    .select("event_type,object_type")
-    .eq("squad_id", squadId)
     // The week starts at Monday 00:00 IST (lib/recap's weeks), not UTC.
-    .gte("created_at", weekBoundsUtc({ weekStart, weekEnd: weekStart }).from)
+    .rpc("squad_feed_since", { p_squad: squadId, p_from: weekBoundsUtc({ weekStart, weekEnd: weekStart }).from })
+    .select("event_type,object_type")
     .in("event_type", ["solve", "solved", "challenge", "complete", "completed", "teach", "stuck"])
     .limit(5000);
   if (error) throw new DataError("feed", "Couldn't load this week's activity. Retry.", { cause: error });
@@ -145,7 +143,6 @@ export interface Discussion {
   problem_slug: string;
   pattern_tags: string[];
   body_md: string;
-  squad_id: string | null;
   visibility: "squad" | "global";
   created_at: string;
   reply_count?: number;
@@ -176,17 +173,16 @@ export async function getDiscussions(
   } = {}
 ): Promise<Discussion[]> {
   const supabase = createClient();
-  let query = supabase
-    .from("discussions")
-    .select("id,author_id,problem_slug,pattern_tags,body_md,squad_id,visibility,created_at")
+  if (opts.scope === "squad" && !opts.squadId) return [];
+  // Browsers can't read which squad a discussion is from; the squad's own tab asks for its squad.
+  const from = opts.scope === "squad" ? supabase.rpc("squad_discussions", { p_squad: opts.squadId }) : supabase.from("discussions");
+  let query = from
+    .select("id,author_id,problem_slug,pattern_tags,body_md,visibility,created_at")
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(opts.limit ?? 20);
   if (opts.problemSlug) query = query.eq("problem_slug", opts.problemSlug);
-  if (opts.scope === "squad") {
-    if (!opts.squadId) return [];
-    query = query.eq("squad_id", opts.squadId);
-  } else if (opts.scope === "global") {
+  if (opts.scope === "global") {
     query = query.eq("visibility", "global");
   } else if (opts.scope === "following") {
     const {

@@ -13,8 +13,9 @@ import { classifySchemaError, combineSchemaStates, type SchemaState } from "@/li
 //         probe wakes the Render backup on a 503 and Render's own checks
 //         match it.
 // schema: zero-row selects of every profiles column the app reads, public and
-//         the signed-in user's own, with the service role (existence only:
-//         signed-out requests can read nothing). "mismatch" means
+//         the signed-in user's own, from the table and from my_profile(), with
+//         the service role (existence only: signed-out requests can read
+//         nothing). "mismatch" means
 //         the deployed code selects something production doesn't have,
 //         which breaks signed-in pages while db stays "up"; a backup on the
 //         same database can't fix that, so it never changes the status code.
@@ -45,15 +46,17 @@ export async function GET() {
     // returns no rows, so the check reads no data.
     const publicColumns = service.from("profiles").select(PUBLIC_PROFILE_COLUMNS).limit(0);
     const ownColumns = service.from("profiles").select(OWN_PROFILE_COLUMNS).limit(0);
+    const myProfile = service.rpc("my_profile").select(OWN_PROFILE_COLUMNS).limit(0);
 
     const timeout = new Promise<never>((_, reject) => {
       setTimeout(() => reject(new Error("health timeout")), TIMEOUT_MS);
     });
-    const [live, pub, own] = (await Promise.race([
-      Promise.all([liveness, publicColumns, ownColumns]),
+    const [live, pub, own, mine] = (await Promise.race([
+      Promise.all([liveness, publicColumns, ownColumns, myProfile]),
       timeout,
     ])) as [
       { error?: unknown },
+      { error?: { code?: string } | null },
       { error?: { code?: string } | null },
       { error?: { code?: string } | null },
     ];
@@ -61,7 +64,7 @@ export async function GET() {
     if (live && live.error) {
       return NextResponse.json({ ok: true, db: "down", schema: "unknown" }, { status: 503 });
     }
-    const states: SchemaState[] = [classifySchemaError(pub?.error), classifySchemaError(own?.error)];
+    const states: SchemaState[] = [pub, own, mine].map((r) => classifySchemaError(r?.error));
     return NextResponse.json({ ok: true, db: "up", schema: combineSchemaStates(states) });
   } catch {
     return NextResponse.json({ ok: true, db: "down", schema: "unknown" }, { status: 503 });

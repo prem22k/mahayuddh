@@ -28,9 +28,12 @@ export interface ProfileView {
 }
 
 async function read(client: SupabaseClient, userId: string, asOthers: boolean) {
+  const service = getServiceClient();
+  if (!service) throw new Error(UNREAD);
   const [answer, account] = await Promise.all([
     client.rpc("profile_record", { p_user: userId, p_as_others: asOthers }),
-    client.from("profiles").select("leetcode_username,leetcode_verified_at").eq("id", userId).maybeSingle(),
+    // The name asks LeetCode for the days below and never leaves this function.
+    service.from("profiles").select("leetcode_username,leetcode_verified_at").eq("id", userId).maybeSingle(),
   ]);
   if (answer.error || account.error) throw new Error(UNREAD, { cause: answer.error ?? account.error });
   const record = answer.data as ProfileRecord | null;

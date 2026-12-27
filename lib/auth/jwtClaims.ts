@@ -7,7 +7,7 @@
  */
 export type AmrEntry = { method?: string; timestamp?: number } | string;
 
-export function decodeJwtClaims(accessToken: string | null | undefined): { amr?: AmrEntry[] } | null {
+export function decodeJwtClaims(accessToken: string | null | undefined): { amr?: AmrEntry[]; session_id?: string } | null {
   const payload = accessToken?.split(".")[1];
   if (!payload) return null;
   try {

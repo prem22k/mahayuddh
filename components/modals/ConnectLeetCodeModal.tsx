@@ -48,13 +48,42 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
     }
   }, [isOpen, linkedHandle]);
 
+  // The bookmark's own token, made when the tab opens and made again a minute before it runs out.
+  const [bookmark, setBookmark] = useState<{ token: string; until: number } | null>(null);
+  const [bookmarkFailed, setBookmarkFailed] = useState(false);
+  const wantsBookmark = isOpen && activeTab === "bookmarklet";
+  const accessToken = session?.access_token;
+  useEffect(() => {
+    if (!wantsBookmark || !accessToken) return;
+    let closed = false;
+    let renewAt = 0;
+    const renew = async () => {
+      if (Date.now() < renewAt) return;
+      renewAt = Infinity;
+      const res = await fetch("/api/sync/import-token", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => null);
+      const made = res?.ok ? ((await res.json().catch(() => null)) as { token: string; minutes: number } | null) : null;
+      if (closed) return;
+      const until = made ? Date.now() + made.minutes * 60_000 : 0;
+      renewAt = until - 60_000;
+      setBookmark(made && { token: made.token, until });
+      setBookmarkFailed(!made);
+    };
+    void renew();
+    // Not one long timer: a laptop that slept would wake up with an old bookmark.
+    const timer = setInterval(() => void renew(), 15_000);
+    return () => {
+      closed = true;
+      clearInterval(timer);
+      setBookmark(null);
+    };
+  }, [wantsBookmark, accessToken]);
+
   if (!isOpen) return null;
 
   const currentOrigin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-  const userToken = session?.access_token || "";
 
   // The 1-click browser snippet / bookmarklet script
-  const bookmarkletCode = `javascript:(async()=>{try{const r=await fetch('https://leetcode.com/api/problems/algorithms/');if(!r.ok)throw new Error('Please login to leetcode.com first');const d=await r.json();const slugs=(d.stat_status_pairs||[]).filter(p=>p.status==='ac').map(p=>p.stat.question__title_slug);const s=await fetch('${currentOrigin}/api/sync/solved-slugs',{method:'POST',headers:{'Content-Type':'application/json','x-mahayuddh-token':'${userToken}'},body:JSON.stringify({slugs})});const res=await s.json();if(res.success){alert('🔥 Mahayuddh: Successfully synced '+res.imported+' solved problems to your roadmaps!');}else{alert('Error: '+(res.error||'Failed to sync'));}}catch(e){alert('Sync error: '+e.message);}})();`;
+  const bookmarkletCode = `javascript:(async()=>{try{const r=await fetch('https://leetcode.com/api/problems/algorithms/');if(!r.ok)throw new Error('Please login to leetcode.com first');const d=await r.json();const slugs=(d.stat_status_pairs||[]).filter(p=>p.status==='ac').map(p=>p.stat.question__title_slug);const s=await fetch('${currentOrigin}/api/sync/solved-slugs',{method:'POST',headers:{'Content-Type':'application/json','x-mahayuddh-token':'${bookmark?.token}'},body:JSON.stringify({slugs})});const res=await s.json();if(res.success){alert('Mahayuddh: done. Solved questions added: '+res.imported);}else{alert('Mahayuddh: '+(res.error||'That did not work. Try again.'));}}catch(e){alert('Sync error: '+e.message);}})();`;
 
   const consoleSnippet = `(async () => {
   try {
@@ -69,15 +98,15 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-mahayuddh-token': '${userToken}'
+        'x-mahayuddh-token': '${bookmark?.token}'
       },
       body: JSON.stringify({ slugs })
     });
     const result = await syncRes.json();
     if (result.success) {
-      alert('Mahayuddh: ' + result.imported + ' solved problems synced!');
+      alert('Mahayuddh: done. Solved questions added: ' + result.imported);
     } else {
-      console.error(result);
+      alert('Mahayuddh: ' + (result.error || 'That did not work. Try again.'));
     }
   } catch (err) {
     console.error(err);
@@ -385,46 +414,62 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
               signed in to LeetCode. No password needed. Pick one way.
             </p>
 
-            <div className="space-y-2">
-              <h3 className={subHead}>With a bookmark</h3>
-              <ol className={steps}>
-                <li>Drag the button below to your bookmarks bar. You only do this once.</li>
-                <li>Open LeetCode.</li>
-                <li>Click the bookmark.</li>
-              </ol>
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a
-                href={bookmarkletCode}
-                onClick={(e) => {
-                  e.preventDefault();
-                  alert("Drag this button to your browser bookmarks bar (Ctrl+Shift+B)!");
-                }}
-                className="inline-flex h-11 cursor-grab items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover active:cursor-grabbing md:h-10"
-                title="Drag me to your bookmarks toolbar!"
-              >
-                Sync to Mahayuddh
-              </a>
-            </div>
+            {!bookmark ? (
+              bookmarkFailed ? (
+                <FormAlert tone="error">Couldn&apos;t make your bookmark. Check your connection. We&apos;ll keep trying while this is open.</FormAlert>
+              ) : (
+                <p role="status" className="text-sm leading-5 text-text-secondary">Making your bookmark…</p>
+              )
+            ) : (
+              <>
+                <p className="text-sm leading-5 text-text-primary">
+                  The bookmark and the script work until{" "}
+                  <span className="font-semibold tnum">{new Date(bookmark.until).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+                  ; after that, delete the bookmark and come back here for a new one.
+                </p>
 
-            <div className="space-y-2 border-t border-hairline pt-4">
-              <h3 className={subHead}>Or with a script</h3>
-              <ol className={steps}>
-                <li>Copy the script.</li>
-                <li>
-                  Open{" "}
-                  <a href="https://leetcode.com" target="_blank" rel="noreferrer" className={inlineLink}>
-                    leetcode.com
-                  </a>{" "}
-                  in another tab.
-                </li>
-                <li>
-                  Press <kbd className="kbd">F12</kbd>, open Console, paste, and press <kbd className="kbd">Enter</kbd>.
-                </li>
-              </ol>
-              <Button type="button" variant="secondary" onClick={handleCopySnippet} className="h-11 md:h-10">
-                {copiedSnippet ? "Copied" : "Copy script"}
-              </Button>
-            </div>
+                <div className="space-y-2">
+                  <h3 className={subHead}>With a bookmark</h3>
+                  <ol className={steps}>
+                    <li>Drag the button below to your bookmarks bar.</li>
+                    <li>Open LeetCode.</li>
+                    <li>Click the bookmark.</li>
+                  </ol>
+                  {/* React replaces a javascript: href with an error, so the address is set on the element. */}
+                  <a
+                    ref={(a) => a?.setAttribute("href", bookmarkletCode)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      alert("Drag this button to your browser bookmarks bar (Ctrl+Shift+B)!");
+                    }}
+                    className="inline-flex h-11 cursor-grab items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover active:cursor-grabbing md:h-10"
+                    title="Drag me to your bookmarks toolbar!"
+                  >
+                    Sync to Mahayuddh
+                  </a>
+                </div>
+
+                <div className="space-y-2 border-t border-hairline pt-4">
+                  <h3 className={subHead}>Or with a script</h3>
+                  <ol className={steps}>
+                    <li>Copy the script.</li>
+                    <li>
+                      Open{" "}
+                      <a href="https://leetcode.com" target="_blank" rel="noreferrer" className={inlineLink}>
+                        leetcode.com
+                      </a>{" "}
+                      in another tab.
+                    </li>
+                    <li>
+                      Press <kbd className="kbd">F12</kbd>, open Console, paste, and press <kbd className="kbd">Enter</kbd>.
+                    </li>
+                  </ol>
+                  <Button type="button" variant="secondary" onClick={handleCopySnippet} className="h-11 md:h-10">
+                    {copiedSnippet ? "Copied" : "Copy script"}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
 

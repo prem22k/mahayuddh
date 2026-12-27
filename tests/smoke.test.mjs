@@ -178,7 +178,7 @@ describe("health schema check", () => {
     assert.equal(combineSchemaStates([]), "unknown");
   });
   it("checks the columns the profile pages select, including verification", () => {
-    assert.ok(PUBLIC_PROFILE_COLUMNS.split(",").includes("leetcode_verified_at"));
+    assert.ok(OWN_PROFILE_COLUMNS.split(",").includes("leetcode_verified_at"));
     assert.ok(OWN_PROFILE_COLUMNS.startsWith(PUBLIC_PROFILE_COLUMNS + ","));
     assert.ok(!PUBLIC_PROFILE_COLUMNS.includes("leetcode_session_encrypted"));
   });

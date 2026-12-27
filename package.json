@@ -23,6 +23,7 @@
     "test:integration:primers": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/primerProgress.mjs",
     "test:integration:review": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/reviewQueue.mjs",
     "test:integration:privacy": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/privacyScopes.mjs",
+    "test:integration:privacy-lock": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/privacyLock.mjs",
     "test:integration:teacher": "node tests/integration/teacherStats.mjs",
     "test:integration:notify": "node tests/integration/notifications.mjs",
     "test:integration:composer": "node --no-warnings --experimental-strip-types tests/integration/composer.mjs",
