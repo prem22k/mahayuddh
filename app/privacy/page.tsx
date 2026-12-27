@@ -148,7 +148,12 @@ const sections: LegalSection[] = [
             Sarathi&rsquo;s reply. With the free models we use, the model&rsquo;s provider may keep that text to improve
             its service. Do not put personal information in that text.
           </li>
-          <li><strong>LeetCode</strong>: we read public data for the LeetCode username you connect, and your history if you give us a session.</li>
+          <li>
+            <strong>LeetCode</strong>: we read public data for the LeetCode username you connect, and your history if you give us a session.
+            If you only type a name to see its year, we read that name&rsquo;s public calendar, show it to nobody but you, and don&rsquo;t
+            save the name with your account. A copy of LeetCode&rsquo;s answer may stay on our server for a while, so we don&rsquo;t ask twice.
+            We count how many names you look up in a day, not which ones.
+          </li>
           <li>
             <strong>Codeforces and AtCoder</strong>: if you connect an account, we look for your one-time code on its
             public profile, then read its public rating and accepted answers every few hours. AtCoder answers come

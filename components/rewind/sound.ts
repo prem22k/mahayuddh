@@ -398,6 +398,17 @@ export function tune(ctx: BaseAudioContext): Band {
  * Keeps time for the whole show. Runs with or without sound: the clock is the
  * page's own, and the music is laid on top of it.
  */
+const newContext = () => {
+  const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  return Context ? new Context() : null;
+};
+let asked: AudioContext | null = null;
+/** For a notebook that opens a little after the tap: a browser allows sound only during it. */
+export function askForSound() {
+  asked ??= newContext();
+  void asked?.resume();
+}
+
 export class Score {
   private band: Band | null = null;
   private live: AudioContext | null = null;
@@ -415,9 +426,9 @@ export class Score {
   async sound(on: boolean) {
     this.on = on;
     if (on && !this.live) {
-      const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Context) return;
-      this.live = new Context();
+      this.live = asked ?? newContext();
+      asked = null;
+      if (!this.live) return;
       this.band = tune(this.live);
       this.band.out.gain.value = 0;
       // Notes that should already have been played stay unplayed.
