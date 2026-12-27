@@ -333,7 +333,7 @@ export default function ComparePage() {
                             <button
                               type="button"
                               onClick={() => show(row.approach.id)}
-                              className="block min-h-[44px] max-w-full truncate text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
+                              className="ph-mask block min-h-[44px] max-w-full truncate text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline"
                               aria-label={`Show ${nameOf(row)}'s write-up`}
                             >
                               {nameOf(row)}

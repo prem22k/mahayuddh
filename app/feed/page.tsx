@@ -206,7 +206,7 @@ function Feed() {
               onClick={openComposer}
               className="min-h-[44px] min-w-0 flex-1 truncate rounded-md border border-hairline-strong bg-well px-4 text-left text-[15px] text-text-secondary transition-colors hover:text-text-primary"
             >
-              Write a post for {tab === "global" || !squadId ? "everyone" : squadLabel}…
+              Write a post for {tab === "global" || !squadId ? "everyone" : <span className="ph-mask">{squadLabel}</span>}…
             </button>
           </div>
 

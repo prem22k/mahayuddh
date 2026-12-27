@@ -136,21 +136,21 @@ const never = () => () => {};
 
 /** The privacy page promises to tell people in the app when it changes. Gone once they open it. */
 export function PolicyRow({ joined }: { joined: string | undefined }) {
-  const seen = useSyncExternalStore(never, policySeen, () => LEGAL.effectiveDate);
-  if (!joined || seen === LEGAL.effectiveDate || Date.parse(joined) >= Date.parse(LEGAL.effectiveDate)) return null;
+  const seen = useSyncExternalStore(never, policySeen, () => LEGAL.changedAt);
+  if (!joined || seen === LEGAL.changedAt || Date.parse(joined) >= Date.parse(LEGAL.changedAt)) return null;
   return (
     <Row
       href="/privacy#changes"
       title="Our privacy page changed"
       onClick={() => {
         try {
-          localStorage.setItem(POLICY_SEEN, LEGAL.effectiveDate);
+          localStorage.setItem(POLICY_SEEN, LEGAL.changedAt);
         } catch {
           // Shown again next time.
         }
       }}
     >
-      See what other members can see about you, and what is new.
+      From 3 January we record how people use the site. See what is hidden, and how to turn it off.
     </Row>
   );
 }

@@ -1,15 +1,15 @@
 import posthog from "posthog-js";
+import { plainEvent, recording } from "@/lib/posthog/browser";
 import { posthogConfig } from "@/lib/posthog/config";
-import { scrub } from "@/lib/posthog/scrub";
 
 /**
- * Browser error tracking (Next.js runs this before the app hydrates).
+ * PostHog in the browser (Next.js runs this before the app hydrates): errors,
+ * page views and screen recordings.
  *
- * Error tracking only: uncaught exceptions and unhandled rejections are
- * captured; clicks, page views and session recordings are NOT (the app has
- * its own analytics, and recordings would capture people's code and notes).
- * Memory persistence: no cookie or localStorage entry, so nothing to consent
- * to. Every event passes through scrub() so no access token can leave.
+ * Only errors are on from here. components/providers/usePostHog.ts turns on the
+ * rest once it knows who is here and that the privacy page has told them.
+ * lib/posthog/browser.ts takes private text and addresses out of all of it.
+ * Remembered in browser storage, so one person is not counted twice; no cookie.
  * Without NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN / _HOST this does nothing.
  */
 const cfg = posthogConfig();
@@ -21,10 +21,16 @@ if (cfg) {
     autocapture: false,
     capture_pageview: false,
     capture_pageleave: false,
+    // The project's own settings can turn these on; the privacy page doesn't mention them.
+    capture_heatmaps: false,
+    capture_dead_clicks: false,
+    capture_performance: false,
+    enable_recording_console_log: false,
     disable_session_recording: true,
+    session_recording: recording,
     disable_surveys: true,
-    persistence: "memory",
+    persistence: "localStorage",
     person_profiles: "identified_only",
-    before_send: (event) => (event ? { ...event, properties: scrub(event.properties) } : event),
+    before_send: (event) => event && plainEvent(event),
   });
 }
