@@ -5,7 +5,7 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { inAppBrowser } from "../../lib/inAppBrowser.ts";
+import { inAppBrowser, outsideLink } from "../../lib/inAppBrowser.ts";
 import { cameForSomething } from "../../lib/auth/finishSignup.ts";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36";
@@ -26,6 +26,15 @@ it("names the app a page was opened inside", () => {
     [ANDROID, "another app"],
   ];
   for (const [userAgent, app] of inside) assert.equal(inAppBrowser(userAgent), app, userAgent);
+});
+
+it("opens the same page in the person's own browser from Instagram on Android", () => {
+  const page = "https://mahayuddh.vercel.app/login?next=%2Frewind%3Fvia%3Drewind%253A2026";
+  const link = outsideLink(`${ANDROID} Instagram 361.0.0.46.88 Android`, page);
+  assert.ok(link.startsWith("intent://mahayuddh.vercel.app/login?next=%2Frewind%3Fvia%3Drewind%253A2026#Intent;scheme=https;"));
+  assert.ok(link.endsWith(`S.browser_fallback_url=${encodeURIComponent(page)};end`));
+  assert.equal(outsideLink(`${IPHONE} Instagram 361.0.0.35.82`, page), null);
+  assert.equal(outsideLink(`${ANDROID} LinkedInApp`, page), null);
 });
 
 it("leaves real browsers and home-screen apps alone", () => {
