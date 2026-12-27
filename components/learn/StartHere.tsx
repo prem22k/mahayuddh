@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -14,6 +14,7 @@ const sheet = "rounded-lg border border-hairline-strong bg-surface shadow-lifted
 /** Asked on Home until we know, so nobody new to code is handed an interview question. */
 export function StartQuestion() {
   const router = useRouter();
+  useEffect(() => START_POINTS.forEach((s) => s.path && router.prefetch(s.path)), [router]);
   return (
     <section aria-labelledby="start-h" className={cn(sheet, "pb-2 pt-6")}>
       <h2 id="start-h" className="type-title px-4 text-text-primary sm:px-8">
