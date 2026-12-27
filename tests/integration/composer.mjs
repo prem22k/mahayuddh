@@ -136,7 +136,7 @@ try {
   check("you cannot share a battle that was not solved", (await shareAs(bob, bobUnsolved.id)).ok, false);
   check("you can share your own solved battle", (await shareAs(bob, bobBattle.id)).ok, true);
 
-  const { count: solveFeeds } = await db.from("feed_events").select("id", { count: "exact", head: true }).eq("object_type", "battle");
+  const { count: solveFeeds } = await db.from("feed_events").select("id", { count: "exact", head: true }).eq("object_type", "battle").in("object_id", made.battles);
   check("two share events were created, not four", solveFeeds, 2);
 
   // ── Composer: a private approach cannot be taught ─────────────────────────

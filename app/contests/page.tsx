@@ -7,6 +7,7 @@ import { Fold } from "@/components/ui/Fold";
 import { sheetCls, sheetPad } from "@/components/ui/Paper";
 import { Select } from "@/components/ui/Select";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
+import { useMenu } from "@/hooks/useMenu";
 import { oneOf, useStoredState } from "@/hooks/useStoredState";
 import { useCachedQuery } from "@/lib/cache/query";
 import {
@@ -47,30 +48,35 @@ const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 /** "Add to calendar", opening to the two ways of doing it. */
 function AddToCalendar({ contest, iconOnly = false }: { contest: Contest; iconOnly?: boolean }) {
-  const item = "flex min-h-[44px] items-center whitespace-nowrap px-4 text-[15px] text-text-primary hover:bg-surface-raised";
+  const { open, setOpen, root } = useMenu();
+  const item = "flex min-h-[44px] items-center whitespace-nowrap rounded-sm px-3 text-[15px] text-text-primary hover:bg-surface-overlay";
   return (
-    <details className="relative shrink-0" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && (e.currentTarget.open = false)}>
-      <summary
+    <div ref={root} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
         aria-label={iconOnly ? `Add ${contest.title} to calendar` : undefined}
         title={iconOnly ? "Add to calendar" : undefined}
         className={cn(
-          "flex min-h-[44px] cursor-pointer list-none items-center justify-center rounded-md text-text-secondary hover:bg-surface-raised hover:text-text-primary [&::-webkit-details-marker]:hidden",
+          "flex min-h-[44px] items-center justify-center rounded-md text-text-secondary hover:bg-surface-raised hover:text-text-primary",
           iconOnly ? "w-11" : "gap-2 px-3 text-sm font-medium max-sm:-ml-3"
         )}
       >
         <CalendarPlus className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
         {!iconOnly && "Add to calendar"}
-      </summary>
-      <div className={cn("absolute top-full z-20 mt-1 rounded-md border border-hairline-strong bg-surface py-1 shadow-lifted", iconOnly ? "right-0" : "left-0")}>
-        {/* tabIndex: Safari only focuses a clicked link that has one, and the blur above needs it. */}
-        <a href={googleCalendarUrl(contest)} {...outside} tabIndex={0} className={item}>
-          Google Calendar
-        </a>
-        <a href={icsHref(contest)} download={`${contest.platform}-contest.ics`} tabIndex={0} className={item}>
-          Other calendar (.ics file)
-        </a>
-      </div>
-    </details>
+      </button>
+      {open && (
+        <div className={cn("popover-panel absolute right-0 top-full z-20 mt-1 origin-top-right p-1", !iconOnly && "left-0 right-auto origin-top-left")}>
+          <a href={googleCalendarUrl(contest)} {...outside} onClick={() => setOpen(false)} className={item}>
+            Google Calendar
+          </a>
+          <a href={icsHref(contest)} download={`${contest.platform}-contest.ics`} onClick={() => setOpen(false)} className={item}>
+            Other calendar (.ics)
+          </a>
+        </div>
+      )}
+    </div>
   );
 }
 

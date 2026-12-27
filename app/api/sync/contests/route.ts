@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  *   1. Bring the `contests` table up to date (lib/contests.server.ts).
  *   2. Fire reminders for anything starting inside the next 24 hours.
  *
- * A site that fails is listed in `failed` and the workflow goes red on it; the
+ * A site that fails is listed in `failed` and the workflow warns about it; the
  * other sites and the reminders still run.
  *
  * Reminders are idempotent by dedupe_key, so this route is safe to run as often

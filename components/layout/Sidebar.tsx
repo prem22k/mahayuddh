@@ -13,6 +13,7 @@ import { StreakChip } from "@/components/ui/Badge";
 import {
   ChallengesIcon,
   CompaniesIcon,
+  ContestsIcon,
   FeedIcon,
   HomeIcon,
   LeaderboardIcon,
@@ -42,7 +43,7 @@ export interface NavPlace {
 
 export const HOME: NavPlace = { name: "Home", href: "/home", icon: HomeIcon, aliases: ["/"] };
 
-/** The menu, the same on every screen size. Contests joins Practise when /contests is live (ContestsIcon is ready). */
+/** The menu, the same on every screen size. */
 export const NAV_GROUPS: { name: string; places: NavPlace[] }[] = [
   {
     name: "Practise",
@@ -50,6 +51,7 @@ export const NAV_GROUPS: { name: string; places: NavPlace[] }[] = [
       { name: "Learn", href: "/learn", icon: LearnIcon, aliases: ["/primers"] },
       { name: "Practice", href: "/practice", icon: PracticeIcon, aliases: ["/patterns", "/sheets"] },
       { name: "Companies", href: "/companies", icon: CompaniesIcon },
+      { name: "Contests", href: "/contests", icon: ContestsIcon },
     ],
   },
   {
@@ -98,7 +100,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
     .toLowerCase()
     .replace(/[^a-z0-9_]/g, "");
 
-  // All eleven places fit a small laptop's window without scrolling: rows are shorter there.
+  // All twelve places fit a small laptop's window without scrolling: rows are shorter there.
   const tab = (place: NavPlace) => {
     const isActive = isNavActive(pathname, place);
     const Icon = place.icon;
@@ -110,7 +112,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
         aria-current={isActive ? "page" : undefined}
         title={place.name}
         data-tour={`nav-${place.href.slice(1)}`}
-        className="index-tab group h-9 pl-3 pr-4 text-[15px] font-medium leading-5 max-lg:h-11 max-lg:justify-center max-lg:pl-0 max-lg:pr-3 lg:[@media(max-height:760px)]:h-8"
+        className="index-tab group h-9 pl-3 pr-4 text-[15px] font-medium leading-5 max-lg:h-11 max-lg:justify-center max-lg:pl-0 max-lg:pr-3 lg:[@media(max-height:780px)]:h-8"
       >
         <Icon
           className={cn(
@@ -175,7 +177,7 @@ export function Sidebar({ onSearchOpen }: SidebarProps) {
               key={group.name}
               role="group"
               aria-label={group.name}
-              className="mt-3 flex flex-col gap-0.5 max-lg:mt-2 max-lg:border-t max-lg:border-hairline-strong max-lg:pt-2 lg:[@media(max-height:760px)]:mt-1.5 lg:[@media(max-height:760px)]:gap-0"
+              className="mt-3 flex flex-col gap-0.5 max-lg:mt-2 max-lg:border-t max-lg:border-hairline-strong max-lg:pt-2 lg:[@media(max-height:780px)]:mt-1.5 lg:[@media(max-height:780px)]:gap-0"
             >
               <div aria-hidden className="sidebar-label px-3 pb-0.5 text-xs font-medium text-text-tertiary">
                 {group.name}

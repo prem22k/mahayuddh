@@ -194,7 +194,10 @@ try {
   for (const n of goalNotes) made.notifications.push(n.id);
 
   // ── Contests (§36): one reminder, to people who use that site ─────────────
-  // Bob uses LeetCode, Alice has proved a Codeforces account.
+  // Bob uses LeetCode, Alice has proved a Codeforces account, Carol uses LeetCode but turned contests off.
+  const carol = await makeUser(3, { leetcode_username: `${tag}lc3` });
+  const { error: prefErr } = await db.from("user_notification_prefs").insert({ user_id: carol, contests: false });
+  if (prefErr) throw new Error(`prefs: ${prefErr.message}`);
   await db.from("profiles").update({ leetcode_username: `${tag}lc` }).eq("id", bob);
   const { error: claimErr } = await db.rpc("claim_site_account", { p_user_id: alice, p_site: "codeforces", p_handle: `${tag}cf`, p_rating: null, p_max_rating: null });
   if (claimErr) throw new Error(`claim: ${claimErr.message}`);
@@ -216,6 +219,12 @@ try {
   check("a contest 20h out reminds the person who uses that site", probes(afterFirst), "Probe Weekly starts soon");
   const alices = await notificationsFor(alice, "contest");
   check("and someone on another site hears about theirs only", probes(alices), "Probe Round starts soon");
+  check("someone who turned contest reminders off gets none", (await notificationsFor(carol, "contest")).length, 0);
+  const probe = afterFirst.find((n) => n.title.startsWith("Probe"));
+  check("the reminder opens the timetable", probe?.deep_link, "/contests");
+  const ist = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "long", hour: "numeric", minute: "2-digit" }).formatToParts(new Date(starts));
+  const part = (type) => ist.find((p) => p.type === type).value;
+  ok("and says the day and Indian time", probe?.body.startsWith(part("weekday")) && probe.body.includes(`, ${part("hour")}:${part("minute")} ${part("dayPeriod").toLowerCase()}. `));
   for (const n of [...afterFirst, ...alices]) made.notifications.push(n.id);
 
   const second = await db.rpc("notify_contest_reminders", { p_within: "24:00:00" });
@@ -232,7 +241,7 @@ try {
   if (farErr) throw new Error(`contest far: ${farErr.message}`);
   made.contests.push(far.id);
   await db.rpc("notify_contest_reminders", { p_within: "24:00:00" });
-  const farNotes = (await notificationsFor(bob, "contest")).filter((n) => (n.body ?? "").includes("Probe Far"));
+  const farNotes = (await notificationsFor(bob, "contest")).filter((n) => n.title.includes("Probe Far"));
   check("a contest 72h out produces no reminder", farNotes.length, 0);
 
   // Duplicate ingest of the same start time must be refused, so a re-run of the

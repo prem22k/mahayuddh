@@ -604,7 +604,7 @@ at 1024px with the sidebar collapsed to icons.
   (avatar, name, @handle, squad name, streak chip), which opens your profile,
   with Settings and Sign out under it.
 - **Menu**: Home, then three groups with quiet labels: Practise (Learn,
-  Practice, Companies), Friends (Squad, Feed, Challenges, Leaderboard) and You
+  Practice, Companies, Contests), Friends (Squad, Feed, Challenges, Leaderboard) and You
   (Profile, Notebook, Rewind). `components/layout/Sidebar.tsx` holds the list;
   the drawer and the tab bar read it. On the icon rail a thin line stands in
   for each label.
@@ -885,7 +885,7 @@ Rows are ruled lines on a sheet, not boxes.
 ### Shell components
 
 - **Nav item.** 36px index tab in the sidebar with a 20px icon: 32px in a window
-  under 760px tall, so the whole menu fits a small laptop, and 44px on the icon
+  under 780px tall, so the whole menu fits a small laptop, and 44px on the icon
   rail. The open section's tab is cut from the page: `canvas` fill,
   `hairline-strong` edge, no right border, 600 weight, ink icon with its solid
   part in gold. Hover is `surface-overlay`.

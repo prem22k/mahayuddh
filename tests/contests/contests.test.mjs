@@ -129,6 +129,8 @@ describe("sync", () => {
     for (const [cf, failures] of [
       [() => new Response("down", { status: 503 }), ["codeforces"]],
       [() => { throw new Error("timeout"); }, ["codeforces"]],
+      [() => new Response("<html>not the list</html>"), ["codeforces"]],
+      [() => new Response(new Uint8Array(4 * 1024 * 1024 + 1)), ["codeforces"]],
       [() => Response.json({ status: "OK", result: [] }), []],
     ]) {
       const db = fakeDb(stale());

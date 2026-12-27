@@ -2,15 +2,18 @@
  * Where the contest timetable comes from.
  *
  * Codeforces has an official API and AtCoder's robots.txt allows its contests
- * page. LeetCode and CodeChef forbid robots, so nothing is fetched from them:
- * their rounds run at fixed times, which are worked out here.
+ * page. Nothing is fetched from LeetCode or CodeChef: their rounds run at fixed
+ * times, which are worked out here and shown as the "usual time".
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readBodyBounded } from "@/lib/security/body";
 import type { Contest } from "./contestTimetable.ts";
 
 const DAY_MS = 86_400_000;
 const LOOK_AHEAD_MS = 30 * DAY_MS;
 const TIMEOUT_MS = 8_000;
+/** Codeforces answers with every round it ever held: 0.4 MB in December 2026. */
+const MAX_BYTES = 4 * 1024 * 1024;
 
 const CODEFORCES_API = "https://codeforces.com/api/contest.list?gym=false";
 const ATCODER_PAGE = "https://atcoder.jp/contests/?lang=en";
@@ -124,10 +127,14 @@ async function store(db: SupabaseClient, platform: Contest["platform"], listed: 
   return rows.length;
 }
 
-async function get(fetcher: typeof fetch, url: string): Promise<Response> {
+async function get(fetcher: typeof fetch, url: string): Promise<string> {
+  const { host } = new URL(url);
   const res = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
-  return res;
+  if (!res.ok) throw new Error(`${host} answered ${res.status}`);
+  const body = await readBodyBounded(res, MAX_BYTES);
+  if (!body) throw new Error(`${host} stopped answering`);
+  if ("error" in body) throw new Error(`${host} sent too much`);
+  return body.text;
 }
 
 /** Each site on its own: one failing loses nothing from the others and is named in `failed`. */
@@ -135,8 +142,8 @@ export async function syncContests(db: SupabaseClient, { now = new Date(), fetch
   const sources = {
     leetcode: async () => fixedRounds("leetcode", now),
     codechef: async () => fixedRounds("codechef", now),
-    codeforces: async () => parseCodeforces(await (await get(fetcher, CODEFORCES_API)).json()),
-    atcoder: async () => parseAtcoder(await (await get(fetcher, ATCODER_PAGE)).text()),
+    codeforces: async () => parseCodeforces(JSON.parse(await get(fetcher, CODEFORCES_API))),
+    atcoder: async () => parseAtcoder(await get(fetcher, ATCODER_PAGE)),
   };
   let ingested = 0;
   const failed: { site: string; reason: string }[] = [];

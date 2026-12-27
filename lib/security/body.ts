@@ -106,7 +106,7 @@ export async function readJsonBounded<T = unknown>(
 
 /** Read the body as text with a hard byte ceiling, or null when there is none. */
 export async function readBodyBounded(
-  request: Request,
+  request: Pick<Request, "body">,
   maxBytes: number
 ): Promise<{ text: string } | { error: "too_large"; maxBytes: number } | null> {
   const body = request.body;
