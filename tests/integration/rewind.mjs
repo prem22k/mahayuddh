@@ -28,17 +28,31 @@ const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PU
 const serviceKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !anonKey || !serviceKey) throw new Error("missing supabase env");
 const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+// The routes read their keys from here.
+Object.assign(process.env, env);
 
 const { getMyRewind, getSquadRewind } = await import("@/lib/data/rewind.server");
 const { squadDayKeyFromMs } = await import("@/lib/squadDays");
+const { rewindYear } = await import("@/lib/rewindSeason");
+const { POST: lookUp } = await import("@/app/api/rewind/look/route");
 
 let leetcodeUp = true;
 const realFetch = globalThis.fetch;
 const now = Date.now();
+const tag = `rw${now}`;
 const today = squadDayKeyFromMs(now);
 const year = Number(today.slice(0, 4));
+/** Every name LeetCode was asked about. */
+const asked = [];
 globalThis.fetch = (input, init) => {
   if (!String(input).startsWith("https://leetcode.com/")) return realFetch(input, init);
+  asked.push(JSON.parse(init.body).variables.username);
+  if (asked.at(-1) === `${tag}nobody`) return Promise.resolve(Response.json({ data: { matchedUser: null } }));
+  if (asked.at(-1) === `${tag}hidden`) return Promise.resolve(Response.json({ data: { matchedUser: { userCalendar: null } } }));
+  if (asked.at(-1) === `${tag}public`) {
+    const march = Object.fromEntries([1, 2, 3].map((d) => [String(Date.UTC(rewindYear(), 2, d) / 1000), 4]));
+    return Promise.resolve(Response.json({ data: { matchedUser: { userCalendar: { submissionCalendar: JSON.stringify(march) } } } }));
+  }
   const day = String(Date.parse(`${today}T00:00:00Z`) / 1000);
   return Promise.resolve(
     leetcodeUp
@@ -47,7 +61,6 @@ globalThis.fetch = (input, init) => {
   );
 };
 
-const tag = `rw${now}`;
 const users = [];
 let squadId = null;
 let pass = 0;
@@ -128,7 +141,47 @@ try {
   r = await getMyRewind(year);
   check("someone with nothing", [r.present, r.squad, r.remark], [0, null, "A new notebook. The first page is blank and ready."]);
 
+  // The public year of a name someone types in: seen by them, kept nowhere, never shared.
+  const token = (await stranger.client.auth.getSession()).data.session.access_token;
+  const look = async (username, bearer = token) => {
+    const res = await lookUp(new Request("http://localhost/api/rewind/look", { method: "POST", headers: bearer ? { Authorization: `Bearer ${bearer}` } : {}, body: JSON.stringify({ username }) }));
+    return { status: res.status, ...(await res.json()) };
+  };
+  const theirs = async () => ({
+    profile: await must(db.from("profiles").select("*").eq("id", stranger.id).single()),
+    rows: await Promise.all(
+      ["problem_events", "feed_events", "user_problem_status", "external_solves", "site_solves", "analytics_events", "leetcode_verifications", "sync_rate_limits"].map(async (table) => {
+        const { count, error } = await db.from(table).select("*", { count: "exact", head: true }).eq("user_id", stranger.id);
+        if (error) throw new Error(`${table}: ${error.message}`);
+        return [table, count];
+      })
+    ),
+  });
+  const before = await theirs();
+  leetcodeUp = true;
+  const found = await look(` https://leetcode.com/u/${tag}Public/ `);
+  check("a typed name shows its public year", [found.status, found.data?.name, found.data?.present, found.data?.submissions, !!found.title?.title], [200, `${tag}public`, 3, 12, true]);
+  check("marked as not proven, with nothing to share it by", [found.data?.leetcode, Object.keys(found).sort()], ["unproven", ["data", "status", "title"]]);
+  check("nothing of it is written down", await theirs(), before);
+  as(stranger);
+  check("and the notebook is still empty", [(await getMyRewind(year)).present, (await getMyRewind(year)).leetcode], [0, "none"]);
+  const times = asked.length;
+  check("not a name", [(await look("two words")).status, (await look("../etc")).status, (await look(null)).status, (await look("a".repeat(51))).status, asked.length], [400, 400, 400, 400, times]);
+  check("no such account, a hidden year", [await look(`${tag}nobody`), await look(`${tag}hidden`)].map((r) => [r.status, r.error?.split(" ").slice(0, 3).join(" ")]), [[404, "No LeetCode account"], [404, "LeetCode shows no"]]);
+  await must(db.from("profiles").update({ leetcode_username: `${tag}public`, leetcode_verified_at: at }).eq("id", mate.id));
+  check("a name that belongs to someone here gets the same answer", await look(`${tag}public`), found);
+  leetcodeUp = false;
+  check("LeetCode down", (await look(`${tag}other`)).status, 503);
+  // Bad names cost nothing: public twice, nobody, hidden, other.
+  check("each look is counted, without the name", await must(db.from("year_looks").select("*").eq("user_id", stranger.id)), [{ user_id: stranger.id, day: new Date().toISOString().slice(0, 10), looks: 5 }]);
+  await must(db.from("year_looks").update({ looks: 15 }).eq("user_id", stranger.id));
+  const until = asked.length;
+  check("fifteen a day", [(await look(`${tag}public`)).status, asked.length], [429, until]);
+  check("and a limit for the whole site", await must(db.rpc("take_year_look", { p_user: mate.id, p_person: 15, p_site: 1 })), "site");
+  check("only the server counts", [!!(await stranger.client.rpc("take_year_look", { p_user: stranger.id, p_person: 99, p_site: 99 })).error, !!(await stranger.client.from("year_looks").select("*")).error], [true, true]);
+
   globalThis.__testSupabase = createClient(url, anonKey, { auth: { persistSession: false } });
+  check("signed out, no name is looked up", (await look(`${tag}public`, null)).status, 401);
   check("signed out", [await getMyRewind(year), await getSquadRewind(squadId, year)], [null, null]);
 } catch (e) {
   console.error("probe error:", e.message);
@@ -138,6 +191,7 @@ try {
   if (squadId) await db.from("squads").delete().eq("id", squadId);
   for (const id of users) {
     await db.from("problem_events").delete().eq("user_id", id);
+    await db.from("year_looks").delete().eq("user_id", id);
     await db.from("profiles").delete().eq("id", id);
     try { await db.auth.admin.deleteUser(id); } catch { /* already gone */ }
   }

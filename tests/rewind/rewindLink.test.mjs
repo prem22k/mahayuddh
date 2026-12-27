@@ -12,7 +12,9 @@ import { MARKS } from "../../components/cover/marks.ts";
 import { TRACK } from "../../components/cover/plate.ts";
 import { FACE } from "../../components/cover/scene.ts";
 import { emsOf } from "../../components/cover/widths.ts";
-import { readRewindLink, rewindToken } from "../../lib/rewindLink.ts";
+import { readRewindLink, rewindToken, yearToken } from "../../lib/rewindLink.ts";
+import { yearTitles } from "../../lib/yearTitle.ts";
+import { lc } from "./_years.mjs";
 
 beforeEach(() => {
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test key";
@@ -58,6 +60,14 @@ describe("there and back", () => {
 });
 
 describe("refused", () => {
+  it("a year nobody has proven is theirs", () => {
+    const days = ["03-01", "03-02", "07-15"];
+    const [proven, typed] = [lc(days), lc(days, 1, { leetcode: "unproven" })];
+    assert.deepEqual(typed.days, proven.days);
+    assert.ok(readRewindLink(yearToken(proven, yearTitles(proven)[0])));
+    assert.equal(yearToken(typed, yearTitles(typed)[0]), null);
+  });
+
   it("any one changed character", () => {
     const token = rewindToken(year());
     for (let i = 0; i < token.length; i++) {

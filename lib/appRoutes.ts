@@ -20,6 +20,7 @@ export const APP_PAGE_ROUTES = [
   "/challenges",
   "/companies",
   "/companies/[slug]",
+  "/contests",
   "/feed",
   "/home",
   "/leaderboard",

@@ -28,6 +28,7 @@ const SECTION_NAMES: Record<string, string> = {
   squad: "Squad",
   feed: "Feed",
   challenges: "Challenges",
+  contests: "Contests",
   leaderboard: "Leaderboard",
   notebook: "Notebook",
   vault: "Notebook",

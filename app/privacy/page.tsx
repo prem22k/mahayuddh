@@ -135,6 +135,7 @@ const sections: LegalSection[] = [
             <strong>Vercel</strong>: hosts the website, and runs the C++ and Java programs you write in lessons. Python and
             SQL run in your own browser.
           </li>
+          <li><strong>GitHub</strong>: keeps our nightly backup, which is locked with a password before it is sent there.</li>
           <li>
             <strong>PostHog</strong>: tells us when a page breaks. It gets the error, the page it happened on and your
             account ID, and does not record your clicks or your screen. It also draws our charts of how many people
@@ -148,7 +149,12 @@ const sections: LegalSection[] = [
             Sarathi&rsquo;s reply. With the free models we use, the model&rsquo;s provider may keep that text to improve
             its service. Do not put personal information in that text.
           </li>
-          <li><strong>LeetCode</strong>: we read public data for the LeetCode username you connect, and your history if you give us a session.</li>
+          <li>
+            <strong>LeetCode</strong>: we read public data for the LeetCode username you connect, and your history if you give us a session.
+            If you only type a name to see its year, we read that name&rsquo;s public calendar, show it to nobody but you, and don&rsquo;t
+            save the name with your account. A copy of LeetCode&rsquo;s answer may stay on our server for a while, so we don&rsquo;t ask twice.
+            We count how many names you look up in a day, not which ones.
+          </li>
           <li>
             <strong>Codeforces and AtCoder</strong>: if you connect an account, we look for your one-time code on its
             public profile, then read its public rating and accepted answers every few hours. AtCoder answers come
@@ -168,8 +174,9 @@ const sections: LegalSection[] = [
         We keep your data while your account exists. When you delete your account, we delete it and the personal
         data tied to it straight away, unless the law requires us to keep something. Copies that other
         members made of things you shared with them (for example a note they copied into their own notebook) stay
-        with them. The counts PostHog holds stay, and nothing in them leads back to you. Backups held by our providers
-        expire on their own schedule.
+        with them. The counts PostHog holds stay, and nothing in them leads back to you. Our nightly backup is
+        locked with a password, kept in a private place for 30 days, and includes your email address but never your
+        password. Backups held by our providers expire on their own schedule.
       </p>
     ),
   },

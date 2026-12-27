@@ -105,7 +105,7 @@ export function NotificationsPanel() {
     { id: "challenge", label: "New challenges", caption: "When a squadmate sends you a 1v1 challenge." },
     { id: "squad", label: "Squad goals and recaps", caption: "Goal progress and the weekly squad recap." },
     { id: "practice", label: "Practice reminders", caption: "When a question you missed is due for another try." },
-    { id: "contests", label: "Contest reminders", caption: "Upcoming LeetCode contests." },
+    { id: "contests", label: "Contest reminders", caption: "Upcoming coding contests." },
   ];
 
   const pushCaption =

@@ -134,6 +134,8 @@ export const ANALYTICS_EVENTS = [
   "signup_seen",
   "setup_finished",
   "rewind_opened",
+  // The way from the last page of the recap to the squad page. `proven` says which kind of year it was.
+  "rewind_to_squad",
   "leetcode_proven",
 ] as const;
 

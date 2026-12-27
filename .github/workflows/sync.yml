@@ -66,7 +66,7 @@ jobs:
           if [ -z "$APP_URL" ]; then echo "::error::APP_URL repo variable is not set"; exit 1; fi
           OFFSET=0
           for i in $(seq 1 60); do
-            RESP=$(curl -sS -f --max-time 90 -X POST "https://${APP_URL}/api/sync/sites?offset=${OFFSET}" \
+            RESP=$(curl -sS -f --retry 2 --retry-delay 10 --max-time 90 -X POST "https://${APP_URL}/api/sync/sites?offset=${OFFSET}" \
               -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "::error::Reading accounts from offset $OFFSET failed"; exit 1; }
             echo "$RESP"
             # A site being down is not our fault, and the next run tries again, so it only warns.
@@ -105,3 +105,21 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -d '{}' -f
+
+  contests:
+    name: Sync contest timetable
+    runs-on: ubuntu-latest
+    # After the accounts, whether or not that worked: Codeforces allows one call every two seconds.
+    needs: sites
+    if: ${{ !cancelled() && (github.event.schedule == '0 */3 * * *' || github.event_name == 'workflow_dispatch') }}
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Trigger contest sync
+        run: |
+          if [ -z "$APP_URL" ]; then echo "::error::APP_URL repo variable is not set"; exit 1; fi
+          RESP=$(curl -sS -f --retry 2 --retry-delay 10 --max-time 90 -X POST "https://${APP_URL}/api/sync/contests" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "::error::Contest sync failed"; exit 1; }
+          echo "$RESP"
+          # Only a warning, as above: that site's rounds stay as they were until it answers.
+          if [ "$(echo "$RESP" | jq -r '.failed | length')" != "0" ]; then echo "::warning::Some contest lists couldn't be read: $(echo "$RESP" | jq -c '.failed')"; fi

@@ -249,8 +249,11 @@ export function parseYearActivity(raw: unknown, year: number): Record<string, nu
   }
 }
 
-/** Submissions on each day of one year. Null when LeetCode didn't answer. */
-export async function fetchYearActivity(username: string, year: number): Promise<Record<string, number> | null> {
+/** One year of a public profile, by day. `days` is null when LeetCode shows none, or not in a form we know. */
+export async function lookUpYear(
+  username: string,
+  year: number
+): Promise<{ status: "ok"; days: Record<string, number> | null } | { status: "not_found" } | { status: "unreachable" }> {
   const query = `
     query userYearCalendar($username: String!, $year: Int) {
       matchedUser(username: $username) {
@@ -270,12 +273,21 @@ export async function fetchYearActivity(username: string, year: number): Promise
 
     if (!res.ok) throw new Error(`LeetCode year calendar HTTP ${res.status}`);
 
-    const data = await res.json();
-    return parseYearActivity(data?.data?.matchedUser?.userCalendar?.submissionCalendar, year);
+    const user = (await res.json())?.data?.matchedUser;
+    // Null is LeetCode's answer for a name it doesn't have. Nothing at all is no answer.
+    if (user === null) return { status: "not_found" };
+    if (!user) return { status: "unreachable" };
+    return { status: "ok", days: parseYearActivity(user.userCalendar?.submissionCalendar, year) };
   } catch (error) {
     console.error("Error fetching year calendar:", error);
-    return null;
+    return { status: "unreachable" };
   }
+}
+
+/** Submissions on each day of one year. Null when LeetCode didn't answer. */
+export async function fetchYearActivity(username: string, year: number): Promise<Record<string, number> | null> {
+  const found = await lookUpYear(username, year);
+  return found.status === "ok" ? found.days : null;
 }
 
 const OWNERSHIP_QUERY = `

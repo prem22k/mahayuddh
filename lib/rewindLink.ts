@@ -4,7 +4,9 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { MARKS } from "../components/cover/marks.ts";
-import type { CoverYear } from "../components/cover/year.ts";
+import { coverOf, type CoverYear } from "../components/cover/year.ts";
+import type { Rewind } from "./rewind.ts";
+import type { YearTitle } from "./yearTitle.ts";
 
 const VERSION = 1;
 const MAC = 12;
@@ -26,6 +28,9 @@ export function rewindToken(y: CoverYear): string | null {
   const mac = macOf(body);
   return mac && Buffer.concat([mac, body]).toString("base64url");
 }
+
+/** The address of someone's year, or null for a year nobody has proven is theirs. */
+export const yearToken = (r: Rewind, title: YearTitle) => (r.leetcode === "unproven" ? null : rewindToken(coverOf(r, title)));
 
 /** What an address says, or null unless this server wrote it. */
 export function readRewindLink(token: string): CoverYear | null {
