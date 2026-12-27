@@ -2,24 +2,6 @@ import { createClient } from "@/lib/supabase/client";
 import { Profile } from "@/types/database";
 import { track } from "@/lib/analytics";
 
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
-
-// The column lists live in profileColumns.ts so server routes and /api/health
-// can import them without this browser module.
-export { PUBLIC_PROFILE_COLUMNS, OWN_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
-
-export async function getProfileByLeetcodeUsername(leetcodeUsername: string): Promise<Profile | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(PUBLIC_PROFILE_COLUMNS)
-    .eq("leetcode_username", leetcodeUsername)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return data as Profile;
-}
-
 /** What you said you practise for. Browsers can't read that column, so our server reads it for its owner. */
 export async function getMyObjective(): Promise<string | null> {
   const { data: { session } } = await createClient().auth.getSession();
@@ -61,11 +43,7 @@ export async function syncUserProfileStats(
 
     if (stats) {
       // Server already persisted stats (single writer, incl. last_synced_at).
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(PUBLIC_PROFILE_COLUMNS)
-        .eq("id", userId)
-        .maybeSingle();
+      const { data, error } = await supabase.rpc("my_profile").maybeSingle();
 
       if (!error && data) {
         track("sync_completed", { userId });

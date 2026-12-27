@@ -27,7 +27,7 @@ export interface MySquads {
  */
 const SQUAD_COLUMNS = "id,name,avatar_url,description,created_by,visibility,created_at";
 const SQUAD_MEMBER_COLUMNS =
-  "squad_id,user_id,role,joined_at,last_active_at,profile:user_id (id, username, leetcode_username, leetcode_verified_at, avatar_url, streak, total_easy, total_medium, total_hard, contest_rating)";
+  "squad_id,user_id,role,joined_at,last_active_at,profile:user_id (id, username, avatar_url, streak)";
 const SQUAD_GOAL_COLUMNS =
   "id,squad_id,title,target_count,pattern,deadline,status,created_by,created_at,starts_at,archived";
 
@@ -198,13 +198,8 @@ export async function completeSquadGoal(goalId: string, squadId: string): Promis
 }
 
 /** The caller's active squad id, or null when solo. */
-export async function getActiveSquadId(userId: string): Promise<string | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("active_squad_id")
-    .eq("id", userId)
-    .maybeSingle();
+export async function getActiveSquadId(): Promise<string | null> {
+  const { data, error } = await createClient().rpc("my_profile").maybeSingle();
   if (error) {
     throw new DataError("squads", "Couldn't load your squad. Retry.", { cause: error });
   }
@@ -223,15 +218,7 @@ export async function getActiveSquadMembers(): Promise<
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const { data: profile, error: pErr } = await supabase
-    .from("profiles")
-    .select("active_squad_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (pErr) {
-    throw new DataError("squads", "Couldn't load your squad. Retry.", { cause: pErr });
-  }
-  const squadId = (profile as { active_squad_id: string | null } | null)?.active_squad_id;
+  const squadId = await getActiveSquadId();
   if (!squadId) return [];
 
   const { data, error } = await supabase

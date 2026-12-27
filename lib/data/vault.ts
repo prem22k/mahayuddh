@@ -9,7 +9,7 @@ export async function getSharedResources(category?: ResourceCategory): Promise<S
     .from("shared_resources")
     .select(`
       *,
-      author_profile:author_id (id, username, leetcode_username, avatar_url)
+      author_profile:author_id (id, username, avatar_url)
     `)
     .order("created_at", { ascending: false });
 
@@ -60,7 +60,7 @@ export async function createSharedResource(params: {
     })
     .select(`
       *,
-      author_profile:author_id (id, username, leetcode_username, avatar_url)
+      author_profile:author_id (id, username, avatar_url)
     `)
     .maybeSingle();
 

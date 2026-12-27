@@ -218,11 +218,7 @@ async function mySquad(supabase: Client, userId: string, activeId: string | null
 export async function getMyRewind(year: number): Promise<Rewind | null> {
   const { supabase, user } = await signedIn();
   if (!user) return null;
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("username,created_at,leetcode_username,leetcode_verified_at,active_squad_id")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("my_profile").maybeSingle();
   if (error) throw new Error("Couldn't read your year. Try again.", { cause: error });
   const profile = data as {
     username: string;

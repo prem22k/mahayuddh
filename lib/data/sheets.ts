@@ -78,16 +78,13 @@ export async function getListWithProblems(slug: string): Promise<{
   list: CustomList | null;
   problems: ListProblem[];
 }> {
-  const supabase = createClient();
   const curated = CURATED_SHEETS.find((s) => s.slug === slug);
 
-  const { data: listData } = await supabase
-    .from("custom_lists")
-    .select(CUSTOM_LIST_COLUMNS)
-    .eq("slug", slug)
-    .maybeSingle();
+  // Someone else's list is readable only this way: by its link, one at a time.
+  const { data } = await createClient().rpc("list_by_link", { p_slug: slug });
+  const found = data as { list: CustomList; problems: ListProblem[] } | null;
 
-  let targetList: CustomList | null = (listData as CustomList) || null;
+  let targetList: CustomList | null = found?.list ?? null;
   if (!targetList && curated) {
     targetList = {
       id: `curated-${curated.slug}`,
@@ -105,18 +102,7 @@ export async function getListWithProblems(slug: string): Promise<{
     return { list: null, problems: [] };
   }
 
-  let problems: ListProblem[] = [];
-  if (listData?.id) {
-    const { data: problemsData } = await supabase
-      .from("list_problems")
-      .select(LIST_PROBLEM_COLUMNS)
-      .eq("list_id", listData.id)
-      .order("order_index", { ascending: true });
-
-    if (problemsData && problemsData.length > 0) {
-      problems = problemsData as ListProblem[];
-    }
-  }
+  let problems: ListProblem[] = found?.problems ?? [];
 
   // If database has fewer problems than the curated complete set, use complete curated set
   if (curated && problems.length < curated.problems.length) {
@@ -145,9 +131,10 @@ export async function createCustomList(
   questions: QuestionRow[]
 ): Promise<{ success: boolean; slug?: string; error?: string }> {
   const supabase = createClient();
-  // Cap the base at 75 chars: the 4-char suffix must fit the 80-char slug check.
-  const baseSlug = slugifyTitle(title, 75);
-  const slug = `${baseSlug || "custom-list"}-${Math.random().toString(36).substring(2, 6)}`;
+  // Whoever has the link can open the list, so its end must not be guessable.
+  // Cap the base at 63 chars: with the 16-char end it must fit the 80-char slug check.
+  const end = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const slug = `${slugifyTitle(title, 63) || "custom-list"}-${end}`;
 
   const { data: listData, error: listError } = await supabase
     .from("custom_lists")

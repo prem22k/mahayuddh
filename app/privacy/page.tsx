@@ -91,7 +91,8 @@ const sections: LegalSection[] = [
         <p>
           You need an account to open anything here except the front page and these documents. Once signed in, anyone can
           open your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
-          and a squad&rsquo;s frozen weekly recaps and season results. The small picture a link shows in a chat or a post
+          and a squad&rsquo;s frozen weekly recaps and season results. Anyone signed in who has the link to a question
+          list you made can open it. The small picture a link shows in a chat or a post
           can be seen by anyone who gets the link.
         </p>
         <p>

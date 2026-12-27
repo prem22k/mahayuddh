@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
-import { OWN_PROFILE_COLUMNS } from "@/lib/data/profiles";
 import { Profile } from "@/types/database";
 import { DataCacheProvider } from "@/lib/cache/query";
 import { rememberSignedInHere } from "@/lib/signedInHere";
@@ -57,12 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchProfile = useCallback(
     async (userId: string, currentUser?: User | null, currentSession?: Session | null) => {
       try {
-        // 1. Try fast read from profiles table
-        const { data, error } = await supabase
-          .from("profiles")
-          .select(OWN_PROFILE_COLUMNS)
-          .eq("id", userId)
-          .maybeSingle();
+        // 1. Try fast read of the caller's own profile
+        const { data, error } = await supabase.rpc("my_profile").maybeSingle();
 
         if (!error && data) {
           setProfile((prev) => sameProfile(prev, data as Profile));
