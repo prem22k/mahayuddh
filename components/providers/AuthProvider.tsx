@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Profile } from "@/types/database";
 import { DataCacheProvider } from "@/lib/cache/query";
 import { rememberSignedInHere } from "@/lib/signedInHere";
-import posthog from "posthog-js";
+import { usePostHog } from "@/components/providers/usePostHog";
 
 /** Same user, same object: consumers keyed on `user` must not re-run on a token refresh. */
 function sameUser(prev: User | null, next: User | null): User | null {
@@ -152,14 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [supabase, fetchProfile]);
 
-  // Tag error reports with the account ID only (no name or email), so a
-  // crash can be traced to the account that hit it. No-op without PostHog.
-  const userId = user?.id ?? null;
-  useEffect(() => {
-    if (!posthog.__loaded) return;
-    if (userId) posthog.identify(userId);
-    else posthog.reset();
-  }, [userId]);
+  usePostHog(user, profile?.username, loading);
 
   const signOut = async () => {
     profileOwner.current = null;
