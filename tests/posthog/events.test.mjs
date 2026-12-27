@@ -47,6 +47,12 @@ describe("copyToPostHog", () => {
     assert.equal(sent[0].body.batch[2].properties.source, "cover");
   });
 
+  it("says which of our own posts a visit came from", async () => {
+    await copyToPostHog([row("invite_opened", { via: "post:linkedin", artifact: "post:someone-9f1c" }, null)]);
+    assert.equal(sent[0].body.batch[0].properties.via, "post:linkedin");
+    assert.equal(sent[0].body.batch[0].properties.artifact, "post");
+  });
+
   it("gives every visit before sign-in a new number", async () => {
     await copyToPostHog([row("front_page_seen", { app: "Instagram" }, null), row("front_page_seen", {}, null)]);
     const [a, b] = sent[0].body.batch;

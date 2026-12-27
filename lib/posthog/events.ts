@@ -19,10 +19,11 @@ const DETAILS = new Set([
 
 function details(props: Record<string, unknown>): Record<string, unknown> {
   // "cover:2026" and "battle:<id>" name one shared thing; its kind is enough.
+  // "post:linkedin" names a place we posted in, which is what the chart is for.
   return Object.fromEntries(
     Object.entries(props)
       .filter(([k]) => DETAILS.has(k))
-      .map(([k, v]) => [k, typeof v === "string" ? v.split(":")[0] : v])
+      .map(([k, v]) => [k, typeof v === "string" && !/^post:[a-z]{1,20}$/.test(v) ? v.split(":")[0] : v])
   );
 }
 

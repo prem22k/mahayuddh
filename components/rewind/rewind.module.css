@@ -153,19 +153,19 @@
   font-size: 12px;
   color: var(--color-text-tertiary);
 }
-/* On a year nobody has proven is theirs. The button fills the printed head, so it is large enough on a small phone too. */
+/* On a year nobody has proven is theirs. The page is scaled, and the button is 44px tall at any scale. */
 .unproven {
   position: absolute;
   /* The words below reach up to the top of the page. */
   z-index: 1;
   left: 56px;
-  top: 8px;
+  top: calc(33px - 22px / var(--zoom));
   font-size: 14px;
-  line-height: 50px;
+  line-height: calc(44px / var(--zoom));
   color: var(--color-error);
 }
 .unproven button {
-  height: 50px;
+  height: calc(44px / var(--zoom));
   padding: 0 6px;
   font-weight: 600;
   color: var(--color-pattern);
