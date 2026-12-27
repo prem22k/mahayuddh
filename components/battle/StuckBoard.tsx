@@ -298,9 +298,8 @@ function RequestCard({
   const [acting, setActing] = useState(false);
   const [sending, setSending] = useState(false);
   const levels = allowedReplyLevels(request.level);
-  const anonymous = request.visibility === "anon";
-  const asker = anonymous ? "Someone" : `@${request.author?.username ?? "member"}`;
-  const askerName = anonymous ? "Someone in your squad" : (request.author?.username ?? "A squad mate");
+  const asker = `@${request.author?.username ?? "member"}`;
+  const askerName = request.author?.username ?? "A squad mate";
   const title = meta?.title ?? titleFromSlug(request.problem_slug);
   const pattern = patternTagOf(meta?.topics);
   const when = relativeDays(daysBetween(request.created_at));
@@ -348,15 +347,11 @@ function RequestCard({
   return (
     <article className="px-4 py-4 sm:px-8">
       <div className="flex items-start gap-3">
-        {anonymous ? (
-          <span title="Anonymous" aria-hidden className="h-8 w-8 shrink-0 rounded-full border border-dashed border-text-tertiary" />
-        ) : (
-          <Avatar name={askerName} src={request.author?.avatar_url} size="md" />
-        )}
+        <Avatar name={askerName} src={request.author?.avatar_url} size="md" />
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-semibold leading-6 text-text-primary [overflow-wrap:anywhere]">{title}</h3>
           <p className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere]">
-            {anonymous ? "Someone in your squad" : asker}, <span className="tnum">{when}</span>. Wants:{" "}
+            {asker}, <span className="tnum">{when}</span>. Wants:{" "}
             {LEVEL_LABEL[request.level].toLowerCase()}
             {request.status !== "open" && `. ${request.status === "resolved" ? "Solved" : request.status}`}
           </p>
@@ -535,8 +530,6 @@ function visibilityChip(v: StuckVisibility): string {
       return "Visible to squad";
     case "public":
       return "Public";
-    case "anon":
-      return "Anonymous";
   }
 }
 

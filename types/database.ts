@@ -203,7 +203,7 @@ export interface SquadMember {
 
 /** The I'm Stuck ladder (Step 18). Ordering matters: never answer above it. */
 export type StuckLevel = "nudge" | "pattern" | "direction" | "full";
-export type StuckVisibility = "squad" | "public" | "anon";
+export type StuckVisibility = "squad" | "public";
 export type StuckStatus = "open" | "helped" | "resolved";
 
 export interface StuckRequest {

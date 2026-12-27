@@ -158,8 +158,8 @@ export function StuckLadder({
 
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-text-primary">Who can see this</span>
-          <div role="group" aria-label="Who can see this" className="grid grid-cols-3 gap-1">
-            {(["squad", "public", "anon"] as StuckVisibility[]).map((v) => (
+          <div role="group" aria-label="Who can see this" className="grid grid-cols-2 gap-1">
+            {(["squad", "public"] as StuckVisibility[]).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -171,7 +171,7 @@ export function StuckLadder({
                   visibility === v ? "bg-primary-tint text-text-primary" : "text-text-secondary hover:bg-surface-raised hover:text-text-primary"
                 )}
               >
-                {v === "anon" ? "Anonymous" : v === "squad" ? "My squad" : "Public"}
+                {v === "squad" ? "My squad" : "Public"}
               </button>
             ))}
           </div>
