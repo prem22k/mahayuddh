@@ -50,8 +50,15 @@ const sections: LegalSection[] = [
             <strong>Usage events.</strong> Which features you use (for example &ldquo;battle started&rdquo; or
             &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. Before you sign in, we
             count things like the front page, an opened invite link or the sign-up page, and the app or site it was
-            opened from (for example Instagram), with nothing that says who you are. We do not use third-party
-            advertising or tracking scripts.
+            opened from (for example Instagram), with nothing that says who you are. We do not use advertising scripts.
+          </li>
+          <li>
+            <strong>Pages you open, and a recording of your visit.</strong> While you are signed in, PostHog keeps the
+            pages you open and a recording of how you move, tap and scroll, with your account ID, your username, your
+            browser and your rough location (your city, never your address). We watch recordings to see where people get stuck.
+            Everything you type is hidden in them: passwords, code, notes and messages. So is what people wrote, and
+            the names on your squad, feed, notebook and profile pages. The words of our own lessons, menus and buttons
+            show. You can turn this off in Settings, then Privacy.
           </li>
           <li>
             <strong>Technical.</strong> Your IP address is used in memory to limit how often requests can be made;
@@ -59,7 +66,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>On your device.</strong> A sign-in cookie, and browser storage for things like a running
-            battle&rsquo;s timer and battle notes, which stay on that device.
+            battle&rsquo;s timer and battle notes, which stay on that device. PostHog keeps a random
+            number there, so one person isn&rsquo;t counted twice. Signing out replaces it.
           </li>
         </ul>
       </>
@@ -73,7 +81,10 @@ const sections: LegalSection[] = [
         <li>To run Mahayuddh: sign you in, show your practice, squads, feed and leaderboards, and send you notifications.</li>
         <li>To show your work to the people you choose (see the next section).</li>
         <li>To keep it safe: rate limits, reports, blocking and removing abuse.</li>
-        <li>To improve it: we look at usage events in aggregate to see which features help people practise.</li>
+        <li>
+          To improve it: we look at usage events together to see which features help people practise, and at pages
+          opened and recordings, one visit at a time, to find what confuses people.
+        </li>
       </ul>
     ),
   },
@@ -136,10 +147,11 @@ const sections: LegalSection[] = [
           </li>
           <li><strong>GitHub</strong>: keeps our nightly backup, which is locked with a password before it is sent there.</li>
           <li>
-            <strong>PostHog</strong>: tells us when a page breaks. It gets the error, the page it happened on and your
-            account ID, and does not record your clicks or your screen. It also draws our charts of how many people
-            get from the front page to their first lesson: our server sends it the visits counted before sign-in and,
-            from 3 January 2027, a copy of the usage events, with a code in place of your account.
+            <strong>PostHog</strong>: tells us when a page breaks, counts the pages people open and keeps the
+            recordings described above, on its servers in the EU. An error comes with the page it happened on and your
+            account ID. It also draws our charts of how many people get from the front page to their first lesson: our
+            server sends it the visits counted before sign-in and, from 3 January 2027, a copy of the usage events,
+            with a code in place of your account.
           </li>
           <li>
             <strong>Sarathi, the AI practice guide.</strong> When you ask Sarathi for help (stuck hints, explain-back,
@@ -173,7 +185,8 @@ const sections: LegalSection[] = [
         We keep your data while your account exists. When you delete your account, we delete it and the personal
         data tied to it straight away, unless the law requires us to keep something. Copies that other
         members made of things you shared with them (for example a note they copied into their own notebook) stay
-        with them. The counts PostHog holds stay, and nothing in them leads back to you. Our nightly backup is
+        with them. The counts PostHog holds stay, and nothing in them leads back to you. PostHog keeps
+        recordings for 30 days, and the list of pages you opened until you ask us to delete it: email {mail}. Our nightly backup is
         locked with a password, kept in a private place for 30 days, and includes your email address but never your
         password. Backups held by our providers expire on their own schedule.
       </p>
@@ -236,6 +249,11 @@ const sections: LegalSection[] = [
           <li>The leaderboard shows other members your points and your ratings, from the sites you connected.</li>
           <li>People need an account to open your profile or anything you published.</li>
           <li>From 3 January 2027, PostHog gets a copy of the usage events, with a code in place of your account.</li>
+          <li>
+            PostHog counts the pages you open and records your visits, with what you type and what people write
+            hidden. If you joined before 27 December 2026, 1 pm IST, this starts for you on 3 January 2027. You can turn it off
+            in Settings, then Privacy.
+          </li>
         </ul>
       </>
     ),

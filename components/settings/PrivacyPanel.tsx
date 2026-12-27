@@ -9,10 +9,13 @@ import { SettingsRow, SettingsSection, SettingsSwitch } from "@/components/setti
 import { useCachedQuery } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { getHiddenParts, showPart } from "@/lib/data/profile";
+import { NOT_RECORDED, parseFlag } from "@/lib/posthog/browser";
+import { useStoredState } from "@/hooks/useStoredState";
 import type { ProfilePart } from "@/lib/profileRecord";
 
 export function PrivacyPanel() {
   const [approachVis, setApproachVis] = useState<"private" | "squad" | "public">("squad");
+  const [notRecorded, setNotRecorded] = useStoredState<boolean>(NOT_RECORDED, false, parseFlag);
 
   useEffect(() => {
     try {
@@ -52,6 +55,13 @@ export function PrivacyPanel() {
         </SettingsRow>
         <SettingsRow label="Notes" caption="Notes stay private. Share one at a time from your Notebook.">
           <span className="text-[15px] text-text-primary">Private</span>
+        </SettingsRow>
+        <SettingsRow
+          label="Record my visits"
+          caption="Shows us where people get stuck. What you type, and what people write, is hidden. Saved on this device."
+          inline
+        >
+          <SettingsSwitch on={!notRecorded} onToggle={() => setNotRecorded(!notRecorded)} label="Record my visits" />
         </SettingsRow>
       </SettingsSection>
     </div>
