@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
 import { Ballpoint } from "./ink";
 import { BEAT } from "./sound";
@@ -83,18 +84,6 @@ function measure(vw: number, vh: number): View {
     penSize,
   };
 }
-
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-export const useReducedMotion = () =>
-  useSyncExternalStore(
-    (f) => {
-      const q = window.matchMedia(reducedQuery);
-      q.addEventListener("change", f);
-      return () => q.removeEventListener("change", f);
-    },
-    () => window.matchMedia(reducedQuery).matches,
-    () => false
-  );
 
 type Phase = "wait" | "go" | "done";
 
@@ -184,7 +173,8 @@ export function Book({ spreads, cover, at, sync, seen }: Props) {
   if (!view) return <div className={s.stage} />;
 
   const n = spreads.length;
-  const pen = at === 0 ? "cover" : at === n ? "page" : "away";
+  // It lies on a last page that waits for you, never on one that is full of writing.
+  const pen = at === 0 ? "cover" : at === n && !spreads[n - 1].beats ? "page" : "away";
   const around = [at - 2, at - 1, at, at + 1].filter((i) => i >= 0 && i <= n);
   const share = n ? at / n : 0;
 
@@ -236,22 +226,27 @@ export function Book({ spreads, cover, at, sync, seen }: Props) {
   );
 }
 
-/** Tap, swipe or arrow keys. Left third goes back. */
-export function useTurning(at: number, last: number, turn: (to: number) => void) {
+/**
+ * Tap, swipe or arrow keys. Left third goes back. While a page is still being
+ * drawn, a tap forward only finishes it: `finish` says whether there was
+ * anything to finish. A swipe takes hold of the page itself, so it always turns.
+ */
+export function useTurning(at: number, last: number, turn: (to: number) => void, finish: () => boolean) {
   const go = useCallback((by: number) => turn(Math.max(1, Math.min(last, at + by))), [at, last, turn]);
+  const press = useCallback((by: number) => void ((by > 0 && finish()) || go(by)), [finish, go]);
   useEffect(() => {
     if (!at) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const onButton = (e.target as HTMLElement).closest?.("a, button");
-      if (e.key === "ArrowRight" || (e.key === " " && !onButton)) go(1);
-      else if (e.key === "ArrowLeft") go(-1);
+      if (e.key === "ArrowRight" || (e.key === " " && !onButton)) press(1);
+      else if (e.key === "ArrowLeft") press(-1);
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [at, go]);
+  }, [at, press]);
 
   const from = useRef<{ x: number; y: number } | null>(null);
   return {
@@ -264,7 +259,7 @@ export function useTurning(at: number, last: number, turn: (to: number) => void)
       if (!start || !at || (e.target as HTMLElement).closest("a, button")) return;
       const dx = e.clientX - start.x;
       if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-      else if (Math.abs(dx) < 10 && Math.abs(e.clientY - start.y) < 10) go(e.clientX < window.innerWidth * 0.33 ? -1 : 1);
+      else if (Math.abs(dx) < 10 && Math.abs(e.clientY - start.y) < 10) press(e.clientX < window.innerWidth * 0.33 ? -1 : 1);
     },
   };
 }

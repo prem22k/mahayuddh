@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   getServiceClient,
   extractBearerToken,
   resolveUser,
 } from "@/lib/supabase/service";
 import { ANALYTICS_EVENTS } from "@/lib/analyticsEvents";
+import { copyToPostHog, type UsageEvent } from "@/lib/posthog/events";
 import { rateLimit, rateLimitKey, RATE_RULES, clientIp } from "@/lib/security/rateLimit";
 import { readJsonBounded } from "@/lib/security/body";
 
@@ -13,6 +14,8 @@ import { readJsonBounded } from "@/lib/security/body";
 const ALLOWED = new Set<string>(ANALYTICS_EVENTS);
 
 const MAX_BATCH = 100;
+/** A visitor has only seen a page or two, and nobody vouches for what they send. */
+const MAX_BATCH_VISITOR = 20;
 const MAX_PROPS_BYTES = 1024;
 
 function sanitizeProps(raw: unknown): Record<string, unknown> {
@@ -73,14 +76,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ accepted: 0 });
   }
 
-  const rows: Array<{
-    user_id: string | null;
-    event: string;
-    props: Record<string, unknown>;
-    occurred_at: string;
-  }> = [];
+  const rows: UsageEvent[] = [];
 
-  for (const raw of events.slice(0, MAX_BATCH)) {
+  for (const raw of events.slice(0, userId ? MAX_BATCH : MAX_BATCH_VISITOR)) {
     if (!raw || typeof raw !== "object") continue;
     const candidate = raw as { event?: unknown; props?: unknown; at?: unknown };
     if (typeof candidate.event !== "string" || !ALLOWED.has(candidate.event)) continue;
@@ -104,6 +102,7 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: "Couldn't record events" }, { status: 500 });
   }
+  after(() => copyToPostHog(rows));
   return NextResponse.json({ accepted: rows.length });
 }
 

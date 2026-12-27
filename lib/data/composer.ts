@@ -150,32 +150,11 @@ export async function getMyVaultResources(limit = 20): Promise<PickableTeaching[
   }));
 }
 
-/** Problems you have solved, for the Ask-help and Challenge pickers. */
-export async function getMySolvedProblems(limit = 25): Promise<{ slug: string; title: string }[]> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return [];
-
-  const { data } = await supabase
-    .from("user_problem_status")
-    .select("problem_slug,status")
-    .eq("user_id", user.id)
-    .eq("status", "solved")
-    .limit(limit);
-  const slugs = ((data ?? []) as { problem_slug: string }[]).map((r) => r.problem_slug);
-  if (slugs.length === 0) return [];
-
-  const { data: catalog } = await supabase
-    .from("problems")
-    .select("title_slug,title")
-    .in("title_slug", slugs);
-  return ((catalog ?? []) as { title_slug: string; title: string }[]).map((p) => ({
-    slug: p.title_slug,
-    title: p.title,
-  }));
-}
+/** Why a post was refused, in plain words. 54000 is the daily limit. */
+const shareError = (error: { code?: string }) =>
+  error.code === "54000"
+    ? "You've reached today's limit for posts. Post again tomorrow."
+    : "Couldn't share that. Check your connection and try again.";
 
 /**
  * Caption for a feed event: trimmed, capped at 280, omitted when empty.
@@ -200,6 +179,7 @@ export function captionMetadata(
  */
 export async function shareSolvedBattle(
   battle: PickableBattle,
+  squadId: string | null,
   caption?: string | null
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = createClient();
@@ -212,7 +192,7 @@ export async function shareSolvedBattle(
   // trusted from the picker, because the id arrives from the client.
   const { data: row } = await supabase
     .from("battles")
-    .select("id,user_id,outcome,squad_id,problem_slug,ended_at")
+    .select("id,user_id,outcome,problem_slug,ended_at")
     .eq("id", battle.id)
     .maybeSingle();
   if (!row || row.user_id !== user.id || row.outcome !== "solved") {
@@ -223,7 +203,7 @@ export async function shareSolvedBattle(
     user_id: user.id,
     event_type: "solve",
     problem_slug: row.problem_slug,
-    squad_id: row.squad_id,
+    squad_id: squadId,
     object_type: "battle",
     object_id: row.id,
     metadata: captionMetadata(
@@ -231,7 +211,7 @@ export async function shareSolvedBattle(
       caption
     ),
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: shareError(error) };
 
   // The dock already posted this solve when the battle ended (a bare 'solve'
   // row, no object). The share, with its caption, replaces that row instead
@@ -272,7 +252,7 @@ export async function shareTeaching(
     .maybeSingle();
   if (!row) return { ok: false, error: "That one is gone." };
   if (row.visibility !== "public") {
-    return { ok: false, error: "Make it public first — sharing a private one would publish it." };
+    return { ok: false, error: "Make it public first. Sharing a private one would publish it." };
   }
 
   const { error } = await supabase.from("feed_events").insert({
@@ -284,7 +264,7 @@ export async function shareTeaching(
     object_id: item.id,
     metadata: captionMetadata({ source: "composer" }, caption),
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: shareError(error) };
   return { ok: true };
 }
 
@@ -316,7 +296,7 @@ export async function shareVaultResource(
     object_id: row.id,
     metadata: captionMetadata({ source: "composer" }, caption),
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: shareError(error) };
   return { ok: true };
 }
 

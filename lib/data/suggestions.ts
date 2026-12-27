@@ -129,7 +129,7 @@ export async function getChallengeChain(leafId: string): Promise<Suggestion[]> {
 
 export type CreateSuggestionResult =
   | { ok: true; suggestion: Suggestion }
-  | { ok: false; reason: "duplicate" | "invalid" | "error" };
+  | { ok: false; reason: "duplicate" | "invalid" | "limit" | "error" };
 
 export async function createSuggestion(params: {
   fromUser: string;
@@ -187,6 +187,7 @@ export async function createSuggestion(params: {
   if (error) {
     // Partial unique index suggestions_pending_unique → friendly duplicate UX.
     if (error.code === "23505") return { ok: false, reason: "duplicate" };
+    if (error.code === "54000") return { ok: false, reason: "limit" };
     return { ok: false, reason: "error" };
   }
   if (!data) return { ok: false, reason: "error" };

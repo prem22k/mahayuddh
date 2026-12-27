@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, CornerDownLeft, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, CornerDownLeft, Search, X } from "lucide-react";
 import { getAllProblems } from "@/lib/data/sheets";
 import { getCatalogBySlugs, searchCatalogProblems } from "@/lib/data/problems";
 import { listPrimers, primerReadMinutes } from "@/lib/data/primers";
@@ -14,7 +14,6 @@ import { ModalShell } from "@/components/ui/ModalShell";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled } from "@/components/ui/Paper";
 import { ListProblem, Primer, Problem } from "@/types/database";
-import { useSolving } from "@/components/providers/SolvingProvider";
 import { useCachedQuery } from "@/lib/cache/query";
 import { cn } from "@/lib/utils";
 
@@ -60,15 +59,19 @@ interface PaletteAction {
 
 /** Plain navigation: every target is a real route, nothing is promised. */
 const ACTIONS: PaletteAction[] = [
-  { label: "Open the Arena", hint: "Today's question", href: "/home", keywords: "arena home today battle daily" },
+  { label: "Home", hint: "Today's question", href: "/home", keywords: "arena home today battle daily" },
+  { label: "Learn", hint: "Lessons, from the first line of code", href: "/learn", keywords: "learn lessons courses primers basics" },
   { label: "Practice", hint: "Sheets and patterns", href: "/practice", keywords: "practice sheets problems questions" },
-  { label: "Your squad", hint: "Goals, streak, wall", href: "/squad", keywords: "squad team invite join" },
+  { label: "Squad", hint: "Goals, streak, wall", href: "/squad", keywords: "squad team invite join" },
+  { label: "Feed", hint: "What your squad solved", href: "/feed", keywords: "feed posts discussions squad" },
   { label: "Challenges", hint: "Send or answer a 1v1", href: "/challenges", keywords: "challenge 1v1 duel send" },
-  { label: "Leaderboard", hint: "Squad and global", href: "/leaderboard", keywords: "leaderboard rank" },
+  { label: "Leaderboard", hint: "Points this week", href: "/leaderboard", keywords: "leaderboard rank" },
   { label: "Notebook", hint: "Your notes", href: "/notebook", keywords: "notebook notes vault" },
   { label: "SQL practice", hint: "152 questions with hints", href: "/practice/sql", keywords: "sql database queries practice hackerrank" },
-  { label: "Company tests", hint: "What each hiring test looks like", href: "/companies", keywords: "company companies placement hiring test tcs infosys wipro cognizant accenture capgemini deloitte zoho amazon microsoft flipkart" },
-  { label: "Settings", hint: "Profile, LeetCode, notifications", href: "/profile", keywords: "settings profile account leetcode notifications" },
+  { label: "Companies", hint: "What each hiring test looks like", href: "/companies", keywords: "company companies placement hiring test tcs infosys wipro cognizant accenture capgemini deloitte zoho amazon microsoft flipkart" },
+  { label: "Rewind", hint: "Your year in a notebook", href: "/rewind", keywords: "rewind year recap" },
+  { label: "Your profile", hint: "Your year, solves, ratings", href: "/profile", keywords: "profile stats" },
+  { label: "Settings", hint: "LeetCode, notifications, privacy", href: "/settings", keywords: "settings profile account leetcode notifications privacy" },
 ];
 
 const GROUP_LABEL: Record<GroupId, string> = {
@@ -103,7 +106,6 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
-  const { startSolving } = useSolving();
 
   const allProblemsQuery = useCachedQuery(
     isOpen ? ["all-problems"] : null,
@@ -309,20 +311,13 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   if (!isOpen) return null;
 
-  const handleSelectProblem = (p: ProblemHit) => {
-    startSolving({
-      id: p.order_index,
-      title: p.title,
-      slug: p.title_slug,
-      difficulty: p.difficulty,
-      category: p.category,
-    });
-    onClose();
-  };
-
   const go = (href: string) => {
     router.push(href);
     onClose();
+  };
+
+  const handleSelectProblem = (p: ProblemHit) => {
+    go(`/practice/${encodeURIComponent(p.title_slug.toLowerCase())}`);
   };
 
   const activate = (item: Item) => {
@@ -424,7 +419,14 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           autoComplete="off"
           spellCheck={false}
         />
-        <kbd className="kbd shrink-0">esc</kbd>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="-mr-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-surface-raised hover:text-text-primary"
+        >
+          <X className="h-5 w-5" strokeWidth={1.5} />
+        </button>
       </div>
 
       {q && (
@@ -593,7 +595,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-3 border-t border-hairline-strong bg-surface-raised px-4 py-3 text-[13px] text-text-tertiary md:gap-4">
+      <div className="hidden items-center gap-4 border-t border-hairline-strong bg-surface-raised px-4 py-3 text-[13px] text-text-tertiary md:flex">
         <span className="flex items-center gap-1.5">
           <kbd className="kbd" aria-hidden>
             <ArrowUp className="h-3 w-3" strokeWidth={1.5} />
@@ -601,26 +603,17 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           <kbd className="kbd" aria-hidden>
             <ArrowDown className="h-3 w-3" strokeWidth={1.5} />
           </kbd>
-          <span>
-            <span className="md:hidden">move</span>
-            <span className="hidden md:inline">to move</span>
-          </span>
+          <span>to move</span>
         </span>
         <span className="flex items-center gap-1.5">
           <kbd className="kbd" aria-hidden>
             <CornerDownLeft className="h-3 w-3" strokeWidth={1.5} />
           </kbd>
-          <span>
-            <span className="md:hidden">open</span>
-            <span className="hidden md:inline">to open</span>
-          </span>
+          <span>to open</span>
         </span>
         <span className="flex items-center gap-1.5">
           <kbd className="kbd">esc</kbd>
-          <span>
-            <span className="md:hidden">close</span>
-            <span className="hidden md:inline">to close</span>
-          </span>
+          <span>to close</span>
         </span>
       </div>
     </ModalShell>

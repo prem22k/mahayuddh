@@ -9,9 +9,9 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
-import { parseProblemStatusEvent, applyStatusChange, hasLeetcodeSolve } from "../lib/problemStatusEvent.ts";
+import { parseProblemStatusEvent, applyStatusChange, countTries, hasLeetcodeSolve } from "../lib/problemStatusEvent.ts";
 import { toStatusMap, countByStatus, matchesCategory, categoryProgress } from "../lib/statusMap.ts";
 import { safeNext } from "../lib/safeNext.ts";
 import {
@@ -44,6 +44,7 @@ import { generateVerifyCode, normalizeLeetCodeHandle, profileHasCode, VERIFY_COD
 import {
   buildRecap,
   weekOf,
+  weekLabel,
   biggestImprovement,
   inWindow,
   recapShareText,
@@ -51,10 +52,10 @@ import {
   recapRecency,
   countWeekFeedRows,
 } from "../lib/recap.ts";
-import { verifiedMetricUnit, metricUnit, rankingBasis, isWindowed } from "../lib/leaderboardLabels.ts";
+import { aboutYou, countsLine } from "../lib/pointsWords.ts";
 import { RITUALS } from "../lib/rituals.ts";
 import { buildJourney, journeyWindow, median } from "../lib/journey.ts";
-import { withVia, viaSlug, artifactPath, shareTargets } from "../lib/share.ts";
+import { withVia, viaSlug, artifactPath, shareTargets, snapchatTarget } from "../lib/share.ts";
 // Imported from policy.ts, not gate.ts: gate.ts reaches the database through
 // "@/" aliases, which the plain node test runner cannot resolve. All the logic
 // worth unit testing therefore lives in the alias-free policy module.
@@ -118,7 +119,9 @@ import {
   FEED_SCOPES,
   SCOPE_PURPOSE,
   solveEvidence,
+  postReach,
 } from "../lib/feedPolicy.ts";
+import { inviteCodeIn } from "../lib/inviteCode.ts";
 import {
   rememberSource,
   consumeSource,
@@ -330,6 +333,9 @@ describe("safeNext (?next= open-redirect guard)", () => {
       "/%09/evil.com",
       "/\n/evil.com",
       "/x\\..\\evil.com",
+      "/.//evil.com",
+      "/x/..//evil.com",
+      "/%2e//evil.com",
       "javascript:alert(1)",
       "",
       null,
@@ -640,6 +646,13 @@ describe("analytics funnel vocabulary (Bible §57)", () => {
       "revisit_done",
       "invite_opened",
       "signup_from_challenge",
+      "front_page_seen",
+      "book_named",
+      "first_line_run",
+      "signup_seen",
+      "setup_finished",
+      "rewind_opened",
+      "leetcode_proven",
     ]) {
       assert.ok(ANALYTICS_EVENTS.includes(e), `missing analytics event: ${e}`);
     }
@@ -749,7 +762,7 @@ describe("buildBattleCard (full — owner and squad)", () => {
         { id: "s1", from_user: "me", to_user: "other", problem_slug: "two-sum", problem_title: "Two Sum", difficulty: "Easy", note: null, message: null, status: "pending", sender_time_sec: null, beat_time: false, deadline_at: null, parent_id: null, spoiler: false, accepted_at: null, reminded_at: null, created_at: at("2026-10-01T11:00:00Z"), completed_at: null },
         { id: "s2", from_user: "other", to_user: "me", problem_slug: "two-sum", problem_title: "Two Sum", difficulty: "Easy", note: null, message: null, status: "completed", sender_time_sec: null, beat_time: false, deadline_at: null, parent_id: null, spoiler: false, accepted_at: null, reminded_at: null, created_at: at("2026-10-01T11:30:00Z"), completed_at: at("2026-10-02T09:00:00Z") },
       ],
-    });
+    }, "owner");
 
     assert.equal(card.stats.attempts, 1);
     assert.equal(card.stats.revisits, 1);
@@ -761,6 +774,20 @@ describe("buildBattleCard (full — owner and squad)", () => {
     assert.equal(card.ownerUsername, "prem");
     assert.equal(card.squadName, "College DSA crew");
     assert.ok(card.approachExcerpt?.includes("hash map"));
+  });
+
+  it("shows a squad mate the approach only when it was shared with that squad", () => {
+    const seen = (visibility, squad_id) =>
+      buildBattleCard({
+        ...baseInput,
+        battle: battle({ squad_id: "s1" }),
+        approaches: [{ id: "a1", user_id: "me", problem_slug: "two-sum", core_idea: "MY NOTE", visibility, squad_id }],
+      }, "squad").approachExcerpt;
+    assert.equal(seen("private", null), null);
+    assert.equal(seen("private", "s1"), null);
+    assert.equal(seen("squad", "s2"), null);
+    assert.equal(seen("squad", "s1"), "MY NOTE");
+    assert.equal(seen("public", null), "MY NOTE");
   });
 
   it("never exposes the scratchpad", () => {
@@ -1438,7 +1465,7 @@ describe("recapShareText", () => {
       ],
     });
     const text = recapShareText({ squadName: "Crew", body, url: "https://x.test/r" });
-    assert.match(text, /Crew — week of 2026-10-05/);
+    assert.match(text, /Crew: week of 2026-10-05/);
     assert.match(text, /1 solves/);
     assert.match(text, /https:\/\/x\.test\/r/);
   });
@@ -1685,6 +1712,13 @@ describe("shareTargets", () => {
     assert.ok(whats.href.includes("a%20%26%20b"));
   });
 
+  it("offers each app's own web link, and Snapchat apart", () => {
+    const targets = shareTargets("https://x.dev", "t");
+    assert.deepEqual(targets.map((t) => t.id), ["whatsapp", "x", "threads", "linkedin", "telegram"]);
+    assert.equal(targets[2].href, "https://www.threads.com/intent/post?text=t&url=https%3A%2F%2Fx.dev");
+    assert.equal(snapchatTarget("https://x.dev/r/00a?via=rewind:2026").href, "https://www.snapchat.com/share?link=https%3A%2F%2Fx.dev%2Fr%2F00a%3Fvia%3Drewind%3A2026");
+  });
+
   it("omits Discord, which has no public share intent", () => {
     assert.equal(shareTargets("https://x.dev", "t").some((t) => t.id === "discord"), false);
   });
@@ -1865,6 +1899,32 @@ describe("globalPostBlockedBy", () => {
     assert.equal(globalPostBlockedBy(0), true);
     assert.equal(globalPostBlockedBy(2), true);
     assert.equal(globalPostBlockedBy(3), false);
+  });
+});
+
+describe("postReach", () => {
+  it("a solve is for everyone, the rest stay in the squad", () => {
+    assert.equal(postReach("solve", true), "everyone");
+    assert.equal(postReach("solve", false), "everyone");
+    for (const kind of ["teach", "challenge", "stuck", "resource"]) assert.equal(postReach(kind, true), "squad");
+  });
+
+  it("without a squad only a request for help reaches anyone", () => {
+    assert.equal(postReach("stuck", false), "everyone");
+    for (const kind of ["teach", "challenge", "resource"]) assert.equal(postReach(kind, false), null);
+  });
+});
+
+describe("inviteCodeIn", () => {
+  it("reads the code from a link, a whole message or the code alone", () => {
+    assert.equal(inviteCodeIn("abcd1234"), "ABCD1234");
+    assert.equal(inviteCodeIn("https://mahayuddh.app/squad/join/abcd1234?ref=xyz"), "ABCD1234");
+    assert.equal(inviteCodeIn("Join us: http://localhost:3000/squad/join/ABCD1234 tonight"), "ABCD1234");
+  });
+
+  it("leaves anything else as typed, in capitals", () => {
+    assert.equal(inviteCodeIn("ab"), "AB");
+    assert.equal(inviteCodeIn("https://mahayuddh.app/join/short"), "HTTPS://MAHAYUDDH.APP/JOIN/SHORT");
   });
 });
 
@@ -2842,43 +2902,38 @@ describe("getChallengeChain", () => {
   });
 });
 
-// ── Leaderboard: "verified" is only said when it is true ────────────────────
+// ── Leaderboard ─────────────────────────────────────────────────────────────
 
-describe("verifiedMetricUnit", () => {
-  it("all time: a proven handle says verified", () => {
-    assert.equal(verifiedMetricUnit("all", true).long, "verified solves");
+describe("weekLabel", () => {
+  it("names the Monday to Sunday week in India, and the one before it", () => {
+    const sunday = new Date("2026-12-27T18:00:00Z"); // 23:30 Sunday in India
+    assert.equal(weekLabel(sunday, "week"), "21 to 27 December");
+    assert.equal(weekLabel(sunday, "last_week"), "14 to 20 December");
   });
-  it("all time: an unverified handle is labelled plainly, not verified", () => {
-    const u = verifiedMetricUnit("all", false);
-    assert.equal(u.long, "solves on LeetCode");
-    assert.doesNotMatch(u.long, /verified/);
-  });
-  it("last 7 days counts server-vouched events, verified for anyone", () => {
-    assert.equal(verifiedMetricUnit("week", false).long, "verified this week");
-    assert.equal(verifiedMetricUnit("week", true).long, "verified this week");
+  it("turns over at Monday midnight in India and names both months and years", () => {
+    assert.equal(weekLabel(new Date("2026-12-27T19:00:00Z"), "week"), "28 December to 3 January");
   });
 });
 
-describe("leaderboard labels", () => {
-  it("the time window applies only to counted metrics", () => {
-    for (const m of ["verified", "solves", "improved", "pattern"]) assert.equal(isWindowed(m), true);
-    for (const m of ["streak", "hard", "rating"]) assert.equal(isWindowed(m), false);
+describe("points words", () => {
+  const you = (o) => aboutYou({ window: "week", thisWeek: 0, lastWeek: 0, unchecked: false, connected: true, ...o });
+  it("says both weeks, the chosen one first", () => {
+    assert.equal(you({ thisWeek: 1, lastWeek: 4 }).line, "You have 1 point this week.");
+    assert.equal(you({ thisWeek: 1, lastWeek: 4 }).note, "Last week you had 4.");
+    assert.equal(you({ thisWeek: 2 }).note, "Last week you had none.");
+    assert.equal(you({}).line, "No points yet this week.");
+    assert.equal(you({}).note, "One easy question gets you your first.");
+    assert.equal(you({ window: "last_week", lastWeek: 3 }).line, "You had 3 points last week.");
+    assert.equal(you({ window: "last_week" }).note, "So far this week you have none.");
   });
-  it("a windowed unit names its window", () => {
-    assert.equal(metricUnit("solves", "month", false).long, "solves in 30 days");
-    assert.equal(verifiedMetricUnit("month", false).long, "verified in 30 days");
+  it("asks for a check before a connection, and a connection before solving", () => {
+    assert.equal(you({ unchecked: true, connected: false }).action.href, "/settings#leetcode");
+    assert.equal(you({ connected: false }).action.href, "/settings?tab=practice");
+    assert.equal(you({}).action.href, "/practice");
   });
-  it("a point-in-time board says the window does not apply", () => {
-    for (const m of ["streak", "hard", "rating"]) assert.match(rankingBasis(m, "week"), /does not apply/);
-  });
-  it("one is singular", () => {
-    assert.equal(metricUnit("solves", "month", false, null, 1).long, "solve in 30 days");
-    assert.equal(metricUnit("verified", "all", true, null, 1).long, "verified solve");
-    assert.equal(metricUnit("improved", "all", false, null, 1).long, "problem got faster");
-    assert.equal(metricUnit("solves", "month", false, null, 2).long, "solves in 30 days");
-  });
-  it("By pattern without a pattern asks for one", () => {
-    assert.match(rankingBasis("pattern", "week", null), /Pick a pattern/);
+  it("lists counts hardest first and leaves out zeros", () => {
+    assert.equal(countsLine({ easy: 4, medium: 0, hard: 2 }), "2 hard, 4 easy");
+    assert.equal(countsLine({ easy: 0, medium: 0, hard: 0 }), "Nothing yet");
   });
 });
 
@@ -3028,6 +3083,21 @@ describe("hasLeetcodeSolve", () => {
   });
 });
 
+describe("countTries", () => {
+  it("counts a timed try once and leaves out what isn't a try", () => {
+    const events = [
+      { kind: "failed", battle_id: "b1" }, // the event of a timed try
+      { kind: "solved", battle_id: null }, // marked by hand
+      { kind: "revisited", battle_id: null },
+      { kind: "explained", battle_id: null },
+      { kind: "stuck", battle_id: null },
+      { kind: "challenge_completed", battle_id: null }, // comes with a solve of its own
+    ];
+    assert.equal(countTries(8, events), 10);
+    assert.equal(countTries(0, []), 0);
+  });
+});
+
 // ── Pattern mastery and the Practice roadmap ────────────────────────────────
 
 describe("masteryOf", async () => {
@@ -3127,5 +3197,65 @@ describe("brand mark", () => {
     const letter = read("../components/landing/Brand.tsx").match(/LETTER_PATH =\s*"([^"]+)"/)?.[1];
     assert.ok(letter);
     assert.ok(read("../public/icon.svg").includes(`d="${letter}"`));
+  });
+});
+
+describe("motion", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const pages = ["app", "components"].flatMap((dir) =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => [`${dir}/${f}`, read(`${dir}/${f}`)])
+  );
+
+  it("names only animations that exist", () => {
+    const css = read("app/globals.css");
+    const names = pages.flatMap(([, text]) => [...text.matchAll(/animate-\[([a-z-]+)/g)].map((m) => m[1]));
+    assert.ok(names.length >= 3);
+    for (const name of names) assert.ok(css.includes(`@keyframes ${name} `), name);
+  });
+
+  it("grows every menu out of a corner it names", () => {
+    const menus = pages.flatMap(([file, text]) => [...text.matchAll(/"[^"]*popover-panel[^"]*"/g)].map((m) => [file, m[0]]));
+    assert.ok(menus.length >= 5);
+    for (const [file, classes] of menus) assert.match(classes, /\borigin-/, file);
+  });
+
+  // The header is blurred, and "fixed" inside a blurred element covers that element only: a press on the page missed the sheet.
+  it("closes every menu by listening to the page, never with a see-through button over it", () => {
+    for (const [file, text] of pages) {
+      if (/"[^"]*popover-panel/.test(text)) assert.ok(/\b(useMenu|useCloseOutside)\(/.test(text), file);
+      assert.doesNotMatch(text, /<button[^>]*fixed inset-0/, file);
+    }
+  });
+
+  it("deletes when the red has filled the button, not before", () => {
+    const button = read("components/ui/HoldButton.tsx");
+    const ms = button.match(/HOLD_MS = (\d+)/)[1];
+    assert.ok(button.includes(`group-data-filling:duration-${ms} `));
+  });
+});
+
+describe("browser tab titles", () => {
+  const TEMPLATE = 'template: "%s | Mahayuddh"';
+  const app = new URL("../app/", import.meta.url);
+  const files = readdirSync(app, { recursive: true }).filter((f) => /(^|\/)(page|layout)\.tsx$/.test(f) && f !== "layout.tsx");
+  const read = (f) => readFileSync(new URL(f.split("/").map(encodeURIComponent).join("/"), app), "utf8");
+  const titled = (f) => /export (const metadata|(async )?function generateMetadata)\b/.test(read(f)) && /\btitle\b/.test(read(f));
+  const folder = (f) => f.slice(0, f.lastIndexOf("/") + 1);
+
+  it("never say the site's name twice: the root template adds it", () => {
+    for (const f of files) assert.doesNotMatch(read(f).replaceAll(TEMPLATE, ""), /\|\s*Mahayuddh/, f);
+  });
+
+  it("every page has its own, on the page or in the layout beside it", () => {
+    const redirects = ["page.tsx", "vault/page.tsx"];
+    for (const f of files.filter((f) => f.endsWith("page.tsx") && !redirects.includes(f)))
+      assert.ok(titled(f) || (files.includes(`${folder(f)}layout.tsx`) && titled(`${folder(f)}layout.tsx`)), f);
+  });
+
+  it("a layout with titled pages under it says the template again, or they lose the site's name", () => {
+    for (const f of files.filter((f) => f.endsWith("layout.tsx") && titled(f)))
+      if (files.some((g) => g.startsWith(folder(f)) && folder(g) !== folder(f) && titled(g))) assert.ok(read(f).includes(TEMPLATE), f);
   });
 });

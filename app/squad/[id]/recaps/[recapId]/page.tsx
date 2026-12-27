@@ -38,10 +38,10 @@ export async function generateMetadata({
   if (!found) return { robots: { index: false } };
   const body = found.recap.body_json;
   return {
-    title: `${found.squadName} — week of ${body.window.weekStart}`,
+    title: `${found.squadName}: week of ${body.window.weekStart}`,
     description: body.headline,
     openGraph: {
-      title: `${found.squadName} — week of ${body.window.weekStart}`,
+      title: `${found.squadName}: week of ${body.window.weekStart}`,
       description: body.headline,
     },
   };

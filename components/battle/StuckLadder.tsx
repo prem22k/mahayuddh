@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { taught } from "@/lib/hints";
 import { track } from "@/lib/analytics";
 import { createStuckRequest } from "@/lib/data/stuck";
 import { Button } from "@/components/ui/Button";
+import { useCloseOutside } from "@/hooks/useMenu";
 import {
   STUCK_LEVELS,
   LEVEL_LABEL,
@@ -72,11 +73,9 @@ export function StuckLadder({
 
   const help = taught(problemSlug);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  useCloseOutside(box, true, onClose);
+  useEffect(() => box.current?.focus(), []);
 
   const linkCls =
     "inline-flex min-h-[44px] items-center font-semibold text-pattern underline-offset-[3px] hover:underline md:min-h-[32px]";
@@ -85,7 +84,7 @@ export function StuckLadder({
     return (
       <div
         role="status"
-        className="fixed bottom-24 left-1/2 z-150 w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-hairline-strong bg-surface p-4 shadow-overlay"
+        className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-150 w-md md:bottom-24 max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 p-4"
       >
         <p className="text-[15px] font-semibold leading-6 text-text-primary">Asked for a {LEVEL_LABEL[level].toLowerCase()}</p>
         <p className="mt-0.5 text-sm leading-5 text-text-secondary">
@@ -97,9 +96,12 @@ export function StuckLadder({
 
   return (
     <div
+      ref={box}
+      id="stuck"
+      tabIndex={-1}
       role="dialog"
       aria-label={`Stuck on ${problemTitle}`}
-      className="fixed bottom-24 left-1/2 z-150 flex max-h-[calc(100dvh-8rem)] w-md max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col rounded-lg border border-hairline-strong bg-surface shadow-overlay"
+      className="popover-panel outline-none fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-150 flex max-h-[calc(100dvh-13rem)] w-md md:bottom-24 md:max-h-[calc(100dvh-8rem)] max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 flex-col"
     >
       <div className="flex shrink-0 items-start justify-between gap-3 p-4">
         <div className="min-w-0">
@@ -147,7 +149,7 @@ export function StuckLadder({
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold leading-6 text-text-primary">{LEVEL_LABEL[l]}</span>
                   <span className="block text-sm leading-5 text-text-secondary">{LEVEL_PROMISE[l]}</span>
-                  {selected && <span className="mt-1 block font-display text-sm leading-5 text-text-secondary">{LEVEL_EXAMPLE[l]}</span>}
+                  {selected && <span className="mt-1 block font-display text-sm leading-5 text-text-secondary">For example: {LEVEL_EXAMPLE[l]}</span>}
                 </span>
               </button>
             );

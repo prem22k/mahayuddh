@@ -89,7 +89,7 @@ export async function createStuckRequest(params: {
   /** For the feed row this writes: the problem's title and the asker's note. */
   problemTitle?: string | null;
   caption?: string | null;
-}): Promise<{ ok: true; request: StuckRequest } | { ok: false; error: string }> {
+}): Promise<{ ok: true; request: StuckRequest; inFeed: boolean } | { ok: false; error: string }> {
   const supabase = createClient();
   const visibility = params.visibility ?? "squad";
 
@@ -131,6 +131,7 @@ export async function createStuckRequest(params: {
 
   // Squad activity (§50). `anon` visibility does not mean anonymous author:
   // the feed row is the author's own, and readers never see the body.
+  let inFeed = false;
   if (visibility !== "anon") {
     const { logFeedEvent } = await import("@/lib/data/feed");
     const { getActiveSquadId } = await import("@/lib/data/squads");
@@ -140,7 +141,7 @@ export async function createStuckRequest(params: {
       // The only feed row for this ask; callers pass title and caption here
       // rather than logging a second one.
       const caption = (params.caption ?? "").trim().slice(0, 280);
-      logFeedEvent({
+      inFeed = await logFeedEvent({
         eventType: "stuck",
         squadId,
         problemSlug: params.problemSlug,
@@ -148,11 +149,11 @@ export async function createStuckRequest(params: {
         objectType: "stuck_request",
         objectId: request.id,
         metadata: caption ? { level: params.level, caption } : { level: params.level },
-      }).catch(() => {});
+      }).catch(() => false);
     }
   }
 
-  return { ok: true, request };
+  return { ok: true, request, inFeed };
 }
 
 /**
@@ -190,6 +191,11 @@ export async function replyToStuckRequest(params: {
         error: "That gives more help than they asked for. Answer at their level or lower.",
       };
     }
+    if (error.code === "54000") {
+      return { ok: false, error: "You've reached today's limit for answers. Answer again tomorrow." };
+    }
+    // 42501: a squad's request is answered by members of the squad.
+    if (error.code === "42501") return { ok: false, error: "You are no longer in this squad, so you can't answer here." };
     return { ok: false, error: "Couldn't post that reply. Try again." };
   }
 
@@ -223,6 +229,10 @@ export async function setStuckRequestStatus(
     query = query.eq("status", "open");
   }
   const { error } = await query;
+  // 42501: squad requests are written by members of the squad.
+  if (error?.code === "42501") {
+    throw new DataError("stuck", "You are no longer in this squad. Delete the request instead.", { retryable: false, cause: error });
+  }
   if (error) {
     throw new DataError("stuck", "Couldn't update that request. Try again.", { cause: error });
   }

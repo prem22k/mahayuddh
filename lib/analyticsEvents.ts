@@ -125,6 +125,16 @@ export const ANALYTICS_EVENTS = [
   // password, token, or any failure string that names the cause.
   "signin_failed",
   "password_reset_requested",
+  // The front door: how many people see the front page and the sign-up form,
+  // against how many finish it. The app or site it was opened from goes along.
+  "front_page_seen",
+  // On the front page: a name went on the book, and the first line of code ran.
+  "book_named",
+  "first_line_run",
+  "signup_seen",
+  "setup_finished",
+  "rewind_opened",
+  "leetcode_proven",
 ] as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];

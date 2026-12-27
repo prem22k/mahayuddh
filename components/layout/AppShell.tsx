@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { Sidebar } from "./Sidebar";
@@ -14,6 +14,7 @@ import { FirstRunTour } from "@/components/tour/FirstRunTour";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { isPublicSharePath } from "@/lib/publicPaths";
 import { isAppPage } from "@/lib/appRoutes";
+import { isDialogOpen, useDialog } from "@/hooks/useDialog";
 import { Spinner } from "@/components/ui/Spinner";
 
 /**
@@ -56,6 +57,25 @@ function BackupModeBanner() {
   );
 }
 
+function Drawer({ onClose }: { onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, onClose);
+  return (
+    <div className="fixed inset-0 z-200 flex md:hidden">
+      <div className="modal-scrim fixed inset-0" onClick={onClose} />
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation"
+        className="relative z-10 h-full w-[280px] max-w-[85vw] border-r border-hairline bg-surface shadow-overlay"
+      >
+        <MobileDrawer onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -67,7 +87,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsSearchOpen((open) => !open);
+        // Not on top of another dialog.
+        setIsSearchOpen((open) => !open && !isDialogOpen());
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -76,6 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsSearchOpen(false);
   }, [pathname]);
 
   // First-run setup comes before anything else. The page that was asked for
@@ -133,22 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile drawer S2 */}
-      {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-200 flex md:hidden">
-          <div
-            className="modal-scrim fixed inset-0"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation"
-            className="relative z-10 h-full w-[280px] max-w-[85vw] border-r border-hairline bg-surface shadow-overlay"
-          >
-            <MobileDrawer onClose={() => setIsMobileMenuOpen(false)} />
-          </div>
-        </div>
-      )}
+      {isMobileMenuOpen && <Drawer onClose={() => setIsMobileMenuOpen(false)} />}
 
       <div className="shell-content">
         <Header

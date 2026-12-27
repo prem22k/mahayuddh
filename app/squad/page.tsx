@@ -16,19 +16,21 @@ import { CreateSquadForm, JoinSquadForm, GoalForm } from "@/components/squad/Squ
 import { formatDayMonthYear, formatWeekRange } from "@/components/squad/dates";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
+import { CopyFailed } from "@/components/ui/CopyFailed";
 import { ErrorCard } from "@/components/ui/States";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SheetHeading, SwitchTabs, ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
 import {
   getMySquads,
   getSquadDetail,
-  getSquadSolveCounts,
   switchActiveSquad,
   leaveSquad,
   completeSquadGoal,
   setSquadVisibility,
 } from "@/lib/data/squads";
 import { getSquadChallengeRows } from "@/lib/data/challenges";
+import { getPointsBoard } from "@/lib/data/leaderboard";
+import { pointsWord } from "@/lib/pointsWords";
 import {
   getSquadStreak,
   getMemberWeekGrid,
@@ -49,13 +51,12 @@ import {
 } from "@/lib/data/goals";
 import { getRecaps } from "@/lib/data/recap";
 import { RITUALS } from "@/lib/rituals";
-import { Squad, SquadMember, SquadSeason, SquadVisibility } from "@/types/database";
+import { Squad, SquadGoal, SquadMember, SquadSeason, SquadVisibility } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
 const NO_SQUADS: Squad[] = [];
 const NO_MEMBERS: SquadMember[] = [];
 const NO_GOALS: GoalProgress[] = [];
-const NO_SOLVE_COUNTS: Record<string, number> = {};
 const NO_GRID: Record<string, boolean[]> = {};
 const NO_SEASONS: SquadSeason[] = [];
 
@@ -142,8 +143,9 @@ function SquadHub() {
       ? ["squad-stats", activeId, memberKey, season?.id ?? "none"]
       : null,
     async () => {
-      const [solveCounts, activeGoals, seasonMetrics, chainRows] = await Promise.all([
-        getSquadSolveCounts(memberIds),
+      const [points, activeGoals, seasonMetrics, chainRows] = await Promise.all([
+        // Member rows show proven points only; a tick by hand gives none.
+        getPointsBoard("squad", "week", activeId as string).catch(() => null),
         getActiveGoals(activeId as string).catch(() => []),
         season ? computeSeasonMetrics(season, memberIds).catch(() => null) : Promise.resolve(null),
         getSquadChallengeRows(activeId as string).catch(() => []),
@@ -153,10 +155,10 @@ function SquadHub() {
       );
       const goalProgress = progress.filter((p): p is GoalProgress => p !== null);
       const hotChain = longestActiveChain(chainRows);
-      return { solveCounts, goalProgress, seasonMetrics, hotChain };
+      return { points, goalProgress, seasonMetrics, hotChain };
     }
   );
-  const solveCounts = squadStatsQuery.data?.solveCounts ?? NO_SOLVE_COUNTS;
+  const points = squadStatsQuery.data?.points;
   const goalProgress = squadStatsQuery.data?.goalProgress ?? NO_GOALS;
   const seasonMetrics = squadStatsQuery.data?.seasonMetrics ?? null;
   const hotChain = squadStatsQuery.data?.hotChain ?? null;
@@ -171,17 +173,17 @@ function SquadHub() {
   // Inline, not actionError: a failed toggle should not replace the page.
   const [visibilityBusy, setVisibilityBusy] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  /** False after a copy the browser refused. */
+  const [copied, setCopied] = useState<boolean | null>(null);
 
   const inviteLink = (s: Squad | null) =>
     s?.invite_code && typeof window !== "undefined" ? `${window.location.origin}/squad/join/${s.invite_code}` : "";
 
   const handleCopyInvite = async () => {
     if (!activeSquad) return;
-    if (await copyText(inviteLink(activeSquad))) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    const ok = await copyText(inviteLink(activeSquad));
+    setCopied(ok);
+    if (ok) setTimeout(() => setCopied(null), 2000);
   };
 
   /** A squad was just created or joined: show it. */
@@ -241,7 +243,7 @@ function SquadHub() {
     setVisibilityError(null);
     try {
       await setSquadVisibility(activeSquad.id, next);
-      await invalidate("my-squads", "squad-detail", "squad-leaderboard");
+      await invalidate("my-squads", "squad-detail", "squad-points");
     } catch (err) {
       setVisibilityError(dataErrorMessage(err, "Couldn't change who sees the squad. Try again."));
     } finally {
@@ -269,7 +271,14 @@ function SquadHub() {
     void squadStatsQuery.refresh();
   };
 
-  const firstGoal = goalProgress[0] ?? null;
+  const [firstGoal, ...moreGoals] = goalProgress;
+  const goalHint = moreGoals.length
+    ? `${goalProgress.length} running`
+    : firstGoal
+      ? `${firstGoal.done} of ${firstGoal.target}`
+      : season
+        ? "Season running"
+        : "None yet";
   const todayLabel = weekDays[weekDays.length - 1]?.label ?? "";
   const passMembers: StreakPassMember[] = members.map((m) => ({
     id: m.user_id,
@@ -280,11 +289,10 @@ function SquadHub() {
   const solvedToday = members.filter((m) => weekGrid[m.user_id]?.[weekDays.length - 1]).length;
   const memberWord = members.length === 1 ? "member" : "members";
 
-  const completeGoal = async () => {
-    if (!firstGoal) return;
-    if (!window.confirm(`Mark "${firstGoal.goal.title}" complete for the whole squad?`)) return;
+  const completeGoal = async (goal: SquadGoal) => {
+    if (!window.confirm(`Mark "${goal.title}" complete for the whole squad?`)) return;
     try {
-      await completeSquadGoal(firstGoal.goal.id, firstGoal.goal.squad_id);
+      await completeSquadGoal(goal.id, goal.squad_id);
       await squadDetail.refresh();
       await squadStatsQuery.refresh();
       await invalidate("squad-stats", "squad-detail", "home-squad", "wall");
@@ -296,20 +304,20 @@ function SquadHub() {
   const modals = (
     <>
       {modal === "create" && (
-        <ModalShell label="Create squad" onClose={() => setModal(null)}>
+        <ModalShell label="Create squad" onClose={() => setModal(null)} closeButton>
           <h2 className="type-title mb-1 text-text-primary">Create a squad</h2>
           <p className="mb-4 text-[15px] leading-6 text-text-secondary">2–7 friends works best. You&apos;ll get an invite code to share.</p>
           <CreateSquadForm onDone={adoptSquad} />
         </ModalShell>
       )}
       {modal === "join" && (
-        <ModalShell label="Join squad" onClose={() => setModal(null)}>
+        <ModalShell label="Join squad" onClose={() => setModal(null)} closeButton>
           <h2 className="type-title mb-4 text-text-primary">Join with an invite code</h2>
           <JoinSquadForm onDone={adoptSquad} />
         </ModalShell>
       )}
       {modal === "goal" && activeId && (
-        <ModalShell label="Set squad goal" onClose={() => setModal(null)}>
+        <ModalShell label="Set squad goal" onClose={() => setModal(null)} closeButton>
           <h2 className="type-title mb-1 text-text-primary">Set a squad goal</h2>
           <p className="mb-4 text-[15px] leading-6 text-text-secondary">
             Several goals can run at once. Each one counts solves inside its own window, from its start date.
@@ -367,6 +375,27 @@ function SquadHub() {
     </li>
   );
 
+  const invite = (className: string) => (
+    <section aria-label="Invite your people" className={className}>
+      <h2 className="type-title text-text-primary">Invite your friends</h2>
+      <p className="mt-1 text-sm leading-5 text-text-secondary">Send the link, or tell them the code.</p>
+      <div className="my-3 flex items-center justify-between gap-3 border-y border-hairline py-2">
+        <p className="min-w-0 text-sm text-text-secondary">
+          Squad code <strong className="ml-1 text-[15px] text-text-primary tnum">{activeSquad.invite_code}</strong>
+        </p>
+        <Button variant="ghost" className="min-h-[44px] shrink-0" onClick={handleCopyInvite}>
+          {copied ? "Copied" : "Copy link"}
+        </Button>
+      </div>
+      {copied === false && (
+        <div className="mb-3">
+          <CopyFailed url={inviteLink(activeSquad)} />
+        </div>
+      )}
+      <InviteLink squadId={activeSquad.id} squadName={activeSquad.name} />
+    </section>
+  );
+
   return (
     <div className="mx-auto max-w-[1040px] space-y-4">
       {errors}
@@ -377,7 +406,7 @@ function SquadHub() {
           onChange={setTab}
           tabs={[
             { value: "today", label: "Today", hint: squadActivityQuery.data ? `${solvedToday} of ${members.length} solved` : "Who solved" },
-            { value: "goal", label: "Goal", hint: firstGoal ? `${firstGoal.done} of ${firstGoal.target}` : "And season" },
+            { value: "goal", label: "Goal", hint: goalHint },
             { value: "members", label: "Members", hint: `${members.length} ${memberWord}` },
           ]}
         />
@@ -401,6 +430,10 @@ function SquadHub() {
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
             {tab === "today" && (
               <>
+                {/* Alone in a squad, getting a friend in comes before anything else. */}
+                {members.length === 1 && (
+                  <div className="border-b border-hairline-strong">{invite(cn(sheetPad, "max-w-[520px]"))}</div>
+                )}
                 <SquadStreakPass
                   squadName={activeSquad.name}
                   streakLabel="squad streak"
@@ -458,13 +491,13 @@ function SquadHub() {
 
             {tab === "goal" && (
               <SquadGoalPanel
-                goal={firstGoal}
+                goals={goalProgress}
                 loading={squadStatsQuery.isLoading}
                 squadId={activeSquad.id}
                 season={season}
                 seasonMetrics={seasonMetrics}
                 onSetGoal={() => setModal("goal")}
-                onComplete={() => void completeGoal()}
+                onComplete={(goal) => void completeGoal(goal)}
               />
             )}
 
@@ -489,7 +522,8 @@ function SquadHub() {
                                   {m.role === "admin" && <span className="ml-2 text-sm font-normal text-text-secondary">Admin</span>}
                                 </p>
                                 <p className="text-sm leading-5 text-text-secondary tnum">
-                                  {solveCounts[m.user_id] ?? 0} solves this week, {m.profile?.streak ?? 0}-day LeetCode streak
+                                  {points && `${pointsWord(points.find((r) => r.user_id === m.user_id)?.points ?? 0)} this week, `}
+                                  {m.profile?.streak ?? 0}-day LeetCode streak
                                 </p>
                               </div>
                               {mine ? (
@@ -510,19 +544,7 @@ function SquadHub() {
                   </section>
 
                   <div className="border-t border-hairline-strong bg-surface-raised lg:border-l lg:border-t-0">
-                    <section aria-label="Invite your people" className="px-4 py-6 sm:px-8 md:py-8 lg:px-6">
-                      <h2 className="type-title text-text-primary">Invite your friends</h2>
-                      <p className="mt-1 text-sm leading-5 text-text-secondary">Send the link, or tell them the code.</p>
-                      <div className="my-3 flex items-center justify-between gap-3 border-y border-hairline py-2">
-                        <p className="min-w-0 text-sm text-text-secondary">
-                          Squad code <strong className="ml-1 text-[15px] text-text-primary tnum">{activeSquad.invite_code}</strong>
-                        </p>
-                        <Button variant="ghost" className="min-h-[44px] shrink-0" onClick={handleCopyInvite}>
-                          {copied ? "Copied" : "Copy link"}
-                        </Button>
-                      </div>
-                      <InviteLink squadId={activeSquad.id} squadName={activeSquad.name} />
-                    </section>
+                    {invite("px-4 py-6 sm:px-8 md:py-8 lg:px-6")}
                     <section aria-label="Who can see this squad" className="border-t border-hairline-strong px-4 py-6 sm:px-8 lg:px-6">
                       <h2 className="type-title text-text-primary">Who can see this squad</h2>
                       {isSquadAdmin ? (

@@ -36,6 +36,7 @@ import {
   type PickerFilters,
 } from "./QuestionPicker";
 import { Button } from "@/components/ui/Button";
+import { useCloseOutside, useMenu } from "@/hooks/useMenu";
 import { OPEN_PICKER } from "@/lib/questionPicker";
 import type { ListProblem } from "@/types/database";
 
@@ -115,7 +116,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   const [revengeResult, setRevengeResult] = useState<RevengeResult | null>(null);
   // Feeds the ladder's suggested level: how many tries have you already had?
   const [attemptCount, setAttemptCount] = useState(1);
-  const [capsuleMenuOpen, setCapsuleMenuOpen] = useState(false);
+  const { open: capsuleMenuOpen, setOpen: setCapsuleMenuOpen, root: capsule } = useMenu();
 
   // Idle question picker filters & catalog
   // Defaults on the first render (it is server-rendered too), then the saved
@@ -517,7 +518,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
 
   const handleAbandon = useCallback(async () => {
     if (!activeProblem || submittingRef.current) return;
-    if (!window.confirm("Abandon this battle? The timer stops; nothing is recorded as attempted.")) return;
+    if (!window.confirm("Stop without a result? This try is kept as not finished.")) return;
     if (battleId) {
       await endBattle(battleId, "abandoned", { duration_sec: elapsedSec }).catch(() => null);
     }
@@ -734,7 +735,6 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
         slug,
         difficulty: p.difficulty,
         category: p.category,
-        openedOnLeetCode: true,
       });
       setIsPickerOpen(false);
     },
@@ -846,7 +846,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               I&apos;m stuck
             </button>
             {(!verificationNotice.linked || verificationNotice.needsVerify) && (
-              <Link href="/profile#leetcode" className={noteLink}>
+              <Link href="/settings#leetcode" className={noteLink}>
                 {verificationNotice.needsVerify ? "Confirm LeetCode" : "Connect LeetCode"}
               </Link>
             )}
@@ -868,7 +868,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
       )}
 
       {isScratchpadOpen && activeProblem && (
-        <BarNote title={`Notes on ${activeProblem.title}`} onClose={() => setIsScratchpadOpen(false)}>
+        <BarNote id="bar-notes" title={`Notes on ${activeProblem.title}`} onClose={() => setIsScratchpadOpen(false)}>
           <textarea
             value={scratchpadNote}
             onChange={(e) => handleSaveNote(e.target.value)}
@@ -935,12 +935,16 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   onClick={() => setIsScratchpadOpen(!isScratchpadOpen)}
+                  aria-expanded={isScratchpadOpen}
+                  aria-controls="bar-notes"
                   className="flex h-8 items-center rounded-md px-2.5 text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
                 >
                   Notes
                 </button>
                 <button
                   onClick={() => setStuckOpen((v) => !v)}
+                  aria-expanded={stuckOpen}
+                  aria-controls="stuck"
                   className="flex h-8 items-center rounded-md px-2.5 text-sm font-semibold text-pattern transition-colors hover:bg-pattern-tint"
                 >
                   I&apos;m stuck
@@ -956,18 +960,10 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
                     <Play className="ml-0.5 h-4 w-4" strokeWidth={1.75} />
                   )}
                 </button>
-                <span
-                  onClickCapture={() => {
-                    if (activeProblem && !activeProblem.openedOnLeetCode) {
-                      setActiveProblem({ ...activeProblem, openedOnLeetCode: true });
-                    }
-                  }}
-                >
-                  <ProblemLink
-                    slug={activeProblem.slug}
-                    className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
-                  />
-                </span>
+                <ProblemLink
+                  slug={activeProblem.slug}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
+                />
                 <button
                   onClick={() => handleComplete()}
                   disabled={submitting || !canEnd}
@@ -985,9 +981,16 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
             </div>
 
             {/* Phone: the timer stays in reach; the title opens the rest. */}
-            <div className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
+            <div ref={capsule} className="pointer-events-auto relative w-full max-w-[360px] md:hidden">
               {capsuleMenuOpen && (
-                <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex flex-col p-2">
+                <div className="popover-panel absolute bottom-[56px] left-0 right-0 flex origin-bottom flex-col p-2">
+                  <Link
+                    href={`/practice/${activeProblem.slug}`}
+                    onClick={() => setCapsuleMenuOpen(false)}
+                    className="flex min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-text-primary hover:bg-surface-overlay"
+                  >
+                    Open the question
+                  </Link>
                   <button
                     onClick={() => {
                       setCapsuleMenuOpen(false);
@@ -1134,13 +1137,20 @@ const noteActions = "mt-3 flex flex-wrap items-center gap-x-5 gap-y-1";
 const noteLink =
   "inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-6 text-pattern underline-offset-[3px] hover:underline disabled:text-text-disabled disabled:no-underline";
 
-/** A slip of paper above the timer bar: one thing to say, and what to do about it. */
-function BarNote({ title, live, onClose, children }: { title: string; live?: boolean; onClose: () => void; children: React.ReactNode }) {
+/**
+ * A slip of paper above the timer bar: one thing to say, and what to do about it. With an `id` it is something a person
+ * opened, so a press anywhere else closes it. Without one it is news, and waits to be read.
+ */
+function BarNote({ id, title, live, onClose, children }: { id?: string; title: string; live?: boolean; onClose: () => void; children: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useCloseOutside(root, id !== undefined, onClose);
   return (
     <div
+      ref={root}
+      id={id}
       role={live ? "status" : "region"}
       aria-label={live ? undefined : title}
-      className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-160 w-[440px] max-w-[calc(100vw-2rem)] -translate-x-1/2 px-5 pb-3 pt-4 md:bottom-24"
+      className="popover-panel fixed bottom-[calc(64px+12px+56px+env(safe-area-inset-bottom))] left-1/2 z-160 w-[440px] max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2 px-5 pb-3 pt-4 md:bottom-24"
     >
       <div className="mb-1.5 flex items-start justify-between gap-3">
         <h3 className="type-title min-w-0 text-text-primary">{title}</h3>
@@ -1185,24 +1195,7 @@ function BattleMenu({
 }) {
   // Controlled, not <details>: a native disclosure stayed open after a choice,
   // so the menu hung over the dock once the battle had already ended.
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const { open, setOpen, root } = useMenu();
 
   const choose = (fn: () => void) => () => {
     setOpen(false);
@@ -1210,7 +1203,7 @@ function BattleMenu({
   };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={root} className="relative">
       <button
         type="button"
         aria-label="More options"
@@ -1222,7 +1215,7 @@ function BattleMenu({
         <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
       </button>
       {open && (
-        <div role="menu" className="popover-panel absolute bottom-11 right-0 flex w-60 flex-col p-2">
+        <div role="menu" className="popover-panel absolute bottom-11 right-0 flex w-60 origin-bottom-right flex-col p-2">
           <button
             role="menuitem"
             onClick={choose(onFail)}

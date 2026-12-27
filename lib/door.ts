@@ -8,6 +8,8 @@ import { SQL_PRACTICE } from "@/content/learn/sql/practice";
 import { titleFromSlug } from "@/lib/format";
 import { courses } from "@/lib/learn";
 import { chapterId } from "@/lib/learnProgress";
+import { legible } from "@/lib/pictureText";
+import { readRewindLink } from "@/lib/rewindLink";
 import { safeNext } from "@/lib/safeNext";
 
 export interface Door {
@@ -42,6 +44,16 @@ function username(segment: string): string | undefined {
   }
 }
 
+// A shared year is named only when its signature holds.
+const SHARED_YEAR = /^\/r\/([A-Za-z0-9_-]+)$/;
+
+function sharedYear(segment: string): string | undefined {
+  const year = readRewindLink(segment);
+  if (!year) return;
+  const name = legible(year.name);
+  return `${name ? `${name}'s` : "a friend's"} year, called “${year.title}”`;
+}
+
 // First match wins, so fixed paths come before the ones with a slug.
 const DOORS: [RegExp, (...m: string[]) => string | undefined][] = [
   [/^\/learn$/, () => "Learn"],
@@ -63,7 +75,8 @@ const DOORS: [RegExp, (...m: string[]) => string | undefined][] = [
   [new RegExp(`^/c/${ID}$`), () => "a challenge"],
   [new RegExp(`^/b/${ID}$`), () => "a solve"],
   [new RegExp(`^/a/${ID}$`), () => "an approach"],
-  [/^\/rewind$/, () => "your year in a notebook"],
+  [/^\/rewind$/, () => "what your year is called"],
+  [SHARED_YEAR, sharedYear],
   [new RegExp(`^/squad/${ID}/rewind$`), () => "a squad's year in a notebook"],
   [new RegExp(`^/squad/${ID}/recaps/${ID}$`), () => "a squad recap"],
   [new RegExp(`^/squad/${ID}/seasons/${ID}$`), () => "a season result"],
@@ -84,8 +97,9 @@ export function door(next: string | null | undefined): Door | null {
 
 // Pages that draw their own link preview picture (app/**/opengraph-image.tsx).
 const PICTURED = [
+  /^\/rewind$/,
   /^\/u\/[^/]+$/,
-  new RegExp(`^/b/${ID}$`),
+  new RegExp(`^/[bc]/${ID}$`),
   new RegExp(`^/squad/join/${ID}$`),
   new RegExp(`^/squad/${ID}/(?:recaps|seasons)/${ID}$`),
   new RegExp(`^/primers/${ID}$`),
@@ -94,5 +108,8 @@ const PICTURED = [
 /** The preview picture for ?next=, always a path on this site. */
 export function previewImage(next: string | null | undefined): string | null {
   const path = pathOf(next);
-  return path && PICTURED.some((re) => re.test(path)) ? `${path}/opengraph-image` : null;
+  if (!path) return null;
+  const segment = path.match(SHARED_YEAR)?.[1];
+  const pictured = segment ? readRewindLink(segment) !== null : PICTURED.some((re) => re.test(path));
+  return pictured ? `${path}/opengraph-image` : null;
 }

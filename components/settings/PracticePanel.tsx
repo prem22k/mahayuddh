@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { syncUserProfileStats } from "@/lib/data/profiles";
+import { getMyObjective, syncUserProfileStats } from "@/lib/data/profiles";
+import { useCachedQuery } from "@/lib/cache/query";
 import { ConnectLeetCodeModal } from "@/components/modals/ConnectLeetCodeModal";
 import { VerifyLeetCodePanel } from "@/components/leetcode/VerifyLeetCodePanel";
 import { profileUrl } from "@/components/ui/ProblemLink";
 import { Button } from "@/components/ui/Button";
 import { ErrorCard } from "@/components/ui/States";
 import { SettingsRow, SettingsSection, outlineAction } from "@/components/settings/SettingsCard";
+import { SitesPanel, focusOnMount } from "@/components/settings/SitesPanel";
 import { OBJECTIVES } from "@/lib/objectives";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
@@ -22,8 +24,26 @@ export function PracticePanel() {
   const [verifiedHere, setVerifiedHere] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [objective, setObjective] = useState<string>("");
-  const [objSaved, setObjSaved] = useState(false);
+  const [askDisconnect, setAskDisconnect] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectError, setDisconnectError] = useState<string | null>(null);
+  /** The goal on its way to the server; null when nothing is being saved. */
+  const [saving, setSaving] = useState<string | null>(null);
+  const [goalMsg, setGoalMsg] = useState<{ bad: boolean; text: string } | null>(null);
+  const goal = useCachedQuery(["my-goal"], getMyObjective);
+  const objective = saving ?? goal.data ?? "";
+
+  const patchProfile = async (body: object) => {
+    const res = await fetch("/api/auth/profile", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw res;
+  };
 
   const handleSyncNow = async () => {
     if (!user || !profile?.leetcode_username) return;
@@ -44,23 +64,34 @@ export function PracticePanel() {
     }
   };
 
-  const handleObjective = async (v: string) => {
-    setObjective(v === objective ? "" : v);
-    setObjSaved(false);
-    const next = v === objective ? "" : v;
-    if (!next || !session) return;
+  const handleDisconnect = async () => {
+    setDisconnecting(true);
+    setDisconnectError(null);
     try {
-      const res = await fetch("/api/auth/profile", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ objective: next }),
-      });
-      if (res.ok) setObjSaved(true);
+      await patchProfile({ disconnect_leetcode: true });
+      setSyncMsg(null);
+      setAskDisconnect(false);
+      await leetcodeSynced();
     } catch {
-      // Non-blocking: the chip still shows the pick for this session.
+      setDisconnectError("Couldn't disconnect it. Try again.");
+    } finally {
+      setDisconnecting(false);
+    }
+  };
+
+  const handleObjective = async (v: string) => {
+    if (saving !== null) return;
+    const next = v === objective ? "" : v;
+    setSaving(next);
+    setGoalMsg(null);
+    try {
+      await patchProfile({ objective: next });
+      await goal.setData(() => next || null);
+      setGoalMsg({ bad: false, text: "Saved." });
+    } catch {
+      setGoalMsg({ bad: true, text: "Couldn't save your goal. Try again." });
+    } finally {
+      setSaving(null);
     }
   };
 
@@ -117,13 +148,52 @@ export function PracticePanel() {
                 </span>
               }
             >
-              <Button variant="secondary" onClick={() => void handleSyncNow()} disabled={syncing} className="h-11 md:h-9">
-                {syncing ? "Syncing…" : "Sync now"}
-              </Button>
-              <button type="button" onClick={() => setConnectOpen(true)} className={outlineAction}>
-                Disconnect
-              </button>
+              {!askDisconnect && (
+                <>
+                  <Button variant="secondary" onClick={() => void handleSyncNow()} disabled={syncing} className="h-11 md:h-9">
+                    {syncing ? "Syncing…" : "Sync now"}
+                  </Button>
+                  <button type="button" onClick={() => setAskDisconnect(true)} disabled={syncing} className={outlineAction}>
+                    Disconnect
+                  </button>
+                </>
+              )}
             </SettingsRow>
+            {askDisconnect && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                <p ref={focusOnMount} tabIndex={-1} className="max-w-[48ch] text-[15px] leading-6 text-text-primary outline-none">
+                  Disconnect LeetCode? New solves there stop coming in, and the numbers and picture we took from it go. Your squads, notes and
+                  history stay.
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="secondary"
+                    loading={disconnecting}
+                    disabled={disconnecting}
+                    onClick={() => void handleDisconnect()}
+                    className="h-11 md:h-9"
+                  >
+                    Disconnect
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAskDisconnect(false);
+                      setDisconnectError(null);
+                    }}
+                    disabled={disconnecting}
+                    className={outlineAction}
+                  >
+                    Keep it
+                  </button>
+                </div>
+                {disconnectError && (
+                  <p role="alert" className="w-full text-sm leading-5 text-error">
+                    {disconnectError}
+                  </p>
+                )}
+              </div>
+            )}
             {(!isVerified || verifiedHere) && (
               <VerifyLeetCodePanel
                 handle={lcHandle}
@@ -143,15 +213,22 @@ export function PracticePanel() {
           </>
         ) : (
           <SettingsRow label="LeetCode" caption="Connect LeetCode to verify your solves. Everything works without it.">
-            <Button onClick={() => setConnectOpen(true)} className="h-11 md:h-10">
+            <Button variant="secondary" onClick={() => setConnectOpen(true)} className="h-11 md:h-9">
               Connect
             </Button>
           </SettingsRow>
         )}
       </SettingsSection>
 
+      <SitesPanel />
+
       <SettingsSection id="practice" title="Your goal" note="What are you practising for?">
         <div className="py-3.5">
+          {goal.error !== undefined && goal.data === undefined && (
+            <div className="mb-3">
+              <ErrorCard message="Couldn't load your goal. Try again." onRetry={() => void goal.refresh()} />
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {OBJECTIVES.map((o) => {
               const on = objective === o.value;
@@ -161,6 +238,7 @@ export function PracticePanel() {
                   type="button"
                   onClick={() => void handleObjective(o.value)}
                   aria-pressed={on}
+                  disabled={goal.data === undefined}
                   className={cn(
                     "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-sm font-semibold transition-colors md:h-9",
                     on
@@ -174,7 +252,11 @@ export function PracticePanel() {
               );
             })}
           </div>
-          {objSaved && <p role="status" className="mt-2 text-sm text-verified">Saved.</p>}
+          {goalMsg && (
+            <p role={goalMsg.bad ? "alert" : "status"} className={cn("mt-2 text-sm", goalMsg.bad ? "text-error" : "text-verified")}>
+              {goalMsg.text}
+            </p>
+          )}
         </div>
       </SettingsSection>
 

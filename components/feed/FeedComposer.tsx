@@ -5,16 +5,16 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled } from "@/components/ui/Paper";
+import { toast } from "@/components/ui/Toast";
+import { QuestionPicker } from "@/components/modals/QuestionSearch";
 import { cn } from "@/lib/utils";
 import {
   captionMetadata,
   getChallengeablePeople,
   getMyPublicTeaching,
   getMyShareableBattles,
-  getMySolvedProblems,
   getMyVaultResources,
   shareSolvedBattle,
   shareTeaching,
@@ -31,13 +31,14 @@ import { dataErrorMessage } from "@/lib/data/errors";
 import { formatDuration, titleFromSlug } from "@/lib/format";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { track } from "@/lib/analytics";
+import { postReach } from "@/lib/feedPolicy";
 import { LEVEL_LABEL, STUCK_LEVELS } from "@/lib/stuckLadder";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
+import type { Problem } from "@/types/database";
 
 const NO_BATTLES: PickableBattle[] = [];
 const NO_TEACHING: PickableTeaching[] = [];
 const NO_PEOPLE: PickablePerson[] = [];
-const NO_PROBLEMS: { slug: string; title: string }[] = [];
 const NO_RESOURCES: PickableTeaching[] = [];
 const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
 
@@ -52,8 +53,8 @@ const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
  * Two rules the tiles follow:
  *
  *   - A tile never offers an object that would be published without consent. The
- *     Teach picker only lists public approaches and primers; the Challenge
- *     picker only lists your solved problems; Share resource only lists your own.
+ *     Teach picker only lists public approaches and primers; Share resource
+ *     only lists your own.
  *   - Ownership is re-checked at write time, not trusted from the picker. Ids
  *     arrive from the client, so "is this your battle?" is answered by the
  *     database at insert rather than by what the dropdown showed.
@@ -90,7 +91,12 @@ function dayLabel(iso: string): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+// The object itself went through; only its row in the feed did not.
+const NOT_IN_FEED = "That went through, but it isn't in the feed. You may have reached today's limit for posts.";
+
 const sectionLabelCls = "text-[15px] font-semibold leading-6 text-text-primary";
+
+const questionLabelCls = "mb-1 block text-sm font-semibold leading-5 text-text-primary";
 
 const fieldCls =
   "w-full min-h-[44px] rounded-md border border-hairline-strong bg-well px-3 py-2 text-[15px] leading-6 text-text-primary placeholder:text-text-tertiary focus:border-text-tertiary";
@@ -118,7 +124,6 @@ export function FeedComposer({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
-  const [audience, setAudience] = useState<"squad" | "everyone">("squad");
 
   const battlesQuery = useCachedQuery(
     tile === "solve" ? ["my-shareable-battles"] : null,
@@ -143,12 +148,6 @@ export function FeedComposer({
     () => getChallengeablePeople(squadId)
   );
   const people = peopleQuery.data ?? NO_PEOPLE;
-
-  const problemsQuery = useCachedQuery(
-    tile === "challenge" || tile === "stuck" ? ["my-solved-problems"] : null,
-    getMySolvedProblems
-  );
-  const problems = problemsQuery.data ?? NO_PROBLEMS;
 
   const battleSlugs = useMemo(
     () => Array.from(new Set(battles.slice(0, 5).map((b) => b.problem_slug))).sort(),
@@ -179,15 +178,13 @@ export function FeedComposer({
     (tile === "solve" && battlesQuery.isLoading) ||
     (tile === "teach" && teachingQuery.isLoading) ||
     (tile === "resource" && resourcesQuery.isLoading) ||
-    (tile === "challenge" && (peopleQuery.isLoading || problemsQuery.isLoading)) ||
-    (tile === "stuck" && problemsQuery.isLoading);
+    (tile === "challenge" && peopleQuery.isLoading);
 
   const queryError =
     (tile === "solve" && battlesQuery.error) ||
     (tile === "teach" && teachingQuery.error) ||
     (tile === "resource" && resourcesQuery.error) ||
-    (tile === "challenge" && (peopleQuery.error || problemsQuery.error)) ||
-    (tile === "stuck" && problemsQuery.error) ||
+    (tile === "challenge" && peopleQuery.error) ||
     null;
   const displayError =
     error ?? (queryError ? dataErrorMessage(queryError, "Couldn't load your options.") : null);
@@ -196,7 +193,7 @@ export function FeedComposer({
   const [pickedBattle, setPickedBattle] = useState<string>("");
   const [pickedTeach, setPickedTeach] = useState<string>("");
   const [pickedPerson, setPickedPerson] = useState<string>("");
-  const [pickedProblem, setPickedProblem] = useState<string>("");
+  const [question, setQuestion] = useState<Problem | null>(null);
   const [pickedResource, setPickedResource] = useState<string>("");
   const [level, setLevel] = useState<string>("nudge");
   const [myTimeSec, setMyTimeSec] = useState<string>("");
@@ -220,7 +217,7 @@ export function FeedComposer({
     setBusy(true);
     setError(null);
     try {
-      const res = await shareSolvedBattle(battle, caption);
+      const res = await shareSolvedBattle(battle, squadId, caption);
       if (!res.ok) {
         setError(res.error ?? "Couldn't share that.");
         return;
@@ -230,7 +227,7 @@ export function FeedComposer({
     } finally {
       setBusy(false);
     }
-  }, [battles, pickedBattle, caption, finish, invalidate]);
+  }, [battles, pickedBattle, squadId, caption, finish, invalidate]);
 
   const submitTeach = useCallback(async () => {
     const item = teaching.find((t) => t.id === pickedTeach);
@@ -238,7 +235,7 @@ export function FeedComposer({
     setBusy(true);
     setError(null);
     try {
-      const res = await shareTeaching(item, audience === "squad" ? squadId : null, caption);
+      const res = await shareTeaching(item, squadId, caption);
       if (!res.ok) {
         setError(res.error ?? "Couldn't share that.");
         return;
@@ -248,12 +245,11 @@ export function FeedComposer({
     } finally {
       setBusy(false);
     }
-  }, [teaching, pickedTeach, squadId, audience, caption, finish, invalidate]);
+  }, [teaching, pickedTeach, squadId, caption, finish, invalidate]);
 
   const submitChallenge = useCallback(async () => {
     const person = people.find((p) => p.id === pickedPerson);
-    const problem = problems.find((p) => p.slug === pickedProblem);
-    if (!person || !problem || !user) return;
+    if (!person || !question || !user) return;
     setBusy(true);
     setError(null);
     try {
@@ -261,9 +257,9 @@ export function FeedComposer({
       const res = await createSuggestion({
         fromUser: user.id,
         toUser: person.id,
-        problemSlug: problem.slug,
-        problemTitle: problem.title,
-        difficulty: "Medium",
+        problemSlug: question.title_slug,
+        problemTitle: question.title,
+        difficulty: question.difficulty,
         senderTimeSec: secs != null && Number.isFinite(secs) ? secs : null,
         beatTime: secs != null && Number.isFinite(secs),
       });
@@ -273,16 +269,18 @@ export function FeedComposer({
             ? "There is already an open challenge on that question between you two."
             : res.reason === "invalid"
               ? "That challenge won't work. Check the question and your time."
-              : "Couldn't send that challenge. Retry."
+              : res.reason === "limit"
+                ? "You can send 30 challenges a day. Send the rest tomorrow."
+                : "Couldn't send that challenge. Retry."
         );
         return;
       }
       // §64: the feed points at the challenge, it does not copy its text.
-      await logFeedEvent({
+      const inFeed = await logFeedEvent({
         eventType: "challenge",
-        squadId: audience === "squad" ? squadId : null,
-        problemSlug: problem.slug,
-        problemTitle: problem.title,
+        squadId,
+        problemSlug: question.title_slug,
+        problemTitle: question.title,
         objectType: "suggestion",
         objectId: res.suggestion?.id ?? null,
         metadata: captionMetadata({}, caption),
@@ -297,24 +295,24 @@ export function FeedComposer({
         "home-squad",
         "squad-pulse"
       );
-      finish(`Challenged @${person.username} with ${problem.title}.`);
+      finish(`Challenged @${person.username} with ${question.title}.`);
+      if (!inFeed) toast(NOT_IN_FEED);
     } finally {
       setBusy(false);
     }
-  }, [people, problems, pickedPerson, pickedProblem, myTimeSec, user, squadId, audience, caption, finish, invalidate]);
+  }, [people, pickedPerson, question, myTimeSec, user, squadId, caption, finish, invalidate]);
 
   const submitStuck = useCallback(async () => {
-    const problem = problems.find((p) => p.slug === pickedProblem);
-    if (!problem) return;
+    if (!question) return;
     setBusy(true);
     setError(null);
     try {
       const res = await createStuckRequest({
-        problemSlug: problem.slug,
+        problemSlug: question.title_slug,
         level: level as Parameters<typeof createStuckRequest>[0]["level"],
-        visibility: audience === "squad" && squadId ? "squad" : "public",
-        squadId: audience === "squad" ? squadId : null,
-        problemTitle: problem.title,
+        visibility: squadId ? "squad" : "public",
+        squadId,
+        problemTitle: question.title,
         caption,
       });
       if (!res.ok) {
@@ -324,10 +322,11 @@ export function FeedComposer({
       // createStuckRequest writes the feed row; logging here too doubled it.
       void invalidate("ranked-feed", "recent-feed", "home-squad", "squad-pulse");
       finish("Asked for help.");
+      if (squadId && !res.inFeed) toast(NOT_IN_FEED);
     } finally {
       setBusy(false);
     }
-  }, [problems, pickedProblem, level, squadId, audience, caption, finish, invalidate]);
+  }, [question, level, squadId, caption, finish, invalidate]);
 
   const submitResource = useCallback(async () => {
     const item = resources.find((r) => r.id === pickedResource);
@@ -335,7 +334,7 @@ export function FeedComposer({
     setBusy(true);
     setError(null);
     try {
-      const res = await shareVaultResource(item, audience === "squad" ? squadId : null, caption);
+      const res = await shareVaultResource(item, squadId, caption);
       if (!res.ok) {
         setError(res.error ?? "Couldn't share that.");
         return;
@@ -345,8 +344,9 @@ export function FeedComposer({
     } finally {
       setBusy(false);
     }
-  }, [resources, pickedResource, squadId, audience, caption, finish, invalidate]);
+  }, [resources, pickedResource, squadId, caption, finish, invalidate]);
 
+  const reach = tile === "discuss" ? null : postReach(tile, !!squadId);
 
   const picker = useMemo(() => {
     const empty = (msg: string, cta?: { label: string; href: string }) => (
@@ -367,6 +367,7 @@ export function FeedComposer({
       </div>
     );
 
+    if (!reach) return empty("These go to your squad. Join or start one first.", { label: "Go to Squad", href: "/squad" });
     if (tileLoading) {
       return <p className="border-y border-hairline py-3 text-sm text-text-secondary">Loading options…</p>;
     }
@@ -455,21 +456,15 @@ export function FeedComposer({
 
     if (tile === "challenge") {
       if (people.length === 0) return empty("Nobody to challenge. This needs a squad with at least one other member.");
-      if (problems.length === 0) return empty("Solve a question first, then challenge someone with it.");
       return (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <select value={pickedPerson} onChange={(e) => setPickedPerson(e.target.value)} className={fieldCls} aria-label="Pick someone in your squad">
             <option value="">Pick someone in your squad…</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>@{p.username}</option>
             ))}
           </select>
-          <select value={pickedProblem} onChange={(e) => setPickedProblem(e.target.value)} className={fieldCls} aria-label="Pick a question">
-            <option value="">Pick a question…</option>
-            {problems.map((p) => (
-              <option key={p.slug} value={p.slug}>{p.title}</option>
-            ))}
-          </select>
+          <QuestionPicker label="Which question" labelCls={questionLabelCls} value={question} onChange={setQuestion} />
           <input
             value={myTimeSec}
             onChange={(e) => setMyTimeSec(e.target.value.replace(/[^0-9]/g, ""))}
@@ -483,15 +478,9 @@ export function FeedComposer({
     }
 
     if (tile === "stuck") {
-      if (problems.length === 0) return empty("You can ask about a question once you have logged a solve for it.");
       return (
-        <div className="space-y-2">
-          <select value={pickedProblem} onChange={(e) => setPickedProblem(e.target.value)} className={fieldCls} aria-label="Pick a question">
-            <option value="">Pick a question…</option>
-            {problems.map((p) => (
-              <option key={p.slug} value={p.slug}>{p.title}</option>
-            ))}
-          </select>
+        <div className="space-y-3">
+          <QuestionPicker label="Which question" labelCls={questionLabelCls} value={question} onChange={setQuestion} />
           <select value={level} onChange={(e) => setLevel(e.target.value)} className={fieldCls} aria-label="Help level">
             {STUCK_LEVELS.map((l) => (
               <option key={l} value={l}>{LEVEL_LABEL[l]}</option>
@@ -513,13 +502,13 @@ export function FeedComposer({
     }
 
     return null;
-  }, [tile, tileLoading, battles, teaching, people, problems, resources, pickedBattle, pickedTeach, pickedPerson, pickedProblem, pickedResource, myTimeSec, level, battleMeta, battleTitle, router, onClose]);
+  }, [tile, reach, tileLoading, battles, teaching, people, resources, pickedBattle, pickedTeach, pickedPerson, question, pickedResource, myTimeSec, level, battleMeta, battleTitle, router, onClose]);
 
   const canSubmit =
     (tile === "solve" && pickedBattle !== "") ||
     (tile === "teach" && pickedTeach !== "") ||
-    (tile === "challenge" && pickedPerson !== "" && pickedProblem !== "") ||
-    (tile === "stuck" && pickedProblem !== "") ||
+    (tile === "challenge" && pickedPerson !== "" && !!question) ||
+    (tile === "stuck" && !!question) ||
     (tile === "resource" && pickedResource !== "");
 
   const doSubmit = () => {
@@ -532,12 +521,17 @@ export function FeedComposer({
 
   const pickedBattleRow = battles.find((b) => b.id === pickedBattle);
   const audienceNote =
-    audience === "squad" ? `Visible to ${squadName ?? "your squad"}` : "Visible to everyone";
+    reach === "squad"
+      ? `Visible to ${squadName ?? "your squad"}.`
+      : tile === "solve"
+        ? "Everyone can see solves."
+        : reach && "Everyone can see it in Stuck requests.";
 
   return (
     <ModalShell
       label="Write a post"
       onClose={onClose}
+      dirty={!note && (!!caption.trim() || !!myTimeSec)}
       variant="sheet"
       zIndexClass="z-300"
       maxWidthClass="max-w-[560px]"
@@ -595,7 +589,8 @@ export function FeedComposer({
           {picker}
         </section>
 
-        {tile !== "discuss" && (
+        {/* The line is kept on the feed post, and a request for help from someone without a squad has none. */}
+        {(squadId || tile === "solve") && (
           <section className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="composer-caption" className={sectionLabelCls}>
@@ -613,20 +608,6 @@ export function FeedComposer({
             />
           </section>
         )}
-
-        <div className="flex items-center justify-between gap-3">
-          <span className={sectionLabelCls}>Who sees it</span>
-          <SegmentedControl
-            label="Who sees this post"
-            value={audience}
-            onChange={setAudience}
-            className="max-md:h-auto [&>button]:whitespace-nowrap"
-            options={[
-              { value: "squad", label: "Squad" },
-              { value: "everyone", label: "Everyone" },
-            ]}
-          />
-        </div>
 
         {tile === "solve" && pickedBattleRow && (
           <section className="border-t border-hairline pt-3">
@@ -668,7 +649,7 @@ export function FeedComposer({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-hairline-strong p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:px-6 md:pb-4">
-        <p className="min-w-0 truncate text-sm text-text-secondary max-md:w-full">{audienceNote}</p>
+        <p className="min-w-0 flex-1 text-sm text-text-secondary [overflow-wrap:anywhere] max-md:flex-none max-md:w-full">{audienceNote}</p>
         <div className="flex items-center gap-3 max-md:w-full max-md:justify-end">
           <Button variant="ghost" onClick={onClose} className="h-11">
             Cancel
@@ -676,7 +657,7 @@ export function FeedComposer({
           <Button
             variant="primary"
             onClick={() => void doSubmit()}
-            disabled={!canSubmit || busy}
+            disabled={!canSubmit || busy || !!note}
             loading={busy}
             className="h-11 px-6 font-semibold max-md:flex-1"
           >

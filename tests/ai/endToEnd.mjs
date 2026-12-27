@@ -253,6 +253,17 @@ async function main() {
     codeOnly.body.allowed === false && /does not give code|does not hand over/i.test(codeOnly.body.message ?? ""),
     JSON.stringify(codeOnly.body).slice(0, 160));
 
+  // ── The hourly cap counts every answer that cost something ─────────────────
+  const callsBefore = seenRequests.length;
+  let last;
+  for (let i = 0; i < 20; i++) last = await post("explain-back", {
+    squadId: sq.id, problemTitle: "Two Sum",
+    explanation: "i used a hash map so each lookup is constant time and returned indices",
+  });
+  check("answers whose code was removed still use up the hourly cap",
+    last.body.outcome === "rate_limited" && seenRequests.length - callsBefore < 20,
+    `${seenRequests.length - callsBefore} more model calls, last outcome ${last.body.outcome}`);
+
   // ── The request actually carried the guardrails ────────────────────────────
   console.log("\nwhat went over the wire");
   const ladderReqs = seenRequests.filter((r) => r.body?.messages?.some((m) => /level of help/i.test(m.content ?? "")));

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -9,6 +9,8 @@ import { Spinner } from "@/components/ui/Spinner";
 import { AuthSkeleton } from "@/components/skeletons/AuthSkeleton";
 import { Button } from "@/components/ui/Button";
 import { AvatarStack } from "@/components/ui/Avatar";
+import { BookPortrait } from "@/components/book/Portrait";
+import { useBookName } from "@/components/landing/bookName";
 import {
   AuthAlert,
   AuthCard,
@@ -18,8 +20,9 @@ import {
   authInputCls,
   authLabelCls,
 } from "@/components/auth/AuthChrome";
-import { track, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
+import { track, flushAnalytics, peekSource, rememberSource, isValidSlug } from "@/lib/analytics";
 import type { Door } from "@/lib/door";
+import { inAppBrowser } from "@/lib/inAppBrowser";
 import { hasSignedInHere } from "@/lib/signedInHere";
 import { safeNext } from "@/lib/safeNext";
 import {
@@ -30,6 +33,7 @@ import {
   trackSignupCompleted,
 } from "@/lib/auth/finishSignup";
 import type { OAuthProviderId } from "@/lib/auth/providers";
+import { SendAgain } from "@/components/auth/SendAgain";
 import { SocialSignIn, providerLabel } from "@/components/auth/SocialSignIn";
 import { cn } from "@/lib/utils";
 import { SwitchTabs } from "@/components/ui/Paper";
@@ -47,9 +51,9 @@ export default function LoginClient({ providers, door }: { providers: OAuthProvi
       You&apos;re opening <strong className="font-semibold text-text-primary">{door.title}</strong>. {door.line}
     </p>
   ) : (
-    <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn DSA from zero, with your friends.</p>
+    <p className="mt-1 text-[15px] leading-6 text-text-secondary">Learn coding, DSA and SQL from zero, with your friends.</p>
   );
-  const skeleton = <AuthSkeleton intro={intro} />;
+  const skeleton = <AuthSkeleton intro={intro} social={providers.length > 0} />;
   return (
     <Suspense fallback={skeleton}>
       {inBrowser ? <LoginForm providers={providers} intro={intro} hasDoor={!!door} /> : skeleton}
@@ -85,11 +89,17 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState("");
+  // Someone who put their name on a book on the front page doesn't type it again.
+  const [bookName] = useBookName();
+  const [typedName, setUsername] = useState<string | null>(null);
+  const username = typedName ?? bookName;
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  // Messages sit by the button they answer: the social ones at the top of the
+  // sheet, or the email one at its foot.
+  const [alertsFirst, setAlertsFirst] = useState(true);
   // Password recovery is its own view, not a mode: it must not disturb the
   // Join/Sign-in segmented control or its defaults.
   const [authView, setAuthView] = useState<"form" | "reset">("form");
@@ -110,13 +120,18 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     memberCount: number;
     members: { name: string; src: string | null }[];
   } | null>(null);
+  // The code belongs to no squad: say so before someone signs up to join it.
+  const [noSquad, setNoSquad] = useState(false);
   useEffect(() => {
     if (!inviteCode) return;
     let cancelled = false;
     const ref = new URL(nextPath, window.location.origin).searchParams.get("ref");
     track("invite_opened", { invite_code: inviteCode, referred: Boolean(ref) });
     fetch(`/api/squads/preview/${inviteCode}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!cancelled) setNoSquad(r.status === 404);
+        return r.ok ? r.json() : null;
+      })
       .then((json) => {
         if (cancelled || !json?.squad?.name) return;
         type Sample = { profile?: { username?: string; avatar_url?: string | null } | { username?: string; avatar_url?: string | null }[] };
@@ -216,9 +231,8 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // First-run setup asks for the rest (starting point, LeetCode, squad). Someone
-  // joining by invite already has a squad to land in, so they skip it.
-  const choices = { inviteCode, answeredJoinForm: Boolean(inviteCode) };
+  // First-run setup asks for the rest (starting point, LeetCode, squad).
+  const choices = { inviteCode };
 
   // A share link's ?via= arrives inside ?next= (the page itself is behind the
   // login), so it is remembered here and consumed at signup (§56 Loop B).
@@ -228,6 +242,19 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     rememberSource(via);
     track("invite_opened", { via, artifact: via });
   }, [nextPath]);
+
+  // Counted once a visit. Sent at once, because an app can close its own
+  // browser without telling the page.
+  const app = inAppBrowser(navigator.userAgent);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (mode !== "signup" || authLoading || user || counted.current) return;
+    counted.current = true;
+    // "r" is a shared year, "c" a challenge, "squad" an invite: never whose.
+    const link = nextPath.split(/[/?#]/)[1];
+    track("signup_seen", { ...(app && { app }), ...(link && { link }) });
+    void flushAnalytics();
+  }, [mode, authLoading, user, app, nextPath]);
 
   // Fire the deep-link signup event the plan asks for (Step 2/Step 26 Loop A),
   // plus the Loop B attribution when a share link sent the visitor here.
@@ -314,11 +341,15 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  // Social sign-in. Every provider returns through /auth/callback (code
-  // exchange) to /auth/finish, which sets up a new account exactly like email
-  // signup and sends a returning one on to ?next=. The Join choices are saved
-  // first because this page is left behind.
+  // Every provider and every confirmation email returns through /auth/callback
+  // to /auth/finish, which sets up a new account and sends a returning one on
+  // to ?next=.
+  const returnUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/auth/finish?next=${encodeURIComponent(nextPath)}`)}`;
+
+  // Social sign-in. The Join choices are saved first because this page is left
+  // behind.
   const startOAuth = async (provider: OAuthProviderId) => {
+    setAlertsFirst(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     setOauthBusy(provider);
@@ -329,13 +360,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
         provider,
       });
     }
-    const finish = `/auth/finish?next=${encodeURIComponent(nextPath)}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
-      },
-    });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: returnUrl } });
     if (error) {
       console.warn("OAuth start failed:", error.message);
       setOauthBusy(null);
@@ -345,6 +370,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAlertsFirst(false);
     setErrorMsg(null);
     setSuccessMsg(null);
     setLoading(true);
@@ -408,13 +434,12 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
           nextPath,
           provider: "email",
         });
-        const finish = `/auth/finish?next=${encodeURIComponent(nextPath)}`;
         const { data: authData, error: authError } = await supabase.auth.signUp({
           email: emailAddr,
           password,
           options: {
             data: { username: handle },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(finish)}`,
+            emailRedirectTo: returnUrl,
           },
         });
 
@@ -470,12 +495,29 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
     }
   };
 
+  const sendConfirmationAgain = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: confirmEmail ?? "",
+      options: { emailRedirectTo: returnUrl },
+    });
+    // One sentence whatever went wrong: the provider's own says more about the address than it should.
+    if (error) {
+      console.warn("confirmation resend failed:", error.message);
+      setErrorMsg("Couldn't send it again. Wait a minute, then try once more.");
+    } else {
+      setSuccessMsg("Sent again. Open the newest email.");
+    }
+  };
+
   // If already logged in, show sleek loader while redirecting
   if (!authLoading && user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
         <Spinner size="xl" />
-        <span className="text-[15px] text-text-secondary">Opening your Arena…</span>
+        <span className="text-[15px] text-text-secondary">Opening your home page…</span>
       </div>
     );
   }
@@ -484,7 +526,7 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   const primaryLabel =
     mode === "signin"
       ? "Sign in"
-      : inviteCode
+      : inviteCode && !noSquad
         ? invite
           ? `Join ${invite.name}`
           : "Join squad"
@@ -519,6 +561,8 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
   );
 
   const tabbed = authView === "form" && !confirmEmail;
+  // "Keep this book" on the front page leads here.
+  const keeping = joining && tabbed && !inviteCode && !hasDoor && searchParams.get("mode") === "signup";
 
   const heading =
     authView === "reset"
@@ -548,7 +592,17 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
         className={cn(tabbed && "max-md:rounded-t-none")}
         {...(tabbed && { role: "tabpanel", id: `panel-${mode}`, "aria-labelledby": `tab-${mode}` })}
       >
-        <h1 className={authHeadingCls}>{heading}</h1>
+        {keeping ? (
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className={authHeadingCls}>Keep your book</h1>
+              <p className="mt-1 text-[15px] leading-6 text-text-secondary">It goes on your profile, with your name on it.</p>
+            </div>
+            <BookPortrait name={username.trim()} className="-my-2 h-[136px] w-[112px]" />
+          </div>
+        ) : (
+          <h1 className={authHeadingCls}>{heading}</h1>
+        )}
 
         {authView === "reset" ? (
           <>
@@ -593,12 +647,24 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
             </div>
           </>
         ) : confirmEmail ? (
-          <div role="status" className="mt-3 text-[15px] leading-6 text-text-secondary">
-            <p>Account created. We sent a confirmation link to</p>
-            <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
-            <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+          <div className="mt-3 text-[15px] leading-6 text-text-secondary">
+            <div role="status">
+              <p>Account created. We sent a confirmation link to</p>
+              <p className="break-all font-semibold text-text-primary">{confirmEmail}</p>
+              <p className="mt-3">Open it to confirm your account. Your squad profile and LeetCode stats sync on first sign-in.</p>
+            </div>
+            <p className="mb-4 mt-3">Not there? Look in your spam folder, or send it again.</p>
             {alerts}
-            <button type="button" onClick={() => setConfirmEmail(null)} className={cn(linkCls, "mt-3 text-sm")}>
+            <SendAgain onSend={sendConfirmationAgain} />
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEmail(null);
+                setErrorMsg(null);
+                setSuccessMsg(null);
+              }}
+              className={cn(linkCls, "mt-2 text-sm")}
+            >
               Use a different email
             </button>
           </div>
@@ -609,18 +675,41 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
                 {invite && invite.members.length > 0 && <AvatarStack people={invite.members} className="shrink-0" />}
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">
-                    You were invited to {invite ? invite.name : "join a squad"}
+                    {noSquad ? "We couldn't find that squad" : `You were invited to ${invite ? invite.name : "join a squad"}`}
                   </p>
                   <p className="text-sm text-text-secondary tnum">
                     {invite && `${invite.memberCount} member${invite.memberCount === 1 ? "" : "s"}, `}
                     code <span className="font-mono">{inviteCode}</span>
                   </p>
-                  <p className="text-sm text-text-secondary">Create your account and you&apos;re in.</p>
+                  <p className="text-sm text-text-secondary">
+                    {noSquad
+                      ? "Ask your friend for a new link, or create your account and join a squad later."
+                      : "Create your account and you're in."}
+                  </p>
                 </div>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4">
+              {alertsFirst && alerts}
+              <SocialSignIn providers={providers} app={app} busy={oauthBusy} onSelect={startOAuth}>
+                {joining && (
+                  <p className="text-sm leading-5 text-text-secondary">
+                    By joining you confirm you&apos;re 18 or over and agree to the{" "}
+                    <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                )}
+              </SocialSignIn>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {joining && (
                 <>
                   <div>
@@ -696,27 +785,11 @@ function LoginForm({ providers, intro, hasDoor }: { providers: OAuthProviderId[]
                 </div>
               </div>
 
-              {alerts}
+              {!alertsFirst && alerts}
 
               <Button type="submit" variant="primary" size="full" loading={loading} className="h-11">
                 {!loading && primaryLabel}
               </Button>
-
-              <SocialSignIn providers={providers} busy={oauthBusy} onSelect={startOAuth} />
-
-              {joining && (
-                <p className="text-sm leading-5 text-text-secondary">
-                  By joining you confirm you&apos;re 18 or over and agree to the{" "}
-                  <Link href="/terms" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
-                    Terms
-                  </Link>{" "}
-                  and{" "}
-                  <Link href="/privacy" className="whitespace-nowrap font-semibold text-pattern underline-offset-[3px] hover:underline">
-                    Privacy Policy
-                  </Link>
-                  .
-                </p>
-              )}
             </form>
           </>
         )}

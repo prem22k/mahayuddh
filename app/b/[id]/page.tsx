@@ -116,7 +116,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const { card, facts, exists } = await loadCard(id);
-  if (!exists) return { title: "Battle not found | Mahayuddh" };
+  if (!exists) return { title: "Battle not found" };
 
   const solved = card.solvedSec != null ? formatDuration(card.solvedSec) : null;
   const who = card.ownerUsername ? `@${card.ownerUsername}` : "Someone";
@@ -124,17 +124,17 @@ export async function generateMetadata({
   // An unsolved battle is still shareable, but its preview must not say "solved".
   if (facts.outcome !== "solved") {
     return {
-      title: `${card.title} — ${who}'s battle`,
+      title: `${card.title}: ${who}'s battle`,
       description: `${who} battled ${card.title}${card.difficulty ? ` (${card.difficulty})` : ""}. Not solved yet.`,
       openGraph: { title: `${who} battled ${card.title}`, description: "Not solved yet", type: "article" },
     };
   }
 
   return {
-    title: `${card.title} in ${solved ?? "one battle"} — ${who}`,
+    title: `${card.title} in ${solved ?? "one battle"}, by ${who}`,
     description: `${who} solved ${card.title}${card.difficulty ? ` (${card.difficulty})` : ""}${
       solved ? ` in ${solved}` : ""
-    }${card.isPersonalRecord ? " — personal best" : ""}. ${card.stats.attempts} attempts${
+    }${card.isPersonalRecord ? ", personal best" : ""}. ${card.stats.attempts} attempts${
       card.stats.challengesSent ? `, challenged ${card.stats.challengesSent} people` : ""
     }.`,
     openGraph: {

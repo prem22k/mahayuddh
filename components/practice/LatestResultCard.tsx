@@ -30,8 +30,10 @@ export function LatestResultCard({
   bestSec,
   prevSec,
   verified,
+  tries,
   stats,
   copied,
+  running,
   leetcodeHref,
   tools,
   onStart,
@@ -47,9 +49,12 @@ export function LatestResultCard({
   /** Second-best solved time: the "before" in a personal-best delta. */
   prevSec: number | null;
   verified: boolean;
+  tries: number;
   /** Quiet counts line; zero items are dropped by the caller. */
   stats: string[];
   copied: boolean;
+  /** This question is the one being timed now. */
+  running: boolean;
   leetcodeHref: string;
   /** Bookmark and the more-actions menu. */
   tools: React.ReactNode;
@@ -84,7 +89,7 @@ export function LatestResultCard({
           ? "You've started this one"
           : "Solve it against the clock";
 
-  const note = solved
+  const history = solved
     ? isBest && prevSec != null && latest.duration_sec != null
       ? `Your best so far, ${fmtDelta(prevSec - latest.duration_sec)} faster than your ${formatDuration(prevSec)}.`
       : !isBest && bestSec != null
@@ -98,7 +103,12 @@ export function LatestResultCard({
           : "Start the timer to get a time next to it."
         : status === "attempted"
           ? "Start the timer and finish it."
-          : "You haven't tried it yet. Start the timer to get your first time.";
+          : bestSec != null
+            ? `Your best is ${formatDuration(bestSec)}.`
+            : tries > 0
+              ? "You've tried it before. Start the timer and go again."
+              : "You haven't tried it yet. Start the timer to get your first time.";
+  const note = running ? "Solve it on LeetCode, then come back and say how it went." : history;
 
   return (
     <section aria-label="What to do next" className="flex min-w-0 flex-col gap-4 px-4 py-6 sm:px-8 md:py-8">
@@ -124,13 +134,13 @@ export function LatestResultCard({
             <Button onClick={onExplain} className="h-11 font-semibold max-sm:w-full">
               Write how you solved it
             </Button>
-            <Button variant="secondary" onClick={onStart} className="h-11 max-sm:w-full">
-              Solve it again
+            <Button variant="secondary" onClick={onStart} disabled={running} className="h-11 max-sm:w-full">
+              {running ? "Timer is running" : "Solve it again"}
             </Button>
           </>
         ) : (
-          <Button size="lg" onClick={onStart} className="font-semibold max-sm:w-full">
-            {finished ? "Try it again" : "Start the timer and solve it"}
+          <Button size="lg" onClick={onStart} disabled={running} className="font-semibold max-sm:w-full">
+            {running ? "Timer is running" : finished ? "Try it again" : "Start the timer and solve it"}
           </Button>
         )}
         <a href={leetcodeHref} target="_blank" rel="noopener noreferrer" className={quietLink}>

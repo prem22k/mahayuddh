@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 45;
 
 /** Runs a day for one person, and for the whole site: the free plan has 5,000 a month. */
-const PER_PERSON = 40;
+const PER_PERSON = 20;
 const PER_SITE = 160;
 
 /**

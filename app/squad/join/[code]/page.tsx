@@ -20,7 +20,7 @@ import {
   JoinFrame,
 } from "@/components/skeletons/SquadJoinSkeleton";
 import { getMySquads, joinSquad, switchActiveSquad } from "@/lib/data/squads";
-import { dataErrorMessage } from "@/lib/data/errors";
+import { DataError, dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
@@ -57,11 +57,10 @@ export default function SquadJoinPage() {
     code ? ["squad-preview", code, ref] : null,
     async () => {
       const res = await fetch(`/api/squads/preview/${code}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`);
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json.error || "No squad found for that code.");
-      }
-      return json as Preview;
+      // No such squad is an answer. Anything else that failed is worth another try.
+      if (res.status === 404 || res.status === 400) return null;
+      if (!res.ok) throw new DataError("squad-preview", "Couldn't load this invite. Try again.");
+      return (await res.json()) as Preview;
     }
   );
 
@@ -86,12 +85,6 @@ export default function SquadJoinPage() {
     track("invite_opened", { invite_code: code, referred: Boolean(ref) });
   }, [code, ref]);
 
-  const previewError = previewQuery.error
-    ? previewQuery.error instanceof Error
-      ? previewQuery.error.message
-      : "Couldn't load this invite. Check your connection."
-    : null;
-  const error = actionError || (previewQuery.error && !preview ? previewError : null);
 
   const handleJoin = async () => {
     if (!user) {
@@ -151,6 +144,8 @@ export default function SquadJoinPage() {
     safeNext(ref ? `/squad/join/${code}?ref=${encodeURIComponent(ref)}` : `/squad/join/${code}`) ??
     "/home";
 
+  // /welcome is for people who are new here; it sends anyone signed in to Home.
+  const startSquadHref = user ? "/squad" : "/welcome";
   const full = preview != null && !alreadyMember && preview.member_count >= SQUAD_CAP;
   const createdAt = preview?.squad.created_at ? new Date(preview.squad.created_at) : null;
   const since =
@@ -165,18 +160,28 @@ export default function SquadJoinPage() {
 
   const card = pending ? (
     <InviteCardSkeleton />
-  ) : error && !preview ? (
+  ) : previewQuery.error && !preview ? (
+    <ErrorScreen
+      variant="inline"
+      title="Couldn't load this invite"
+      body="The invite itself may be fine. Check your connection and try again."
+      actions={[
+        { label: "Try again", onClick: () => void previewQuery.refresh().catch(() => {}), primary: true },
+        { label: "Go to Home", href: "/home" },
+      ]}
+    />
+  ) : !preview ? (
     <ErrorScreen
       variant="inline"
       code="404"
       title="That invite code isn't valid or has expired"
       body="Check the code with the person who sent it, or start your own squad."
       actions={[
-        { label: "Start your own squad", href: "/welcome", primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Start your own squad", href: startSquadHref, primary: true },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
-  ) : preview ? (
+  ) : (
     <div className={INVITE_SHEET}>
       <div className={INVITE_MAIN}>
         <h1 className="break-words font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em] md:text-[34px] md:leading-10">
@@ -200,9 +205,9 @@ export default function SquadJoinPage() {
         </p>
 
         <div className="mt-6 flex flex-col items-start gap-3">
-          {error && (
+          {actionError && (
             <p role="alert" className="text-sm text-error">
-              {error}
+              {actionError}
             </p>
           )}
           {alreadyMember ? (
@@ -214,7 +219,7 @@ export default function SquadJoinPage() {
             size="lg"
             className="w-full sm:w-auto sm:min-w-48"
             loading={joining}
-            onClick={alreadyMember ? handleOpen : full ? () => router.push("/welcome") : handleJoin}
+            onClick={alreadyMember ? handleOpen : full ? () => router.push(startSquadHref) : handleJoin}
           >
             {alreadyMember
               ? "Open squad"
@@ -274,7 +279,7 @@ export default function SquadJoinPage() {
         </div>
       </div>
     </div>
-  ) : null;
+  );
 
   return (
     <JoinFrame

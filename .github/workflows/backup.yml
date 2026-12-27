@@ -95,6 +95,8 @@ jobs:
             -t public.squad_seasons \
             -t public.primer_progress \
             -t public.external_solves \
+            -t public.site_accounts \
+            -t public.site_solves \
             -t public.review_queue \
             -t public.custom_lists \
             -t public.list_problems \

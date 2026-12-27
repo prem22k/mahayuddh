@@ -28,6 +28,19 @@ export function applyStatusChange(
   return next;
 }
 
+const TRY_KINDS = new Set(["solved", "attempted", "failed", "revisited"]);
+
+/**
+ * How many times someone tried a question: every timed try, plus what they marked
+ * by hand. A timed try also leaves an event, which carries its battle's id.
+ */
+export function countTries(
+  timed: number,
+  events: ReadonlyArray<{ kind: string; battle_id?: string | null }>
+): number {
+  return timed + events.filter((ev) => !ev.battle_id && TRY_KINDS.has(ev.kind)).length;
+}
+
 /**
  * True when the history holds a solve that LeetCode vouched for. A hand-marked
  * solve logs `metadata.source = 'self'`; the server's evidence-label guard

@@ -33,7 +33,7 @@ export default function GlobalError({
         <ErrorScreen
           variant="page"
           title="Mahayuddh hit a snag"
-          body="Reload to get back to your battles. Nothing you solved was lost — progress lives in the database, not this tab."
+          body="Reload to get back to your battles. Nothing you solved was lost. It is saved to your account."
           detail={error.digest ? `Ref ${error.digest}` : undefined}
           actions={actions}
         >

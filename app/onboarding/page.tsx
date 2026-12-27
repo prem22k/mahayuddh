@@ -11,10 +11,15 @@ import { Spinner } from "@/components/ui/Spinner";
 import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
 import { OBJECTIVES } from "@/lib/objectives";
+import { track } from "@/lib/analytics";
+import { getMyObjective } from "@/lib/data/profiles";
 import { useInvalidate } from "@/lib/cache/query";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safeNext";
+import { inviteCodeIn } from "@/lib/inviteCode";
+import { BookPortrait } from "@/components/book/Portrait";
+import { useBookName } from "@/components/landing/bookName";
 import { Wordmark } from "@/components/landing/Brand";
 import { VerifyLeetCodePanel } from "@/components/leetcode/VerifyLeetCodePanel";
 
@@ -131,6 +136,8 @@ export default function OnboardingPage() {
 
   // Form states
   const [usernameDraft, setUsernameDraft] = useState("");
+  // The name they put on their book on the front page, before they had an account.
+  const [bookName, setBookName] = useBookName();
   const [objective, setObjective] = useState<string>("");
   const [start, setStart] = useState<StartPoint | "">("");
   const [lcDraft, setLcDraft] = useState("");
@@ -154,26 +161,25 @@ export default function OnboardingPage() {
 
   // Email signup already asked for a name, so its setup starts at step 2.
   const first = user?.user_metadata?.username ? 2 : 1;
-  // LeetCode means nothing yet to someone who has never written code.
-  const steps = ([1, 2, 3, 4] as const).filter((s) => s >= first && !(s === 3 && start === "zero"));
+  // LeetCode and a squad mean nothing yet to someone who has never written code.
+  const steps = ([1, 2, 3, 4] as const).filter((s) => s >= first && !(s > 2 && start === "zero"));
   const at = steps.indexOf(step);
+  const last = at === steps.length - 1;
 
   // Sync initial values from profile once loaded
   const profileInitializedRef = useRef(false);
   useEffect(() => {
     if (profile && !profileInitializedRef.current) {
       profileInitializedRef.current = true;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once the account has loaded
       setStep(first);
-      if (profile.username) {
-        setUsernameDraft(profile.username);
-      }
-      const existingObjective = (profile as { objective?: string | null }).objective;
-      if (existingObjective) {
-        setObjective(existingObjective);
-      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once the account has loaded
+      setUsernameDraft(bookName.trim() || profile.username || "");
+      // A goal from the sign-up form is already filled in, unless they were quicker.
+      getMyObjective()
+        .then((saved) => setObjective((picked) => picked || (saved ?? "")))
+        .catch(() => {});
     }
-  }, [profile, first]);
+  }, [profile, first, bookName]);
 
   // Read ?next= once. An invite link fills the squad step with its code.
   useEffect(() => {
@@ -213,8 +219,10 @@ export default function OnboardingPage() {
   }, [step, squadChoice, profile?.leetcode_username, profile?.active_squad_id, connectedHandle]);
 
   // Complete setup: mark onboarded, refresh profile, continue to goTo
-  const finishAndGoHome = useCallback(async () => {
+  const finishAndGoHome = useCallback(async (skipped = false) => {
     setFinishing(true);
+    track("setup_finished", { skipped });
+    setBookName("");
     try {
       await api("/api/auth/profile", "PATCH", { onboarded: true });
     } catch {
@@ -226,12 +234,12 @@ export default function OnboardingPage() {
       // Ignore
     }
     router.replace(goTo);
-  }, [refreshProfile, router, goTo]);
+  }, [refreshProfile, router, goTo, setBookName]);
 
   // Handle "Skip setup" top-right text button
   const handleSkipSetup = async () => {
     if (finishing) return;
-    await finishAndGoHome();
+    await finishAndGoHome(true);
   };
 
   // Step 1: Your name
@@ -268,8 +276,7 @@ export default function OnboardingPage() {
     setErrorMsg(null);
     if (start) saveStartPoint(start);
 
-    const existingObjective = (profile as { objective?: string | null })?.objective ?? "";
-    if (objective && objective !== existingObjective) {
+    if (objective) {
       setIsSubmitting(true);
       const res = await api("/api/auth/profile", "PATCH", { objective });
       setIsSubmitting(false);
@@ -281,7 +288,8 @@ export default function OnboardingPage() {
       await refreshProfile();
     }
 
-    setStep(steps[at + 1]);
+    if (last) await finishAndGoHome();
+    else setStep(steps[at + 1]);
   };
 
   const handleSkipStep2 = () => {
@@ -301,7 +309,7 @@ export default function OnboardingPage() {
     setErrorMsg(null);
     setForbiddenHandle(null);
 
-    const res = await api("/api/sync/leetcode", "POST", { username: handle });
+    const res = await api("/api/sync/leetcode", "POST", { username: handle, connect: true });
     setIsConnectingLc(false);
 
     if (res.ok) {
@@ -414,7 +422,10 @@ export default function OnboardingPage() {
 
         {step === 1 && (
           <form onSubmit={handleStep1}>
-            <Question title="What should we call you?" note="This is how your squad sees you." />
+            <div className="flex items-start justify-between gap-4">
+              <Question title="What should we call you?" note="Your squad sees this name, and it goes on your book." />
+              <BookPortrait name={usernameDraft.trim()} className="-mt-2 h-[120px] w-[100px]" />
+            </div>
             <label htmlFor="username" className={authLabelCls}>
               Your name
             </label>
@@ -459,7 +470,7 @@ export default function OnboardingPage() {
             </div>
 
             <h2 className="type-title mt-6 text-text-primary">What are you practising for?</h2>
-            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">You can change it later in your profile.</p>
+            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">You can change it later in Settings.</p>
             <div className="flex flex-wrap gap-2">
               {OBJECTIVES.map((o) => {
                 const isSelected = objective === o.value;
@@ -487,11 +498,13 @@ export default function OnboardingPage() {
             <ErrorLine message={errorMsg} />
 
             <StepActions onBack={first === 1 ? handleBack : undefined} backDisabled={busy}>
-              <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep2} disabled={busy} className={skipCls}>
-                Skip
-              </Button>
+              {!last && (
+                <Button type="button" variant="ghost" size="lg" onClick={handleSkipStep2} disabled={busy} className={skipCls}>
+                  Skip
+                </Button>
+              )}
               <Button type="submit" size="lg" loading={busy} disabled={busy} className={nextCls}>
-                Continue
+                {last ? "Finish" : "Continue"}
               </Button>
             </StepActions>
           </form>
@@ -513,7 +526,7 @@ export default function OnboardingPage() {
                     <p className="mt-1 text-sm text-text-secondary">
                       {profile.leetcode_verified_at
                         ? "Your LeetCode account is connected and checks your daily question solves."
-                        : "Prove it's yours so your solves get checked. You can also do this later from Profile."}
+                        : "Prove it's yours so your solves get checked. You can also do this later in Settings."}
                     </p>
                     {!profile.leetcode_verified_at && (
                       <VerifyLeetCodePanel
@@ -695,10 +708,9 @@ export default function OnboardingPage() {
                             name="inviteCode"
                             autoComplete="off"
                             type="text"
-                            maxLength={8}
                             value={inviteCode}
                             onChange={(e) => {
-                              setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+                              setInviteCode(inviteCodeIn(e.target.value).replace(/[^A-Z0-9]/g, ""));
                               setErrorMsg(null);
                             }}
                             placeholder="ABC123XY"

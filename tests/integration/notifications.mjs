@@ -279,8 +279,6 @@ try {
   ok("getting faster twice IS counted as improved", (improved ?? []).some((r) => r.user_id === alice));
   const aliceRow = (improved ?? []).find((r) => r.user_id === alice);
   check("the improved count is the number of problems, not the number of solves", aliceRow?.value, 2);
-  // The row's wording ("problems got faster") lives in lib/leaderboardLabels.ts,
-  // covered by the smoke tests.
 
   // Equal times are not an improvement.
   await timedEvent(bob, `${tag}-same`, "solved", 400, -2);

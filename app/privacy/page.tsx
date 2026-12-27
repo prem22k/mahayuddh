@@ -19,13 +19,14 @@ const sections: LegalSection[] = [
       <>
         <ul>
           <li>
-            <strong>Account.</strong> Your email address, username and avatar. Your password is held by our
-            authentication provider as a salted hash; we never see it.
+            <strong>Account.</strong> Your email address, username and avatar, and which parts of your profile page you
+            hide. Your password is held by our authentication provider as a salted hash; we never see it.
           </li>
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review
-            queue, bookmarks, sheet progress and practice objective, and questions you add from other sites. If you connect a LeetCode username, the public
-            profile stats we read for it.
+            queue, bookmarks, sheet progress and practice objective, questions you add from other sites, and your college, if you add it. If you connect a LeetCode username, the public
+            profile stats we read for it. If you connect Codeforces or AtCoder, your username and rating there, and
+            which questions you solved and when. Disconnecting deletes them.
           </li>
           <li>
             <strong>LeetCode session, only if you choose to import your history.</strong> If you paste your
@@ -47,8 +48,10 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Usage events.</strong> Which features you use (for example &ldquo;battle started&rdquo; or
-            &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. We do not use
-            third-party advertising or tracking scripts.
+            &ldquo;challenge sent&rdquo;), tied to your account and stored in our own database. Before you sign in, we
+            count things like the front page, an opened invite link or the sign-up page, and the app or site it was
+            opened from (for example Instagram), with nothing that says who you are. We do not use third-party
+            advertising or tracking scripts.
           </li>
           <li>
             <strong>Technical.</strong> Your IP address is used in memory to limit how often requests can be made;
@@ -86,10 +89,34 @@ const sections: LegalSection[] = [
           and the squad leaderboard.
         </p>
         <p>
-          Some pages are public by design and can be opened by anyone with the link, and indexed by search engines:
-          your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
-          and a squad&rsquo;s frozen weekly recaps and season results. Posts you make to the global feed and your
-          place on the global leaderboard show your username.
+          You need an account to open anything here except the front page and these documents. Once signed in, anyone can
+          open your profile at <code>/u/&lt;username&gt;</code>, public approaches, battle proof cards, public lessons,
+          and a squad&rsquo;s frozen weekly recaps and season results. The small picture a link shows in a chat or a post
+          can be seen by anyone who gets the link.
+        </p>
+        <p>
+          Anyone signed in can open your profile page, except people you block. It shows your username, your avatar, when
+          you joined, and your public approaches and lessons. It also shows the days you practised in the last 12 months,
+          how many questions you solved on each site, the patterns you have started and your contest ratings. Those come
+          only from LeetCode, Codeforces and AtCoder accounts you proved are yours. On this page, questions you tick by
+          hand are only shown to you.
+        </p>
+        <p>
+          You can hide the days, the questions, the patterns and the ratings: go to Settings, then Privacy. Your usernames
+          on other sites are not on the page unless you turn them on there. These switches change your profile page and the
+          picture its link shows. A picture that is already in a chat or a post may stay as it was. The leaderboard, your
+          squad and the feed still show your solves and ratings.
+        </p>
+        <p>
+          The leaderboard shows other members your username, your points and how many easy, medium and hard questions they
+          came from, counted only from solves we can see on LeetCode, Codeforces and AtCoder. It also shows your contest
+          rating on each site you connected or checked. Questions you tick by hand are never counted there. If you add your
+          college, people who typed the same one see you together in its list; your college isn&rsquo;t shown anywhere else.
+        </p>
+        <p>
+          If you share a link to your year, the link itself carries your name, what your year is called, how many
+          days of each week you practised and how many questions you solved. Anyone who gets it can see them, and it
+          can&rsquo;t be taken back.
         </p>
       </>
     ),
@@ -109,7 +136,9 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>PostHog</strong>: tells us when a page breaks. It gets the error, the page it happened on and your
-            account ID, and does not record your clicks or your screen.
+            account ID, and does not record your clicks or your screen. It also draws our charts of how many people
+            get from the front page to their first lesson: our server sends it the visits counted before sign-in and,
+            from 3 January 2027, a copy of the usage events, with a code in place of your account.
           </li>
           <li>
             <strong>Sarathi, the AI practice guide.</strong> When you ask Sarathi for help (stuck hints, explain-back,
@@ -119,6 +148,11 @@ const sections: LegalSection[] = [
             its service. Do not put personal information in that text.
           </li>
           <li><strong>LeetCode</strong>: we read public data for the LeetCode username you connect, and your history if you give us a session.</li>
+          <li>
+            <strong>Codeforces and AtCoder</strong>: if you connect an account, we look for your one-time code on its
+            public profile, then read its public rating and accepted answers every few hours. AtCoder answers come
+            from AtCoder Problems (kenkoooo.com), a free community service, which is sent your AtCoder username.
+          </li>
           <li><strong>Browser push services</strong> (from Google, Mozilla or Apple) deliver push alerts if you turn them on.</li>
         </ul>
         <p>These providers may process data outside India. We may also disclose data when the law requires it.</p>
@@ -133,7 +167,8 @@ const sections: LegalSection[] = [
         We keep your data while your account exists. When you delete your account, we delete it and the personal
         data tied to it straight away, unless the law requires us to keep something. Copies that other
         members made of things you shared with them (for example a note they copied into their own notebook) stay
-        with them. Backups held by our providers expire on their own schedule.
+        with them. The counts PostHog holds stay, and nothing in them leads back to you. Backups held by our providers
+        expire on their own schedule.
       </p>
     ),
   },
@@ -146,7 +181,7 @@ const sections: LegalSection[] = [
           Under India&rsquo;s Digital Personal Data Protection Act, 2023, you can ask us for a summary of the data we
           hold about you, ask us to correct or delete it, withdraw your consent, and nominate someone to act for you.
           You can edit your profile, change the visibility of your notes and approaches, and delete your own posts
-          and notes yourself. To delete your account, go to Profile, then Account, then Delete account; it takes
+          and notes yourself. To delete your account, go to Settings, then Account, then Delete account; it takes
           effect immediately. If you can&rsquo;t sign in, email {mail} from your account&rsquo;s address and we
           reply within 30 days.
         </p>
@@ -180,10 +215,22 @@ const sections: LegalSection[] = [
     id: "changes",
     heading: "Changes",
     body: (
-      <p>
-        If we change this policy, we will update the date at the top. For changes that matter, we will tell you in
-        the app or by email before they take effect.
-      </p>
+      <>
+        <p>
+          If we change this policy, we will update the date at the top. For changes that matter, we will tell you in
+          the app or by email before they take effect.
+        </p>
+        <p>What changed in December 2026:</p>
+        <ul>
+          <li>
+            Your profile page now shows other members the days you practised, how many questions you solved, your
+            patterns and your ratings. You can hide each of them in Settings, then Privacy.
+          </li>
+          <li>The leaderboard shows other members your points and your ratings, from the sites you connected.</li>
+          <li>People need an account to open your profile or anything you published.</li>
+          <li>From 3 January 2027, PostHog gets a copy of the usage events, with a code in place of your account.</li>
+        </ul>
+      </>
     ),
   },
   {

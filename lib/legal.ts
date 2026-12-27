@@ -25,6 +25,6 @@ export const LEGAL = {
   operatorHandle: fromEnv(process.env.NEXT_PUBLIC_OPERATOR_HANDLE, "NEXT_PUBLIC_OPERATOR_HANDLE"),
   contactEmail: fromEnv(process.env.NEXT_PUBLIC_CONTACT_EMAIL, "NEXT_PUBLIC_CONTACT_EMAIL"),
   jurisdiction: fromEnv(process.env.NEXT_PUBLIC_JURISDICTION, "NEXT_PUBLIC_JURISDICTION"),
-  /** Shown as "Last updated" on both documents. Bump it when either changes. */
-  effectiveDate: "3 November 2026",
+  /** Shown as "Last updated" on both documents. Bump it when either changes: Home then tells everyone who joined before. */
+  effectiveDate: "27 December 2026",
 } as const;

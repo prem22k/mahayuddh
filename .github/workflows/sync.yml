@@ -26,18 +26,18 @@ jobs:
           # Vercel Hobby 10s function cap. Stops when hasMore != true.
           OFFSET=0
           TOTAL_FAILED=0
-          FAILED_HANDLES=""
+          FAILED_PAGES=""
           for i in $(seq 1 40); do
             RESP=$(curl -sS -f "https://${APP_URL}/api/sync/leetcode?limit=5&offset=${OFFSET}" \
-              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "Sync page offset=$OFFSET failed"; echo "$RESP"; exit 1; }
-            echo "$RESP"
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "Sync page offset=$OFFSET failed"; exit 1; }
+            # Anyone can read these logs, so they get counts, never whose account it is.
+            echo "$RESP" | jq -c 'del(.failed)'
             MORE=$(echo "$RESP" | jq -r '.hasMore // false')
             COUNT=$(echo "$RESP" | jq -r '.synced // 0')
             PAGE_FAILED=$(echo "$RESP" | jq -r '(.failed // []) | length')
             if [ "$PAGE_FAILED" != "0" ]; then
-              NAMES=$(echo "$RESP" | jq -r '(.failed // []) | join(" ")')
               TOTAL_FAILED=$((TOTAL_FAILED + PAGE_FAILED))
-              FAILED_HANDLES="$FAILED_HANDLES $NAMES"
+              FAILED_PAGES="$FAILED_PAGES $OFFSET"
             fi
             if [ "$COUNT" = "0" ] || [ "$MORE" != "true" ]; then break; fi
             OFFSET=$((OFFSET + 5))
@@ -46,13 +46,34 @@ jobs:
             {
               echo "### LeetCode sync failures"
               echo ""
-              echo "Failed handles ($TOTAL_FAILED):$FAILED_HANDLES"
+              echo "$TOTAL_FAILED failed, on the pages starting at offset:$FAILED_PAGES"
               echo ""
               echo "Replay a page with the resume-offset curl in docs/RUNBOOK.md."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::LeetCode sync reported $TOTAL_FAILED failed handle(s):$FAILED_HANDLES"
+            echo "::error::LeetCode sync reported $TOTAL_FAILED failed handle(s), on the pages starting at offset:$FAILED_PAGES"
             exit 1
           fi
+
+  sites:
+    name: Read connected Codeforces and AtCoder accounts
+    runs-on: ubuntu-latest
+    if: github.event.schedule == '0 */3 * * *' || github.event_name == 'workflow_dispatch'
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Read them page by page
+        run: |
+          if [ -z "$APP_URL" ]; then echo "::error::APP_URL repo variable is not set"; exit 1; fi
+          OFFSET=0
+          for i in $(seq 1 60); do
+            RESP=$(curl -sS -f --max-time 90 -X POST "https://${APP_URL}/api/sync/sites?offset=${OFFSET}" \
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}") || { echo "::error::Reading accounts from offset $OFFSET failed"; exit 1; }
+            echo "$RESP"
+            # A site being down is not our fault, and the next run tries again, so it only warns.
+            if [ "$(echo "$RESP" | jq -r '.failed | length')" != "0" ]; then echo "::warning::Some accounts couldn't be read: $(echo "$RESP" | jq -c '.failed')"; fi
+            OFFSET=$(echo "$RESP" | jq -r '.next // empty')
+            if [ -z "$OFFSET" ]; then break; fi
+          done
 
   catalog:
     name: Sync LeetCode Problem Catalog

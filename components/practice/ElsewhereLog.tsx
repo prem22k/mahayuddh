@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { DifficultyBadgeNew } from "@/components/ui/Badge";
@@ -34,7 +35,7 @@ export function ElsewhereLog() {
     const found = readQuestionLink(value);
     if (!found) return;
     if (found.platform === "leetcode") {
-      setMessage({ bad: true, text: "LeetCode questions come in on their own once you connect LeetCode in your profile." });
+      setMessage({ bad: true, text: "LeetCode questions come in on their own once you connect LeetCode in Settings." });
       return;
     }
     setPlatform(found.platform);
@@ -81,8 +82,12 @@ export function ElsewhereLog() {
           Solved on another site
         </h2>
         <p className="mt-1 max-w-[62ch] text-[15px] leading-6 text-text-secondary">
-          Practising on GeeksforGeeks, Codeforces or HackerRank too? Add it here. It counts for your streak. It doesn&apos;t count on leaderboards, because we
-          can&apos;t check it, and only you can see it.
+          Practising on GeeksforGeeks, CodeChef or HackerRank too? Add it here. It counts for your streak. It doesn&apos;t count on leaderboards, because we
+          can&apos;t check it, and only you can see it. Codeforces and AtCoder can fill themselves in:{" "}
+          <Link href="/settings#sites" className="font-semibold text-pattern underline-offset-[3px] hover:underline">
+            connect them once
+          </Link>
+          .
         </p>
       </div>
 

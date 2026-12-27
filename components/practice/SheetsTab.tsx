@@ -62,7 +62,7 @@ export function SheetsTab() {
         <div className={`border-t border-hairline-strong ${sheetPad}`}>
           <SheetHeading
             title="Your own lists"
-            note="Put the questions you want to do together, like the ones your college asks."
+            note="Put the questions you want to do together, from any site, like the ones your college asks."
             aside={
               <Button variant="secondary" className="h-11 md:h-10" onClick={() => setCreating(true)}>
                 Make a list

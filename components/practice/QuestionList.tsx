@@ -72,15 +72,24 @@ export function QuestionList({ rows, className, ...look }: { rows: QuestionRow[]
   );
 }
 
-/** A question from a site that can't tell us: the circle is a button that marks it. */
+/** A question from another site: the circle is a button that marks it, unless that site told us itself. */
 function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
-  const { ready, done, busy, message, toggle } = useSiteMark({
+  const { ready, done, drawn, proven, busy, message, toggle } = useSiteMark({
     site: row.site as MarkedSite,
     slug: row.key,
     title: row.title,
     url: row.url,
     difficulty: row.level,
   });
+  if (proven)
+    return (
+      <>
+        <span title={`${SITES[row.site]} says you solved this.`} className={cn(ringEdge, "h-11 min-w-11 items-center justify-center md:h-8 md:min-w-8")}>
+          <StatusGlyph status="verified" />
+        </span>
+        <Columns row={row} {...look} />
+      </>
+    );
   const label = done ? `Undo: ${row.title} is marked as solved` : `Mark ${row.title} as solved`;
 
   return (
@@ -94,7 +103,7 @@ function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
         title={done ? "Solved, marked by you. Click to undo." : "Not solved yet. Click to mark solved."}
         className={cn(ringEdge, "h-11 min-w-11 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-surface-overlay disabled:cursor-default disabled:opacity-60 md:h-8 md:min-w-8")}
       >
-        <StatusGlyph status={done ? "self-reported" : "none"} />
+        <StatusGlyph status={done ? "self-reported" : "none"} drawn={drawn} />
       </button>
       <Columns row={row} {...look} />
       <span role="status" className={message?.bad ? "max-w-[20ch] shrink-0 text-[13px] leading-4 text-error" : "sr-only"}>
@@ -115,7 +124,7 @@ function Columns({ row, inTopic, compact }: { row: QuestionRow } & Look) {
     <div className="flex min-w-0 flex-1 flex-col @xl:flex-row @xl:items-center @xl:gap-3">
       <span className="min-w-0 flex-1 break-words">
         {row.site === "leetcode" ? (
-          <Link href={`/practice/${row.key}`} className={titleCls}>
+          <Link href={`/practice/${row.key}`} className={cn(titleCls, "inline-flex min-h-[44px] items-center md:min-h-0")}>
             {row.title}
           </Link>
         ) : (

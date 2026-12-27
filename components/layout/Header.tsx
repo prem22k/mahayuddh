@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { syncUserProfileStats } from "@/lib/data/profiles";
 import { StreakChip } from "@/components/ui/Badge";
+import { toast } from "@/components/ui/Toast";
 import { NotificationBell } from "./NotificationBell";
 import { useShellCounts } from "./useShellCounts";
 
@@ -19,11 +20,11 @@ interface HeaderProps {
   onSearchOpen?: () => void;
 }
 
-// Section names follow the sidebar, not the URL: /home is the Arena.
+// Section names follow the menu, not the URL: a sheet is part of Practice.
 const SECTION_NAMES: Record<string, string> = {
-  home: "Arena",
+  home: "Home",
   practice: "Practice",
-  companies: "Company tests",
+  companies: "Companies",
   squad: "Squad",
   feed: "Feed",
   challenges: "Challenges",
@@ -38,6 +39,7 @@ const SECTION_NAMES: Record<string, string> = {
   stuck: "Stuck requests",
   approach: "Approach",
   profile: "Profile",
+  settings: "Settings",
   validation: "Quality gates",
   welcome: "Welcome",
   notifications: "Notifications",
@@ -53,7 +55,7 @@ const SECTION_NAMES: Record<string, string> = {
 };
 
 function breadcrumbFor(pathname: string | null): string {
-  if (!pathname || pathname === "/") return "Arena";
+  if (!pathname || pathname === "/") return "Home";
   const head = pathname.split("/").filter(Boolean)[0] || "home";
   // Never echo an unknown URL segment back as a title (a mistyped link would
   // read "Does-not-exist" in the header of the 404 page).
@@ -71,6 +73,9 @@ function syncLabel(iso: string | null): string {
   return `Synced ${Math.floor(hrs / 24)}d ago`;
 }
 
+const syncCls =
+  "hidden h-9 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary disabled:opacity-60 md:flex";
+
 export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
   const pathname = usePathname();
   const { profile, user, refreshProfile } = useAuth();
@@ -79,15 +84,17 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSync = async () => {
+    if (!profile?.leetcode_username || !user) return;
     setIsSyncing(true);
     try {
-      if (profile?.leetcode_username && user) {
-        await syncUserProfileStats(user.id, profile.leetcode_username);
-      }
-      await refreshProfile();
-    } catch {
-      // ignore
+      const synced = await syncUserProfileStats(user.id, profile.leetcode_username);
+      if (!synced) toast("Couldn't sync with LeetCode. Try again in a minute.");
+    } catch (e) {
+      // The page syncs by itself too, so this press is often the second one in a minute.
+      const tooSoon = e instanceof Response && e.status === 429;
+      toast(tooSoon ? "We ask LeetCode once a minute. Try again soon." : "Couldn't sync with LeetCode. Try again in a minute.");
     } finally {
+      await refreshProfile();
       setTimeout(() => setIsSyncing(false), 800);
     }
   };
@@ -127,19 +134,21 @@ export function Header({ onMenuToggle, onSearchOpen }: HeaderProps) {
         >
           <Search className="h-5 w-5" strokeWidth={1.5} />
         </button>
-        <button
-          type="button"
-          onClick={handleSync}
-          disabled={isSyncing}
-          className="hidden h-9 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary disabled:opacity-60 md:flex"
-          title="Sync LeetCode submissions"
-        >
-          <RefreshCw
-            className={cn("h-3.5 w-3.5", profile?.last_synced_at ? "text-verified" : "text-text-tertiary", isSyncing && "animate-spin")}
-            strokeWidth={1.75}
-          />
-          <span>{isSyncing ? "Syncing…" : syncLabel(profile?.last_synced_at ?? null)}</span>
-        </button>
+        {profile?.leetcode_username ? (
+          <button type="button" onClick={handleSync} disabled={isSyncing} className={syncCls} title="Sync LeetCode submissions">
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", profile.last_synced_at ? "text-verified" : "text-text-tertiary", isSyncing && "animate-spin")}
+              strokeWidth={1.75}
+            />
+            <span>{isSyncing ? "Syncing…" : syncLabel(profile.last_synced_at)}</span>
+          </button>
+        ) : (
+          profile && (
+            <Link href="/settings#leetcode" className={syncCls}>
+              Connect LeetCode
+            </Link>
+          )
+        )}
         {/* One question at a time: while the timer runs, the solve bar has the controls. */}
         {!activeProblem && (
           <button

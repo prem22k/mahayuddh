@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
       { source: "/primers", destination: "/learn/patterns", permanent: false },
       { source: "/patterns", destination: "/practice", permanent: false },
       { source: "/learn/sql/practice", destination: "/practice/sql", permanent: true },
+      // Short enough to type: printed at the foot of every shared cover.
+      { source: "/:year(20\\d\\d)", destination: "/rewind?via=cover%3A:year", permanent: false },
+      // One address for each place a post goes up, so a sign-up says which post it came from: /2026/linkedin, /start/whatsapp.
+      { source: "/:year(20\\d\\d)/:post([a-z]{1,20})", destination: "/rewind?via=post%3A:post", permanent: false },
+      { source: "/start/:post([a-z]{1,20})", destination: "/welcome?via=post%3A:post", permanent: false },
     ];
   },
   /**

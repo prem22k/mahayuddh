@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { track } from "@/lib/analytics";
+import { Button } from "@/components/ui/Button";
+import { ModalShell } from "@/components/ui/ModalShell";
 
 export interface ActiveProblem {
   id: string | number;
@@ -11,7 +13,7 @@ export interface ActiveProblem {
   category: string;
   /** Set when the battle was started from an accepted challenge. */
   challengeId?: string;
-  /** Background time counts when opened on LeetCode. */
+  /** The answer is written in another tab, so the timer goes on there. Every start sets it. */
   openedOnLeetCode?: boolean;
 }
 
@@ -32,7 +34,8 @@ interface SolvingStateContextType {
   setActiveProblem: (problem: ActiveProblem | null) => void;
   isPlaying: boolean;
   setIsPlaying: (playing: boolean) => void;
-  startSolving: (problem: ActiveProblem) => void;
+  /** `openUrl` is where the answer is written: it opens in a new tab once the timer has started. */
+  startSolving: (problem: ActiveProblem, openUrl?: string) => void;
   /** Clear accumulated time + wall-clock start + persisted timer keys. */
   resetSolving: () => void;
 }
@@ -257,9 +260,13 @@ export function SolvingProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const startSolving = useCallback(
-    (problem: ActiveProblem) => {
-      setActiveProblem(problem);
+  // A question somebody asked to start while another one's timer runs.
+  const [waiting, setWaiting] = useState<{ problem: ActiveProblem; openUrl?: string } | null>(null);
+
+  const begin = useCallback(
+    (problem: ActiveProblem, openUrl?: string) => {
+      if (openUrl) window.open(openUrl, "_blank", "noopener");
+      setActiveProblem({ ...problem, openedOnLeetCode: true });
       accumRef.current = 0;
       lastPerfRef.current = performance.now();
       isPlayingRef.current = true;
@@ -283,6 +290,20 @@ export function SolvingProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [setActiveProblem, persistTimer]
+  );
+
+  /** Never throws a running timer away: the same question goes on, another one asks first. */
+  const startSolving = useCallback(
+    (problem: ActiveProblem, openUrl?: string) => {
+      const current = activeProblemRef.current;
+      if (!current) begin(problem, openUrl);
+      else if (current.slug !== problem.slug) setWaiting({ problem, openUrl });
+      else {
+        setIsPlaying(true);
+        if (openUrl) window.open(openUrl, "_blank", "noopener");
+      }
+    },
+    [begin, setIsPlaying]
   );
 
   // Reset clears accumulated time, the wall-clock start, and persisted keys.
@@ -373,6 +394,29 @@ export function SolvingProvider({ children }: { children: React.ReactNode }) {
     <SolvingStateContext.Provider value={stateValue}>
       <SolvingTimerContext.Provider value={timerValue}>
         {children}
+        {waiting && activeProblem && (
+          <ModalShell label="Start another question?" onClose={() => setWaiting(null)} maxWidthClass="max-w-[420px]">
+            <h2 className="type-title text-text-primary">Start another question?</h2>
+            <p className="mt-2 text-[15px] leading-6 text-text-secondary">
+              Your timer is on {activeProblem.title}. If you start {waiting.problem.title}, this try is kept as not finished.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button className="h-11" onClick={() => setWaiting(null)}>
+                Keep going
+              </Button>
+              <Button
+                variant="secondary"
+                className="h-11"
+                onClick={() => {
+                  begin(waiting.problem, waiting.openUrl);
+                  setWaiting(null);
+                }}
+              >
+                Start {waiting.problem.title}
+              </Button>
+            </div>
+          </ModalShell>
+        )}
       </SolvingTimerContext.Provider>
     </SolvingStateContext.Provider>
   );

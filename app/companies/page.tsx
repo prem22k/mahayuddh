@@ -5,7 +5,7 @@ import { ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
 import { codingLine, COMPANIES } from "@/content/companies";
 
 export const metadata: Metadata = {
-  title: "Company tests | Mahayuddh",
+  title: "Companies",
   description: "What each hiring test looks like, and what to practise for it.",
 };
 
@@ -20,7 +20,7 @@ export default function CompaniesPage() {
   return (
     <div className={`mx-auto max-w-[1040px] ${sheetCls} ${sheetPad}`}>
       {/* The top bar already says it from md up. */}
-      <h1 className="mb-2 font-display text-[28px] font-semibold leading-[34px] text-text-primary md:sr-only">Company tests</h1>
+      <h1 className="mb-2 font-display text-[28px] font-semibold leading-[34px] text-text-primary md:sr-only">Companies</h1>
       <p className="text-[15px] leading-6 text-text-secondary">What each hiring test looks like, and what to practise for it.</p>
       {GROUPS.map(([group, title]) => (
         <section key={group} aria-labelledby={`${group}-h`} className="mt-8">

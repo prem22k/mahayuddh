@@ -9,6 +9,8 @@
   perspective: 2400px;
   -webkit-user-select: none;
   user-select: none;
+  /* Two quick taps are two presses, not a zoom. */
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -666,6 +668,329 @@
 }
 .held * {
   animation-play-state: paused !important;
+}
+
+/* ── The end: the year's cover, then a few finished cards to share ── */
+.finale {
+  /* A card is as tall as the screen allows, and narrow enough that its neighbours show. */
+  --h: min(100dvh - 336px - env(safe-area-inset-top) - env(safe-area-inset-bottom), (100vw - 112px) * 16 / 9);
+  --card: calc(var(--h) * 9 / 16);
+  --gap: 26px;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow: hidden auto;
+  padding: calc(52px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom));
+  background: var(--table);
+  color: var(--print);
+  transition: background-color 320ms ease-out;
+  animation: flood 800ms cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+@keyframes flood {
+  from {
+    clip-path: circle(0 at 50% 56%);
+  }
+  to {
+    clip-path: circle(110vmax at 50% 56%);
+  }
+}
+.finaleHead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 44px;
+  padding: 0 16px;
+}
+.finaleLead,
+.finaleWhy {
+  text-align: center;
+  text-wrap: balance;
+  font: 500 19px / 26px var(--font-display);
+}
+.finaleLead {
+  animation: arrive 500ms ease-out 700ms both;
+}
+.finaleWhy {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 52px;
+  max-width: 36ch;
+  padding: 0 16px;
+  transition: opacity 400ms ease-out;
+}
+.landing .finaleWhy {
+  opacity: 0;
+}
+.names {
+  display: flex;
+  animation: arrive 300ms ease-out;
+}
+.names label {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.names span {
+  padding: 3px 0 2px;
+  border-bottom: 2px solid transparent;
+  font: 600 16px / 20px var(--font-sans);
+  opacity: 0.76;
+  transition: opacity 160ms ease-out;
+}
+.names label:hover span {
+  opacity: 1;
+}
+.names input:checked + span {
+  border-color: currentColor;
+  opacity: 1;
+}
+.names input:focus-visible + span {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.deck {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap);
+  width: 100%;
+  /* The extra room below is for the shadows, and the words lie over it. */
+  height: calc(var(--h) + 64px);
+  margin-bottom: -36px;
+  padding: 14px 0 50px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar {
+  display: none;
+}
+/* So the first and the last card can stand in the middle too. */
+.deck::before,
+.deck::after {
+  content: "";
+  flex: 0 0 calc(50% - var(--card) / 2 - var(--gap));
+}
+.slide {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: var(--card);
+  height: var(--h);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  transition:
+    transform 320ms cubic-bezier(0.3, 0, 0.1, 1),
+    opacity 320ms ease-out;
+}
+.slide > canvas {
+  flex: none;
+}
+.slide[data-at="false"] {
+  cursor: pointer;
+  transform: scale(0.92);
+}
+/* A smaller card keeps its distance from the one in the middle. */
+.slide[data-at="true"] ~ .slide {
+  transform-origin: 0 50%;
+}
+.slide:has(~ .slide[data-at="true"]) {
+  transform-origin: 100% 50%;
+}
+.picture {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--print) 18%, transparent),
+    0 18px 34px -16px rgba(10, 12, 18, 0.6);
+}
+/* Until the cover is finished there is nothing beside it. */
+.landing .deck {
+  overflow: hidden;
+}
+.landing .picture {
+  opacity: 0;
+  transform: translateX(var(--from));
+}
+.laid {
+  animation:
+    lay 700ms cubic-bezier(0.2, 0.9, 0.25, 1) 260ms both,
+    thump 260ms ease-out calc(var(--sync) + var(--title) * var(--beat));
+}
+@keyframes lay {
+  from {
+    opacity: 0;
+    transform: translateY(-7vh) rotate(-2deg) scale(1.12);
+  }
+}
+@keyframes thump {
+  30% {
+    transform: translateY(5px) scale(0.988);
+  }
+}
+/* Its shadow falls to the right, so the book itself is left of the middle of its picture. */
+.laid > canvas {
+  margin-left: calc(var(--h) * 0.036);
+}
+/* The way a front page has always come in. */
+.spun > canvas {
+  animation: spin 900ms cubic-bezier(0.15, 0.7, 0.2, 1);
+}
+@keyframes spin {
+  from {
+    transform: rotate(-700deg) scale(0.05);
+  }
+}
+.share {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 130px;
+  padding: 0 16px;
+  animation: arrive 300ms ease-out;
+}
+.main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 52px;
+  width: min(100%, 340px);
+  border-radius: 6px;
+  background: var(--print);
+  color: var(--table);
+  font: 600 17px / 24px var(--font-sans);
+  transition: background-color 160ms ease-out;
+}
+.second {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(100vw - 80px, 292px);
+  height: 44px;
+  margin-right: 4px;
+  border: 1.5px solid var(--print);
+  border-radius: 6px;
+  font: 600 16px / 24px var(--font-sans);
+}
+/* A phone keeps the hover of the last tap. */
+@media (hover: hover) {
+  .main:hover {
+    background: color-mix(in srgb, var(--print) 88%, var(--table));
+  }
+  .links > *:hover {
+    background: color-mix(in srgb, var(--print) 14%, transparent);
+  }
+}
+.hint {
+  min-height: 20px;
+  margin: 6px 0;
+  font: 400 14px / 20px var(--font-sans);
+  text-align: center;
+}
+.links {
+  display: flex;
+  justify-content: center;
+}
+.finale :is(a, button):focus-visible {
+  outline: 2px solid var(--print);
+  outline-offset: 2px;
+}
+.holding {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: calc(56px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--table);
+}
+.holding img {
+  min-height: 0;
+  border-radius: 14px;
+  /* The rest of the page can't be selected, but a phone's own menu for a picture needs this. */
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+.holding p {
+  max-width: 34ch;
+  font: 400 16px / 23px var(--font-sans);
+  text-align: center;
+}
+/* Wide enough for all of them at once. */
+@media (min-width: 900px) {
+  .finale {
+    --h: min(100dvh - 276px, (100vw - 132px) / 3 * 16 / 9, 720px);
+    --gap: 34px;
+  }
+  .deck {
+    justify-content: center;
+    overflow: visible;
+  }
+  .deck::before,
+  .deck::after {
+    display: none;
+  }
+  .share {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-content: start;
+    column-gap: 16px;
+    min-height: 78px;
+  }
+  .main {
+    width: 200px;
+    height: 48px;
+  }
+  .links {
+    grid-area: 1 / 2;
+    align-items: center;
+  }
+  .hint {
+    grid-column: 1 / -1;
+  }
+}
+.finaleStill,
+.finaleStill * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale,
+  .slide {
+    transition: none;
+  }
+}
+.bound .bar a,
+.bound .bar button {
+  color: var(--print);
+}
+.bound .bar a:hover,
+.bound .bar button:hover {
+  background: color-mix(in srgb, var(--print) 14%, transparent);
+}
+.bound .lines li {
+  background: color-mix(in srgb, var(--print) 30%, transparent);
+}
+.bound .lines span {
+  background: var(--print);
 }
 
 /* ── On Home, in season ── */

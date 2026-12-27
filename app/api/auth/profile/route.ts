@@ -34,14 +34,15 @@ export async function GET(request: Request) {
   }
   const { user } = authed;
 
+  // The goal too: browsers have no read access to that column, so its owner gets it here.
   const { data: existingProfile } = await supabase
     .from("profiles")
-    .select(PUBLIC_PROFILE_SELECT)
+    .select(`${PUBLIC_PROFILE_SELECT},objective`)
     .eq("id", user.id)
     .maybeSingle();
 
   if (existingProfile) {
-    return NextResponse.json({ profile: existingProfile as Profile });
+    return NextResponse.json({ profile: existingProfile });
   }
   return NextResponse.json({ error: "Profile not found" }, { status: 404 });
 }
@@ -84,8 +85,10 @@ export async function POST(request: Request) {
       user.email?.split("@")[0] ||
       "Squad Member";
 
-    baseUsername = baseUsername.trim().slice(0, 30);
-    if (!baseUsername) baseUsername = "Squad_Member";
+    // The person can write anything into this metadata, so it keeps only what the
+    // rename below allows: no markup, and no invisible or right-to-left marks.
+    baseUsername = baseUsername.replace(/[^\p{L}\p{M}\p{N} ._-]/gu, "").replace(/\s+/g, " ").replace(/^[^\p{L}\p{N}]+/u, "").slice(0, 30).trim();
+    if (baseUsername.length < 2) baseUsername = "Squad_Member";
 
     const avatarUrlRaw = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
     // https-only + host allowlist (same hosts as next.config images.remotePatterns).
@@ -138,6 +141,24 @@ export async function POST(request: Request) {
 
 const OBJECTIVES = OBJECTIVE_VALUES;
 
+// Everything that came from LeetCode: what claim_leetcode_handle() clears, plus the stored session.
+// Clearing the handle clears leetcode_verified_at too (reset_leetcode_verified trigger).
+const NO_LEETCODE = {
+  leetcode_username: null,
+  leetcode_session_encrypted: null,
+  leetcode_session_synced_at: null,
+  total_easy: 0,
+  total_medium: 0,
+  total_hard: 0,
+  streak: 0,
+  contest_rating: null,
+  global_rank: null,
+  contest_attended: 0,
+  contest_global_rank: null,
+  contest_top_percentage: null,
+  last_synced_at: null,
+};
+
 // Narrow, whitelisted preference updates. Deliberately NOT a generic profile
 // editor: stats, handles and squad membership are all server-derived, and a
 // blanket PATCH would be an open self-privilege-escalation surface.
@@ -157,7 +178,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Request body too large." }, { status: 413 });
   }
   const body = (parsed.value ?? {}) as Record<string, unknown>;
-  const patch: Record<string, string | null> = {};
+  const patch: Record<string, string | number | null> = {};
 
   if (typeof body.objective === "string") {
     const value = body.objective.trim().toLowerCase();
@@ -167,7 +188,8 @@ export async function PATCH(request: Request) {
         { status: 400 }
       );
     }
-    if (value) patch.objective = value;
+    // Empty: they un-chose it.
+    patch.objective = value || null;
   }
 
   // Display name (the `username` column; /u/<name> is the public page).
@@ -191,9 +213,15 @@ export async function PATCH(request: Request) {
   if (body.tour_completed === true) patch.tour_completed_at = new Date().toISOString();
   if (body.tour_completed === false) patch.tour_completed_at = null;
 
+  // Only ever takes a handle off. Solves, notes and squads are other tables and stay.
+  if (body.disconnect_leetcode === true) {
+    Object.assign(patch, NO_LEETCODE);
+    await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id).like("avatar_url", "https://assets.leetcode.com/%");
+  }
+
   if (Object.keys(patch).length === 0) {
     return NextResponse.json(
-      { error: "Nothing to update. Supported fields: username, objective, onboarded, tour_completed" },
+      { error: "Nothing to update. Supported fields: username, objective, onboarded, tour_completed, disconnect_leetcode" },
       { status: 400 }
     );
   }

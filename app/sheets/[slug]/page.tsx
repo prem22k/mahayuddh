@@ -11,6 +11,7 @@ import {
   getSquadProblemStatuses,
   batchSetProblemStatuses,
 } from "@/lib/data/sheets";
+import { OwnList, useOwnList } from "@/components/practice/OwnList";
 import { PINNED_SHEETS } from "@/lib/data/sheetProgress";
 import { categoryProgress, matchesCategory, type CategoryProgress } from "@/lib/statusMap";
 import { SheetSkeleton } from "@/components/skeletons/SheetSkeleton";
@@ -21,6 +22,7 @@ import { logProblemEvent } from "@/lib/data/problemEvents";
 import { getVerifiedSolvers } from "@/lib/data/squadActivity";
 import { getActiveSquadMembers } from "@/lib/data/squads";
 import { track } from "@/lib/analytics";
+import { toast } from "@/components/ui/Toast";
 import { ListProblem, Problem, TriState } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { useStatusToggle } from "@/components/practice/useStatusToggle";
@@ -61,8 +63,6 @@ function SheetContent() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const router = useRouter();
-  const tab: Tab = userId && searchParams.get("tab") === "squad" ? "squad" : "questions";
-  const showSquad = tab === "squad";
   const setTab = (next: Tab) => {
     const q = new URLSearchParams(searchParams.toString());
     if (next === "squad") q.set("tab", "squad");
@@ -100,12 +100,21 @@ function SheetContent() {
   const catalogBySlug = sheetQuery.data?.catalogBySlug ?? NO_CATALOG;
   const statuses = myStatuses.data ?? NO_STATUSES;
 
+  // A list someone made can hold questions from any site, and is drawn in its own order.
+  const own = list?.is_curated === false;
+  const mine = useOwnList(problems, own);
+  // Other sites' solves are private, so only LeetCode questions can be compared with a squad.
+  const squadProblems = own ? mine.leetcode : problems;
+  const hasSquad = !own || squadProblems.length > 0;
+  const tab: Tab = userId && hasSquad && searchParams.get("tab") === "squad" ? "squad" : "questions";
+  const showSquad = tab === "squad";
+
   // Verified means a LeetCode-sourced solve or revisit event. A solved mark
   // without one stays self-reported.
   const viewerVerifiedQuery = useCachedQuery(
-    userId && problems.length > 0 ? ["sheet-verified-solvers", slug] : null,
+    userId && squadProblems.length > 0 ? ["sheet-verified-solvers", slug] : null,
     async () => {
-      const slugs = problems.map((p) => p.title_slug);
+      const slugs = squadProblems.map((p) => p.title_slug);
       const map = await getVerifiedSolvers(slugs, [userId as string]);
       const rec: Record<string, boolean> = {};
       for (const [s, set] of map) {
@@ -117,9 +126,9 @@ function SheetContent() {
 
   // Squad tab: only the active squad's members and their shared statuses.
   const squadQuery = useCachedQuery(
-    userId && showSquad && problems.length > 0 ? ["sheet-squad-table", slug] : null,
+    userId && showSquad && squadProblems.length > 0 ? ["sheet-squad-table", slug] : null,
     async () => {
-      const slugs = problems.map((p) => p.title_slug);
+      const slugs = squadProblems.map((p) => p.title_slug);
       const members = await getActiveSquadMembers();
       const ids = [userId as string, ...members.map((m) => m.id)];
       const [rows, verified] = await Promise.all([
@@ -134,11 +143,16 @@ function SheetContent() {
 
   const viewerVerified = viewerVerifiedQuery.data ?? NO_VIEWER_VERIFIED;
 
-  const loading = sheetQuery.isLoading || (userId !== null && myStatuses.isLoading);
+  const loading = sheetQuery.isLoading || (userId !== null && myStatuses.isLoading) || (own && (mine.query.isLoading || mine.waiting));
 
   const handleBatchToggleTopic = async (categoryName: string, next: TriState) => {
     const categoryProblems = problems.filter((p) => p.category === categoryName);
     const slugs = categoryProblems.map((p) => p.title_slug);
+    const ask =
+      next === "solved"
+        ? `Mark all ${slugs.length} questions in ${categoryName} solved?`
+        : `Clear all ${slugs.length} marks in ${categoryName}? You can't undo this.`;
+    if (!window.confirm(ask)) return;
 
     const snapshot = { ...statuses };
     const optimistic = { ...statuses };
@@ -152,6 +166,7 @@ function SheetContent() {
     const ok = await batchSetProblemStatuses(user.id, slugs, next);
     if (!ok) {
       void myStatuses.setData(snapshot);
+      toast("Couldn't save that. Try again.");
       return;
     }
 
@@ -159,13 +174,14 @@ function SheetContent() {
     // history source of truth (§48), and a batch toggle used to leave zero
     // history rows — so a "solved" mark from the roadmap was invisible to the
     // Daily Battle signals and the problem timeline.
-    const kinds = slugs.map((slug) => ({
-      problemSlug: slug,
-      kind: (next === "solved" && snapshot[slug] === "solved"
-        ? "revisited"
-        : next) as "solved" | "attempted" | "revisited",
-    }));
-    await Promise.all(kinds.map((k) => logProblemEvent(k).catch(() => {})));
+    // Clearing marks is not something they did, so it adds no history.
+    if (next !== "unsolved") {
+      await Promise.all(
+        slugs.map((slug) =>
+          logProblemEvent({ problemSlug: slug, kind: next === "solved" && snapshot[slug] === "solved" ? "revisited" : next }).catch(() => {})
+        )
+      );
+    }
     if (next === "solved") {
       track("battle_solved", { via: "roadmap_batch", count: slugs.length });
     }
@@ -208,16 +224,21 @@ function SheetContent() {
   const isVerifiedSolve = (slug: string) =>
     statuses[slug] === "solved" && Boolean(viewerVerified[slug]);
 
-  // Metrics across the whole list.
-  const totalCount = problems.length;
-  const solvedCount = problems.filter((p) => statuses[p.title_slug] === "solved").length;
-  const verifiedCount = problems.filter((p) => isVerifiedSolve(p.title_slug)).length;
+  // Metrics across the whole list. A list someone made counts solves from every site, and its levels come from the library.
+  const items = own
+    ? mine.rows.map((r) => ({ slug: r.key, level: r.level }))
+    : problems.map((p) => ({ slug: p.title_slug, level: p.difficulty }));
+  const isSolved = (s: string) => (own ? mine.solved(s) : statuses[s] === "solved");
+  const totalCount = items.length;
+  const solvedCount = items.filter((q) => isSolved(q.slug)).length;
+  const verifiedCount = items.filter((q) => isVerifiedSolve(q.slug) || (own && mine.proven(q.slug))).length;
   const byDifficulty = (["Easy", "Medium", "Hard"] as const)
     .map((d) => {
-      const all = problems.filter((p) => p.difficulty === d);
-      return { d, total: all.length, solved: all.filter((p) => statuses[p.title_slug] === "solved").length };
+      const all = items.filter((q) => q.level === d);
+      return { d, total: all.length, solved: all.filter((q) => isSolved(q.slug)).length };
     })
     .filter((x) => x.total > 0);
+  const shownRows = mine.rows.filter((r) => mine.matches(r, statusFilter, searchQuery));
 
   // Filtered problems
   const filteredProblems = problems.filter((problem) => {
@@ -266,7 +287,7 @@ function SheetContent() {
   };
 
   if (loading) return <SheetSkeleton />;
-  if (sheetQuery.error && !sheetQuery.data) {
+  if ((sheetQuery.error && !sheetQuery.data) || (own && mine.query.error && !mine.query.data) || mine.failed) {
     return (
       <div className="mx-auto max-w-[1040px] py-6">
         <ErrorCard
@@ -274,6 +295,10 @@ function SheetContent() {
           onRetry={() => {
             void sheetQuery.refresh();
             void myStatuses.refresh();
+            if (own) {
+              void mine.query.refresh();
+              mine.retry();
+            }
           }}
         />
       </div>
@@ -294,6 +319,12 @@ function SheetContent() {
     return p != null && p.solved < p.total;
   }) ?? categoryNames[0];
   const isOpen = (category: string) => openTopics[category] ?? (filtering || category === firstUnfinished);
+
+  const shownKeys = new Set(shownRows.map((r) => r.key));
+  const ownSquad = squadProblems.filter((p) => shownKeys.has(p.title_slug));
+  const squadGroups = own ? (ownSquad.length ? [{ category: "In this list", problems: ownSquad }] : []) : problemsByCategory;
+  const noneShown = own ? (showSquad ? !squadGroups.length : !shownRows.length) : !problemsByCategory.length;
+  const tabbed = Boolean(userId) && hasSquad;
 
   const squadData = squadQuery.data;
   const people = squadData
@@ -403,7 +434,7 @@ function SheetContent() {
           <span className="font-semibold text-text-primary">
             {solvedCount} of {totalCount} solved
           </span>
-          {solvedCount > 0 && `, ${verifiedCount} verified on LeetCode`}
+          {solvedCount > 0 && `, ${verifiedCount} ${own ? "confirmed by the site" : "verified on LeetCode"}`}
           {byDifficulty.length > 0 && `. ${byDifficulty.map((x) => `${x.d} ${x.solved}/${x.total}`).join(", ")}`}
         </p>
         <Progress value={solvedCount} total={totalCount} label={`${title} progress`} className="mt-2 max-w-[420px]" />
@@ -418,7 +449,7 @@ function SheetContent() {
       </header>
 
       <div>
-        {userId && (
+        {tabbed && (
           <SwitchTabs<Tab>
             label="View"
             value={tab}
@@ -430,15 +461,15 @@ function SheetContent() {
           />
         )}
         <div
-          className={cn(userId ? sheetCls : "rounded-lg border border-hairline-strong bg-surface shadow-lifted", sheetPad)}
-          role={userId ? "tabpanel" : undefined}
-          id={userId ? `panel-${tab}` : undefined}
-          aria-labelledby={userId ? `tab-${tab}` : undefined}
+          className={cn(tabbed ? sheetCls : "rounded-lg border border-hairline-strong bg-surface shadow-lifted", sheetPad)}
+          role={tabbed ? "tabpanel" : undefined}
+          id={tabbed ? `panel-${tab}` : undefined}
+          aria-labelledby={tabbed ? `tab-${tab}` : undefined}
         >
           {totalCount === 0 ? (
             <EmptyState
               heading="No questions in this list"
-              body="Pick another list to practise."
+              body={mine.unknown && own ? `We no longer know the ${mine.unknown === 1 ? "question" : `${mine.unknown} questions`} in this list.` : "Pick another list to practise."}
               action={<Link href="/practice/sheets" className={linkCls}>All lists</Link>}
             />
           ) : (
@@ -454,7 +485,7 @@ function SheetContent() {
                 />
                 <FilterChips label="Filter by status" options={STATUS_FILTERS} value={statusFilter} onChange={(v) => setStatusFilter(v as StatusFilter)} />
               </div>
-              {(selectedCategory !== "All" || selectedTopic) && (
+              {!own && (selectedCategory !== "All" || selectedTopic) && (
                 <p className="mt-3 text-sm text-text-secondary">
                   Showing {[selectedCategory !== "All" && selectedCategory, selectedTopic].filter(Boolean).join(", ")}.{" "}
                   <button type="button" onClick={clearFilters} className={cn(linkCls, "min-h-[44px] md:min-h-0")}>
@@ -463,7 +494,10 @@ function SheetContent() {
                 </p>
               )}
               <div className="mt-5">
-                {problemsByCategory.length === 0 ? (
+                {showSquad && squadProblems.length < problems.length && (
+                  <p className="mb-3 text-sm text-text-secondary">Questions from other sites aren&apos;t here, because those solves are private.</p>
+                )}
+                {noneShown ? (
                   <EmptyState
                     heading="No questions match"
                     body="Try a different search or clear the filters."
@@ -474,7 +508,11 @@ function SheetContent() {
                     }
                   />
                 ) : tab === "questions" ? (
-                  <div className="border-t border-hairline">{questions}</div>
+                  own ? (
+                    <OwnList rows={shownRows} unknown={mine.unknown} />
+                  ) : (
+                    <div className="border-t border-hairline">{questions}</div>
+                  )
                 ) : squadQuery.error && !squadData ? (
                   <ErrorCard message="Couldn't load squad progress." onRetry={() => void squadQuery.refresh()} />
                 ) : !squadData ? (
@@ -488,7 +526,7 @@ function SheetContent() {
                 ) : (
                   <SquadTable
                     people={people}
-                    groups={problemsByCategory}
+                    groups={squadGroups}
                     // Your own column follows the live marks, not the cached squad read.
                     statusOf={(id, s) => (id === userId ? statuses[s] : squadData.statusByKey[`${id}:${s}`]) ?? "unsolved"}
                     isVerified={(id, s) => Boolean(squadData.verified.get(s.toLowerCase())?.has(id))}

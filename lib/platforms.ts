@@ -26,9 +26,12 @@ export const csesKey = (id: string) => `cses-${id}`;
 export const codeforcesKey = (contest: number, index: string) => `codeforces-${contest}-${index.toLowerCase()}`;
 export const atcoderKey = (task: string) => `atcoder-${task.toLowerCase().replaceAll("_", "-")}`;
 
-/** Sites that can't tell us about solves, so people mark their questions by hand. */
+/** Sites whose questions people can mark by hand. Codeforces and AtCoder also tick themselves once connected (lib/siteAccounts.ts). */
 export const MARKED_SITES = ["hackerrank", "codeforces", "atcoder", "cses"] as const;
 export type MarkedSite = (typeof MARKED_SITES)[number];
+
+/** Which site a question key belongs to. LeetCode keys are bare slugs, every other site's has its name in front. */
+export const siteOfKey = (key: string): MarkedSite | "leetcode" => MARKED_SITES.find((s) => key.startsWith(`${s}-`)) ?? "leetcode";
 
 /** Finds the question in any link to one of those sites, so one pasted by hand counts too. */
 export function siteKeyOf(url: string | null): string | null {

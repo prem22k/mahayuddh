@@ -146,15 +146,25 @@ function buildStats(input: BattleCardInput): BattleCardStats {
   return { attempts, revisits, challengesSent, friendsCompleted };
 }
 
-/** Full card for the owner and squad members. */
-export function buildBattleCard(input: BattleCardInput): BattleCardFull {
+/**
+ * Full card for the owner and squad members. A squad mate gets the approach only
+ * if it was shared with them: the caller reads with the service key, so the rule
+ * that hides a private one has not run.
+ */
+export function buildBattleCard(input: BattleCardInput, viewer: "owner" | "squad"): BattleCardFull {
   const { battle } = input;
   const slug = battle.problem_slug.toLowerCase();
   const { previousBestSec: prev, isPersonalRecord } = previousBestSec(battle, input.allBattles);
 
   const ownApproach =
-    input.approaches.find((a) => a.user_id === battle.user_id && a.problem_slug.toLowerCase() === slug) ??
-    null;
+    input.approaches.find(
+      (a) =>
+        a.user_id === battle.user_id &&
+        a.problem_slug.toLowerCase() === slug &&
+        (viewer === "owner" ||
+          a.visibility === "public" ||
+          (a.visibility === "squad" && a.squad_id === battle.squad_id))
+    ) ?? null;
 
   return {
     battleId: battle.id,
@@ -190,7 +200,7 @@ export function buildBattleCard(input: BattleCardInput): BattleCardFull {
  * there is something to look at without leaking it here.
  */
 export function buildPublicCard(input: BattleCardInput): BattleCardPublic {
-  const full = buildBattleCard(input);
+  const full = buildBattleCard(input, "squad");
   const slug = full.problemSlug;
   const shareableApproach = input.approaches.some(
     (a) =>

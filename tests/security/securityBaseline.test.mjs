@@ -646,9 +646,17 @@ describe("securityHeaders", () => {
     assert.ok(dev.includes("'unsafe-eval'"), "the dev overlay needs eval");
   });
 
-  it("allows the Supabase host the app is actually configured against", () => {
-    const csp = contentSecurityPolicy(false);
-    assert.match(csp, /connect-src .*https:\/\/\*\.supabase\.co/);
+  it("allows the Supabase host the app is actually configured against, and no other project", () => {
+    const before = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://ours.supabase.co";
+    try {
+      const csp = contentSecurityPolicy(false);
+      assert.match(csp, /connect-src [^;]*https:\/\/ours\.supabase\.co wss:\/\/ours\.supabase\.co/);
+      assert.ok(!csp.includes("*.supabase.co"));
+    } finally {
+      if (before === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = before;
+    }
   });
 
   it("marks API responses no-store", () => {
@@ -704,6 +712,14 @@ describe("static invariants", () => {
     );
   });
 
+  it("our server never takes a LeetCode password, and counts every try at a cookie", async () => {
+    const { readFileSync } = await import("node:fs");
+    const route = stripComments(readFileSync("app/api/sync/leetcode-history/route.ts", "utf8"));
+    assert.doesNotMatch(route, /password/i, "a password path lets anyone test stolen LeetCode logins through us");
+    assert.ok(route.indexOf("RATE_RULES.syncImport") > 0 && route.indexOf("RATE_RULES.syncImport") < route.indexOf("await fetchSolvedSlugsFromSession("));
+    assert.doesNotMatch(readFileSync("lib/leetcode.ts", "utf8"), /accounts\/login/);
+  });
+
   it("the sign-in branch is generic for a wrong password and an unknown account", async () => {
     const { readFileSync } = await import("node:fs");
     const src = stripComments(readFileSync("app/login/LoginClient.tsx", "utf8"));
@@ -715,12 +731,29 @@ describe("static invariants", () => {
     );
   });
 
+  it("strangers can't read LeetCode through us, and get no CORS header", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sync = stripComments(readFileSync("app/api/sync/leetcode/route.ts", "utf8"));
+    assert.match(sync, /if \(!isAuthorizedCron\(request\)\) \{\s*return NextResponse\.json\(\{ error: "Unauthorized" \}, \{ status: 401 \}\);/);
+    // "null" is a real origin: a sandboxed frame on any site sends it.
+    assert.doesNotMatch(readFileSync("app/api/sync/solved-slugs/route.ts", "utf8"), /Allow-Origin"?: [^\n]*"null"/);
+  });
+
   it("the cron guard compares in constant time", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("lib/supabase/service.ts", "utf8");
     assert.ok(
       /timingSafeEqual/.test(src) && !/=== secret/.test(src),
       "a plain === on the cron secret is a timing oracle"
+    );
+  });
+
+  it("account deletion proves the token before reading its sign-in time", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = stripComments(readFileSync("app/api/auth/account/route.ts", "utf8"));
+    assert.ok(
+      /auth\.getUser\(token\)/.test(src) && src.indexOf("auth.getUser(token)") < src.indexOf("isRecentSignIn(token)"),
+      "requireUser falls back to the cookie, so an unsigned token must not vouch for a recent sign-in"
     );
   });
 
@@ -790,6 +823,7 @@ describe("static invariants", () => {
     };
 
     await dispatchGet("/profile");
+    await dispatchGet("/settings");
     await dispatchGet("/api/notifications", "cors");
     await dispatchGet("/auth/callback", "cors");
     assert.equal(stored.size, 0, "personalized HTML, API, and auth responses must stay out of CacheStorage");
@@ -1078,14 +1112,11 @@ describe("wave A: streaks and weekly counts", () => {
     );
   });
 
-  it("member solves are a real 7-day window, not all-time", async () => {
+  it("member rows show this week's proven points, not hand ticks", async () => {
     const { readFileSync } = await import("node:fs");
-    const src = stripComments(readFileSync("lib/data/squads.ts", "utf8"));
-    assert.ok(/problem_events/.test(src), "weekly counts must read the event timeline");
-    assert.ok(
-      /7 \* 86_400_000|7 \* 86400|sinceISO/.test(src),
-      "weekly counts must bound to the last 7 days"
-    );
+    const src = stripComments(readFileSync("app/squad/page.tsx", "utf8"));
+    assert.ok(/getPointsBoard\("squad", "week"/.test(src), "member rows must read the points board for this week");
+    assert.ok(!/problem_events|problem_statuses/.test(src), "member rows must not count hand ticks");
   });
 
   it("the two streaks are labeled distinctly", async () => {
@@ -1242,5 +1273,25 @@ describe("functions added after the signed-in-only migration", () => {
         assert.match(sql, new RegExp(`revoke [^;]*on (?:function|routine) (?:public\\.)?${name}\\b[^;]*from [^;]*public`), `${file}: ${name}`);
       }
     }
+  });
+});
+
+describe("disconnecting LeetCode", () => {
+  it("takes the handle, its numbers and the stored session off the account", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = stripComments(readFileSync("app/api/auth/profile/route.ts", "utf8"));
+    const cleared = src.match(/const NO_LEETCODE = \{([^}]*)\}/)[1];
+    const claim = readFileSync("supabase/migrations/20261105000000_leetcode_ownership.sql", "utf8");
+    // What releasing a handle clears in the database, this clears too.
+    const released = claim.match(/set leetcode_username = null,([\s\S]*?)where/)[1].matchAll(/(\w+) = (?:null|0)/g);
+    for (const col of ["leetcode_username", "leetcode_session_encrypted", ...[...released].map((m) => m[1])]) assert.match(cleared, new RegExp(`\\b${col}: (null|0)`), col);
+  });
+
+  it("stays disconnected: a tab left open can't put the handle back", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = stripComments(readFileSync("app/api/sync/leetcode/route.ts", "utf8"));
+    assert.match(src, /if \(!owner && !connect\) \{\s*return NextResponse\.json\([\s\S]{0,160}status: 409/);
+    assert.match(src, /opts\.connect \? mine : mine\.eq\("leetcode_username", handleBeingWritten\)/);
+    assert.doesNotMatch(readFileSync("components/providers/LeetCodeAutoSync.tsx", "utf8"), /connect:/);
   });
 });

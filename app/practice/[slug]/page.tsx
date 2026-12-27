@@ -27,8 +27,10 @@ import { FirstSolvePushPrompt } from "@/components/ui/FirstSolvePushPrompt";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { ErrorCard } from "@/components/ui/States";
+import { toast } from "@/components/ui/Toast";
 import { SwitchTabs, SheetHeading, ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { OverflowMenu, OverflowItem } from "@/components/practice/OverflowMenu";
@@ -37,7 +39,7 @@ import { BattleTimeline } from "@/components/practice/BattleTimeline";
 import { SquadOnProblem } from "@/components/practice/SquadOnProblem";
 import { OpenChallenges, LearnFirst, OurHelp } from "@/components/practice/ProblemRail";
 import { ProblemEvent, Approach, ApproachVisibility, Primer, Battle, Suggestion, TriState } from "@/types/database";
-import { applyStatusChange, hasLeetcodeSolve } from "@/lib/problemStatusEvent";
+import { applyStatusChange, countTries, hasLeetcodeSolve } from "@/lib/problemStatusEvent";
 
 type Tab = "tries" | "squad" | "writeup" | "sarathi";
 const TABS: Tab[] = ["tries", "squad", "writeup", "sarathi"];
@@ -63,7 +65,7 @@ export default function ProblemPage() {
   const params = useParams<{ slug: string }>();
   const slug = (params.slug || "").toLowerCase();
   const { user, profile } = useAuth();
-  const { startSolving } = useSolving();
+  const { startSolving, activeProblem } = useSolving();
   const userId = user?.id ?? null;
   const invalidate = useInvalidate();
 
@@ -71,6 +73,11 @@ export default function ProblemPage() {
   const asked = searchParams.get("tab") as Tab | null;
   const tab: Tab = asked && TABS.includes(asked) ? asked : "tries";
   const setTab = (next: Tab) => router.replace(`/practice/${slug}?tab=${next}`, { scroll: false });
+  const openTab = (next: Tab) => {
+    setTab(next);
+    // The tab comes from the address, so scroll to the tabs, which are always there.
+    document.getElementById("explain")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [coreIdea, setCoreIdea] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [visibility, setVisibility] = useState<ApproachVisibility>("private");
@@ -209,6 +216,7 @@ export default function ProblemPage() {
     const ok = await setProblemStatus(user.id, slug, next);
     if (!ok) {
       void myStatuses.setData((current) => applyStatusChange(current ?? {}, slug, prev));
+      toast("Couldn't save that. Try again.");
       return;
     }
     if (next === "solved" || next === "attempted") {
@@ -263,6 +271,8 @@ export default function ProblemPage() {
       // The new approach joins the shared list (the compare page reads it too)
       // and logs an "explained" event into the timelines.
       void invalidate("approaches-for-problem", "slug-events", "problem-timeline");
+      openTab("squad");
+      toast("Write-up saved.");
     } catch (err) {
       setFormError(dataErrorMessage(err, "Couldn't save your write-up."));
     } finally {
@@ -285,7 +295,7 @@ export default function ProblemPage() {
   const solvedBattles = battles.filter((b) => b.outcome === "solved" && b.duration_sec != null);
   const sortedSolved = solvedBattles.map((b) => b.duration_sec as number).sort((a, b) => a - b);
   const summary = summaryQ.data;
-  const attemptCount = summary?.attempts ?? battles.length;
+  const tries = countTries(summary?.attempts ?? battles.length, timeline);
   const bestSec = summary ? summary.bestSec : (sortedSolved[0] ?? null);
   const prevSec = summary ? summary.prevSec : (sortedSolved[1] ?? null);
   const latest = battles[0] ?? null;
@@ -294,9 +304,6 @@ export default function ProblemPage() {
   const verified = latest?.evidence === "leetcode" || hasLeetcodeSolve(timeline);
   const squadApproaches = approaches.filter((a) => a.user_id !== user?.id);
   const revisits = timeline.filter((ev) => ev.kind === "revisited").length;
-  // Timeline entries the battles list doesn't already cover (BattleTimeline merges both).
-  const battleIds = new Set(battles.map((b) => b.id));
-  const looseEvents = timeline.filter((ev) => !(ev.battle_id && battleIds.has(ev.battle_id))).length;
 
   // A question missing from the catalog still starts; only its details are guesses.
   const startBattle = () =>
@@ -308,14 +315,8 @@ export default function ProblemPage() {
       category: help?.title ?? problem?.topics?.[0] ?? "General",
     });
 
-  const openExplain = () => {
-    setTab("writeup");
-    // The tab comes from the address, so scroll to the tabs, which are always there.
-    document.getElementById("explain")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   const stats = [
-    attemptCount > 0 ? `${attemptCount} ${attemptCount === 1 ? "try" : "tries"}` : null,
+    tries > 0 ? `${tries} ${tries === 1 ? "try" : "tries"}` : null,
     revisits > 0 ? `solved again ${revisits} ${revisits === 1 ? "time" : "times"}` : null,
   ].filter((s): s is string => Boolean(s));
 
@@ -326,7 +327,6 @@ export default function ProblemPage() {
       : []),
   ];
 
-  const tries = battles.length + looseEvents;
   const tabs: { value: Tab; label: string; hint: string }[] = [
     { value: "tries", label: "Your tries", hint: tries > 0 ? `${tries} so far` : "None yet" },
     {
@@ -390,12 +390,14 @@ export default function ProblemPage() {
             bestSec={bestSec}
             prevSec={prevSec}
             verified={verified}
+            tries={tries}
             stats={stats}
             copied={proofCopied}
+            running={activeProblem?.slug === slug}
             leetcodeHref={problemUrl(slug)}
             tools={tools}
             onStart={startBattle}
-            onExplain={openExplain}
+            onExplain={() => openTab("writeup")}
             onChallenge={() => router.push("/challenges")}
             onCompare={() => router.push(`/practice/${slug}/compare`)}
             onShare={async () => {
@@ -542,17 +544,16 @@ export default function ProblemPage() {
                                 <option value="squad">Squad</option>
                                 <option value="public">Public</option>
                               </select>
-                              <button
-                                type="button"
-                                onClick={async () => {
+                              <HoldButton
+                                ask="Delete this write-up?"
+                                done="Write-up deleted."
+                                onHeld={async () => {
                                   await deleteApproach(a.id);
                                   // Deleted approaches vanish from every read of this list.
-                                  void invalidate("approaches-for-problem");
+                                  await invalidate("approaches-for-problem");
                                 }}
-                                className="ml-auto inline-flex min-h-[44px] items-center text-sm font-semibold text-error underline-offset-[3px] hover:underline"
-                              >
-                                Delete
-                              </button>
+                                className="-mr-3 ml-auto"
+                              />
                             </>
                           )}
                         </div>

@@ -173,8 +173,8 @@ export function YouPanel({ onPractice }: { onPractice: () => void }) {
             isVerified
               ? `@${lcHandle} verified. Your LeetCode solves count as verified.`
               : lcHandle
-                ? `@${lcHandle} not verified yet. Solves are self-reported.`
-                : "Not connected. Solves are self-reported."
+                ? `@${lcHandle} not verified yet. LeetCode solves are self-reported.`
+                : "Not connected. LeetCode solves are self-reported."
           }
         >
           <button type="button" onClick={onPractice} className={outlineAction}>

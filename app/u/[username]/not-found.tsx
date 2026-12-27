@@ -9,7 +9,7 @@ export default function UserNotFound() {
       body="Check the username spelling, or search for members in your squad."
       actions={[
         { label: "Leaderboard", href: "/leaderboard", primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );

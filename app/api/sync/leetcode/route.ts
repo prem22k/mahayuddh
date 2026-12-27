@@ -6,7 +6,13 @@ import {
   isAuthorizedCron,
   type ServiceClient,
 } from "@/lib/supabase/service";
-import { fetchLeetCodeProfile, fetchRecentSubmissions, fetchUserCalendar, fetchSolvedSlugsFromSession } from "@/lib/leetcode";
+import {
+  fetchLeetCodeOwnershipFields,
+  fetchLeetCodeProfile,
+  fetchRecentSubmissions,
+  fetchUserCalendar,
+  fetchSolvedSlugsFromSession,
+} from "@/lib/leetcode";
 import { decryptSession } from "@/lib/leetcodeSession";
 import { readJsonBounded } from "@/lib/security/body";
 import type { Profile } from "@/types/database";
@@ -141,7 +147,7 @@ async function persistStats(
     streak?: number | null;
     avatar?: string | null;
   },
-  opts?: { userId?: string }
+  opts?: { userId?: string; connect?: boolean }
 ): Promise<boolean> {
   const supabase = getServiceClient();
   if (!supabase) {
@@ -189,21 +195,21 @@ async function persistStats(
 
   // Authenticated self-sync: write by user id (also claims handle on first connect).
   // Single server-side writer; clients never update stats directly.
-  updateData.leetcode_username = leetcodeUsername.trim().toLowerCase();
-  const { error } = await supabase
-    .from("profiles")
-    .update(updateData)
-    .eq("id", opts.userId);
+  updateData.leetcode_username = handleBeingWritten;
+  // A refresh writes only while the handle is still on the account, so one that was
+  // already on its way when they pressed Disconnect doesn't connect it again.
+  const write = (values: typeof updateData) => {
+    const mine = supabase.from("profiles").update(values).eq("id", opts.userId!);
+    return opts.connect ? mine : mine.eq("leetcode_username", handleBeingWritten);
+  };
+  const { error } = await write(updateData);
 
   if (error) {
     // streak_updated_at lands with its migration; until then, retry without it
     // rather than failing the whole sync.
     if (updateData.streak_updated_at && /streak_updated_at/i.test(error.message)) {
       const { streak_updated_at: _drop, ...withoutStamp } = updateData;
-      const { error: retryErr } = await supabase
-        .from("profiles")
-        .update(withoutStamp)
-        .eq("id", opts.userId);
+      const { error: retryErr } = await write(withoutStamp);
       if (retryErr) {
         console.error("Sync persistence error:", retryErr);
         return false;
@@ -379,22 +385,7 @@ export async function GET(request: Request) {
   try {
     // Cron-triggered squad sync: no username param = sync every claimed handle.
     if (!isAuthorizedCron(request)) {
-      if (!username) {
-        return NextResponse.json({ error: "Username parameter is required" }, { status: 400 });
-      }
-      const data = await fetchLeetCode(username);
-      if (!data) {
-        return NextResponse.json({ error: "LeetCode user not found" }, { status: 404 });
-      }
-      return NextResponse.json({
-        success: true,
-        persisted: false,
-        data: {
-          profile: data.profile,
-          calendar: data.calendar,
-          recentSubmissions: data.recentSubmissions,
-        },
-      });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const service = getServiceClient();
@@ -479,19 +470,20 @@ export async function POST(request: Request) {
     // Bounded read: this route is a credentialed sync, so an unbounded body is
     // both a memory-exhaustion vector and an unauthenticated upstream-call
     // amplifier if the auth check below were ever moved after the parse.
-    const parsed = await readJsonBounded<{ username?: unknown }>(request);
+    const parsed = await readJsonBounded<{ username?: unknown; connect?: unknown }>(request);
     if (!parsed.ok) {
       return NextResponse.json({ error: "Request body too large." }, { status: 413 });
     }
     const { username } = parsed.value ?? {};
+    const connect = parsed.value?.connect === true;
 
     if (!username || typeof username !== "string") {
       return NextResponse.json({ error: "Username is required" }, { status: 400 });
     }
 
     // Persisting squad stats is an authenticated write: require the caller's
-    // Supabase JWT (Bearer) or server session cookies. Reads of public LeetCode
-    // data stay open via GET; POST must prove ownership.
+    // Supabase JWT (Bearer) or server session cookies. GET is for the cron job
+    // only; POST must prove ownership.
     const token = extractBearerToken(request);
     const authedUser = await resolveUser(token);
     const authedUserId = authedUser?.id ?? null;
@@ -522,6 +514,14 @@ export async function POST(request: Request) {
           { status: 403 }
         );
       }
+      // Any tab that was open before they disconnected still syncs when they come back
+      // to it. Only the forms where a person types a handle may put one on the account.
+      if (!owner && !connect) {
+        return NextResponse.json(
+          { error: "LeetCode isn't connected. Reload the page, then connect it again." },
+          { status: 409 }
+        );
+      }
     }
 
     // Throttle: at most one sync per user per 60s (LeetCode + write protection).
@@ -539,7 +539,7 @@ export async function POST(request: Request) {
         if (elapsed < SYNC_COOLDOWN_MS) {
           const retryAfter = Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000);
           return NextResponse.json(
-            { error: `Sync on cooldown. Retry in ${retryAfter}s.` },
+            { error: `We ask LeetCode once a minute. Try again in ${retryAfter} seconds.` },
             { status: 429, headers: { "Retry-After": String(retryAfter) } }
           );
         }
@@ -554,7 +554,11 @@ export async function POST(request: Request) {
 
     const data = await fetchLeetCode(username);
     if (!data || !data.calendar || !data.recentSubmissions) {
-      return NextResponse.json({ error: "User not found on LeetCode" }, { status: 404 });
+      // A wrong name and a silent LeetCode look the same here, so ask which it is.
+      const { status } = await fetchLeetCodeOwnershipFields(handle);
+      return status === "not_found"
+        ? NextResponse.json({ error: `No LeetCode account called @${handle}. Check the spelling.` }, { status: 404 })
+        : NextResponse.json({ error: `LeetCode didn't send @${handle}'s solves. Try again in a minute.` }, { status: 503 });
     }
 
     // 1. Persist live profile stats to squad profiles (claims handle on first connect)
@@ -569,7 +573,7 @@ export async function POST(request: Request) {
       ranking: data.profile.ranking ?? null,
       streak: data.calendar.streak,
       avatar: data.profile.avatar ?? null,
-    }, { userId: authedUserId });
+    }, { userId: authedUserId, connect });
 
     // 2. Verify + infer ONLY from LeetCode-proof recent submissions. Self-attested
     // rows are never trusted here — that was a full verify bypass.

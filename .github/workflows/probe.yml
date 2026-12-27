@@ -79,7 +79,7 @@ jobs:
             exit 0
           fi
           # Two consecutive failures: check for an already-open incident.
-          OPEN=$(gh issue list --state open --search "[probe] in:title" --json number --jq '.[0].number // empty' || true)
+          OPEN=$(gh issue list --app github-actions --state open --search "[probe] in:title" --json number --jq '.[0].number // empty' || true)
           if [ -n "$OPEN" ]; then
             echo "Incident #$OPEN already open — not duplicating."
             exit 0
@@ -108,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo 0 > probe-state/fails
-          OPEN=$(gh issue list --state open --search "[probe] in:title" --json number --jq '.[0].number // empty' || true)
+          OPEN=$(gh issue list --app github-actions --state open --search "[probe] in:title" --json number --jq '.[0].number // empty' || true)
           if [ -z "$OPEN" ]; then
             echo "Healthy, no open incident."
             exit 0
@@ -116,7 +116,7 @@ jobs:
           # Recovery needs 2 consecutive successes: the first posts a marker
           # comment, the second suspends + closes. Any failure between them
           # breaks the streak because the failure handler runs instead.
-          LAST=$(gh issue view "$OPEN" --comments --json comments --jq '.comments[-1].body // ""' || echo "")
+          LAST=$(gh issue view "$OPEN" --comments --json comments --jq '[.comments[] | select(.author.login == "github-actions")][-1].body // ""' || echo "")
           case "$LAST" in
             *"Recovery probe success 1 of 2"*)
               if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
@@ -141,7 +141,7 @@ jobs:
         run: |
           # Exact title prefix: the failover steps search "[probe]" and must
           # never pick this issue up.
-          OPEN=$(gh issue list --state open --search "[schema] in:title" --json number,title \
+          OPEN=$(gh issue list --app github-actions --state open --search "[schema] in:title" --json number,title \
             --jq '[.[] | select(.title | startswith("[schema]"))][0].number // empty' || true)
           case "$SCHEMA" in
             mismatch)

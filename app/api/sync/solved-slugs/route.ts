@@ -15,7 +15,7 @@ function corsHeadersFor(request: Request) {
   const site = process.env.NEXT_PUBLIC_SITE_URL ? siteUrl() : "";
   const allowed = origin === "https://leetcode.com" || (site !== "" && origin === site);
   return {
-    "Access-Control-Allow-Origin": allowed ? origin : "null",
+    ...(allowed && { "Access-Control-Allow-Origin": origin }),
     Vary: "Origin",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, x-mahayuddh-token",

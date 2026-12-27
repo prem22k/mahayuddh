@@ -2,15 +2,21 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import type { Rewind, SquadRewind } from "@/lib/rewind";
+import { coverOf } from "@/components/cover/year";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { REWIND_SEEN } from "@/hooks/useRewindYear";
 import { parseNonNegativeInt, useStoredState } from "@/hooks/useStoredState";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { Book, useReducedMotion, useTurning, type Spread } from "./Book";
+import { useAuth } from "@/components/providers/AuthProvider";
+import type { YearTitle } from "@/lib/yearTitle";
+import { AddLeetCode } from "./AddLeetCode";
+import { Book, useTurning, type Spread } from "./Book";
 import { Cover } from "./Cover";
+import { Finale, getReady, type Colours, type Ending } from "./Finale";
 import { personalSpreads } from "./pages";
-import { SavePicture } from "./SavePicture";
 import { BEAT, Score } from "./sound";
 import { squadSpreads } from "./squadPages";
 import s from "./rewind.module.css";
@@ -27,36 +33,44 @@ interface ShowProps {
   name: string;
   year: number;
   closeHref: string;
+  /** The main button on the closed notebook, when opening it isn't the first thing to do. */
+  first?: React.ReactNode;
   /** A quiet line under the buttons on the closed notebook. */
   onCover?: React.ReactNode;
-  /** The gold button under the report card. */
-  under?: React.ReactNode;
-  /** Runs when the report card is reached. */
-  onReport?: () => void;
+  /** After the last page the notebook gets a cover, and that is shared. */
+  ending?: Ending;
+  /** Runs when the page with the buttons is reached. */
+  onEnd?: () => void;
 }
 
 const NONE: ReadonlySet<number> = new Set();
 const CLOSED = { at: 0, start: 0, sync: 0, seen: NONE };
 
-function RewindShow({ spreads, name, year, closeHref, onCover, under, onReport }: ShowProps) {
+function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, onEnd }: ShowProps) {
   const reduced = useReducedMotion();
-  const last = spreads.length;
+  const last = spreads.length + (ending ? 1 : 0);
   // `start` is when the page's first beat falls; `sync` is how far off that was when it was turned to.
   const [page, setPage] = useState(CLOSED);
   const [run, setRun] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [sound, setSound] = useState(true);
   const { at } = page;
-  const spread = spreads[at - 1];
+  // Past the last page there is only the cover.
+  const spread = spreads[at - 1] as Spread | undefined;
+  const bound = at > spreads.length ? ending : undefined;
+  const [colours, setColours] = useState<Colours>();
   const bar = useRef<HTMLSpanElement>(null);
 
+  // The last sound is a run of notes, one a week.
+  const weeks = useMemo(() => ending && coverOf(ending.data, ending.title).weeks, [ending]);
   const [score] = useState(() => new Score());
   useEffect(() => () => score.end(), [score]);
 
   const turn = useCallback(
     (to: number) => {
       if (to === at) return;
-      const start = score.page(spreads[to - 1].key);
+      const next = spreads[to - 1] as Spread | undefined;
+      const start = score.page(next?.key ?? "cover", next ? undefined : weeks);
       setPage((p) => {
         const seen = new Set(p.seen);
         if (p.at) seen.add(p.at);
@@ -64,9 +78,9 @@ function RewindShow({ spreads, name, year, closeHref, onCover, under, onReport }
         if (!playing) seen.add(to);
         return { at: to, start, sync: start - performance.now(), seen };
       });
-      if (spreads[to - 1].under) onReport?.();
+      if (!next || next.under) onEnd?.();
     },
-    [at, score, spreads, playing, onReport]
+    [at, score, spreads, weeks, playing, onEnd]
   );
 
   const open = (withSound: boolean) => {
@@ -105,14 +119,34 @@ function RewindShow({ spreads, name, year, closeHref, onCover, under, onReport }
     return () => cancelAnimationFrame(frame);
   }, [at, page.start, playing, reduced, beats, last, turn]);
 
-  const turning = useTurning(at, last, turn);
+  const stage = useRef<HTMLDivElement>(null);
+  const finish = useCallback(() => {
+    // Only the page: behind it the cover may still be writing its name.
+    const drawing = stage.current!.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && (a.effect as KeyframeEffect | null)?.target?.closest(`.${s.page}.${s.go}`));
+    if (drawing) setPage((p) => ({ ...p, seen: new Set([...p.seen, p.at]) }));
+    return drawing;
+  }, []);
+  const turning = useTurning(at, last, turn, finish);
+  // Nothing moves on the closed notebook, so what the end needs is loaded and made now, once it has come in.
+  useEffect(() => {
+    if (!ending) return;
+    const wait = setTimeout(() => void getReady(ending), 700);
+    return () => clearTimeout(wait);
+  }, [ending]);
+  const again = () => {
+    score.quiet();
+    setRun((r) => r + 1);
+    setPlaying(true);
+    setPage(CLOSED);
+  };
 
   return (
-    <div className={cn(s.stage, !playing && s.held)} {...turning}>
+    <div ref={stage} className={cn(s.stage, !playing && s.held, bound && s.bound)} style={bound && colours && ({ "--table": colours.table, "--print": colours.print } as React.CSSProperties)} {...turning}>
       <h1 className="sr-only">
         {name}: {year} rewind
       </h1>
-      <Book spreads={spreads} cover={<Cover key={run} name={name} year={year} />} at={at} sync={page.sync} seen={page.seen} />
+      <Book spreads={spreads} cover={<Cover key={run} name={name} year={year} />} at={Math.min(at, spreads.length)} sync={page.sync} seen={page.seen} />
+      {bound && <Finale key={run} ending={bound} start={page.start} sync={page.sync} held={!playing} still={reduced || page.seen.has(at)} onColours={setColours} />}
 
       <div className={s.bar}>
         <Link href={closeHref} aria-label="Close" className={round}>
@@ -121,20 +155,26 @@ function RewindShow({ spreads, name, year, closeHref, onCover, under, onReport }
         {at > 0 && (
           <>
             <ol className={s.lines} aria-label={`Page ${at} of ${last}`}>
-              {spreads.map((sp, i) => (
-                <li key={sp.key}>
+              {Array.from({ length: last }, (_, i) => (
+                <li key={i}>
                   <span
                     key={`${run}-${at}`}
                     ref={i === at - 1 ? bar : undefined}
-                    style={{ transform: `scaleX(${i < at - 1 || (i === at - 1 && (reduced || !sp.beats)) ? 1 : 0})` }}
+                    style={{ transform: `scaleX(${i < at - 1 || (i === at - 1 && (reduced || !spreads[i]?.beats)) ? 1 : 0})` }}
                   />
                 </li>
               ))}
             </ol>
-            {!reduced && (
-              <button type="button" onClick={() => hold(playing)} aria-label={playing ? "Pause" : "Play"} className={round}>
-                {playing ? <Pause {...icon} /> : <Play {...icon} />}
+            {bound && (playing || reduced) ? (
+              <button type="button" onClick={again} aria-label="Play again" title="Play again" className={round}>
+                <RotateCcw {...icon} />
               </button>
+            ) : (
+              !reduced && (
+                <button type="button" onClick={() => hold(playing)} aria-label={playing ? "Pause" : "Play"} className={round}>
+                  {playing ? <Pause {...icon} /> : <Play {...icon} />}
+                </button>
+              )
             )}
             <button
               type="button"
@@ -153,28 +193,20 @@ function RewindShow({ spreads, name, year, closeHref, onCover, under, onReport }
 
       {at === 0 ? (
         <div className={s.desk}>
-          <button type="button" className={gold} onClick={() => open(true)}>
-            Open the notebook
-          </button>
-          <button type="button" className={quiet} onClick={() => open(false)}>
-            Open without sound
+          {first ?? (
+            <button type="button" className={gold} onClick={() => open(true)}>
+              Open the notebook
+            </button>
+          )}
+          <button type="button" className={quiet} onClick={() => open(!!first)}>
+            {first ? "Open the notebook" : "Open without sound"}
           </button>
           {onCover}
         </div>
       ) : (
         spread?.under && (
           <div className={cn(s.desk, s.deskEnd, !reduced && !page.seen.has(at) && s.deskLate)}>
-            {under}
-            <button
-              type="button"
-              className={quiet}
-              onClick={() => {
-                score.quiet();
-                setRun((r) => r + 1);
-                setPlaying(true);
-                setPage(CLOSED);
-              }}
-            >
+            <button type="button" className={quiet} onClick={again}>
               Play again
             </button>
           </div>
@@ -185,29 +217,11 @@ function RewindShow({ spreads, name, year, closeHref, onCover, under, onReport }
 }
 
 const link = "font-semibold text-pattern underline-offset-[3px] hover:underline";
-/** What would fill in the rest of the year, said once, on the cover. */
-const MISSING: Record<Rewind["leetcode"], React.ReactNode> = {
-  yes: null,
-  none: (
-    <>
-      Only your days on Mahayuddh are in it.{" "}
-      <Link href="/profile#leetcode" className={link}>
-        Add your LeetCode year
-      </Link>
-    </>
-  ),
-  prove: (
-    <>
-      Only your days on Mahayuddh are in it.{" "}
-      <Link href="/profile#leetcode" className={link}>
-        Prove your LeetCode name
-      </Link>
-    </>
-  ),
-  failed: "LeetCode didn't answer, so its days are missing. Try again in a few minutes.",
-};
+/** What would fill in the rest of the year. */
+const ADD: Partial<Record<Rewind["leetcode"], string>> = { none: "Add your LeetCode year", prove: "Prove your LeetCode name" };
 
-export function MyRewind({ data }: { data: Rewind }) {
+/** There is no title only for a year with nothing in it: that notebook ends on a blank page. */
+export function MyRewind({ data, title, token }: { data: Rewind; title?: YearTitle; token: string | null }) {
   const spreads = useMemo(
     () =>
       personalSpreads(
@@ -218,18 +232,47 @@ export function MyRewind({ data }: { data: Rewind }) {
       ),
     [data]
   );
-  const missing = MISSING[data.leetcode];
+  const ending = useMemo(() => title && { data, title, token }, [data, title, token]);
+  const { profile } = useAuth();
+  const [adding, setAdding] = useState(false);
+  const add = ADD[data.leetcode];
   const [, setSeen] = useStoredState(REWIND_SEEN, 0, parseNonNegativeInt);
+  useEffect(() => track("rewind_opened"), []);
+  // An empty notebook is not what anyone came for, so filling it is the main button.
+  const empty = !title;
   return (
-    <RewindShow
-      spreads={spreads}
-      name={data.name}
-      year={data.year}
-      closeHref="/home"
-      onCover={missing && <p className={s.missing}>{missing}</p>}
-      under={<SavePicture year={data.year} />}
-      onReport={() => setSeen(data.year)}
-    />
+    <>
+      <RewindShow
+        spreads={spreads}
+        name={data.name}
+        year={data.year}
+        closeHref="/home"
+        first={
+          add && empty ? (
+            <button type="button" className={gold} onClick={() => setAdding(true)}>
+              {add}
+            </button>
+          ) : undefined
+        }
+        onCover={
+          <p className={s.missing}>
+            {data.leetcode === "failed" && "LeetCode didn't answer, so its days are missing. Try again in a few minutes."}
+            {add && empty && "Nothing is written in it yet. Your LeetCode days fill it in."}
+            {add && !empty && (
+              <>
+                Only your days on Mahayuddh are in it.{" "}
+                <button type="button" className={link} onClick={() => setAdding(true)}>
+                  {add}
+                </button>
+              </>
+            )}
+          </p>
+        }
+        ending={ending}
+        onEnd={() => setSeen(data.year)}
+      />
+      {adding && <AddLeetCode linked={profile?.leetcode_username ?? null} onClose={() => setAdding(false)} />}
+    </>
   );
 }
 

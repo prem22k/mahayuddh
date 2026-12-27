@@ -13,7 +13,7 @@ import {
 } from "@/lib/data/suggestions";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { logFeedEvent } from "@/lib/data/feed";
-import { getSquadProfiles } from "@/lib/data/profiles";
+import { getSquadMates } from "@/lib/data/squads";
 import { orderChainOldestFirst } from "@/lib/chains";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
@@ -27,7 +27,7 @@ import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
 import type { ProblemMeta } from "@/components/challenges/ChallengePass";
 import { ChallengeRow, type RowAction } from "@/components/challenges/ChallengeRow";
 import type { OverflowItem } from "@/components/practice/OverflowMenu";
-import { Suggestion, Profile, Difficulty } from "@/types/database";
+import { Suggestion, Difficulty } from "@/types/database";
 import { track } from "@/lib/analytics";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
@@ -47,7 +47,6 @@ const EMPTY: Record<TabKey, { heading: string; body: string }> = {
 
 // Stable empty values: a fresh [] per render would re-run every memo.
 const NO_SUGGESTIONS: Suggestion[] = [];
-const NO_PROFILES: Profile[] = [];
 const NO_CATALOG_ROWS: Awaited<ReturnType<typeof getCatalogBySlugs>> = [];
 
 /** What the composer opens with: a fresh challenge, a URL prefill, or a pass-on. */
@@ -69,15 +68,14 @@ export default function SuggestionsPage() {
 
 function Challenges() {
   const router = useRouter();
-  const tabParam = useSearchParams().get("tab");
+  const params = useSearchParams();
+  const tabParam = params.get("tab");
   const { user, profile } = useAuth();
   const { startSolving } = useSolving();
   const invalidate = useInvalidate();
   const [composer, setComposer] = useState<ComposerSeed | null>(null);
   const [remindId, setRemindId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  // ?to= / ?problem= / ?pass= prefill, applied once the data it may need is loaded.
-  const [urlPrefill, setUrlPrefill] = useState<(ComposerSeed & { passId?: string }) | null>(null);
 
   // Every read below goes through the client cache (lib/cache/query.tsx): a
   // revisit renders from cache at once and refreshes in the background; the
@@ -85,34 +83,36 @@ function Challenges() {
   const suggestionsQuery = useCachedQuery(["suggestions"], getSuggestions, { freshForMs: 10_000 });
   const suggestions = suggestionsQuery.data ?? NO_SUGGESTIONS;
 
-  const profilesQuery = useCachedQuery(["squad-profiles"], () => getSquadProfiles());
-  const profiles = profilesQuery.data ?? NO_PROFILES;
-  // Profiles must be in before the composer mounts, or its recipient default is empty.
-  const profilesReady = profilesQuery.data !== undefined;
+  // Named after "my-squads", so joining or leaving a squad refreshes it too.
+  const matesQuery = useCachedQuery(["my-squads", "mates"], getSquadMates);
+  // Mates must be in before the composer mounts, or its recipient default is empty.
+  const mates = matesQuery.data;
 
   const loading = suggestionsQuery.isLoading;
   const loadError =
     (suggestionsQuery.error && suggestionsQuery.data === undefined) ||
-    (profilesQuery.error && profilesQuery.data === undefined)
+    (matesQuery.error && mates === undefined)
       ? "Couldn't load challenges. Check your connection and try again."
       : null;
   const handleRetry = () => {
     void suggestionsQuery.refresh();
-    void profilesQuery.refresh();
+    void matesQuery.refresh();
   };
 
   // Honor ?to=<user_id> (leaderboard), ?problem=&title=&difficulty=&time=
   // (post-solve "Challenge someone" on Today's Battle) and ?pass=<id> (the
   // /c/ page's "Pass it on") — the prefill path exists so no next action is
-  // ever a dead form.
+  // ever a dead form. It waits for the load that may supply the pass's parent,
+  // then leaves the address, so a reload or Back does not reopen a closed composer.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
     const to = params.get("to");
     const slug = params.get("problem");
     const title = params.get("title");
     const passId = params.get("pass");
-    const seed: ComposerSeed & { passId?: string } = {};
+    if (!to && !(slug && title) && !passId) return;
+    if (loading || !mates || suggestionsQuery.data === undefined || !user?.id) return;
+
+    const seed: ComposerSeed = {};
     if (to) seed.initialTo = to;
     if (slug && title) {
       const d = params.get("difficulty");
@@ -126,19 +126,10 @@ function Challenges() {
       const secs = time ? Number.parseInt(time, 10) : NaN;
       if (Number.isFinite(secs) && secs >= 0) seed.initialBeatSec = secs;
     }
-    if (passId) seed.passId = passId;
-    if (to || (slug && title) || passId) setUrlPrefill(seed);
-  }, []);
-
-  // Apply the prefill once the load that may supply its parent has finished,
-  // then clear it so a later reload does not reopen a closed composer.
-  useEffect(() => {
-    if (!urlPrefill || loading || !profilesReady || suggestionsQuery.data === undefined || !user?.id) return;
-    const prefill = urlPrefill;
-    const parent = prefill.passId ? suggestions.find((s) => s.id === prefill.passId) : undefined;
-    setComposer(parent ? { passParent: parent } : prefill);
-    setUrlPrefill(null);
-  }, [urlPrefill, loading, profilesReady, suggestionsQuery.data, user?.id, suggestions]);
+    const parent = passId ? suggestions.find((s) => s.id === passId) : undefined;
+    setComposer(parent ? { passParent: parent } : seed);
+    router.replace(tabParam ? `/challenges?tab=${tabParam}` : "/challenges", { scroll: false });
+  }, [params, tabParam, router, loading, mates, suggestionsQuery.data, user?.id, suggestions]);
 
   // No. and pattern for every listed problem, one batched catalog read.
   // Decoration only: a failed lookup leaves them off.
@@ -207,21 +198,25 @@ function Challenges() {
   };
 
   const handleDecline = async (item: Suggestion) => {
+    if (!window.confirm(`Decline "${item.problem_title}"? You can't undo this.`)) return;
     try {
       const ok = await dismissSuggestion(item.id);
       if (ok) {
+        setActionNotice("Challenge declined.");
         await suggestionsQuery.setData((current) => (current ?? []).filter((s) => s.id !== item.id));
         void invalidate("incoming-suggestion-count", "first-incoming-challenge", "challenges-for-slug");
+      } else {
+        setActionNotice("That challenge is no longer open.");
+        void suggestionsQuery.refresh();
       }
     } catch {
-      setActionNotice("Couldn't dismiss that challenge. Try again.");
+      setActionNotice("Couldn't decline that challenge. Try again.");
     }
   };
 
   const handleCopyLink = async (item: Suggestion) => {
-    if (await copyText(`${window.location.origin}/c/${item.id}`)) {
-      setActionNotice("Challenge link copied.");
-    }
+    const url = `${window.location.origin}/c/${item.id}`;
+    setActionNotice((await copyText(url)) ? "Challenge link copied." : `Couldn't copy it. This is the link: ${url}`);
   };
 
   // Pass the challenge along: prefill problem, link chain via parent_id.
@@ -363,7 +358,7 @@ function Challenges() {
               </p>
             )}
             {actionNotice && (
-              <p role="status" className="text-[15px] leading-6 text-text-secondary">
+              <p role="status" className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
                 {actionNotice}
               </p>
             )}
@@ -406,20 +401,18 @@ function Challenges() {
         </div>
       </div>
 
-      {composer && profilesReady && (
+      {composer && mates && (
         <SendChallengeModal
           // Remount per opening so a pass-on never inherits a previous draft.
           key={composer.passParent?.id ?? `new-${composer.initialTo ?? ""}-${composer.initialProblem?.slug ?? ""}`}
-          profiles={profiles}
+          mates={mates}
           initialTo={composer.initialTo}
           initialProblem={composer.initialProblem}
           initialBeatSec={composer.initialBeatSec}
           passParent={composer.passParent}
           onClose={() => setComposer(null)}
-          onSent={(s) => {
-            void suggestionsQuery.setData((current) => [s, ...(current ?? [])]);
-            void invalidate("challenges-for-slug", "ranked-feed", "home-squad");
-          }}
+          // The sheet has already read the list again.
+          onSent={() => void invalidate("challenges-for-slug", "ranked-feed", "home-squad")}
         />
       )}
     </div>

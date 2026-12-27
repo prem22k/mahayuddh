@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { copyText } from "@/lib/clipboard";
 import { track } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
+import { CopyFailed } from "@/components/ui/CopyFailed";
 import { ShareRow } from "@/components/ui/ShareRow";
 import { getOrCreateMyReferralLink, getMyReferralLinks, type ReferralLink } from "@/lib/data/referrals";
 import { dataErrorMessage } from "@/lib/data/errors";
@@ -11,6 +12,39 @@ import { InviteLinkSkeleton } from "@/components/skeletons/SquadSkeleton";
 import { useCachedQuery } from "@/lib/cache/query";
 
 const NO_LINKS: ReferralLink[] = [];
+
+/**
+ * Your own link into a squad. It loads ahead of the tap, because some browsers
+ * only let a page copy straight after one.
+ */
+export function useInviteLink(squadId: string | null) {
+  /** False after a copy the browser refused. */
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const query = useCachedQuery(
+    squadId ? ["my-referral-links", squadId] : null,
+    async () => {
+      const [mine, all] = await Promise.all([
+        getOrCreateMyReferralLink(squadId as string),
+        getMyReferralLinks(),
+      ]);
+      return { mine, all };
+    }
+  );
+  const link = query.data?.mine ?? null;
+
+  const copy = async () => {
+    if (!link) return;
+    const ok = await copyText(`${window.location.origin}${link.path}`);
+    setCopied(ok);
+    if (!ok) return;
+    setTimeout(() => setCopied(null), 2000);
+    // Loop D's outbound signal. Opens and joins are counted server-side; this
+    // is the one event the member is responsible for.
+    track("invite_link_copied", { squad_id: squadId });
+  };
+
+  return { query, link, copied, copy };
+}
 
 /**
  * Loop D — your invite link (§56, §40, §57).
@@ -27,38 +61,13 @@ const NO_LINKS: ReferralLink[] = [];
  * link.
  */
 export function InviteLink({ squadId, squadName }: { squadId: string; squadName: string }) {
-  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const query = useCachedQuery(
-    squadId ? ["my-referral-links", squadId] : null,
-    async () => {
-      const [mine, all] = await Promise.all([
-        getOrCreateMyReferralLink(squadId),
-        getMyReferralLinks(),
-      ]);
-      return { mine, all };
-    }
-  );
-
-  const link = query.data?.mine ?? null;
+  const { query, link, copied, copy } = useInviteLink(squadId);
   const all = query.data?.all ?? NO_LINKS;
   const error =
     query.error && !query.data
       ? dataErrorMessage(query.error, "Couldn't get an invite link.")
       : null;
-
-  const copy = async () => {
-    if (!link) return;
-    const url = `${window.location.origin}${link.path}`;
-    if (await copyText(url)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      // Loop D's outbound signal. Opens and joins are counted server-side; this
-      // is the one event the member is responsible for.
-      track("invite_link_copied", { squad_id: squadId });
-    }
-  };
 
   if (query.isLoading) return <InviteLinkSkeleton />;
 
@@ -110,6 +119,7 @@ export function InviteLink({ squadId, squadName }: { squadId: string; squadName:
           label="Share"
         />
       </div>
+      {copied === false && <CopyFailed url={`${window.location.origin}${link.path}`} />}
 
       {/* Opens next to joins, because the gap between them is the useful part. */}
       <p className="text-sm leading-5 text-text-secondary tnum">

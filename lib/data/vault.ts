@@ -64,6 +64,9 @@ export async function createSharedResource(params: {
     `)
     .maybeSingle();
 
+  if (error?.code === "54000") {
+    throw new DataError("vault", "You've reached today's limit for shared resources. Share more tomorrow.", { retryable: false });
+  }
   if (error) {
     throw new DataError("vault", "Couldn't publish to the vault. Try again.", { cause: error });
   }

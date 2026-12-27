@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { Suspense, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { MyImpact } from "@/components/impact/MyImpact";
@@ -21,7 +22,6 @@ import {
   getNoteById,
   createNote,
   updateNoteContent,
-  setNoteVisibility,
   deleteNote,
   shareNoteWith,
   copyVaultToNotebook,
@@ -45,9 +45,20 @@ const fieldCls =
   "w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-tertiary";
 
 export default function NotebookPage() {
+  // useSearchParams (the tab and the open note) needs a Suspense boundary.
+  return (
+    <Suspense fallback={<NotebookSkeleton />}>
+      <Notebook />
+    </Suspense>
+  );
+}
+
+function Notebook() {
   const { user, profile } = useAuth();
+  const router = useRouter();
+  const search = useSearchParams();
   const invalidate = useInvalidate();
-  const [tab, setTab] = useState<Tab>("mine");
+  const tab = TAB_VALUES.find((t) => t === search.get("tab")) ?? "mine";
 
   const myNotesQuery = useCachedQuery(["my-notes"], getMyNotes);
   const sharedWithMeQuery = useCachedQuery(["shared-with-me"], getSharedWithMe);
@@ -79,29 +90,27 @@ export default function NotebookPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [shareName, setShareName] = useState("");
+  const [sharedWith, setSharedWith] = useState<{ note: string; name: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // List chrome state: search, pattern filter, open note.
+  // List chrome state: search and pattern filter.
   const [query, setQuery] = useState("");
   const [patternFilter, setPatternFilter] = useState("All");
   const [vaultFilter, setVaultFilter] = useState("All");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // The open note is in the address, so Back on a phone returns to the list.
+  // Phones show the list or the open note, never both; a laptop always has one open.
+  const askedNote = search.get("note");
+  const reading = askedNote !== null;
+  const selectedId = askedNote ?? notes[0]?.id ?? null;
 
   const noteDetailQuery = useCachedQuery(
     selectedId ? ["note-by-id", selectedId] : null,
     () => getNoteById(selectedId as string)
   );
-  const selectedBody = noteDetailQuery.data?.body_md ?? (noteDetailQuery.isLoading ? undefined : "");
+  // Undefined while it loads and when it could not be loaded, never an empty note.
+  const selectedBody = noteDetailQuery.data?.body_md;
   const selectedLoading = noteDetailQuery.isLoading;
-
-  // /vault redirects here (Step 4 + Step 13): deep-link straight to the tab.
-  // Changing tab writes it back to the address.
-  // Read from window in an effect rather than useSearchParams, which would
-  // force the whole page behind a Suspense boundary during static prerender.
-  useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("tab") as Tab | null;
-    if (asked && TAB_VALUES.includes(asked)) setTab(asked);
-  }, []);
 
   const slugKey = useMemo(
     () =>
@@ -139,22 +148,21 @@ export default function NotebookPage() {
     setFormError(null);
   };
 
-  const openEdit = async (n: NotebookNoteSummary) => {
+  const openEdit = (n: NotebookNoteSummary, text: string) => {
     setEditing(n);
     setTitle(n.title);
+    setBody(text);
     setVisibility(n.visibility);
     setFormError(null);
-    if (n.id === selectedId && noteDetailQuery.data?.body_md !== undefined) {
-      setBody(noteDetailQuery.data.body_md);
-    } else {
-      const full = await getNoteById(n.id).catch(() => null);
-      setBody(full?.body_md ?? "");
-    }
+    setShowEditor(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim() || !body.trim()) {
+      setFormError(title.trim() ? "Write something in the note first." : "Give the note a title first.");
+      return;
+    }
     if (visibility === "squad" && !profile?.active_squad_id) {
       setFormError("Join or activate a squad first to share with a squad.");
       return;
@@ -163,11 +171,12 @@ export default function NotebookPage() {
     setFormError(null);
     try {
       if (editing) {
-        // Title and body together: the editor lets you change both.
-        await updateNoteContent(editing.id, title, body);
-        if (editing.visibility !== visibility) {
-          await setNoteVisibility(editing.id, visibility, profile?.active_squad_id ?? null);
-        }
+        await updateNoteContent(
+          editing.id,
+          title,
+          body,
+          editing.visibility !== visibility ? { visibility, squadId: profile?.active_squad_id ?? null } : undefined
+        );
       } else {
         await createNote({ title, bodyMd: body, visibility, squadId: profile?.active_squad_id ?? null });
       }
@@ -187,11 +196,16 @@ export default function NotebookPage() {
   };
 
   const handleShare = async (noteId: string) => {
-    if (!shareName.trim()) return;
+    setFormError(null);
+    setSharedWith(null);
+    if (!shareName.trim()) {
+      setFormError("Type the name of the person first.");
+      return;
+    }
     try {
-      await shareNoteWith(noteId, shareName);
+      const name = await shareNoteWith(noteId, shareName);
       setShareName("");
-      setFormError(null);
+      setSharedWith({ note: noteId, name });
       void sharedWithMeQuery.refresh();
       await invalidate("shared-with-me");
     } catch (err) {
@@ -200,6 +214,10 @@ export default function NotebookPage() {
   };
 
   const [showEditor, setShowEditor] = useState(false);
+  const closeEditor = () => {
+    setShowEditor(false);
+    setFormError(null);
+  };
 
   const patternOptions = useMemo(() => {
     const tags = new Set<string>();
@@ -230,25 +248,28 @@ export default function NotebookPage() {
     [vault, vaultFilter]
   );
 
-  // Default to the first note open, per the two-pane spec.
-  useEffect(() => {
-    if (!selectedId && filteredNotes.length > 0) {
-      setSelectedId(filteredNotes[0].id);
-    }
-  }, [filteredNotes, selectedId]);
-
   const selected = notes.find((n) => n.id === selectedId) ?? null;
 
-  // Phones show the list or the open note, never both.
-  const [reading, setReading] = useState(false);
+  const showList = () => window.history.replaceState(null, "", window.location.pathname);
+  const pushed = useRef(false);
   const selectNote = (id: string) => {
-    setSelectedId(id);
-    setReading(true);
-    if (window.innerWidth < 1024) window.scrollTo({ top: 0 });
+    setFormError(null);
+    // Side by side with the list, a note is not a place to go back from.
+    if (window.innerWidth >= 1024) {
+      window.history.replaceState(null, "", `?note=${id}`);
+      return;
+    }
+    pushed.current = true;
+    window.history.pushState(null, "", `?note=${id}`);
+    window.scrollTo({ top: 0 });
+  };
+  const closeNote = () => {
+    if (pushed.current) router.back();
+    else showList();
+    pushed.current = false;
   };
 
   const changeTab = (next: Tab) => {
-    setTab(next);
     window.history.replaceState(null, "", next === "mine" ? window.location.pathname : `?tab=${next}`);
   };
 
@@ -258,13 +279,11 @@ export default function NotebookPage() {
   };
 
   const deleteOpen = async (id: string) => {
-    if (window.confirm("Delete this note?")) {
-      await deleteNote(id);
-      if (selectedId === id) setSelectedId(null);
-      setReading(false);
-      void myNotesQuery.refresh();
-      await invalidate("my-notes", "shared-with-me", "note-by-id");
-    }
+    await deleteNote(id);
+    void myNotesQuery.setData((all) => all?.filter((n) => n.id !== id));
+    closeNote();
+    void myNotesQuery.refresh();
+    await invalidate("my-notes", "shared-with-me", "note-by-id");
   };
 
   const copyTemplate = async (id: string) => {
@@ -377,7 +396,7 @@ export default function NotebookPage() {
 
               {/* Right page: the open note. */}
               <div className={cn("min-w-0", sheetPad, "lg:px-10", !reading && "max-lg:hidden")}>
-                <button type="button" onClick={() => setReading(false)} className={cn(linkCls, "mb-3 inline-flex min-h-[44px] items-center gap-1.5 lg:hidden")}>
+                <button type="button" onClick={closeNote} className={cn(linkCls, "mb-3 inline-flex min-h-[44px] items-center gap-1.5 lg:hidden")}>
                   <ArrowLeft className="h-4 w-4" aria-hidden />
                   All notes
                 </button>
@@ -389,16 +408,14 @@ export default function NotebookPage() {
                     loading={selectedLoading}
                     problem={problemFor(selected.problem_slug)}
                     isOwner={user?.id === selected.owner_id}
-                    onEdit={() => {
-                      openEdit(selected);
-                      setShowEditor(true);
-                    }}
-                    onDelete={() => void deleteOpen(selected.id)}
+                    onEdit={() => selectedBody !== undefined && openEdit(selected, selectedBody)}
+                    onDelete={() => deleteOpen(selected.id)}
                     onRetryBody={() => void noteDetailQuery.refresh()}
                     shareName={shareName}
                     onShareNameChange={setShareName}
                     onShare={() => handleShare(selected.id)}
-                    formError={formError}
+                    formError={showEditor ? null : formError}
+                    sharedWith={sharedWith?.note === selected.id ? sharedWith.name : null}
                   />
                 ) : (
                   <p className="text-[15px] leading-6 text-text-secondary">Choose a note to read it.</p>
@@ -492,16 +509,16 @@ export default function NotebookPage() {
       </div>
 
       {showEditor && (
-        <ModalShell label={editing ? "Edit note" : "New note"} onClose={() => setShowEditor(false)} maxWidthClass="max-w-[560px]">
+        <ModalShell
+          label={editing ? "Edit note" : "New note"}
+          onClose={closeEditor}
+          dirty={editing ? title !== editing.title || body !== selectedBody || visibility !== editing.visibility : !!title.trim() || !!body.trim()}
+          maxWidthClass="max-w-[560px]"
+        >
           <form onSubmit={handleSave} className="space-y-4">
             <h3 className="type-title text-text-primary">{editing ? "Edit note" : "New note"}</h3>
             {editing?.fork_from && (
               <p className="text-sm text-text-secondary">Copied from @{editing.fork_from}. This copy is yours to edit.</p>
-            )}
-            {formError && (
-              <p role="alert" className="text-sm leading-5 text-error">
-                {formError}
-              </p>
             )}
             <div>
               <label htmlFor="note-title" className="mb-1 block text-sm font-semibold text-text-primary">
@@ -549,11 +566,17 @@ export default function NotebookPage() {
               </div>
               <p className="text-sm text-text-secondary">Private by default. Sharing is intentional and reversible.</p>
             </div>
+            {/* By the button that was pressed, so it is in sight on a phone too. */}
+            {formError && (
+              <p role="alert" className="text-sm leading-5 text-error">
+                {formError}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary" loading={saving}>
                 {editing ? "Save changes" : "Save note"}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setShowEditor(false)}>
+              <Button type="button" variant="ghost" onClick={closeEditor}>
                 Cancel
               </Button>
             </div>
@@ -573,6 +596,11 @@ export default function NotebookPage() {
                   Share
                 </Button>
               </div>
+            )}
+            {editing && sharedWith?.note === editing.id && (
+              <p role="status" className="text-sm leading-5 text-verified">
+                Shared with @{sharedWith.name}.
+              </p>
             )}
           </form>
         </ModalShell>

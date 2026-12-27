@@ -17,7 +17,7 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 
 ## The loop in 30 seconds
 
-- **Arena** — today's battle as a collector-grade Pass: problem, difficulty, pattern, why-this-one reasons, squad social line, one `Start battle` action.
+- **Home** — today's battle as a collector-grade Pass: problem, difficulty, pattern, why-this-one reasons, squad social line, one `Start battle` action.
 - **Battle** — solve-dock timer, scratchpad, stuck ladder, submit. Verification comes from real LeetCode evidence; self-reported solves look different, always.
 - **Proof** — verified solves become shareable Proof cards (1200×630 + 1080×1350) built for screenshots.
 - **Squad** — shared streaks, goals, seasons, weekly frozen recaps, 1v1 challenge Passes, activity feed, leaderboard with real rank deltas.
@@ -57,15 +57,15 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 
 | Route | Surface |
 |---|---|
-| `/home` (and `/`) | Arena — today's battle, squad, challenges, feed |
+| `/home` (and `/`) | Home — today's battle, squad, challenges, feed |
 | `/practice`, `/practice/[slug]`, `.../compare` | Review queue, problem workspace, squad comparison |
 | `/patterns`, `/patterns/[topic]`, `/primers` | Pattern hubs, primers index + reader |
 | `/approach/[id]`, `/a/[id]` | Approach reader (private + public projection) |
 | `/challenges`, `/c/[id]` | 1v1 challenges inbox and public deep link |
 | `/squad`, `/squad/join/[code]`, `/squad/[id]/...` | Squad hub, invites, wall, recaps, seasons |
 | `/feed`, `/leaderboard`, `/notebook` | Activity feed, standings with snapshots, notebook + vault |
-| `/sheets/[slug]`, `/stuck`, `/profile` | Roadmaps, tiered peer help, settings |
-| `/b/[id]`, `/u/[username]` | Shareable proof cards, public portfolios |
+| `/sheets/[slug]`, `/stuck`, `/settings` | Roadmaps, tiered peer help, settings |
+| `/b/[id]`, `/profile`, `/u/[username]` | Shareable proof cards, your profile, and how others see it |
 | `/welcome`, `/login`, `/offline` | Landing, auth (+password recovery), offline hub |
 
 `/` → `/home`, `/suggestions` → `/challenges`, `/vault` → `/notebook?tab=vault`
@@ -75,9 +75,19 @@ are permanent redirects, so old links keep working.
 
 Postgres 17, RLS on all ~45 tables, ~65 functions, ~25 triggers. The recurring shapes: own-row writes, three-level reads (private / squad / public), append-only event history, no client writes to analytics/rate-limits/notifications.
 
-Two setup paths — **pick one** (they are not composable: migrations assume `profiles` exists):
+Two setup paths, **pick one**:
 
-- **Fresh database** → run `supabase/schema.sql` in the SQL editor, then seed below.
+- **Fresh database** → run the snapshot, then every migration newer than it. Both are needed: no migration creates the first tables (`profiles`, `suggestions`, ...), and the snapshot stops at `20261105000001`. `SUPABASE_DB_URL` is the project's Postgres connection string.
+
+  ```bash
+  psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+  for f in supabase/migrations/*.sql; do
+    [ "$(basename "$f" | cut -d_ -f1)" -gt 20261105000001 ] || continue
+    psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f "$f" || break
+  done
+  # Record them all, so push-migrations.sh lists only what comes later.
+  npx supabase migration repair --remote="$SUPABASE_DB_URL" --status applied $(ls supabase/migrations | cut -d_ -f1)
+  ```
 - **Existing project** → `npx supabase link`, then `bash scripts/push-migrations.sh --dry-run` to list what the project hasn't recorded and `bash scripts/push-migrations.sh` to apply it (each migration and its history row in one transaction). Plain `db push` skips everything here because `[db.migrations]` is disabled for the local stack, which is built from `schema.sql`. Never hand-edit an applied migration.
 
 Then seed the catalog and roadmaps:
@@ -142,7 +152,7 @@ In production, `.github/workflows/sync.yml` runs the LeetCode sync every 3h, the
 
 ## Deploy
 
-Vercel Hobby, Tokyo region (beside the DB). Push to `main` → CI gate → auto-deploy. Every deployment-specific value comes from the environment; nothing about the deployment is hard-coded. Required Vercel env: Supabase URL and publishable key, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `LEETCODE_SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`, and the operator facts the legal pages show (`NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_OPERATOR_HANDLE`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_JURISDICTION`). Push needs all three VAPID values; AI needs a provider key plus `AI_BASE_URL` and `AI_MODEL`; error tracking (PostHog: browser errors, error boundaries, server request errors; credentials scrubbed, no recordings or cookies) needs `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST`. It is off in production for now; before setting those, add PostHog back to the services list in `app/privacy/page.tsx`. See `.env.example`. Supabase Auth dashboard must allowlist `<site>/auth/callback`. Render free tier holds a suspended, pre-verified spare (`render.yaml`).
+Vercel Hobby, Tokyo region (beside the DB). Push to `main` → CI gate → auto-deploy. Every deployment-specific value comes from the environment; nothing about the deployment is hard-coded. Required Vercel env: Supabase URL and publishable key, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `LEETCODE_SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`, and the operator facts the legal pages show (`NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_OPERATOR_HANDLE`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_JURISDICTION`). Push needs all three VAPID values; AI needs a provider key plus `AI_BASE_URL` and `AI_MODEL`; PostHog (browser and server errors with credentials scrubbed, and a copy of the usage events with a code in place of the account; no recordings or cookies) needs `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST`. If you turn it off, take it out of `app/privacy/page.tsx` too. See `.env.example`. Supabase Auth dashboard must allowlist `<site>/auth/callback`. Render free tier holds a suspended, pre-verified spare (`render.yaml`).
 
 Social sign-in (Google, GitHub, Apple, GitLab, LinkedIn, X): run `bash scripts/setup-social-login.sh`. It walks through each provider's console, then switches the providers on in Supabase and sets the Site URL and redirect URLs. `/login` shows a button for each provider Supabase reports as enabled (refreshed every 5 minutes). Apple's secret expires every 6 months; re-run the script to rotate it.
 

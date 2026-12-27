@@ -50,7 +50,7 @@ import { ruled } from "@/components/ui/Paper";
 import { useShellCounts } from "@/components/layout/useShellCounts";
 import { SquadFeed } from "@/components/arena/SquadFeed";
 import { RewindDesk, useRewindOnHome } from "@/components/rewind/Waiting";
-import { ChallengeRowItem, GoalRow, LinkRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
+import { ChallengeRowItem, GoalRow, LinkRow, PolicyRow, ReviewRowItem, StreakRow, WaitingSkeleton } from "@/components/arena/WaitingOnYou";
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { ListProblem, TriState, FeedEvent } from "@/types/database";
 import { useCachedQuery } from "@/lib/cache/query";
@@ -329,7 +329,6 @@ export default function ArenaPage() {
   const pickTitle = computed?.problem.title ?? "";
   const pickDifficulty = computed?.problem.difficulty ?? "";
   const pickPattern = computed?.problem.category ?? "";
-  const pickNo = computed?.problem.order_index != null ? String(computed.problem.order_index) : "";
   const reasons = computed?.why ?? [];
 
   const usingSquadPick = squadPickEnabled && squadInputs != null;
@@ -436,17 +435,10 @@ export default function ArenaPage() {
 
   const handleStart = () => {
     if (!computed) return;
-    startSolving({
-      id: computed.problem.order_index,
-      title: pickTitle,
-      slug: pickSlug,
-      difficulty: pickDifficulty,
-      category: pickPattern,
-      // The solving happens in the LeetCode tab opened below, so the timer
-      // keeps running while this tab is hidden (see SolvingProvider).
-      openedOnLeetCode: true,
-    });
-    window.open(`https://leetcode.com/problems/${pickSlug}/`, "_blank", "noopener");
+    startSolving(
+      { id: computed.problem.order_index, title: pickTitle, slug: pickSlug, difficulty: pickDifficulty, category: pickPattern },
+      `https://leetcode.com/problems/${pickSlug}/`
+    );
   };
 
   if (loading || authLoading || rewind === undefined) return <ArenaSkeleton />;
@@ -465,6 +457,7 @@ export default function ArenaPage() {
         </div>
       )}
       <ul className={`mt-3 ${ruled}`}>
+        <PolicyRow joined={user?.created_at} />
         {!incomingLoaded ? (
           <WaitingSkeleton />
         ) : (
@@ -493,7 +486,7 @@ export default function ArenaPage() {
         <ReviewRowItem count={reviewCount} />
         {rewind && !rewind.onDesk && <LinkRow href="/rewind" title={`Your ${rewind.year}`} body="Everything you did this year, in one notebook." />}
         {!profile?.last_synced_at && (
-          <LinkRow href="/profile?tab=practice" title="Connect LeetCode" body="Your solves are checked and come in on their own." />
+          <LinkRow href="/settings?tab=practice" title="Connect LeetCode" body="Your solves are checked and come in on their own." />
         )}
       </ul>
     </aside>
@@ -508,7 +501,6 @@ export default function ArenaPage() {
   const about = {
     title: pickTitle,
     slug: pickSlug,
-    no: pickNo,
     difficulty: pickDifficulty,
     pattern: help?.title ?? pickPattern,
     patternHref: help?.hints.split("#")[0],
@@ -633,8 +625,8 @@ export default function ArenaPage() {
 
   return (
     <div className="isolate mx-auto flex max-w-[1040px] flex-col gap-5">
-      {/* The top bar already says Arena. */}
-      <h1 className="sr-only">Arena</h1>
+      {/* The top bar already says Home. */}
+      <h1 className="sr-only">Home</h1>
 
       {rewind?.onDesk && (
         <RewindDesk

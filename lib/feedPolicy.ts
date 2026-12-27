@@ -90,6 +90,20 @@ export function globalPostBlockedBy(solveCount: number, minSolves = 3): boolean 
   return solveCount < minSolves;
 }
 
+/**
+ * Who sees a post from the composer. Mirrors feed_event_is_global(): a solve is
+ * for everyone, the rest stay in the writer's squad. Without a squad a request
+ * for help is open to everyone on /stuck, and null means nobody would see it.
+ */
+export function postReach(
+  kind: "solve" | "teach" | "challenge" | "stuck" | "resource",
+  hasSquad: boolean
+): "everyone" | "squad" | null {
+  if (kind === "solve") return "everyone";
+  if (hasSquad) return "squad";
+  return kind === "stuck" ? "everyone" : null;
+}
+
 /** §19 / §51 tab shapes, in the order the plan lists them. Squad is default. */
 export type FeedScope = "squad" | "following" | "global" | "platform";
 
@@ -104,7 +118,7 @@ export const FEED_SCOPES: FeedScope[] = ["squad", "following", "global", "platfo
 export const SCOPE_PURPOSE: Record<FeedScope, string> = {
   squad: "Your people. Activity, mostly chronological.",
   following: "People you chose to follow. For learning.",
-  global: "Everyone. Discovery — problem-linked and pattern-linked only.",
+  global: "Everyone. Discovery: problem-linked and pattern-linked only.",
   platform: "Contests, product changes, and maintenance. Written by us.",
 };
 

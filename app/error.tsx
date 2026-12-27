@@ -24,7 +24,7 @@ export default function ErrorPage({
       detail={error.digest ? `Ref ${error.digest}` : undefined}
       actions={[
         { label: "Try again", onClick: reset, primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );

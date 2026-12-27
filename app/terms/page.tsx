@@ -67,7 +67,7 @@ const sections: LegalSection[] = [
           <li>sell, rent or transfer your account.</li>
         </ul>
         <p>
-          Solves are marked self-reported unless LeetCode confirms them. We may correct or remove stats, rankings or
+          Solves are marked self-reported unless LeetCode, Codeforces or AtCoder confirms them. We may correct or remove stats, rankings or
           content that look fabricated.
         </p>
       </>
@@ -104,7 +104,7 @@ const sections: LegalSection[] = [
       <p>
         You can report posts and block people. We may remove content and suspend or close accounts that break these
         terms, and we will tell you why when we can. You can stop using Mahayuddh at any time and delete your
-        account from your profile; if you can&rsquo;t sign in, email {mail}.
+        account in Settings; if you can&rsquo;t sign in, email {mail}.
       </p>
     ),
   },

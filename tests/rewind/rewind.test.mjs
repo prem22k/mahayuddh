@@ -69,6 +69,13 @@ describe("days", () => {
     assert.equal(build({ events: burst.slice(1) }).solved.total, 4);
   });
 
+  it("starts at the first solve on a connected site when that came before joining", () => {
+    const external = [{ key: "codeforces-4-a", difficulty: "Easy", at: at("02-03") }];
+    const r = build({ joinedAt: at("11-12"), external });
+    assert.deepEqual([r.from, r.present, r.solved.easy], ["2026-02-03", 1, 1]);
+    assert.equal(build({ joinedAt: at("01-05"), external }).from, "2026-01-05");
+  });
+
   it("starts at 1 January with LeetCode, else the day they joined", () => {
     assert.equal(build({ joinedAt: at("11-12") }).from, "2026-11-12");
     assert.equal(build({ joinedAt: at("11-12"), leetcode: "yes" }).from, "2026-01-01");

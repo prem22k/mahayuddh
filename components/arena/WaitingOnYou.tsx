@@ -1,19 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Progress } from "@/components/ui/Paper";
 import { Skeleton } from "@/components/ui/States";
+import { LEGAL } from "@/lib/legal";
 
 /**
  * The Arena's right page: what's waiting on you, one ruled row each. The page
  * decides what's open and passes only data it already has.
  */
 
-function Row({ href, title, children, extra }: { href: string; title: string; children?: React.ReactNode; extra?: React.ReactNode }) {
+function Row({ href, title, children, extra, onClick }: { href: string; title: string; children?: React.ReactNode; extra?: React.ReactNode; onClick?: () => void }) {
   return (
     <li>
-      <Link href={href} className="group block py-3.5">
+      <Link href={href} onClick={onClick} className="group block py-3.5">
         <span className="block text-[15px] font-semibold leading-6 text-text-primary group-hover:text-pattern">{title}</span>
         {extra}
         {children && <span className="block text-sm leading-[21px] text-text-secondary tnum">{children}</span>}
@@ -117,6 +118,39 @@ export function ReviewRowItem({ count }: { count: number }) {
   ) : (
     <Row href="/practice/review" title="Nothing to review">
       Questions come back here when it&apos;s time to do them again.
+    </Row>
+  );
+}
+
+const POLICY_SEEN = "mahayuddh:policy-seen";
+
+// No storage reads as "not seen": telling them again beats never telling them.
+const policySeen = () => {
+  try {
+    return localStorage.getItem(POLICY_SEEN);
+  } catch {
+    return null;
+  }
+};
+const never = () => () => {};
+
+/** The privacy page promises to tell people in the app when it changes. Gone once they open it. */
+export function PolicyRow({ joined }: { joined: string | undefined }) {
+  const seen = useSyncExternalStore(never, policySeen, () => LEGAL.effectiveDate);
+  if (!joined || seen === LEGAL.effectiveDate || Date.parse(joined) >= Date.parse(LEGAL.effectiveDate)) return null;
+  return (
+    <Row
+      href="/privacy#changes"
+      title="Our privacy page changed"
+      onClick={() => {
+        try {
+          localStorage.setItem(POLICY_SEEN, LEGAL.effectiveDate);
+        } catch {
+          // Shown again next time.
+        }
+      }}
+    >
+      See what other members can see about you, and what is new.
     </Row>
   );
 }

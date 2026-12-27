@@ -42,10 +42,10 @@ function Finishing() {
       <AuthCard>
         <div role="status">
           <h1 className={authHeadingCls}>Setting up your account…</h1>
-          <p className="mt-2 flex items-center gap-2 text-[15px] leading-6 text-text-secondary">
+          <div className="mt-2 flex items-center gap-2 text-[15px] leading-6 text-text-secondary">
             <Spinner size="sm" />
             This takes a few seconds.
-          </p>
+          </div>
         </div>
       </AuthCard>
     </AuthFrame>
@@ -89,11 +89,7 @@ function Finish() {
       const inviteCode = pending?.choices.inviteCode ?? inviteCodeFrom(nextPath);
       let landing = nextPath;
       if (token) {
-        const done = await finishSignup(
-          token,
-          { ...pending?.choices, inviteCode, answeredJoinForm: Boolean(pending?.choices.answeredJoinForm) },
-          nextPath
-        );
+        const done = await finishSignup(token, { ...pending?.choices, inviteCode }, nextPath);
         landing = done.landing;
         trackSignupCompleted(
           done.squadCreated ? `${provider}_signup_squad` : `${provider}_signup`,

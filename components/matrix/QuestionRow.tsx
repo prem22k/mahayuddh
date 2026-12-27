@@ -31,12 +31,9 @@ export function QuestionRow({
       <div className="min-w-0 flex-1">
         <Link
           href={`/practice/${slug}`}
-          className={cn(
-            "inline-block max-w-full break-words text-[15px] font-semibold leading-6 text-text-primary underline-offset-[3px] hover:underline",
-            next && "rounded-sm bg-primary-tint px-1"
-          )}
+          className="inline-flex min-h-[44px] max-w-full items-center text-[15px] font-semibold leading-6 text-text-primary underline-offset-[3px] hover:underline md:min-h-0"
         >
-          {title}
+          <span className={cn("min-w-0 break-words", next && "rounded-sm bg-primary-tint px-1")}>{title}</span>
         </Link>
         <p className="flex flex-wrap items-center gap-x-2 text-[13px] leading-5 text-text-secondary">
           <DifficultyBadgeNew difficulty={difficulty} size="sm" className="sm:hidden" />

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { CountVisit } from "@/components/landing/CountVisit";
+import { bookIndex } from "@/components/landing/facts";
 import { Landing } from "@/components/landing/Landing";
 import type { LevelPeek } from "@/components/landing/Tryouts";
 import { setup } from "@/content/learn/sql/data";
@@ -6,11 +8,13 @@ import { levels } from "@/content/primers/sliding-window/levels";
 import type { LessonLevel } from "@/content/primers/types";
 import { courses } from "@/lib/learn";
 import { getPatternSet, patternEntries, sqlEntries } from "@/lib/practice";
+import { rewindSeason } from "@/lib/rewindSeason";
 
-export const dynamic = "force-static";
+// Built again once a day, so that the New Year part comes and goes by itself.
+export const revalidate = 86400;
 
-const title = "Mahayuddh: learn DSA from zero, with your friends";
-const description = "Start with your first line of code in C++, Java or Python. Learn the patterns behind interview questions, then practise them with a squad. Free.";
+const title = "Mahayuddh: learn coding, DSA and SQL from zero, with your friends";
+const description = "A book called How I Learned to Code, by you. Put your name on it and run your first line of code. Free.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -44,26 +48,31 @@ export default async function WelcomePage() {
   const hinted = guide.questions[SAME_WINDOW[2]];
 
   return (
-    <Landing
-      lesson={{ title: "Sliding window", href: "/primers/sliding-window", levels: PEEKS.map(peek) }}
-      contents={[
-        { title: "Code from zero", text: "Your first program, loops, functions, and the ready-made tools (STL). Write code and run it on the page.", count: `${lessons.basics} lessons`, href: "/learn/basics" },
-        { title: "DSA patterns", text: "The ideas behind most interview questions. Each one is explained at three levels, with a picture you step through.", count: `${patterns.length} patterns`, href: "/learn/patterns" },
-        { title: "SQL from zero", text: "From your first query to the questions interviewers ask. Every query runs on the page.", count: `${lessons.sql} lessons`, href: "/learn/sql" },
-        { title: "Practice", text: "Questions for every pattern and every SQL topic, easiest first, with hints.", count: `${dsa} DSA and ${sqlQuestions} SQL questions`, href: "/practice" },
-      ]}
-      recipe={{
-        same: guide.same,
-        decide: guide.decide.map((d) => d.name),
-        rows: SAME_WINDOW.map((slug) => ({ question: guide.questions[slug].about, picks: guide.questions[slug].picks })),
-      }}
-      hints={{
-        about: hinted.about,
-        spot: hinted.spot,
-        decide: guide.decide.map((d, i) => ({ name: d.name, pick: hinted.picks[i] })),
-        href: `/practice/patterns/sliding-window#${SAME_WINDOW[2]}`,
-      }}
-      sql={{ setup, rows: STUDENTS, query: "select name, city\nfrom students\nwhere city = 'Hyderabad'\norder by name;" }}
-    />
+    <>
+      <CountVisit />
+      <Landing
+        lesson={{ title: "Sliding window", href: "/primers/sliding-window", levels: PEEKS.map(peek) }}
+        contents={[
+          { title: "Code from zero", text: "Your first program, loops, functions, and the ready-made tools (STL). Write code and run it on the page.", count: `${lessons.basics} lessons`, href: "/learn/basics" },
+          { title: "DSA patterns", text: "The ideas behind most interview questions. Each one is explained at three levels, with a picture you step through.", count: `${patterns.length} patterns`, href: "/learn/patterns" },
+          { title: "SQL from zero", text: "From your first query to the questions interviewers ask. Every query runs on the page.", count: `${lessons.sql} lessons`, href: "/learn/sql" },
+          { title: "Practice", text: "Questions for every pattern and every SQL topic, easiest first, with hints.", count: `${dsa + sqlQuestions} questions`, href: "/practice" },
+        ]}
+        recipe={{
+          same: guide.same,
+          decide: guide.decide.map((d) => d.name),
+          rows: SAME_WINDOW.map((slug) => ({ question: guide.questions[slug].about, picks: guide.questions[slug].picks })),
+        }}
+        hints={{
+          about: hinted.about,
+          spot: hinted.spot,
+          decide: guide.decide.map((d, i) => ({ name: d.name, pick: hinted.picks[i] })),
+          href: `/practice/patterns/sliding-window#${SAME_WINDOW[2]}`,
+        }}
+        sql={{ setup, rows: STUDENTS, query: "select name, city\nfrom students\nwhere city = 'Hyderabad'\norder by name;" }}
+        index={await bookIndex()}
+        season={rewindSeason()}
+      />
+    </>
   );
 }

@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
 import { Profile } from "@/types/database";
-import { DataError } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
@@ -8,40 +7,6 @@ import { PUBLIC_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
 // The column lists live in profileColumns.ts so server routes and /api/health
 // can import them without this browser module.
 export { PUBLIC_PROFILE_COLUMNS, OWN_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
-
-/**
- * Every public profile, not one squad's: despite the name there is no squad
- * filter here. Callers that mean "my squad" must narrow by member ids
- * (getSquadMemberIds) and treat an empty id list as "not known yet".
- */
-export async function getSquadProfiles(opts?: {
-  limit?: number;
-  offset?: number;
-}): Promise<Profile[]> {
-  const supabase = createClient();
-  let query = supabase
-    .from("profiles")
-    .select(PUBLIC_PROFILE_COLUMNS, { count: "exact" })
-    .order("contest_rating", { ascending: false, nullsFirst: false });
-  if (opts?.limit != null) query = query.range(opts.offset ?? 0, (opts.offset ?? 0) + opts.limit - 1);
-
-  const { data, error } = await query;
-
-  if (error) {
-    throw new DataError("profiles", "Couldn't load squad profiles. Check your connection and retry.", { cause: error });
-  }
-  if (!data || data.length === 0) return [];
-
-  return data as Profile[];
-}
-
-/** One person's public profile, e.g. to open a leaderboard row's dossier. */
-export async function getPublicProfile(id: string): Promise<Profile | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", id).maybeSingle();
-  if (error) throw new DataError("profiles", "Couldn't load this profile. Retry.", { cause: error });
-  return (data as Profile | null) ?? null;
-}
 
 export async function getProfileByLeetcodeUsername(leetcodeUsername: string): Promise<Profile | null> {
   const supabase = createClient();
@@ -55,9 +20,23 @@ export async function getProfileByLeetcodeUsername(leetcodeUsername: string): Pr
   return data as Profile;
 }
 
+/** What you said you practise for. Browsers can't read that column, so our server reads it for its owner. */
+export async function getMyObjective(): Promise<string | null> {
+  const { data: { session } } = await createClient().auth.getSession();
+  const res = await fetch("/api/auth/profile", {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${session?.access_token}` },
+  });
+  if (!res.ok) throw new Error(`profile ${res.status}`);
+  const { profile } = (await res.json()) as { profile: { objective: string | null } };
+  return profile.objective;
+}
+
+/** `connect`: the person just typed this handle. Without it, only a handle already on the account syncs. */
 export async function syncUserProfileStats(
   userId: string,
-  leetcodeUsername: string
+  leetcodeUsername: string,
+  connect = false
 ): Promise<Profile | null> {
   const supabase = createClient();
 
@@ -69,7 +48,7 @@ export async function syncUserProfileStats(
         "Content-Type": "application/json",
         ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
       },
-      body: JSON.stringify({ username: leetcodeUsername.trim() }),
+      body: JSON.stringify({ username: leetcodeUsername.trim(), connect }),
     });
 
     if (!res.ok) {

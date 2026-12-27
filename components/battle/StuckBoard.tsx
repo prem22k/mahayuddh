@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { StuckBoardSkeleton } from "@/components/skeletons/StuckSkeleton";
 import { Button } from "@/components/ui/Button";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/stuckLadder";
 import { relativeDays, daysBetween, titleFromSlug } from "@/lib/format";
 import { getCatalogBySlugs } from "@/lib/data/problems";
+import { dataErrorMessage } from "@/lib/data/errors";
 import type { StuckRequest, StuckReply, StuckLevel, StuckVisibility, Problem } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 
@@ -149,7 +151,7 @@ export function StuckBoard() {
                 body={
                   tab === "open"
                     ? "When someone asks for help, it shows up here."
-                    : "While solving a question, press Stuck? to ask your squad."
+                    : "While solving a question, press “I'm stuck” to ask your squad."
                 }
                 action={
                   tab === "open" ? (
@@ -247,7 +249,7 @@ function OpenRequest({
       <h2 className="type-title text-text-primary">Your open request</h2>
       {!request ? (
         <p className="mt-1 text-sm leading-5 text-text-secondary">
-          Nothing open. While solving a question, press Stuck? to ask.
+          Nothing open. While solving a question, press &ldquo;I&apos;m stuck&rdquo; to ask.
         </p>
       ) : (
         <>
@@ -291,7 +293,8 @@ function RequestCard({
 }) {
   const [draft, setDraft] = useState("");
   const [replyLevel, setReplyLevel] = useState<StuckLevel>(request.level);
-  const [error, setError] = useState<string | null>(null);
+  /** `at` is the reply whose button failed, or null for the buttons at the end of the card. */
+  const [error, setError] = useState<{ at: string | null; text: string } | null>(null);
   const [acting, setActing] = useState(false);
   const [sending, setSending] = useState(false);
   const levels = allowedReplyLevels(request.level);
@@ -312,13 +315,35 @@ function RequestCard({
     });
     setSending(false);
     if (!res.ok) {
-      setError(res.error);
+      setError({ at: null, text: res.error });
       return;
     }
     setDraft("");
     onNotice("Reply posted.");
     await onRefresh();
   };
+
+  /** Change your own request, then say it worked or why it did not. */
+  const act = async (run: () => Promise<void>, done: string, at: string | null = null) => {
+    setError(null);
+    setActing(true);
+    try {
+      await run();
+      onNotice(done);
+      await onRefresh();
+    } catch (err) {
+      setError({ at, text: dataErrorMessage(err, "That didn't work. Try again.") });
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const failedAt = (at: string | null) =>
+    error?.at === at && (
+      <p role="alert" className="mt-1 text-sm leading-5 text-error">
+        {error.text}
+      </p>
+    );
 
   return (
     <article className="px-4 py-4 sm:px-8">
@@ -374,28 +399,21 @@ function RequestCard({
                     <Button
                       variant="secondary"
                       disabled={acting}
-                      onClick={async () => {
-                        setActing(true);
-                        await acceptStuckReply(request.id, r.id);
-                        track("stuck_resolved", { via: "accepted" });
-                        onNotice("Marked as the one that helped.");
-                        await onRefresh();
-                        setActing(false);
-                      }}
+                      onClick={() =>
+                        act(async () => {
+                          if (!(await acceptStuckReply(request.id, r.id))) throw new Error("Couldn't mark that reply. Try again.");
+                          track("stuck_resolved", { via: "accepted" });
+                        }, "Marked as the one that helped.", r.id)
+                      }
                       className="mt-2 h-11 md:h-10"
                     >
                       This unblocked me
                     </Button>
                   )}
+                  {failedAt(r.id)}
                 </li>
               ))}
             </ul>
-          )}
-
-          {error && (
-            <p role="alert" className="text-sm leading-5 text-error">
-              {error}
-            </p>
           )}
 
           {/* The AI assistant sits on the asker's own request only, and is capped
@@ -406,38 +424,28 @@ function RequestCard({
             <StuckAssistant squadId={squadId} problemSlug={request.problem_slug} requestedLevel={request.level} />
           )}
 
+          {mine && failedAt(null)}
+
           {mine ? (
             request.status !== "resolved" && (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="secondary"
                   disabled={acting}
-                  onClick={async () => {
-                    setActing(true);
-                    await setStuckRequestStatus(request.id, "resolved");
-                    onNotice("Closed. Keep going.");
-                    await onRefresh();
-                    setActing(false);
-                  }}
+                  onClick={() => act(() => setStuckRequestStatus(request.id, "resolved"), "Closed. Keep going.")}
                   className="h-11 md:h-10"
                 >
                   I solved it
                 </Button>
-                <Button
-                  variant="ghost"
+                <HoldButton
+                  ask="Delete this request?"
+                  done="Request deleted."
                   disabled={acting}
-                  onClick={async () => {
-                    if (!window.confirm("Delete this request?")) return;
-                    setActing(true);
+                  onHeld={async () => {
                     await deleteStuckRequest(request.id);
-                    onNotice("Request deleted.");
                     await onRefresh();
-                    setActing(false);
                   }}
-                  className="h-11 md:h-10"
-                >
-                  Delete request
-                </Button>
+                />
               </div>
             )
           ) : (
@@ -495,6 +503,7 @@ function RequestCard({
                 </div>
               </div>
 
+              {failedAt(null)}
               <Button
                 variant="primary"
                 onClick={reply}

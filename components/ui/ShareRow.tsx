@@ -1,27 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Link2, MessageCircle, MessageSquare, Send, Share2 } from "lucide-react";
+import { Check, Link2, MessageSquare, Share2 } from "lucide-react";
+import { AppLogo } from "@/components/ui/AppLogo";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
+import { useMenu } from "@/hooks/useMenu";
 import { shareTargets, withVia, type ShareArtifact, type ShareTarget } from "@/lib/share";
 
 type ExpandedTarget = ShareTarget["id"] | "discord";
-const EXPANDED_TARGETS: ExpandedTarget[] = ["whatsapp", "telegram", "x", "linkedin", "discord"];
-
-/** Neutral glyphs: lucide carries no brand marks, and brand colors are not tokens. */
-function TargetGlyph({ id }: { id: ShareTarget["id"] }) {
-  if (id === "whatsapp") return <MessageCircle className="h-4 w-4" strokeWidth={1.5} aria-hidden />;
-  if (id === "telegram") return <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden />;
-  // The label "X" is already the mark; a glyph beside it would read "X X".
-  if (id === "x") return null;
-  return (
-    <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center tnum text-[12px] font-semibold leading-none">
-      in
-    </span>
-  );
-}
+const EXPANDED_TARGETS: ExpandedTarget[] = ["whatsapp", "telegram", "x", "threads", "linkedin", "discord"];
 
 /**
  * Share row (Bible §40, §56).
@@ -72,7 +61,7 @@ export function ShareRow({
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, root } = useMenu();
   // Expanded intents render on first paint; until mount they use the
   // root-relative link so the server and client markup agree.
   const [mounted, setMounted] = useState(false);
@@ -122,40 +111,32 @@ export function ShareRow({
   };
 
   const menu = open ? (
-    <>
-      <button
-        aria-hidden
-        tabIndex={-1}
-        onClick={() => setOpen(false)}
-        className="fixed inset-0 z-10 cursor-default"
-      />
-      <div className="absolute right-0 top-full mt-1.5 z-20 min-w-38 popover-panel p-1.5">
-        {shareTargets(absolute(), body()).map((t) => (
-          <a
-            key={t.id}
-            href={t.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              fire(t.id);
-              setOpen(false);
-            }}
-            className="block px-3 py-2 rounded-xl text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
-          >
-            {t.label}
-          </a>
-        ))}
-        <button
+    <div className="absolute right-0 top-full mt-1.5 z-20 min-w-38 origin-top-right popover-panel p-1.5">
+      {shareTargets(absolute(), body()).map((t) => (
+        <a
+          key={t.id}
+          href={t.href}
+          target="_blank"
+          rel="noopener noreferrer"
           onClick={() => {
+            fire(t.id);
             setOpen(false);
-            void handleCopy();
           }}
-          className="block w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
+          className="block px-3 py-2 rounded-md text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
         >
-          {compact ? "Copy link" : "Copy for Discord"}
-        </button>
-      </div>
-    </>
+          {t.label}
+        </a>
+      ))}
+      <button
+        onClick={() => {
+          setOpen(false);
+          void handleCopy();
+        }}
+        className="block w-full text-left px-3 py-2 rounded-md text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-all"
+      >
+        {compact ? "Copy link" : "Copy for Discord"}
+      </button>
+    </div>
   ) : null;
 
   if (expanded) {
@@ -201,7 +182,7 @@ export function ShareRow({
               onClick={() => fire(t.id)}
               className={tile}
             >
-              <TargetGlyph id={id} />
+              <AppLogo app={id} />
               {t.label}
             </a>
           );
@@ -220,7 +201,7 @@ export function ShareRow({
       setOpen((v) => !v);
     };
     return (
-      <div className="relative">
+      <div ref={root} className="relative">
         <button
           onClick={() => void handleCompact()}
           aria-expanded={open}
@@ -244,11 +225,11 @@ export function ShareRow({
   }
 
   return (
-    <div className="relative">
+    <div ref={root} className="relative">
       <div className="flex items-center gap-1.5">
         <button
           onClick={handleNative}
-          className="px-3 py-1.5 rounded-full bg-surface-overlay hover:bg-surface-raised border border-hairline text-text-primary text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded-md bg-surface-overlay hover:bg-surface-raised border border-hairline text-text-primary text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5"
           title="Share"
         >
           <Share2 className="w-3.5 h-3.5" />
@@ -256,7 +237,7 @@ export function ShareRow({
         </button>
         <button
           onClick={handleCopy}
-          className="px-2.5 py-1.5 rounded-full bg-surface-overlay hover:bg-surface-raised border border-hairline text-text-primary text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5"
+          className="px-2.5 py-1.5 rounded-md bg-surface-overlay hover:bg-surface-raised border border-hairline text-text-primary text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5"
           title="Copy link and message"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-verified" /> : <Link2 className="w-3.5 h-3.5" />}
@@ -266,7 +247,7 @@ export function ShareRow({
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label="More share options"
-          className="px-2 py-1.5 rounded-full bg-surface-overlay hover:bg-surface-raised border border-hairline text-text-primary text-[11px] font-bold transition-all cursor-pointer"
+          className="px-2 py-1.5 rounded-md bg-surface-overlay hover:bg-surface-raised border border-hairline text-text-primary text-[11px] font-bold transition-all cursor-pointer"
         >
           ⋯
         </button>

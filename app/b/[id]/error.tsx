@@ -11,11 +11,11 @@ export default function SharedProofError({ error, reset }: { error: Error & { di
     <ErrorScreen
       variant="inline"
       title="Couldn't load this result"
-      body="We couldn't load it just now. Try again, or go to the Arena."
+      body="We couldn't load it just now. Try again, or go to Home."
       detail={error.digest ? `Ref ${error.digest}` : undefined}
       actions={[
         { label: "Try again", onClick: reset, primary: true },
-        { label: "Go to Arena", href: "/home" },
+        { label: "Go to Home", href: "/home" },
       ]}
     />
   );

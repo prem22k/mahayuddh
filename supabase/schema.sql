@@ -1,10 +1,11 @@
 -- ============================================================
--- Mahayuddh: canonical Supabase schema. Regenerate, do not hand-edit.
+-- Mahayuddh: Supabase schema snapshot. Regenerate, do not hand-edit.
 -- ============================================================
 --
--- This file is the whole database: tables, functions, triggers, RLS policies and
--- grants, followed by the idempotent seed rows below. Running it against an empty
--- Supabase project reproduces the production schema exactly.
+-- An old snapshot, not the current schema: tables, functions, triggers, RLS
+-- policies and grants through migration 20261105000001, then the seed rows and
+-- the signed-in-only block. A fresh install runs this file and then every newer
+-- file in supabase/migrations/, in order (README, "Database").
 --
 -- Provenance
 -- ----------
@@ -49,7 +50,7 @@
 -- ones are signed-in only and admin-checked inside) and the encrypted LeetCode
 -- session unreadable, with zero errors. Re-checked 2026-11-05.
 -- The versioned migrations in supabase/migrations/ remain the source of truth;
--- this file is what a fresh install runs.
+-- a fresh install starts here because none of them creates the first tables.
 -- ============================================================
 
 

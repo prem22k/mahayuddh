@@ -6,7 +6,8 @@
  */
 import { createClient } from "@/lib/supabase/server";
 import { fetchYearActivity } from "@/lib/leetcode";
-import { patternEntries } from "@/lib/practice";
+import { siteKeyOf } from "@/lib/platforms";
+import { patternEntries, sqlEntries } from "@/lib/practice";
 import {
   buildRewind,
   buildSquadRewind,
@@ -48,8 +49,12 @@ interface EventRow {
   created_at: string;
 }
 
-async function eventsOf(supabase: Client, userId: string, year: number): Promise<RewindEvent[]> {
-  const { from, to } = yearBoundsUTC(year);
+interface Bounds {
+  from: string;
+  to: string;
+}
+
+async function eventsOf(supabase: Client, userId: string, { from, to }: Bounds): Promise<RewindEvent[]> {
   const data = await rows<EventRow>((a, b) =>
     supabase
       .from("problem_events")
@@ -69,6 +74,61 @@ async function eventsOf(supabase: Client, userId: string, year: number): Promise
     imported: e.imported === "true",
     battleId: e.battle_id,
   }));
+}
+
+/** Everything someone did between two instants that we have on record. Read it only as that person: hand marks are theirs. */
+export async function doneHere(supabase: Client, userId: string, bounds: Bounds) {
+  const { from, to } = bounds;
+  const [events, siteSolves, sessions, marked, lessons] = await Promise.all([
+    eventsOf(supabase, userId, bounds),
+    rows<{ question_key: string; level: string | null; solved_at: string }>((a, b) =>
+      supabase
+        .from("site_solves")
+        .select("question_key,level,solved_at")
+        .eq("user_id", userId)
+        .gte("solved_at", from)
+        .lt("solved_at", to)
+        .order("solved_at")
+        .order("question_key")
+        .range(a, b)
+    ),
+    rows<{ id: string; ended_at: string }>((a, b) =>
+      supabase.from("battles").select("id,ended_at").eq("user_id", userId).gte("ended_at", from).lt("ended_at", to).order("ended_at").order("id").range(a, b)
+    ),
+    rows<{ id: string; platform: string; title: string; url: string | null; difficulty: string | null; created_at: string }>((a, b) =>
+      supabase
+        .from("external_solves")
+        .select("id,platform,title,url,difficulty,created_at")
+        .eq("user_id", userId)
+        .gte("created_at", from)
+        .lt("created_at", to)
+        .order("created_at")
+        .order("id")
+        .range(a, b)
+    ),
+    rows<{ read_at: string }>((a, b) =>
+      supabase.from("primer_progress").select("read_at").eq("user_id", userId).gte("read_at", from).lt("read_at", to).order("primer_slug").range(a, b)
+    ),
+  ]);
+  const onRecord = new Set<string | null>(siteSolves.map((s) => s.question_key));
+  const sqlKeys = new Set<string | null>(sqlEntries().flatMap((group) => group.questions.map((q) => q.slug)));
+  return {
+    events,
+    sessions: sessions.map((s) => ({ id: s.id, endedAt: s.ended_at })),
+    external: [
+      ...siteSolves.map((s) => ({ key: s.question_key, difficulty: s.level, at: s.solved_at })),
+      // The site's own record of a question replaces your mark on it.
+      ...marked
+        .filter((m) => !onRecord.has(siteKeyOf(m.url)))
+        .map((m) => ({
+          key: m.url ?? `${m.platform}:${m.title.trim().toLowerCase()}`,
+          difficulty: m.difficulty,
+          at: m.created_at,
+          sql: sqlKeys.has(siteKeyOf(m.url)),
+        })),
+    ],
+    lessonsReadAt: lessons.map((l) => l.read_at),
+  };
 }
 
 async function catalogue(supabase: Client, events: RewindEvent[]) {
@@ -149,7 +209,7 @@ async function mySquad(supabase: Client, userId: string, activeId: string | null
       .map(async (m) => ({
         name: m.profile?.username ?? "member",
         avatar: m.profile?.avatar_url ?? null,
-        events: await eventsOf(supabase, m.user_id, year),
+        events: await eventsOf(supabase, m.user_id, yearBoundsUTC(year)),
       }))
   );
   return { id, name, friends };
@@ -175,28 +235,10 @@ export async function getMyRewind(year: number): Promise<Rewind | null> {
 
   const handle = profile.leetcode_username;
   const proven = !!handle && !!profile.leetcode_verified_at;
-  const { from, to } = yearBoundsUTC(year);
 
-  const [calendar, events, sessions, external, lessons, squad] = await Promise.all([
+  const [calendar, done, squad] = await Promise.all([
     proven ? fetchYearActivity(handle, year) : null,
-    eventsOf(supabase, user.id, year),
-    rows<{ id: string; ended_at: string }>((a, b) =>
-      supabase.from("battles").select("id,ended_at").eq("user_id", user.id).gte("ended_at", from).lt("ended_at", to).order("ended_at").order("id").range(a, b)
-    ),
-    rows<{ id: string; platform: string; title: string; url: string | null; difficulty: string | null; created_at: string }>((a, b) =>
-      supabase
-        .from("external_solves")
-        .select("id,platform,title,url,difficulty,created_at")
-        .eq("user_id", user.id)
-        .gte("created_at", from)
-        .lt("created_at", to)
-        .order("created_at")
-        .order("id")
-        .range(a, b)
-    ),
-    rows<{ read_at: string }>((a, b) =>
-      supabase.from("primer_progress").select("read_at").eq("user_id", user.id).gte("read_at", from).lt("read_at", to).order("primer_slug").range(a, b)
-    ),
+    doneHere(supabase, user.id, yearBoundsUTC(year)),
     mySquad(supabase, user.id, profile.active_squad_id, year),
   ]);
 
@@ -207,12 +249,9 @@ export async function getMyRewind(year: number): Promise<Rewind | null> {
     joinedAt: profile.created_at,
     leetcode: !handle ? "none" : !proven ? "prove" : calendar ? "yes" : "failed",
     calendar,
-    events,
-    sessions: sessions.map((s) => ({ id: s.id, endedAt: s.ended_at })),
-    external: external.map((x) => ({ key: x.url ?? `${x.platform}:${x.title.trim().toLowerCase()}`, difficulty: x.difficulty, at: x.created_at })),
-    lessonsReadAt: lessons.map((l) => l.read_at),
+    ...done,
     squad,
-    ...(await catalogue(supabase, events)),
+    ...(await catalogue(supabase, done.events)),
   });
 }
 
@@ -227,7 +266,7 @@ export async function getSquadRewind(squadId: string, year: number): Promise<Squ
   const ids = members.map((m) => m.user_id);
   const { from, to } = yearBoundsUTC(year);
   const [events, challenges] = await Promise.all([
-    Promise.all(ids.map((id) => eventsOf(supabase, id, year))),
+    Promise.all(ids.map((id) => eventsOf(supabase, id, { from, to }))),
     rows<{ from_user: string; to_user: string; status: string; created_at: string }>((a, b) =>
       supabase
         .from("suggestions")
