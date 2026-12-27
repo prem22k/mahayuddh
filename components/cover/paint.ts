@@ -1,3 +1,4 @@
+import { loadFace } from "@/components/cards/photo";
 import { graphemes } from "@/lib/pictureText";
 import { TRACK, type Plate, type Press } from "./plate";
 import { VIEWS, type View } from "./scene";
@@ -10,7 +11,7 @@ import type { Cut } from "./widths";
 const FONT: Record<Cut, { at: number; weight: number }> = { title: { at: 72, weight: 700 }, small: { at: 36, weight: 600 } };
 const fontOf = (cut: Cut, face: string) => `${FONT[cut].weight} ${FONT[cut].at}px ${face}`;
 
-export const loadLetters = (face: string) => Promise.all((["title", "small"] as const).map((cut) => document.fonts.load(fontOf(cut, face))));
+export const loadLetters = (face: string) => Promise.all((["title", "small"] as const).map((cut) => loadFace(`${FONT[cut].weight} ${FONT[cut].at}px`, face)));
 
 /** Draws a plate as flat colour for the press: red foil, green pressed, blue print. */
 export function paintPlate(canvas: HTMLCanvasElement, plate: Plate, view: View, face: string) {
