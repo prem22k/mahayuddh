@@ -12,12 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      # This repo is public, so its Actions artifacts can be downloaded by any
-      # signed-in GitHub user. Backups are encrypted with this passphrase before
-      # upload, and nothing is uploaded without it. Restore:
+      # Backups are encrypted with this passphrase before they leave the runner,
+      # and go to a private repository: this one is public, so its artifacts can
+      # be downloaded by any signed-in GitHub user. Restore:
       #   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE \
       #     -in mahayuddh-backup-<stamp>.sql.gz.enc | gunzip > restore.sql
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+      BACKUP_REPO: prem22k/mahayuddh-backups
       BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -58,6 +60,13 @@ jobs:
         run: |
           if [ "${#BACKUP_PASSPHRASE}" -lt 32 ]; then
             echo "::error::BACKUP_PASSPHRASE is missing or shorter than 32 characters. Backups are not uploaded unencrypted from a public repo. Set it with: openssl rand -base64 32 | gh secret set BACKUP_PASSPHRASE (and keep a copy: it is the only way to restore)."
+            exit 1
+          fi
+
+      - name: Check private repository key
+        run: |
+          if [ -z "$BACKUP_DEPLOY_KEY" ]; then
+            echo "::error::BACKUP_DEPLOY_KEY is not set. It is the write key of the private repository $BACKUP_REPO (docs/RESTORE.md)."
             exit 1
           fi
 
@@ -118,33 +127,54 @@ jobs:
             echo "::error::Backup contains no rows; refusing to upload an empty backup."
             exit 1
           fi
-          # Encrypt, prove the copy decrypts, then keep only the encrypted file.
-          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE \
-            -in "mahayuddh-backup-$STAMP.sql.gz" -out "mahayuddh-backup-$STAMP.sql.gz.enc"
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE \
-            -in "mahayuddh-backup-$STAMP.sql.gz.enc" | gzip -t
-          rm -f "mahayuddh-backup-$STAMP.sql.gz"
-          ls -lh "mahayuddh-backup-$STAMP.sql.gz.enc"
-          echo "BACKUP_FILE=mahayuddh-backup-$STAMP.sql.gz.enc" >> "$GITHUB_ENV"
+          # Who the rows belong to: the account id and email, never a password.
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q \
+            -c "\\copy (select id, email from auth.users order by created_at) to stdout with (format csv, header)" \
+            | gzip > "mahayuddh-accounts-$STAMP.csv.gz"
+          ACCOUNTS=$(( $(gzip -dc "mahayuddh-accounts-$STAMP.csv.gz" | wc -l) - 1 ))
+          if [ "$ACCOUNTS" -lt 1 ]; then
+            echo "::error::The account list is empty; refusing to save it."
+            exit 1
+          fi
+          # Encrypt, prove the copies decrypt, then keep only the encrypted files.
+          for F in "mahayuddh-backup-$STAMP.sql.gz" "mahayuddh-accounts-$STAMP.csv.gz"; do
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -in "$F" -out "$F.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in "$F.enc" | gzip -t
+            rm -f "$F"
+          done
+          ls -lh ./*.enc
 
-      - name: Refuse to upload anything unencrypted
+      - name: Refuse to save anything unencrypted
         run: |
-          case "$BACKUP_FILE" in
-            *.enc) ;;
-            *) echo "::error::Backup file is not encrypted; refusing to upload."; exit 1 ;;
-          esac
-          if ls ./*.sql.gz >/dev/null 2>&1; then
-            echo "::error::A plaintext dump is still on disk; refusing to upload."
+          if ls ./*.sql.gz ./*.csv.gz >/dev/null 2>&1; then
+            echo "::error::A plaintext dump is still on disk; refusing to save."
             exit 1
           fi
 
-      - name: Upload encrypted backup artifact (30-day retention)
-        uses: actions/upload-artifact@v4
-        with:
-          name: mahayuddh-backup-${{ env.STAMP }}
-          path: ${{ env.BACKUP_FILE }}
-          retention-days: 30
-          if-no-files-found: error
+      # One commit holds the newest 30 nights and replaces the one before it, so
+      # a deleted account's rows leave the backups after 30 days.
+      - name: Save to the private repository (newest 30)
+        run: |
+          set -euo pipefail
+          install -m 700 -d "$HOME/.ssh"
+          install -m 600 /dev/null "$HOME/.ssh/backup"
+          printf '%s\n' "$BACKUP_DEPLOY_KEY" > "$HOME/.ssh/backup"
+          # GitHub's published host key: https://api.github.com/meta
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$HOME/.ssh/backup_hosts"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/backup -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/backup_hosts"
+          git clone -q --depth 1 "git@github.com:$BACKUP_REPO.git" store
+          mv ./*.enc store/
+          cd store
+          for KIND in backup accounts; do
+            ls -1 | grep "^mahayuddh-$KIND-.*\.enc$" | sort -r | tail -n +31 | xargs -r rm --
+          done
+          git checkout -q --orphan next
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Backup $STAMP"
+          git push -q --force origin next:main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "nights kept: $(ls -1 | grep -c '^mahayuddh-backup-')"
+          cd .. && rm -f "$HOME/.ssh/backup"
 
       - name: Optional S3 copy (skips gracefully when unconfigured)
         run: |
@@ -153,4 +183,6 @@ jobs:
             exit 0
           fi
           export AWS_DEFAULT_REGION="${AWS_REGION:-us-east-1}"
-          aws s3 cp "$BACKUP_FILE" "s3://$BACKUP_S3_BUCKET/mahayuddh/$BACKUP_FILE"
+          for KIND in backup accounts; do
+            aws s3 cp store/mahayuddh-$KIND-$STAMP.*.enc "s3://$BACKUP_S3_BUCKET/mahayuddh/"
+          done
