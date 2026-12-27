@@ -83,7 +83,7 @@ export function CompaniesIcon(props: NavIconProps) {
   );
 }
 
-/** The wristwatch you take off and keep on the desk in an exam. For /contests, not in the menu yet. */
+/** The wristwatch you take off and keep on the desk in an exam. */
 export function ContestsIcon(props: NavIconProps) {
   return (
     <Drawing {...props}>
