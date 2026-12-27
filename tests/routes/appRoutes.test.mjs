@@ -50,6 +50,16 @@ describe("app page routes", () => {
   });
 });
 
+describe("alert links", () => {
+  it("send a squad's own address, which has no page, to /squad", () => {
+    const config = readFileSync(new URL("../../next.config.ts", import.meta.url), "utf8");
+    const id = config.match(/source: "\/squad\/:id\(([^"]+)\)", destination: "\/squad"/)?.[1];
+    assert.ok(id);
+    assert.match("85f37acf-91f0-4867-8311-91a7a6750666", new RegExp(`^${id}$`));
+    assert.doesNotMatch("join", new RegExp(`^${id}$`));
+  });
+});
+
 describe("the menu", () => {
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
   const places = [...read("components/layout/Sidebar.tsx").matchAll(/name: "[^"]+", href: "([^"]+)"/g)].map((m) => m[1]);
