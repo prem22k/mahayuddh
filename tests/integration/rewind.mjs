@@ -168,11 +168,11 @@ try {
   const times = asked.length;
   check("not a name", [(await look("two words")).status, (await look("../etc")).status, (await look(null)).status, (await look("a".repeat(51))).status, asked.length], [400, 400, 400, 400, times]);
   check("no such account, a hidden year", [await look(`${tag}nobody`), await look(`${tag}hidden`)].map((r) => [r.status, r.error?.split(" ").slice(0, 3).join(" ")]), [[404, "No LeetCode account"], [404, "LeetCode shows no"]]);
-  await must(db.from("profiles").update({ leetcode_username: `${tag}proven`, leetcode_verified_at: at }).eq("id", mate.id));
-  check("someone else proved it", [(await look(`${tag}Proven`)).status, asked.includes(`${tag}proven`)], [409, false]);
+  await must(db.from("profiles").update({ leetcode_username: `${tag}public`, leetcode_verified_at: at }).eq("id", mate.id));
+  check("a name that belongs to someone here gets the same answer", await look(`${tag}public`), found);
   leetcodeUp = false;
   check("LeetCode down", (await look(`${tag}other`)).status, 503);
-  // Bad names cost nothing: found, nobody, hidden, proven, other.
+  // Bad names cost nothing: public twice, nobody, hidden, other.
   check("each look is counted, without the name", await must(db.from("year_looks").select("*").eq("user_id", stranger.id)), [{ user_id: stranger.id, day: new Date().toISOString().slice(0, 10), looks: 5 }]);
   await must(db.from("year_looks").update({ looks: 15 }).eq("user_id", stranger.id));
   const until = asked.length;

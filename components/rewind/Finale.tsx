@@ -272,9 +272,7 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
           </button>
           <p className={s.hint}>Not proven yet, so it can&apos;t be shared.</p>
           <div className={s.links}>
-            <Link href="/home" className={s.second}>
-              Start practising
-            </Link>
+            <WithFriends proven={false} className={s.second} />
           </div>
         </div>
       ) : landed ? (
@@ -297,6 +295,13 @@ function fileFor(cards: Card[], card: Card): Promise<File | null> {
     return file;
   }));
 }
+
+/** Where the recap leads: the picture is about last year, and this is the next one. */
+const WithFriends = ({ proven, className }: { proven: boolean; className: string }) => (
+  <Link href="/squad" className={className} onClick={() => track("rewind_to_squad", { proven })}>
+    Practise with friends
+  </Link>
+);
 
 const PASTE = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent) ? "⌘V" : "Ctrl+V";
 const round = "inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors";
@@ -468,6 +473,7 @@ function ShareCard({ card, cards, title, year, token }: { card: Card; cards: Car
           </div>
         )
       )}
+      <WithFriends proven className={s.next} />
 
       {holding && (
         // Where a page can't share or save, as inside some apps, a finger held on a real picture still can.

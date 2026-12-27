@@ -652,6 +652,7 @@ describe("analytics funnel vocabulary (Bible §57)", () => {
       "signup_seen",
       "setup_finished",
       "rewind_opened",
+      "rewind_to_squad",
       "leetcode_proven",
     ]) {
       assert.ok(ANALYTICS_EVENTS.includes(e), `missing analytics event: ${e}`);

@@ -22,6 +22,7 @@ const say = (status: number, error: string) => NextResponse.json({ error }, { st
  * The public year of a LeetCode name, before anyone proves it is theirs. Only
  * the person who asked sees it: nothing is saved, the name isn't logged, and
  * the answer never carries a link to share (yearToken in lib/rewindLink.ts).
+ * It is the same whether or not the name belongs to someone here.
  */
 export async function POST(request: Request) {
   const supabase = getServiceClient();
@@ -43,16 +44,6 @@ export async function POST(request: Request) {
     logSecurityEvent("rate_limit.exceeded", { route: "/api/rewind/look", actor_id: auth.user.id, scope: verdict });
     return say(429, "That's all the names we can look up today. Prove yours to see your year, or come back tomorrow.");
   }
-
-  const { data: owner, error: ownerError } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("leetcode_username", name)
-    .not("leetcode_verified_at", "is", null)
-    .neq("id", auth.user.id)
-    .maybeSingle();
-  if (ownerError) return say(503, "Couldn't look it up just now. Try again in a minute.");
-  if (owner) return say(409, `Someone on Mahayuddh already proved @${name} is theirs. If it's yours, prove it to take it back.`);
 
   const year = rewindYear();
   const found = await lookUpYear(name, year);
