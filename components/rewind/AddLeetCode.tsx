@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { VerifyLeetCodePanel } from "@/components/leetcode/VerifyLeetCodePanel";
@@ -115,12 +116,19 @@ export function AddLeetCode({ linked, prove, onFound, onClose }: Props) {
             }}
             required
             autoFocus
+            aria-describedby="rewind-leetcode-hint"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
             aria-invalid={!!error}
-            className="mb-3 h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-base text-text-primary"
+            className="h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-base text-text-primary"
           />
+          <p id="rewind-leetcode-hint" className="mb-3 mt-1.5 text-sm leading-5 text-text-secondary">
+            Not your own name. It&apos;s the last part of your profile link: leetcode.com/u/<b>username</b>. No account?{" "}
+            <Link href="/home" className="font-semibold text-pattern underline-offset-[3px] hover:underline">
+              Start learning here
+            </Link>
+          </p>
           {error && (
             <div className="mb-3">
               <FormAlert tone="error">{error}</FormAlert>

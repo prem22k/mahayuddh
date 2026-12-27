@@ -225,9 +225,11 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
               Open the notebook
             </button>
           )}
-          <button type="button" className={quiet} onClick={() => open(!!first)}>
-            {first ? "Open the notebook" : "Open without sound"}
-          </button>
+          {!first && (
+            <button type="button" className={quiet} onClick={() => open(false)}>
+              Open without sound
+            </button>
+          )}
           {onCover}
         </div>
       ) : (
@@ -288,9 +290,14 @@ export function MyRewind({ data: mine, title: myTitle, token }: { data: Rewind; 
         closeHref="/home"
         first={
           add && empty ? (
-            <button type="button" className={gold} onClick={() => setSheet("look")}>
-              {ADD}
-            </button>
+            <>
+              <button type="button" className={gold} onClick={() => setSheet("look")}>
+                {ADD}
+              </button>
+              <Link href="/home" className={cn(quiet, "my-1 border border-hairline-strong px-6 text-text-primary")}>
+                I don&apos;t use LeetCode
+              </Link>
+            </>
           ) : undefined
         }
         onCover={
@@ -305,7 +312,7 @@ export function MyRewind({ data: mine, title: myTitle, token }: { data: Rewind; 
                 or {lookUp("try another name")}
               </>
             ) : (
-              add && (empty ? "Nothing is written in it yet. Type your LeetCode name to see your days in it." : <>Only your days on Mahayuddh are in it. {lookUp(ADD)}</>)
+              add && (empty ? "Nothing is written in it yet. You don't need LeetCode to start learning here." : <>Only your days on Mahayuddh are in it. {lookUp(ADD)}</>)
             )}
           </p>
         }
