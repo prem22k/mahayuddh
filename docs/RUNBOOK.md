@@ -17,8 +17,8 @@ Supabase holds all state. RPO is 24 hours via the nightly backup.
 - Failover hub: `/offline` (auto-retry + countdown, backup button after
   2 failed retries). Same backup button lives in `app/global-error.tsx`.
 - Backup banner: shown on all pages when `NEXT_PUBLIC_BACKUP_MODE=true`.
-- Nightly backup: `.github/workflows/backup.yml` → artifact (30 days) +
-  optional S3. Restore steps: `docs/RESTORE.md`.
+- Nightly backup: `.github/workflows/backup.yml` → private repository
+  `prem22k/mahayuddh-backups` (newest 30) + optional S3. Restore steps: `docs/RESTORE.md`.
 - Probe: `.github/workflows/probe.yml` every 5 minutes.
 
 Note: `render.yaml` is owned elsewhere and was intentionally not modified.
