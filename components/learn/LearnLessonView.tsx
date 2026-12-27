@@ -31,6 +31,7 @@ export function LearnLessonView({ track, lesson, setup = "", practice, easyStart
   const part = track.parts.find((p) => p.lessons.some((l) => l.slug === lesson.slug)) ?? track.parts[0];
   const nextHref = next ? `/learn/${track.slug}/${next.slug}` : track.slug === "sql" ? "/practice/sql" : `/learn/${PATTERNS}`;
   useEffect(() => saveCourse(track.slug), [track.slug]);
+  useEffect(() => router.prefetch(nextHref), [router, nextHref]);
 
   // Moving on is never held up by saving: a failed save only leaves the tick off.
   const finish = () => {

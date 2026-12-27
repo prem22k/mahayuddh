@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { CodeBlock } from "@/components/approach/CodeBlock";
@@ -25,9 +25,13 @@ export function PickLanguage({ basics, samples }: { basics: LearnOutline; sample
   const lessons = basics.parts.flatMap((p) => p.lessons);
   const next = lessons.find((l) => !isDone(basics.slug, l.slug)) ?? lessons[0];
 
+  const href = `/learn/${basics.slug}/${next.slug}`;
+  // Fetched ahead, so a tap opens it at once: until it arrives nothing on this page shows that one is on its way.
+  useEffect(() => router.prefetch(href), [router, href]);
+
   const pick = (lang: PrimerCodeLang) => {
     chooseCodeLang(lang);
-    router.push(`/learn/${basics.slug}/${next.slug}`);
+    router.push(href);
   };
 
   return (
