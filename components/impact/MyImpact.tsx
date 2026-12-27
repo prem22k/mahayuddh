@@ -138,7 +138,7 @@ export function MyImpact() {
           <h3 className="type-title text-text-primary">Who took it further</h3>
           <ul className={`mt-3 ${ruled}`}>
             {chain.slice(0, 6).map((c) => (
-              <li key={`${c.fork_id}`} className="break-words py-3 text-sm leading-6 text-text-secondary">
+              <li key={`${c.forker_id} ${c.forked_at}`} className="break-words py-3 text-sm leading-6 text-text-secondary">
                 <Link href={profileHref(c.forker_username)} className={link}>
                   @{c.forker_username}
                 </Link>{" "}

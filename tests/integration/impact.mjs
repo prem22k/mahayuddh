@@ -194,8 +194,12 @@ try {
   made.notes = made.notes.filter((n) => n !== noteToDelete);
   const { data: afterDelete } = await db.from("approaches").select("fork_count").eq("id", approach.id).single();
   check("deleting the copy decrements the counter", afterDelete.fork_count, 0);
-  const { data: viewAfterDelete } = await db.from("content_impact").select("fork_id").eq("source_id", approach.id);
+  const { data: viewAfterDelete } = await db.from("content_impact").select("source_id").eq("source_id", approach.id);
   check("and the chain row goes with it", (viewAfterDelete ?? []).length, 0);
+
+  const asked = readFileSync("lib/data/impact.ts", "utf8").match(/from\("content_impact"\)\s*\.select\("([^"]+)"\)/)[1];
+  const { error: askError } = await db.from("content_impact").select(asked).limit(1);
+  check("the page asks only for columns the view has", askError, null);
 
   // ── The headline must not claim impact that did not happen ──────────────
   const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });

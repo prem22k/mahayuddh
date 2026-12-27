@@ -53,10 +53,10 @@ export async function getMyContentImpact(): Promise<ImpactRow[]> {
 }
 
 export interface ForkLink {
-  fork_id: string;
   forker_id: string;
   forker_username: string;
   source_label: string;
+  forked_at: string;
   solved_at: string | null;
   solved_relative: string | null;
 }
@@ -76,18 +76,18 @@ export async function getForkChain(limit = 20): Promise<ForkLink[]> {
 
   const { data, error } = await supabase
     .from("content_impact")
-    .select("fork_id,forker_id,forker_username,source_id,source_type,problem_slug,forked_at,solved_at")
+    .select("forker_id,forker_username,source_id,source_type,problem_slug,forked_at,solved_at")
     .order("forked_at", { ascending: false })
     .limit(200);
   if (error) throw new DataError("impact", "Couldn't load the fork chain. Retry.", { cause: error });
 
   const rows = (data ?? []) as {
-    fork_id: string;
     forker_id: string;
     forker_username: string;
     source_id: string;
     source_type: string;
     problem_slug: string;
+    forked_at: string;
     solved_at: string | null;
   }[];
 
@@ -114,7 +114,7 @@ export async function getForkChain(limit = 20): Promise<ForkLink[]> {
   }
 
   return mine.slice(0, limit).map((r) => ({
-    fork_id: r.fork_id,
+    forked_at: r.forked_at,
     forker_id: r.forker_id,
     forker_username: r.forker_username,
     source_label: labels.get(r.source_id) ?? r.problem_slug.replace(/-/g, " "),
