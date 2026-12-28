@@ -40,10 +40,10 @@ export function LessonBlocks({ lesson }: { lesson: LessonDoc }) {
             <h2 id={`part-${i}-h`} className="type-title text-balance text-text-primary">
               {b.heading}
             </h2>
-            <Block block={b} />
+            <Block block={b} above={lesson.blocks.slice(0, i)} />
           </section>
         ) : (
-          <Block key={i} block={b} />
+          <Block key={i} block={b} above={lesson.blocks.slice(0, i)} />
         )
       )}
     </div>
@@ -83,7 +83,7 @@ function Bullets({ items, ordered }: { items: string[]; ordered?: boolean }) {
   );
 }
 
-function Block({ block: b }: { block: LessonBlockDoc }) {
+function Block({ block: b, above }: { block: LessonBlockDoc; above: LessonBlockDoc[] }) {
   switch (b.kind) {
     case "text":
       return <Prose text={b.body} />;
@@ -123,7 +123,7 @@ function Block({ block: b }: { block: LessonBlockDoc }) {
       return (
         <>
           {b.intro && <Prose text={b.intro} />}
-          <SqlPlayground query={b.query} />
+          <SqlPlayground query={b.query} seen={above.map((a) => (a.kind === "table" ? `from ${a.table}` : a.kind === "sql" ? a.query : "")).join("\n")} />
           {b.notes && <Definitions items={b.notes.map((n) => [n.part, n.text])} />}
         </>
       );
