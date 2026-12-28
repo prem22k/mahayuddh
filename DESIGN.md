@@ -1043,7 +1043,7 @@ part that explains one of them.
   a colour.
 - **GitHub.** A box for each day in four steps of pen blue, a year on a laptop and
   six months on a phone. Off for others until its owner turns it on.
-- **Sites that only count.** CodeChef, HackerRank, GeeksforGeeks, Code360 and
+- **Sites that only count.** CodeChef, HackerRank, GeeksforGeeks and
   InterviewBit say how many questions someone solved, not which. They add to the
   numbers and the table, never to streaks, points or the leaderboard. A site that
   gives no levels has empty cells, not noughts.

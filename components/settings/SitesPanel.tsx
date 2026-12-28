@@ -37,7 +37,7 @@ export function SitesPanel() {
           <ErrorCard message={dataErrorMessage(error, "Couldn't load your connected sites.")} onRetry={() => void refresh()} />
         </div>
       ) : (
-        <div className="h-[518px]" aria-busy="true" />
+        <div className="h-[444px]" aria-busy="true" />
       )}
       <GitHubRow />
     </SettingsSection>

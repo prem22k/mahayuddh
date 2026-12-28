@@ -74,16 +74,6 @@ export const CONNECT_SITES = {
     handle: /^[A-Za-z0-9_.-]{3,40}$/,
     link: /^(?:https?:\/\/)?(?:www\.|auth\.)?geeksforgeeks\.org\/(?:user|profile)\/([^/?#]+)/i,
   },
-  code360: {
-    name: "Code360",
-    edit: (handle) => `https://www.naukri.com/code360/profile/${handle}`,
-    on: "profile",
-    box: "Name",
-    counted: true,
-    profile: (handle) => `https://www.naukri.com/code360/profile/${handle}`,
-    handle: /^[A-Za-z0-9_.-]{3,40}$/,
-    link: /^(?:https?:\/\/)?(?:www\.)?naukri\.com\/code360\/profile\/([^/?#]+)/i,
-  },
   interviewbit: {
     name: "InterviewBit",
     edit: () => "https://www.interviewbit.com/profile/settings/",
@@ -295,26 +285,6 @@ export function gfgStats(answer: { status?: string; result?: Record<string, Reco
   if (answer?.status !== "success" || !answer.result) return null;
   const n = (...levels: string[]) => levels.reduce((sum, level) => sum + Object.keys(answer.result?.[level] ?? {}).length, 0);
   return { ...NO_STATS, easy: n("School", "Basic", "Easy"), medium: n("Medium"), hard: n("Hard") };
-}
-
-interface Code360Answer {
-  data?: {
-    name?: string | null;
-    screen_name?: string | null;
-    dsa_domain_data?: { problem_count_data?: { difficulty_data?: { level: string; count: number }[] } } | null;
-  } | null;
-}
-
-export function parseCode360User(answer: Code360Answer | null, handle: string): { profile: SiteProfile; stats: SiteStats } | null {
-  const d = answer?.data;
-  if (!d) return null;
-  const levels = d.dsa_domain_data?.problem_count_data?.difficulty_data ?? [];
-  const n = (...names: string[]) => levels.filter((l) => names.includes(l.level)).reduce((sum, l) => sum + whole(l.count), 0);
-  return {
-    profile: { handle, rating: null, maxRating: null, texts: d.name ? [d.name] : [] },
-    // Ninja is a step above hard there.
-    stats: { ...NO_STATS, easy: n("Easy"), medium: n("Moderate"), hard: n("Hard", "Ninja") },
-  };
 }
 
 export function interviewbitStats(answer: { difficulty_problems_solved?: { difficulty_level: string; solved_problems_count: number }[] } | null): SiteStats | null {

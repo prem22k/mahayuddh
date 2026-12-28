@@ -14,7 +14,6 @@ import {
   interviewbitStats,
   listedQuestions,
   parseAtcoderUser,
-  parseCode360User,
   parseCodechefUser,
   parseGfgUser,
   siteInfo,
@@ -118,12 +117,6 @@ async function readCounted(site: ConnectSite, handle: string): Promise<Answer<Re
     const stats = async () =>
       gfgStats(await json(await get("https://practiceapi.geeksforgeeks.org/api/v1/user/problems/submissions/", 15_000, { method: "POST", headers: { "Content-Type": "application/json" }, body })));
     return profile ? { status: "ok", data: { ...profile, stats } } : { status: "not_found" };
-  }
-  if (site === "code360") {
-    const res = await get(`https://www.naukri.com/code360/api/v3/public_section/profile/user_details?uuid=${name}`);
-    if (res?.status === 404) return { status: "not_found" };
-    const found = parseCode360User(await json(res), handle);
-    return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : UNREACHABLE;
   }
   const res = await get(`https://www.interviewbit.com/v2/profile/username?id=${name}`);
   // No such person, or a private profile: an empty 403.

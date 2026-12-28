@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   CONNECT_SITES, atcoderSolves, codeFrom, codeforcesSolves, gfgStats, hackerrankStats, hasCode, interviewbitStats, isConnectSite, listedQuestions,
-  parseAtcoderUser, parseCode360User, parseCodechefUser, parseGfgUser, readHandle, statsTotal,
+  parseAtcoderUser, parseCodechefUser, parseGfgUser, readHandle, statsTotal,
 } from "../../lib/siteAccounts.ts";
 
 test("a username is read from what people paste", () => {
@@ -21,7 +21,6 @@ test("a username is read from what people paste", () => {
     ["hackerrank", "https://www.hackerrank.com/asha", "asha"],
     ["gfg", "https://www.geeksforgeeks.org/user/asha/", "asha"],
     ["gfg", "auth.geeksforgeeks.org/user/asha/practice", "asha"],
-    ["code360", "https://www.naukri.com/code360/profile/asha", "asha"],
     ["interviewbit", "https://www.interviewbit.com/profile/asha/", "asha"],
   ]) assert.equal(readHandle(site, typed), want, typed);
 
@@ -34,8 +33,8 @@ test("a username is read from what people paste", () => {
 });
 
 test("only the sites we can read can be connected", () => {
-  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder", "codechef", "hackerrank", "gfg", "code360", "interviewbit"]);
-  for (const x of ["github", "leetcode", "constructor", "__proto__", "", null, 1]) assert.equal(isConnectSite(x), false, String(x));
+  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder", "codechef", "hackerrank", "gfg", "interviewbit"]);
+  for (const x of ["github", "leetcode", "constructor", "__proto__", "code360", "", null, 1]) assert.equal(isConnectSite(x), false, String(x));
 });
 
 test("a code is ten capital letters with none that look alike, and is found however it was saved", () => {
@@ -143,7 +142,7 @@ test("HackerRank: solves add up over its domains, and a badge needs a star", () 
   assert.equal(hackerrankStats({ error: "Not Found" }), null);
 });
 
-test("GeeksforGeeks, Code360 and InterviewBit: each site's levels become ours", () => {
+test("GeeksforGeeks and InterviewBit: each site's levels become ours", () => {
   const page = String.raw`{\"mentor\":{\"handle\":\"asha\",\"name\":\"MYABCDEFGH\"},\"username\":\"Asha\",\"isMentor\":false,\"articleCount\":{\"name\":\"Asha K\",\"total_problems_solved\":3}}`;
   assert.deepEqual(parseGfgUser(page), { handle: "Asha", rating: null, maxRating: null, texts: ["Asha K", "MYABCDEFGH"] });
   assert.deepEqual(parseGfgUser(page.replace(String.raw`MYABCDEFGH\"`, String.raw`Asha\",\"bio\":\"MYABCDEFGH\"`)).texts, ["Asha K", "Asha", "MYABCDEFGH"]);
@@ -151,10 +150,6 @@ test("GeeksforGeeks, Code360 and InterviewBit: each site's levels become ours", 
   const levels = (s) => [s.easy, s.medium, s.hard, s.unrated];
   assert.deepEqual(levels(gfgStats({ status: "success", result: { School: { 9: {} }, Basic: { 1: {}, 2: {} }, Easy: { 3: {} }, Hard: { 4: {} } } })), [4, 0, 1, 0]);
   assert.equal(gfgStats({ status: "error" }), null);
-  const count = (level, n) => ({ level, count: n });
-  const c = parseCode360User({ data: { name: "Asha", dsa_domain_data: { problem_count_data: { difficulty_data: [count("Easy", 22), count("Moderate", 3), count("Hard", 1), count("Ninja", 2)] } } } }, "asha");
-  assert.deepEqual([levels(c.stats), c.profile.texts], [[22, 3, 3, 0], ["Asha"]]);
-  assert.equal(parseCode360User({ data: null }, "asha"), null);
   const ib = (difficulty_level, solved_problems_count) => ({ difficulty_level, solved_problems_count });
   assert.deepEqual(levels(interviewbitStats({ difficulty_problems_solved: [ib("easy", 10), ib("medium", 1)] })), [10, 1, 0, 0]);
   assert.equal(interviewbitStats(null), null);
