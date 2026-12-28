@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { reportFailure } from "@/lib/posthog/failures";
 import { cn } from "@/lib/utils";
 import { canvasOf, jpegOf, loadPhoto, readsBack } from "@/components/cards/photo";
 import photoFile from "./book.jpg";
@@ -185,7 +186,7 @@ export function StampedCover({ plate, look, view, label, landing, held = false, 
         setReady(true);
         now.current.onReady?.();
       })
-      .catch(() => {});
+      .catch((e) => reportFailure("A book cover didn't show", e));
     return () => {
       gone = true;
       cancelAnimationFrame(frame);

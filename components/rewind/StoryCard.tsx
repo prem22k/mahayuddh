@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { STORY } from "@/components/cards/letters";
 import { canvasOf, jpegOf, loadFace, loadPhoto, readsBack } from "@/components/cards/photo";
+import { reportFailure } from "@/lib/posthog/failures";
 import { cn } from "@/lib/utils";
 
 /** What a card is drawn with: its photos, and the names of the two typefaces. */
@@ -75,7 +76,7 @@ export function StoryCard({ card, play, still, label, className }: { card: Drawn
         size.observe(target);
         setReady(true);
       })
-      .catch(() => {});
+      .catch((e) => reportFailure("A share card didn't show", e));
     return () => {
       gone = true;
       cancelAnimationFrame(frame);

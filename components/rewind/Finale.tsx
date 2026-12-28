@@ -12,6 +12,7 @@ import { AppLogo } from "@/components/ui/AppLogo";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { track } from "@/lib/analytics";
 import { copyText } from "@/lib/clipboard";
+import { reportFailure } from "@/lib/posthog/failures";
 import type { Rewind } from "@/lib/rewind";
 import { shareTargets, snapchatTarget, withVia, type ShareTarget } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -289,10 +290,10 @@ const made = new WeakMap<Card[], Partial<Record<Card["id"], Promise<File | null>
 function fileFor(cards: Card[], card: Card): Promise<File | null> {
   const files = made.get(cards) ?? {};
   made.set(cards, files);
-  return (files[card.id] ??= card.file().catch(() => null).then((file) => {
+  return (files[card.id] ??= card.file().catch((e) => void reportFailure("A picture to share wasn't made", e)).then((file) => {
     // One that failed, on a bad connection perhaps, is made again when it is next asked for.
     if (!file) delete files[card.id];
-    return file;
+    return file ?? null;
   }));
 }
 

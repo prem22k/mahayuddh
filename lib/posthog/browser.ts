@@ -77,6 +77,8 @@ export const recording = {
   maskTextSelector: "*",
   maskTextFn: hideText,
   maskAttributeFn: (name: string, value: string, el?: Element) => {
+    // A recording can't hold a drawing. This class, which the page itself never has, says that one was there (app/globals.css).
+    if (name === "class" && el?.tagName === "CANVAS" && el.getAttribute("role") === "img") return `${value} drawing-in-recording`;
     if (WORDS.has(name)) return hideText(value, el);
     if (el?.tagName !== "LINK" && /^(href|xlink:href|src|srcset|poster|action)$/.test(name)) return plainUrl(value);
     return value;
