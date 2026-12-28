@@ -1,17 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import dynamic from "next/dynamic";
 import { Check, ChevronDown, X } from "lucide-react";
 import type { LessonBlockDoc, LessonDoc } from "@/types/database";
 import { CodeTabs, useCodeLang } from "@/components/primers/CodeTabs";
-import { SqlPlayground, SqlTask, TableBlock } from "@/components/learn/SqlBlocks";
+import { SqlPlayground, SqlSetup, SqlTask, TableBlock, TableLinks } from "@/components/learn/SqlBlocks";
+import { ShowTable, TableDock, useTablesOpen } from "@/components/learn/TableDock";
 import { CellsFigure } from "@/components/primers/CellsFigure";
 import { GraphFigure } from "@/components/primers/GraphFigure";
 import { Recipe } from "@/components/primers/Recipe";
 import { WindowFigure } from "@/components/primers/WindowFigure";
 import { InlineText } from "@/components/notebook/RichText";
 import { forLang } from "@/lib/lessonCode";
+import { tablesIn } from "@/lib/sqlRunner";
 import { cn } from "@/lib/utils";
 
 // Starts from what the reader typed last time, which only the browser knows.
@@ -32,20 +34,33 @@ export function lessonReadMinutes(lesson: LessonDoc): number {
 }
 
 export function LessonBlocks({ lesson }: { lesson: LessonDoc }) {
+  const setup = useContext(SqlSetup);
+  const tables = lesson.blocks.map((b) =>
+    b.kind === "sql" ? tablesIn(setup, b.query).names : b.kind === "sqltask" ? tablesIn(setup, `${b.answer}\n${b.look ?? ""}`).names : []
+  );
+  const first = tables.findIndex((names) => names.length > 0);
+  const [open, setOpen] = useTablesOpen();
   return (
-    <div className="lesson-prose flex flex-col gap-10 md:gap-12">
-      {lesson.blocks.map((b, i) =>
-        "heading" in b && b.heading ? (
-          <section key={i} id={`part-${i}`} aria-labelledby={`part-${i}-h`} className="flex scroll-mt-24 flex-col gap-4">
-            <h2 id={`part-${i}-h`} className="type-title text-balance text-text-primary">
-              {b.heading}
-            </h2>
-            <Block block={b} above={lesson.blocks.slice(0, i)} />
-          </section>
-        ) : (
-          <Block key={i} block={b} above={lesson.blocks.slice(0, i)} />
-        )
-      )}
+    // The table that follows the reader sets its own scroll position, so the browser's correction stays out of it.
+    <div className={cn("lesson-prose flex flex-col gap-10 md:gap-12", first >= 0 && "[overflow-anchor:none]")}>
+      {lesson.blocks.map((b, i) => (
+        <React.Fragment key={i}>
+          {i === first && <TableDock first={tables[i]} all={[...new Set(tables.flat())]} open={open} onHide={() => setOpen(false)} />}
+          {"heading" in b && b.heading ? (
+            <section id={`part-${i}`} aria-labelledby={`part-${i}-h`} data-tables={tables[i].join(" ") || undefined} className="flex scroll-mt-24 flex-col gap-4">
+              <div className="flex items-start justify-between gap-3">
+                <h2 id={`part-${i}-h`} className="type-title text-balance text-text-primary">
+                  {b.heading}
+                </h2>
+                {!open && tables[i].length > 0 && <ShowTable many={tables[i].length > 1} onClick={() => setOpen(true)} />}
+              </div>
+              <Block block={b} />
+            </section>
+          ) : (
+            <Block block={b} />
+          )}
+        </React.Fragment>
+      ))}
     </div>
   );
 }
@@ -83,7 +98,7 @@ function Bullets({ items, ordered }: { items: string[]; ordered?: boolean }) {
   );
 }
 
-function Block({ block: b, above }: { block: LessonBlockDoc; above: LessonBlockDoc[] }) {
+function Block({ block: b }: { block: LessonBlockDoc }) {
   switch (b.kind) {
     case "text":
       return <Prose text={b.body} />;
@@ -123,7 +138,8 @@ function Block({ block: b, above }: { block: LessonBlockDoc; above: LessonBlockD
       return (
         <>
           {b.intro && <Prose text={b.intro} />}
-          <SqlPlayground query={b.query} seen={above.map((a) => (a.kind === "table" ? `from ${a.table}` : a.kind === "sql" ? a.query : "")).join("\n")} />
+          <TableLinks sql={b.query} />
+          <SqlPlayground query={b.query} compact />
           {b.notes && <Definitions items={b.notes.map((n) => [n.part, n.text])} />}
         </>
       );

@@ -840,6 +840,13 @@ what is waiting on you, and below a line, what is up next and the squad feed.
   a `surface-overlay` head. A task is a `pattern-tint` panel with "Check my
   query", answering "Right." or "Not yet." and why. Errors are plain words in
   an `error-tint` box.
+- **Table that follows the reader.** SQL lessons show a part's tables once, in
+  a `well` band under the header, never again beside each query. It changes
+  when the reader reaches a part that uses another table (the name and column
+  row light up gold, then fade) and leaves on parts that use none. Two tables
+  sit side by side from 768px; otherwise names are tabs. "Hide" removes it and
+  is remembered; "Show table" then sits beside each question's heading. It
+  never covers the box being typed in, and shrinks while a keyboard is open.
 - **Answer box.** Ends every programming lesson: a `pattern-tint` panel with
   the language tabs, a mono editor on `well` that starts with the frame every
   program needs, and a gold "Check my program". It answers "Right." or "Not
