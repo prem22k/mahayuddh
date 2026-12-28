@@ -19,8 +19,11 @@ import {
   parseGfgUser,
   parseHackerearthUser,
   parseKaggleUser,
+  parseTensortonicUser,
   siteInfo,
   statsTotal,
+  TENSORTONIC_PARTS,
+  tensortonicStats,
   type AtcoderSubmission,
   type CodeforcesSubmission,
   type ConnectSite,
@@ -87,6 +90,9 @@ interface CodeforcesUser {
 
 const json = async <T>(res: Response | null) => (res?.ok ? ((await res.json().catch(() => null)) as T | null) : null);
 
+/** No such person, on a site that says so in JSON. A 404 with a page in it means the address moved. */
+const nobody = (res: Response | null) => res?.status === 404 && !!res.headers.get("content-type")?.includes("json");
+
 /** A counted site's profile carries its numbers, or how to ask for them when that takes a second call. */
 export type ReadProfile = SiteProfile & { stats?: () => Promise<SiteStats | null> };
 
@@ -139,10 +145,17 @@ async function readCounted(site: ConnectSite, handle: string): Promise<Answer<Re
     // What their profile page asks for itself, signed in or not.
     const body = JSON.stringify({ userName: handle });
     const res = await get("https://www.kaggle.com/api/i/users.ProfileService/GetProfile", 8_000, { method: "POST", headers: { "Content-Type": "application/json" }, body });
-    // No such person: a 404 in JSON. A page instead means the address moved.
-    if (res?.status === 404 && res.headers.get("content-type")?.includes("json")) return { status: "not_found" };
+    if (nobody(res)) return { status: "not_found" };
     const found = parseKaggleUser(await json(res));
     return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : UNREACHABLE;
+  }
+  if (site === "tensortonic") {
+    const res = await get(`https://api.tensortonic.com/api/public/profile/${name.toLowerCase()}`);
+    if (nobody(res)) return { status: "not_found" };
+    const found = parseTensortonicUser(await json(res));
+    if (!found) return UNREACHABLE;
+    const part = async (p: string) => json<{ data?: { total?: number } }>(await get(`https://api.tensortonic.com/api/user/${encodeURIComponent(found.id)}/stats/${p}`));
+    return { status: "ok", data: { ...found.profile, stats: async () => tensortonicStats(await Promise.all(TENSORTONIC_PARTS.map(part))) } };
   }
   const res = await get(`https://www.interviewbit.com/v2/profile/username?id=${name}`);
   // No such person, or a private profile: an empty 403.

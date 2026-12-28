@@ -17,8 +17,8 @@ interface Site {
   tip?: string;
   /** It says how many questions someone solved but not which, so they show on the profile and tick nothing here. */
   counted?: true;
-  /** It has medals and badges but no questions, so it stays out of every count of questions. */
-  noQuestions?: true;
+  /** Its numbers are something else than coding questions, so they show with the badges and stay out of every count of questions. */
+  apart?: true;
   profile: (handle: string) => string;
   handle: RegExp;
   /** The username inside a pasted profile link. */
@@ -115,10 +115,21 @@ export const CONNECT_SITES = {
     on: "profile",
     box: "Bio",
     counted: true,
-    noQuestions: true,
+    apart: true,
     profile: (handle) => `https://www.kaggle.com/${handle}`,
     handle: /^[A-Za-z0-9_-]{2,40}$/,
     link: /^(?:https?:\/\/)?(?:www\.)?kaggle\.com\/([^/?#]+)/i,
+  },
+  tensortonic: {
+    name: "TensorTonic",
+    edit: () => "https://www.tensortonic.com/account",
+    on: "settings",
+    box: "Bio",
+    counted: true,
+    apart: true,
+    profile: (handle) => `https://www.tensortonic.com/profile/${handle}`,
+    handle: /^[A-Za-z0-9_.-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?tensortonic\.com\/profile\/([^/?#]+)/i,
   },
 } as const satisfies Record<string, Site>;
 
@@ -156,6 +167,12 @@ export interface SiteStats {
 }
 
 export const statsTotal = (s: Pick<SiteStats, "easy" | "medium" | "hard" | "unrated">) => s.easy + s.medium + s.hard + s.unrated;
+
+/** Contests on the counted sites. Null when one rated them without saying in which contests: a total would be too low. */
+export function countedContests(sites: { rating: number | null; stats: Pick<SiteStats, "contests"> | null }[]): number | null {
+  if (sites.some((s) => s.rating && !s.stats?.contests.length)) return null;
+  return sites.reduce((n, s) => n + (s.stats?.contests.length ?? 0), 0);
+}
 
 export interface SiteProfile {
   /** As the site spells it. */
@@ -375,6 +392,7 @@ interface KaggleAnswer {
 }
 
 const KAGGLE_PARTS: Record<string, string> = { COMPETITIONS: "competition", DATASETS: "dataset", NOTEBOOKS: "notebook", DISCUSSION: "discussion" };
+const KAGGLE_PICTURES = "https://www.googleapis.com/download/storage/v1/b/kaggle-user-content/";
 
 export function parseKaggleUser(user: KaggleAnswer | null): { profile: SiteProfile; stats: SiteStats } | null {
   if (!user?.userName) return null;
@@ -391,8 +409,24 @@ export function parseKaggleUser(user: KaggleAnswer | null): { profile: SiteProfi
       badges: [
         ...medals,
         ...(entered ? [{ name: entered === 1 ? "competition" : "competitions", icon: null, count: entered }] : []),
-        ...(user.badges ?? []).map(({ badge }) => ({ name: badge.name, icon: badge.imageUrl ?? null })),
+        ...(user.badges ?? []).map(({ badge: { name, imageUrl } }) => ({ name, icon: imageUrl?.startsWith(KAGGLE_PICTURES) ? imageUrl : null })),
       ],
     },
   };
+}
+
+/** The parts its own profile page adds up. */
+export const TENSORTONIC_PARTS = ["free", "research", "study-plan", "system-design", "assessment", "project"];
+
+export function parseTensortonicUser(answer: { data?: { id: string; username?: string; bio?: string | null } } | null): { id: string; profile: SiteProfile } | null {
+  const user = answer?.data;
+  if (!user?.username) return null;
+  return { id: user.id, profile: { handle: user.username, rating: null, maxRating: null, texts: user.bio ? [user.bio] : [] } };
+}
+
+/** One answer for each part. If one is missing there is no total, because it would be too low. */
+export function tensortonicStats(parts: ({ data?: { total?: number } } | null)[]): SiteStats | null {
+  if (parts.some((p) => typeof p?.data?.total !== "number")) return null;
+  const count = parts.reduce((n, p) => n + whole(p?.data?.total), 0);
+  return { ...NO_STATS, badges: count ? [{ name: `machine learning problem${count === 1 ? "" : "s"}`, icon: null, count }] : [] };
 }

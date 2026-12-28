@@ -374,7 +374,7 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
             </Link>
           </div>
         )}
-        {own && list.length === 0 && leetcode === "none" && <p>We count only what the sites you connect show us. None that counts questions is connected yet.</p>}
+        {own && list.length === 0 && leetcode === "none" && <p>We count only what the sites you connect show us. None that counts coding questions is connected yet.</p>}
       </div>
     </section>
   );

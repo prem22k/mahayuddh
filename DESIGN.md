@@ -1046,8 +1046,9 @@ part that explains one of them.
 - **Sites that only count.** CodeChef, HackerRank, GeeksforGeeks, Code360,
   InterviewBit and HackerEarth say how many questions someone solved, not which.
   They add to the numbers and the table, never to streaks, points or the
-  leaderboard. A site that gives no levels has empty cells, not noughts. Kaggle
-  has no questions, so it isn't in the table: its medals are with the badges.
+  leaderboard. A site that gives no levels has empty cells, not noughts. Kaggle's
+  medals and TensorTonic's machine learning problems aren't coding questions, so
+  they are with the badges, never in the table or its total.
 - **Badges** keep the site's own picture, its stars filled with gold, or a number
   in the display face where the picture would be, with the site's name under them.
 - **What it may say.** To others, only what a site has shown us. No points,

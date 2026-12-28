@@ -38,7 +38,7 @@ export function SitesPanel() {
           <ErrorCard message={dataErrorMessage(error, "Couldn't load your connected sites.")} onRetry={() => void refresh()} />
         </div>
       ) : (
-        <div className="h-[666px]" aria-busy="true" />
+        <div className="h-[740px]" aria-busy="true" />
       )}
       <GitHubRow />
     </SettingsSection>
@@ -91,7 +91,7 @@ function GitHubRow() {
 }
 
 function SiteRow({ site, mine }: { site: ConnectSite; mine?: MySite }) {
-  const { name, profile, counted, noQuestions } = siteInfo(site);
+  const { name, profile, counted, apart } = siteInfo(site);
   const invalidate = useInvalidate();
   const [mode, setMode] = useState<"rest" | "connect" | "disconnect">("rest");
   const [busy, setBusy] = useState(false);
@@ -102,7 +102,7 @@ function SiteRow({ site, mine }: { site: ConnectSite; mine?: MySite }) {
     const reply = await postConnect({ action: "sync", site });
     await invalidate(...SITE_QUERIES);
     setBusy(false);
-    if (reply.status === "synced") setMessage({ bad: false, text: (reply.added ? `Added ${count(reply.added)}.` : noQuestions ? "Up to date." : "Nothing new.") + after });
+    if (reply.status === "synced") setMessage({ bad: false, text: (reply.added ? `Added ${count(reply.added)}.` : apart ? "Up to date." : "Nothing new.") + after });
     // Just connected: it worked, only the reading has to wait for the next run.
     else if (after) setMessage({ bad: false, text: `Connected. ${name} is slow right now, so your numbers will show up in a few hours.${after}` });
     else setMessage({ bad: true, text: reply.status === "error" ? reply.error : "That didn't work. Try again." });
@@ -140,7 +140,7 @@ function SiteRow({ site, mine }: { site: ConnectSite; mine?: MySite }) {
                 <a href={profile(mine.handle)} target="_blank" rel="noopener noreferrer" className={linkCls}>
                   {mine.handle}
                 </a>
-                {noQuestions ? ", on your profile" : mine.synced_at ? `, ${count(mine.solved)} solved` : ", solves not read yet"}
+                {apart ? ", on your profile" : mine.synced_at ? `, ${count(mine.solved)} solved` : ", solves not read yet"}
                 {mine.rating !== null && `, rating ${mine.rating}`}
               </>
             ) : (
