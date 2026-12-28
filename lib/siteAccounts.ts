@@ -17,6 +17,8 @@ interface Site {
   tip?: string;
   /** It says how many questions someone solved but not which, so they show on the profile and tick nothing here. */
   counted?: true;
+  /** Its numbers are something else than coding questions, so they show with the badges and stay out of every count of questions. */
+  apart?: true;
   profile: (handle: string) => string;
   handle: RegExp;
   /** The username inside a pasted profile link. */
@@ -97,6 +99,38 @@ export const CONNECT_SITES = {
     handle: /^[A-Za-z0-9_.-]{3,40}$/,
     link: /^(?:https?:\/\/)?(?:www\.)?interviewbit\.com\/profile\/([^/?#]+)/i,
   },
+  hackerearth: {
+    name: "HackerEarth",
+    edit: (handle) => `https://www.hackerearth.com/@${handle}/`,
+    on: "profile",
+    box: "Bio",
+    counted: true,
+    profile: (handle) => `https://www.hackerearth.com/@${handle}/`,
+    handle: /^[A-Za-z0-9_.-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?hackerearth\.com\/(?:@|community\/profile\/)([^/?#]+)/i,
+  },
+  kaggle: {
+    name: "Kaggle",
+    edit: (handle) => `https://www.kaggle.com/${handle}`,
+    on: "profile",
+    box: "Bio",
+    counted: true,
+    apart: true,
+    profile: (handle) => `https://www.kaggle.com/${handle}`,
+    handle: /^[A-Za-z0-9_-]{2,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?kaggle\.com\/([^/?#]+)/i,
+  },
+  tensortonic: {
+    name: "TensorTonic",
+    edit: () => "https://www.tensortonic.com/account",
+    on: "settings",
+    box: "Bio",
+    counted: true,
+    apart: true,
+    profile: (handle) => `https://www.tensortonic.com/profile/${handle}`,
+    handle: /^[A-Za-z0-9_.-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?tensortonic\.com\/profile\/([^/?#]+)/i,
+  },
 } as const satisfies Record<string, Site>;
 
 export type ConnectSite = keyof typeof CONNECT_SITES;
@@ -129,10 +163,16 @@ export interface SiteStats {
   /** Solved, but the site doesn't say how hard they were. */
   unrated: number;
   contests: ContestResult[];
-  badges: { name: string; icon: string | null; stars?: number }[];
+  badges: { name: string; icon: string | null; stars?: number; /** Shown big in place of a picture. */ count?: number }[];
 }
 
 export const statsTotal = (s: Pick<SiteStats, "easy" | "medium" | "hard" | "unrated">) => s.easy + s.medium + s.hard + s.unrated;
+
+/** Contests on the counted sites. Null when one rated them without saying in which contests: a total would be too low. */
+export function countedContests(sites: { rating: number | null; stats: Pick<SiteStats, "contests"> | null }[]): number | null {
+  if (sites.some((s) => s.rating && !s.stats?.contests.length)) return null;
+  return sites.reduce((n, s) => n + (s.stats?.contests.length ?? 0), 0);
+}
 
 export interface SiteProfile {
   /** As the site spells it. */
@@ -325,4 +365,68 @@ export function interviewbitStats(answer: { difficulty_problems_solved?: { diffi
   if (!Array.isArray(levels)) return null;
   const n = (...names: string[]) => levels.filter((l) => names.includes(l.difficulty_level)).reduce((sum, l) => sum + whole(l.solved_problems_count), 0);
   return { ...NO_STATS, easy: n("very_easy", "easy"), medium: n("medium"), hard: n("hard", "very_hard") };
+}
+
+/** The bio comes from one answer, the numbers from another. Those are null when they couldn't be had this time. */
+export function parseHackerearthUser(
+  user: { full_name?: string; miniresume?: string | null } | null,
+  numbers: { problem_solved?: number; contest_rating?: number } | null,
+  handle: string
+): { profile: SiteProfile; stats: SiteStats | null } | null {
+  if (typeof user?.full_name !== "string") return null;
+  return {
+    // They don't say what the best rating was.
+    profile: { handle, rating: whole(numbers?.contest_rating) || null, maxRating: null, texts: user.miniresume ? [user.miniresume] : [] },
+    stats: typeof numbers?.problem_solved === "number" ? { ...NO_STATS, unrated: whole(numbers.problem_solved) } : null,
+  };
+}
+
+interface KaggleAnswer {
+  userName?: string;
+  bio?: string;
+  totalCompetitions?: number;
+  /** They chose not to show medals and tiers. */
+  progressionOptOut?: boolean;
+  achievementSummaries?: { tier: string; summaryType: string; totalGoldMedals?: number; totalSilverMedals?: number; totalBronzeMedals?: number }[];
+  badges?: { badge: { name: string; imageUrl?: string } }[];
+}
+
+const KAGGLE_PARTS: Record<string, string> = { COMPETITIONS: "competition", DATASETS: "dataset", NOTEBOOKS: "notebook", DISCUSSION: "discussion" };
+const KAGGLE_PICTURES = "https://www.googleapis.com/download/storage/v1/b/kaggle-user-content/";
+
+export function parseKaggleUser(user: KaggleAnswer | null): { profile: SiteProfile; stats: SiteStats } | null {
+  if (!user?.userName) return null;
+  const medals = (user.progressionOptOut ? [] : (user.achievementSummaries ?? [])).flatMap((a) => {
+    const part = KAGGLE_PARTS[a.summaryType.replace("USER_ACHIEVEMENT_TYPE_", "")];
+    const count = whole(a.totalGoldMedals) + whole(a.totalSilverMedals) + whole(a.totalBronzeMedals);
+    return part && count ? [{ name: `${part} medal${count === 1 ? "" : "s"}, ${a.tier.toLowerCase()}`, icon: null, count }] : [];
+  });
+  const entered = whole(user.totalCompetitions);
+  return {
+    profile: { handle: user.userName, rating: null, maxRating: null, texts: user.bio ? [user.bio] : [] },
+    stats: {
+      ...NO_STATS,
+      badges: [
+        ...medals,
+        ...(entered ? [{ name: entered === 1 ? "competition" : "competitions", icon: null, count: entered }] : []),
+        ...(user.badges ?? []).map(({ badge: { name, imageUrl } }) => ({ name, icon: imageUrl?.startsWith(KAGGLE_PICTURES) ? imageUrl : null })),
+      ],
+    },
+  };
+}
+
+/** The parts its own profile page adds up. */
+export const TENSORTONIC_PARTS = ["free", "research", "study-plan", "system-design", "assessment", "project"];
+
+export function parseTensortonicUser(answer: { data?: { id: string; username?: string; bio?: string | null } } | null): { id: string; profile: SiteProfile } | null {
+  const user = answer?.data;
+  if (!user?.username) return null;
+  return { id: user.id, profile: { handle: user.username, rating: null, maxRating: null, texts: user.bio ? [user.bio] : [] } };
+}
+
+/** One answer for each part. If one is missing there is no total, because it would be too low. */
+export function tensortonicStats(parts: ({ data?: { total?: number } } | null)[]): SiteStats | null {
+  if (parts.some((p) => typeof p?.data?.total !== "number")) return null;
+  const count = parts.reduce((n, p) => n + whole(p?.data?.total), 0);
+  return { ...NO_STATS, badges: count ? [{ name: `machine learning problem${count === 1 ? "" : "s"}`, icon: null, count }] : [] };
 }

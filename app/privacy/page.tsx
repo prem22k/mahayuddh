@@ -180,9 +180,10 @@ const sections: LegalSection[] = [
             from AtCoder Problems (kenkoooo.com), a free community service, which is sent your AtCoder username.
           </li>
           <li>
-            <strong>CodeChef, HackerRank, GeeksforGeeks, Code360 and InterviewBit</strong>: if you connect an account, we look
-            for your one-time code on its public profile, then read what that page shows everyone about once a day: how many
-            questions you solved, and your contests and badges if it has them. Each site is sent only your username there.
+            <strong>CodeChef, HackerRank, GeeksforGeeks, Code360, InterviewBit, HackerEarth, Kaggle and TensorTonic</strong>:
+            if you connect an account, we look for your one-time code on its public profile, then read what that page shows
+            everyone about once a day: how many questions you solved, and your rating, contests, medals and badges if it has
+            them. Each site is sent only your username there, or the id it gives your account.
           </li>
           <li><strong>Browser push services</strong> (from Google, Mozilla or Apple) deliver push alerts if you turn them on.</li>
         </ul>
