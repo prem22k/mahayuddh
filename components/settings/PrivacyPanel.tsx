@@ -70,10 +70,11 @@ export function PrivacyPanel() {
 
 const PARTS: { id: ProfilePart; label: string; caption: string }[] = [
   { id: "activity", label: "Days you practised", caption: "Each day in the last 12 months." },
-  { id: "solved", label: "Questions solved", caption: "How many easy, medium and hard, on each site." },
-  { id: "patterns", label: "Patterns", caption: "Which ones you have started." },
-  { id: "ratings", label: "Contest ratings", caption: "One for each site." },
+  { id: "solved", label: "Questions solved", caption: "How many easy, medium and hard, on each site, and your LeetCode badges." },
+  { id: "patterns", label: "Patterns", caption: "Which ones you have started, and your LeetCode topics." },
+  { id: "ratings", label: "Contest ratings", caption: "One for each site. How they moved shows only with your usernames." },
   { id: "sites", label: "Your usernames on other sites", caption: "With links to your accounts. Off unless you turn it on." },
+  { id: "github", label: "GitHub", caption: "Your GitHub name, contributions, languages and pinned projects. Off unless you turn it on." },
 ];
 
 function ProfileParts() {

@@ -5,7 +5,7 @@
  * EXTERNAL DEPENDENCIES (undocumented-endpoint ban — see execution plan Step 0.5):
  * - POST https://leetcode.com/graphql — public, no auth. Operations:
  *   getUserProfile, getRecentSubmissions, userProfileCalendar,
- *   userYearCalendar, problemsetQuestionListV2, getUserOwnership. Rate: polite (~1 req/1.5s in cron, 12s timeout,
+ *   userYearCalendar, userProfileDetail, problemsetQuestionListV2, getUserOwnership. Rate: polite (~1 req/1.5s in cron, 12s timeout,
  *   300-600s ISR revalidate). Fallback when down: callers return null / keep
  *   last persisted stats (never regress cumulative totals); UI shows retry.
  * - GET https://leetcode.com/api/problems/algorithms/ — session-cookie auth,
@@ -14,6 +14,7 @@
  */
 
 import type { Difficulty } from "@/types/database";
+import { leetcodeDetail, type LeetCodeDetail } from "@/lib/profileStats";
 import { isValidSlug } from "@/lib/slug";
 
 export interface LeetCodeUserProfile {
@@ -281,6 +282,26 @@ export async function lookUpYear(
   } catch (error) {
     console.error("Error fetching year calendar:", error);
     return { status: "unreachable" };
+  }
+}
+
+/** Topics, contests and badges, for the profile. Kept for six hours. Null when LeetCode didn't answer. */
+export async function fetchLeetCodeDetail(username: string): Promise<LeetCodeDetail | null> {
+  const topics = "{ tagName problemsSolved }";
+  const query = `
+    query userProfileDetail($username: String!) {
+      matchedUser(username: $username) {
+        badges { displayName icon }
+        tagProblemCounts { fundamental ${topics} intermediate ${topics} advanced ${topics} }
+      }
+      userContestRankingHistory(username: $username) { attended rating ranking contest { title startTime } }
+    }`;
+  try {
+    const res = await fetch(LEETCODE_GRAPHQL_ENDPOINT, leetcodeInit({ query, variables: { username } }, { revalidate: 21600, timeoutMs: 6000 }));
+    return res.ok ? leetcodeDetail((await res.json()).data) : null;
+  } catch (error) {
+    console.error("Error fetching profile detail:", error);
+    return null;
   }
 }
 

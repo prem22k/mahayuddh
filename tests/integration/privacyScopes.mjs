@@ -205,8 +205,8 @@ try {
 
   // ── What others see on your profile: one switch at a time ────────────────
   await as(carol, async () => {
-    check("usernames on other sites start hidden", await getHiddenParts(carol.id), ["sites"]);
-    check("hiding a part keeps the others hidden", sorted(await showPart(carol.id, "ratings", false)), ["ratings", "sites"]);
+    check("usernames on other sites and GitHub start hidden", await getHiddenParts(carol.id), ["sites", "github"]);
+    check("hiding a part keeps the others hidden", sorted(await showPart(carol.id, "ratings", false)), ["github", "ratings", "sites"]);
     // Another device hides a part this one hasn't heard of.
     await db.from("profiles").update({ hidden_parts: ["ratings", "sites", "activity"] }).eq("id", carol.id);
     await showPart(carol.id, "ratings", true);
@@ -215,7 +215,7 @@ try {
     check("nobody can turn a switch on someone else's page", refused, "refused");
   });
   await as(dan, async () => {
-    check("the other person's switches didn't move", await getHiddenParts(dan.id), ["sites"]);
+    check("the other person's switches didn't move", await getHiddenParts(dan.id), ["sites", "github"]);
   });
 } catch (e) {
   console.error("probe error:", e.message);
