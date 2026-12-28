@@ -363,7 +363,7 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
           ))}
         {noLevels.length > 0 && (
           <p>
-            {noLevels.join(" and ")} {noLevels.length === 1 ? "doesn't" : "don't"} say how hard each one was.
+            {new Intl.ListFormat("en").format(noLevels)} {noLevels.length === 1 ? "doesn't" : "don't"} say how hard each one was.
           </p>
         )}
         {own && leetcode === "prove" && (
@@ -374,7 +374,7 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
             </Link>
           </div>
         )}
-        {own && list.length === 0 && leetcode === "none" && <p>We count only what LeetCode, Codeforces or AtCoder shows us. Nothing is connected yet.</p>}
+        {own && list.length === 0 && leetcode === "none" && <p>We count only what the sites you connect show us. None that counts questions is connected yet.</p>}
       </div>
     </section>
   );
@@ -392,6 +392,7 @@ function Badges({ list, onlyYou }: { list: ProfileView["badges"]; onlyYou: boole
           <li key={i} className="flex flex-col items-center gap-1.5 text-center text-[13px] leading-[18px] text-text-primary">
             {/* eslint-disable-next-line @next/next/no-img-element -- the site's own small picture, shown as it is */}
             {b.icon && <img src={b.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-14 w-14 object-contain" />}
+            {b.count && <span className="flex h-14 items-center font-display text-[28px] font-semibold tracking-[-0.015em] tnum">{num(b.count)}</span>}
             {b.stars && (
               <span role="img" aria-label={`${b.stars} star${b.stars === 1 ? "" : "s"}`} className="flex h-14 flex-wrap content-center justify-center gap-0.5">
                 {Array.from({ length: b.stars }, (_, n) => (

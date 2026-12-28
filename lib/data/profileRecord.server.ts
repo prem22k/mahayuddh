@@ -74,7 +74,7 @@ async function read(client: SupabaseClient, userId: string, asOthers: boolean) {
   const none = { easy: 0, medium: 0, hard: 0, unrated: 0 };
   for (const { site, handle, rating, max_rating: best, stats } of counted) {
     const { easy, medium, hard, unrated } = stats ?? none;
-    record.solved?.push({ site, easy, medium, hard, unrated, waiting: !stats });
+    if (!siteInfo(site).noQuestions) record.solved?.push({ site, easy, medium, hard, unrated, waiting: !stats });
     if (rating) record.ratings?.push({ site, rating, best });
     record.sites?.push({ site, handle });
   }
@@ -89,9 +89,10 @@ async function read(client: SupabaseClient, userId: string, asOthers: boolean) {
   ]);
   const calendar = answers.length && answers.every((a) => a !== null) ? (Object.assign({}, ...answers) as Record<string, number>) : null;
   const leetcode: ProfileView["leetcode"] = !name ? "none" : !checked ? "prove" : answers.length && !calendar ? "failed" : "yes";
-  // AtCoder doesn't let programs read this.
+  // AtCoder doesn't let programs read this, and HackerEarth gives a rating without its contests.
+  const untold = rated.includes("atcoder") || counted.some((a) => a.rating && !a.stats?.contests.length);
   const elsewhere = counted.reduce((n, a) => n + (a.stats?.contests.length ?? 0), 0);
-  const contests = results && record.ratings && !rated.includes("atcoder") ? results.length + elsewhere + (rated.includes("leetcode") ? (detail?.results.length ?? attended) : 0) : null;
+  const contests = results && record.ratings && !untold ? results.length + elsewhere + (rated.includes("leetcode") ? (detail?.results.length ?? attended) : 0) : null;
   const history: RatingHistory[] = [];
   if (record.ratings && record.sites) {
     if (detail?.results.length) history.push({ site: "leetcode", results: detail.results });

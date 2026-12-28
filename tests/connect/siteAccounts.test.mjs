@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   CONNECT_SITES, atcoderSolves, codeFrom, codeforcesSolves, gfgStats, hackerrankStats, hasCode, interviewbitStats, isConnectSite, listedQuestions,
-  parseAtcoderUser, parseCode360User, parseCodechefUser, parseGfgUser, readHandle, statsTotal,
+  parseAtcoderUser, parseCode360User, parseCodechefUser, parseGfgUser, parseHackerearthUser, parseKaggleUser, readHandle, siteInfo, statsTotal,
 } from "../../lib/siteAccounts.ts";
 
 test("a username is read from what people paste", () => {
@@ -23,6 +23,9 @@ test("a username is read from what people paste", () => {
     ["gfg", "auth.geeksforgeeks.org/user/asha/practice", "asha"],
     ["code360", "https://www.naukri.com/code360/profile/asha", "asha"],
     ["interviewbit", "https://www.interviewbit.com/profile/asha/", "asha"],
+    ["hackerearth", "https://www.hackerearth.com/@asha.k/", "asha.k"],
+    ["hackerearth", "@asha", "asha"],
+    ["kaggle", "https://www.kaggle.com/asha-k/competitions", "asha-k"],
   ]) assert.equal(readHandle(site, typed), want, typed);
 
   for (const [site, typed] of [
@@ -30,11 +33,12 @@ test("a username is read from what people paste", () => {
     ["codeforces", "https://atcoder.jp/users/chokudai"], ["codeforces", "https://evil.com/codeforces.com/profile/tourist"],
     ["codeforces", null], ["codeforces", ["tourist"]], ["codeforces", { toString: () => "tourist" }],
     ["atcoder", "a.b.c"], ["atcoder", "a-b-c"], ["atcoder", "../../etc"], ["atcoder", "a".repeat(17)],
+    ["hackerearth", ".."], ["hackerearth", "https://www.hackerearth.com/practice/"], ["kaggle", "asha.k"], ["kaggle", "a".repeat(41)],
   ]) assert.equal(readHandle(site, typed), null, String(typed));
 });
 
 test("only the sites we can read can be connected", () => {
-  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder", "codechef", "hackerrank", "gfg", "code360", "interviewbit"]);
+  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder", "codechef", "hackerrank", "gfg", "code360", "interviewbit", "hackerearth", "kaggle"]);
   for (const x of ["github", "leetcode", "constructor", "__proto__", "", null, 1]) assert.equal(isConnectSite(x), false, String(x));
 });
 
@@ -161,4 +165,39 @@ test("GeeksforGeeks, Code360 and InterviewBit: each site's levels become ours", 
   const ib = (difficulty_level, solved_problems_count) => ({ difficulty_level, solved_problems_count });
   assert.deepEqual(levels(interviewbitStats({ difficulty_problems_solved: [ib("easy", 10), ib("medium", 1)] })), [10, 1, 0, 0]);
   assert.equal(interviewbitStats(null), null);
+});
+
+test("HackerEarth: the bio and the numbers come from two answers", () => {
+  const user = { full_name: "Asha K", miniresume: "I like graphs. MYABCDEFGH", location: null };
+  const full = parseHackerearthUser(user, { solutions_submitted: 90, problem_solved: 41, points: 700, contest_rating: 1310 }, "asha");
+  assert.deepEqual([full.profile.handle, full.profile.rating, full.profile.maxRating, statsTotal(full.stats), full.stats.unrated], ["asha", 1310, null, 41, 41]);
+  assert.ok(hasCode(full.profile.texts, "MYABCDEFGH"));
+  const fresh = parseHackerearthUser({ full_name: "", miniresume: null }, { problem_solved: 0, contest_rating: 0 }, "asha");
+  assert.deepEqual([fresh.profile.rating, fresh.profile.texts, statsTotal(fresh.stats)], [null, [], 0]);
+  // Numbers that couldn't be read aren't noughts.
+  for (const numbers of [null, {}]) assert.equal(parseHackerearthUser(user, numbers, "asha").stats, null);
+  for (const broken of [null, {}, { detail: "Not found" }]) assert.equal(parseHackerearthUser(broken, null, "asha"), null);
+});
+
+test("Kaggle: medals and badges, and never a question", () => {
+  const medals = (part, tier, gold, silver) => ({ tier, summaryType: `USER_ACHIEVEMENT_TYPE_${part}`, totalGoldMedals: gold, totalSilverMedals: silver });
+  const user = {
+    userName: "asha-k", bio: "MYABCDEFGH", totalCompetitions: 7,
+    achievementSummaries: [medals("COMPETITIONS", "MASTER", 2, 3), medals("NOTEBOOKS", "CONTRIBUTOR", undefined, 1), medals("DATASETS", "CONTRIBUTOR"), medals("SOMETHING_NEW", "EXPERT", 4)],
+    badges: [{ badge: { name: "Python Coder", imageUrl: "https://example.com/a.png" } }],
+  };
+  const { profile, stats } = parseKaggleUser(user);
+  assert.deepEqual(profile, { handle: "asha-k", rating: null, maxRating: null, texts: ["MYABCDEFGH"] });
+  assert.deepEqual(stats.badges, [
+    { name: "competition medals, master", icon: null, count: 5 },
+    { name: "notebook medal, contributor", icon: null, count: 1 },
+    { name: "competitions", icon: null, count: 7 },
+    { name: "Python Coder", icon: "https://example.com/a.png" },
+  ]);
+  assert.equal(statsTotal(stats), 0);
+  assert.equal(siteInfo("kaggle").noQuestions, true);
+  assert.deepEqual(parseKaggleUser({ ...user, progressionOptOut: true }).stats.badges.map((b) => b.name), ["competitions", "Python Coder"]);
+  const fresh = parseKaggleUser({ userName: "new", bio: "" });
+  assert.deepEqual([fresh.profile.texts, fresh.stats.badges], [[], []]);
+  for (const broken of [null, {}, { error: { code: 404 } }]) assert.equal(parseKaggleUser(broken), null);
 });

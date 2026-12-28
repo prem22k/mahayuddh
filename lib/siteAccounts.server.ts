@@ -17,6 +17,8 @@ import {
   parseCode360User,
   parseCodechefUser,
   parseGfgUser,
+  parseHackerearthUser,
+  parseKaggleUser,
   siteInfo,
   statsTotal,
   type AtcoderSubmission,
@@ -123,6 +125,23 @@ async function readCounted(site: ConnectSite, handle: string): Promise<Answer<Re
     const res = await get(`https://www.naukri.com/code360/api/v3/public_section/profile/user_details?uuid=${name}`);
     if (res?.status === 404) return { status: "not_found" };
     const found = parseCode360User(await json(res), handle);
+    return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : UNREACHABLE;
+  }
+  if (site === "hackerearth") {
+    const user = `https://www.hackerearth.com/api/community/user/profile/${name}/`;
+    const [res, numbers] = await Promise.all([get(user), get(`${user}metrics/`)]);
+    // No such person: an empty 404. One with a page in it means the address moved.
+    if (res?.status === 404 && !(await res.text().catch(() => "moved"))) return { status: "not_found" };
+    const found = parseHackerearthUser(await json(res), await json(numbers), handle);
+    return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : UNREACHABLE;
+  }
+  if (site === "kaggle") {
+    // What their profile page asks for itself, signed in or not.
+    const body = JSON.stringify({ userName: handle });
+    const res = await get("https://www.kaggle.com/api/i/users.ProfileService/GetProfile", 8_000, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    // No such person: a 404 in JSON. A page instead means the address moved.
+    if (res?.status === 404 && res.headers.get("content-type")?.includes("json")) return { status: "not_found" };
+    const found = parseKaggleUser(await json(res));
     return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : UNREACHABLE;
   }
   const res = await get(`https://www.interviewbit.com/v2/profile/username?id=${name}`);
