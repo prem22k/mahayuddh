@@ -146,6 +146,7 @@ test("HackerRank: solves add up over its domains, and a badge needs a star", () 
 test("GeeksforGeeks, Code360 and InterviewBit: each site's levels become ours", () => {
   const page = String.raw`{\"mentor\":{\"handle\":\"asha\",\"name\":\"MYABCDEFGH\"},\"username\":\"Asha\",\"isMentor\":false,\"articleCount\":{\"name\":\"Asha K\",\"total_problems_solved\":3}}`;
   assert.deepEqual(parseGfgUser(page), { handle: "Asha", rating: null, maxRating: null, texts: ["Asha K", "MYABCDEFGH"] });
+  assert.deepEqual(parseGfgUser(page.replace(String.raw`MYABCDEFGH\"`, String.raw`Asha\",\"bio\":\"MYABCDEFGH\"`)).texts, ["Asha K", "Asha", "MYABCDEFGH"]);
   assert.equal(parseGfgUser("<title>undefined | GeeksforGeeks Profile</title>"), null);
   const levels = (s) => [s.easy, s.medium, s.hard, s.unrated];
   assert.deepEqual(levels(gfgStats({ status: "success", result: { School: { 9: {} }, Basic: { 1: {}, 2: {} }, Easy: { 3: {} }, Hard: { 4: {} } } })), [4, 0, 1, 0]);
