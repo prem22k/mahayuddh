@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { TRACKS } from "../../content/learn/index.ts";
 import { ROADMAP, ROADMAP_PARTS } from "../../content/primers/roadmap.ts";
 import { chapterId, learnKey, lessonHref } from "../../lib/learnProgress.ts";
-import { compareResults } from "../../lib/sqlRunner.ts";
+import { compareResults, tablesIn } from "../../lib/sqlRunner.ts";
 import { checkBlock } from "../primers/blocks.mjs";
 
 const DIR = fileURLToPath(new URL("../../content/learn/", import.meta.url));
@@ -43,6 +43,8 @@ for (const track of TRACKS) {
             const got = run(track.setup, b.look ? `${b.answer};${b.look}` : b.answer);
             assert.ok(got.rows.length > 0, `${b.heading}: the answer returns no rows`);
             assert.equal(compareResults(got, got, true), null);
+            const own = /create table/i.test(b.answer);
+            assert.ok(own || tablesIn(track.setup, `${b.answer}\n${b.look ?? ""}`).names.length > 0, `${b.heading}: no table to show beside it`);
           }
         }
         for (const q of lesson.practice ?? []) assert.match(q.href, /^https:\/\//);
@@ -63,6 +65,14 @@ describe("chapters", () => {
     assert.equal(learnKey("patterns", "stack"), "stack");
     assert.equal(lessonHref("patterns", "stack"), "/primers/stack");
     assert.equal(lessonHref("sql", "joins"), "/learn/sql/joins");
+  });
+});
+
+describe("the tables shown beside a question", () => {
+  const setup = "create table pets (id integer primary key); create table visits (id integer primary key, pet_id integer not null references pets(id), pets text);";
+  it("are the ones the answer uses, with how they link", () => {
+    assert.deepEqual(tablesIn(setup, "SELECT * FROM visits JOIN pets ON pets.id = pet_id"), { names: ["pets", "visits"], links: [["visits.pet_id", "pets.id"]] });
+    assert.deepEqual(tablesIn(setup, "SELECT pets FROM visits"), { names: ["visits"], links: [] });
   });
 });
 

@@ -66,6 +66,20 @@ export async function runSql(setup: string, sql: string): Promise<SqlResult | nu
   }
 }
 
+/** The lesson's tables that `sql` reads or changes, and the columns that link them: "orders.student_id" to "students.id". */
+export function tablesIn(setup: string, sql: string): { names: string[]; links: [string, string][] } {
+  const used = [...setup.matchAll(/create table (\w+) ([^;]+);/gi)].filter(([, name]) =>
+    new RegExp(`(?:from|join|into|update|references|,)\\s+${name}\\b`, "i").test(sql)
+  );
+  const names = used.map(([, name]) => name);
+  const links = used.flatMap(([, name, columns]) =>
+    [...columns.matchAll(/(\w+) integer[^,]* references (\w+)\((\w+)\)/gi)]
+      .filter(([, , other]) => names.includes(other))
+      .map(([, column, other, key]): [string, string] => [`${name}.${column}`, `${other}.${key}`])
+  );
+  return { names, links };
+}
+
 /** SQLite's message, then what usually causes it. */
 export function explainSqlError(message: string): string {
   const near = message.match(/near "(.+?)": syntax error/)?.[1];
