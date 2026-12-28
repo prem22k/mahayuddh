@@ -902,7 +902,8 @@ Rows are ruled lines on a sheet, not boxes.
   truncated title that opens a popover menu, and a 40px round gold check.
 - **Solve slip.** Results and questions from the dock open as a 440px popover
   above it, with a `title` heading.
-- **Notification bell.** A small gold dot when there's something unread. The popover groups items as
+- **Notification bell.** A small gold dot when there's something unread. Opening it marks what it
+  shows as read; those stay listed until it closes. The popover groups items as
   Challenges (new, beaten), Squad (goals, weekly recaps), Practice (revenge
   due), and Contests, with "Mark all read" and a push-alerts toggle.
 

@@ -146,10 +146,10 @@ export async function markAllRead(): Promise<void> {
     .is("read_at", null);
 }
 
-export async function markRead(id: string): Promise<void> {
+export async function markRead(...ids: string[]): Promise<void> {
   const supabase = createClient();
   await supabase
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
-    .eq("id", id);
+    .in("id", ids);
 }

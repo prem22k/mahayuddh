@@ -25,8 +25,8 @@ function announceChange() {
 }
 
 /**
- * Notification history. The bell only holds what is still unread: reading an
- * item or "Mark all read" takes it out of the bell. Everything stays here,
+ * Notification history. The bell only holds what is still unread: opening it,
+ * or reading here, takes an item out of the bell. Everything stays here,
  * newest first, grouped by day.
  */
 export default function NotificationsPage() {
