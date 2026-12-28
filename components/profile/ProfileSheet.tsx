@@ -68,12 +68,12 @@ export function ProfileSheet({
         </h1>
         <div className="flex flex-col gap-4">
           {own ? (
-            <MyPicture name={record.name} src={record.avatar} className="h-16 w-16 text-lg">
+            <MyPicture name={record.name} src={record.avatar} className="h-12 w-12 text-base md:h-16 md:w-16 md:text-lg">
               {since}
             </MyPicture>
           ) : (
             <div className="flex items-center gap-4">
-              <Avatar name={record.name} src={record.avatar} className="h-16 w-16 text-lg" />
+              <Avatar name={record.name} src={record.avatar} className="h-12 w-12 text-base md:h-16 md:w-16 md:text-lg" />
               {since}
             </div>
           )}

@@ -12,14 +12,15 @@ values ('avatars', 'avatars', true, 65536, array['image/jpeg'])
 on conflict (id) do update
   set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+-- The same hosts as AVATAR_HOSTS in lib/security/urls.ts, and our own files.
 alter table public.profiles drop constraint if exists profiles_avatar_url_check;
 alter table public.profiles add constraint profiles_avatar_url_check check (
   avatar_url is null
   or (
     char_length(avatar_url) <= 2048
     and (
-      avatar_url ~ '^https://(assets\.leetcode\.com|leetcode\.com|lh3\.googleusercontent\.com|avatars\.githubusercontent\.com)(/|$)'
-      or avatar_url ~ '^https?://[a-z0-9.:-]+/storage/v1/object/public/avatars/[0-9a-f-]{36}\.jpg$'
+      avatar_url ~ '^https://(assets\.leetcode\.com|leetcode\.com|lh3\.googleusercontent\.com|avatars\.githubusercontent\.com|gitlab\.com|secure\.gravatar\.com|media\.licdn\.com|pbs\.twimg\.com)(/|$)'
+      or avatar_url ~ '^(https://[a-z0-9]+\.supabase\.co|http://(localhost|127\.0\.0\.1):[0-9]+)/storage/v1/object/public/avatars/[0-9a-f-]{36}\.jpg$'
     )
   )
 );

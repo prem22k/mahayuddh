@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const link =
-  "inline-flex min-h-[44px] items-center text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline disabled:text-text-tertiary disabled:no-underline md:min-h-0";
+  "inline-flex min-h-[44px] items-center whitespace-nowrap text-[15px] font-semibold text-pattern underline-offset-[3px] hover:underline disabled:text-text-tertiary disabled:no-underline md:min-h-0";
 
 /** The middle square of a photo, small. A new file also leaves behind where and when the photo was taken. */
 async function squareOf(file: File): Promise<string> {
@@ -74,11 +74,12 @@ export function MyPicture({ name, src, className, children }: { name: string; sr
   };
 
   return (
-    <div className="flex items-center gap-4">
-      <Avatar name={name} src={now} className={cn(busy && "opacity-50", className)} />
-      <div className="min-w-0">
-        {children}
-        <div className="flex flex-wrap items-center gap-x-5 md:mt-1">
+    // On a phone the buttons go under the picture, where there is room for them.
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:gap-y-1">
+      <Avatar name={name} src={now} className={cn("md:row-span-2", busy && "opacity-50", className)} />
+      <div className="min-w-0 md:self-end">{children}</div>
+      <div className="col-span-2 min-w-0 md:col-span-1 md:self-start">
+        <div className="flex flex-wrap items-center gap-x-5">
           <input
             ref={pick}
             type="file"
