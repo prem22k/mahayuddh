@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { StatusGlyph } from "@/components/ui/ProblemRow";
 import type { ProblemStatus } from "@/components/ui/ProblemRow";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { cn } from "@/lib/utils";
 import type { ListProblem, TriState } from "@/types/database";
 
@@ -33,9 +34,11 @@ export function SquadTable({
             </th>
             {people.map((p) => (
               <th key={p.id} scope="col" className={cn("px-2 py-2 text-center font-semibold text-text-primary", p.you && "bg-primary-tint")}>
-                <span className="mx-auto block max-w-[96px] truncate" title={p.name}>
-                  {p.you ? "You" : p.name}
-                </span>
+                <PersonLink username={p.you ? null : p.name} className={cn(tallName, "mx-auto flex w-fit max-w-[96px]")}>
+                  <span className="truncate" title={p.name}>
+                    {p.you ? "You" : p.name}
+                  </span>
+                </PersonLink>
               </th>
             ))}
             <th scope="col" className="px-2 py-2 text-right font-semibold text-text-primary">

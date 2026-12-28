@@ -9,6 +9,7 @@ import { MyImpact } from "@/components/impact/MyImpact";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { Button } from "@/components/ui/Button";
 import { ruled, SheetHeading, sheetCls, sheetPad, SwitchTabs } from "@/components/ui/Paper";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { FilterChips } from "@/components/ui/ProblemRow";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { NotebookSkeleton } from "@/components/skeletons/NotebookSkeleton";
@@ -451,7 +452,7 @@ function Notebook() {
                     <div className="min-w-0">
                       <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">{r.title}</p>
                       <p className="text-sm text-text-secondary">
-                        {r.category}, by @{r.author_profile?.username || "squad"}
+                        {r.category}, by <PersonLink username={r.author_profile?.username}>@{r.author_profile?.username || "squad"}</PersonLink>
                       </p>
                     </div>
                     <Button variant="secondary" className="min-h-[44px] md:min-h-0" onClick={() => void copyTemplate(r.id)}>
@@ -477,7 +478,9 @@ function Notebook() {
                     <li key={n.id} className="py-3.5">
                       <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">{n.title}</p>
                       <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-secondary">
-                        <span>From @{n.owner?.username || "squad"}</span>
+                        <span>
+                          From <PersonLink username={n.owner?.username}>@{n.owner?.username || "squad"}</PersonLink>
+                        </span>
                         <span>{shortAgo(n.updated_at)}</span>
                         <VisibilityTag visibility={n.visibility} />
                         {(n.pattern_tags ?? []).slice(0, 1).map((t) => (

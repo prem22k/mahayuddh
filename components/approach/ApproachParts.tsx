@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip, SelfReportedBadge, VerifiedBadge } from "@/components/ui/Badge";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { InlineText } from "@/components/notebook/RichText";
 import { visibilityLabel } from "@/components/notebook/noteMeta";
 import { ROADMAP } from "@/content/primers/roadmap";
@@ -60,9 +61,13 @@ export function ApproachHeader({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={username} src={avatarUrl} size="md" />
+          <PersonLink username={username} picture>
+            <Avatar name={username} src={avatarUrl} size="md" />
+          </PersonLink>
           <p className="min-w-0 break-words text-sm leading-5 text-text-secondary">
-            <span className="font-semibold text-text-primary">@{username}</span>
+            <PersonLink username={username} className="font-semibold text-text-primary">
+              @{username}
+            </PersonLink>
             {isOwner && " (you)"}
             {", "}
             {new Date(createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}

@@ -10,6 +10,7 @@ import { HoldButton } from "@/components/ui/HoldButton";
 import { EmptyState, ErrorCard } from "@/components/ui/States";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { SwitchTabs, ruled, sheetCls } from "@/components/ui/Paper";
 import {
   getOpenStuckRequests,
@@ -258,7 +259,14 @@ function OpenRequest({
           </p>
           <p className="text-sm leading-5 text-text-secondary">
             Asked for: {LEVEL_LABEL[request.level].toLowerCase()}.{" "}
-            {helper ? `${accepted ? "Unblocked by" : "Reply from"} @${helper.author?.username ?? "member"}` : "No replies yet"}
+            {helper ? (
+              <>
+                {accepted ? "Unblocked by" : "Reply from"}{" "}
+                <PersonLink username={helper.author?.username}>@{helper.author?.username ?? "member"}</PersonLink>
+              </>
+            ) : (
+              "No replies yet"
+            )}
           </p>
           {helper && (
             <p className="mt-2 line-clamp-2 font-display text-base leading-7 text-text-primary">&ldquo;{helper.body_md}&rdquo;</p>
@@ -347,11 +355,13 @@ function RequestCard({
   return (
     <article className="px-4 py-4 sm:px-8">
       <div className="flex items-start gap-3">
-        <Avatar name={askerName} src={request.author?.avatar_url} size="md" />
+        <PersonLink username={request.author?.username} picture>
+          <Avatar name={askerName} src={request.author?.avatar_url} size="md" />
+        </PersonLink>
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-semibold leading-6 text-text-primary [overflow-wrap:anywhere]">{title}</h3>
           <p className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere]">
-            {asker}, <span className="tnum">{when}</span>. Wants:{" "}
+            <PersonLink username={request.author?.username}>{asker}</PersonLink>, <span className="tnum">{when}</span>. Wants:{" "}
             {LEVEL_LABEL[request.level].toLowerCase()}
             {request.status !== "open" && `. ${request.status === "resolved" ? "Solved" : request.status}`}
           </p>
@@ -383,7 +393,10 @@ function RequestCard({
               {(request.replies ?? []).map((r: StuckReply) => (
                 <li key={r.id} className="py-3">
                   <p className="text-sm leading-5 text-text-secondary">
-                    <span className="font-semibold text-text-primary">@{r.author?.username ?? "member"}</span>,{" "}
+                    <PersonLink username={r.author?.username} className={cn(tallName, "font-semibold text-text-primary")}>
+                      @{r.author?.username ?? "member"}
+                    </PersonLink>
+                    ,{" "}
                     {LEVEL_LABEL[r.level].toLowerCase()}
                     {r.accepted && <span className="font-semibold text-verified">, unblocked</span>}
                   </p>

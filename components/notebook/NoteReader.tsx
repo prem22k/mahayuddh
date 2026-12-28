@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { PatternChip } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { HoldButton } from "@/components/ui/HoldButton";
 import { Skeleton } from "@/components/ui/States";
 import { NoteBody } from "@/components/notebook/RichText";
@@ -66,7 +67,7 @@ export function NoteReader({
           {problem?.title ?? note.problem_slug}
         </Link>
       )}
-      {note.fork_from && <p className="mt-1 text-sm text-text-secondary">Copied from @{note.fork_from}. This copy is yours to edit.</p>}
+      {note.fork_from && <p className="mt-1 text-sm text-text-secondary">Copied from <PersonLink username={note.fork_from}>@{note.fork_from}</PersonLink>. This copy is yours to edit.</p>}
 
       <div className="mt-5 border-t border-hairline pt-5 font-display">
         {loading && body === undefined ? (
@@ -120,7 +121,7 @@ export function NoteReader({
         </form>
       )}
       {formError && <p role="alert" className="mt-2 text-sm text-error">{formError}</p>}
-      {sharedWith && <p role="status" className="mt-2 text-sm text-verified">Shared with @{sharedWith}.</p>}
+      {sharedWith && <p role="status" className="mt-2 text-sm text-verified">Shared with <PersonLink username={sharedWith}>@{sharedWith}</PersonLink>.</p>}
     </article>
   );
 }

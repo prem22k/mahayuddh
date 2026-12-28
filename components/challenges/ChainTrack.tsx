@@ -4,6 +4,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import { chainState } from "@/lib/chains";
 import { ruled } from "@/components/ui/Paper";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import type { Suggestion } from "@/types/database";
 import { challengeStatus, fmtClock, fmtDelta } from "./challengeFormat";
 
@@ -34,6 +35,8 @@ type NodeTone = "origin" | "solved" | "passed" | "current" | "ended";
 interface ChainNode {
   key: string;
   name: string;
+  /** Whose page the name opens; null for you and for a missing name. */
+  username: string | null;
   caption: string;
   tone: NodeTone;
   /** Measured time this person set (their sender time when passing it on). */
@@ -52,6 +55,7 @@ export function buildChainNodes(chain: Suggestion[], viewerId?: string | null): 
     {
       key: `origin-${root.id}`,
       name: root.from_user === viewerId ? "You" : root.from_profile?.username ? `@${root.from_profile.username}` : "Member",
+      username: root.from_user === viewerId ? null : root.from_profile?.username ?? null,
       caption: fmtClock(root.sender_time_sec) ? `Solved ${fmtClock(root.sender_time_sec)}` : "Started it",
       tone: "origin",
       sec: root.sender_time_sec,
@@ -80,6 +84,7 @@ export function buildChainNodes(chain: Suggestion[], viewerId?: string | null): 
     nodes.push({
       key: `hop-${hop.id}`,
       name: hop.to_user === viewerId ? "You" : hop.to_profile?.username ? `@${hop.to_profile.username}` : "Member",
+      username: hop.to_user === viewerId ? null : hop.to_profile?.username ?? null,
       caption,
       tone,
       sec,
@@ -118,8 +123,10 @@ export function ChainTrack({
         return (
           <li key={n.key} className="flex items-baseline gap-3 py-2 text-sm leading-5">
             <span className="w-4 shrink-0 text-text-secondary tnum">{i + 1}</span>
-            <span className={cn("min-w-0 flex-1 truncate text-text-primary", n.tone === "current" && "font-semibold")}>
-              {n.name}
+            <span className={cn("min-w-0 flex-1 text-text-primary", n.tone === "current" && "font-semibold")}>
+              <PersonLink username={n.username} className={cn(tallName, "flex w-fit max-w-full")}>
+                <span className="truncate">{n.name}</span>
+              </PersonLink>
             </span>
             <span className="shrink-0 text-right text-text-secondary tnum">
               {n.caption}

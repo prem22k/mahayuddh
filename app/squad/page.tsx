@@ -17,6 +17,7 @@ import { formatDayMonthYear, formatWeekRange } from "@/components/squad/dates";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { CopyFailed } from "@/components/ui/CopyFailed";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { ErrorCard } from "@/components/ui/States";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SheetHeading, SwitchTabs, ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
@@ -515,10 +516,14 @@ function SquadHub() {
                           const mine = m.user_id === user?.id;
                           return (
                             <li key={m.user_id} className="flex min-h-[44px] items-center gap-3 py-3">
-                              <Avatar name={name} src={m.profile?.avatar_url ?? null} size="md" />
+                              <PersonLink username={m.profile?.username} picture>
+                                <Avatar name={name} src={m.profile?.avatar_url ?? null} size="md" />
+                              </PersonLink>
                               <div className="min-w-0 flex-1">
                                 <p className="text-[15px] font-semibold leading-6 text-text-primary [overflow-wrap:anywhere]">
-                                  <span className={cn(mine && "rounded-xs bg-primary-tint px-1")}>{name}</span>
+                                  <PersonLink username={m.profile?.username} className={cn(tallName, mine && "rounded-xs bg-primary-tint px-1")}>
+                                    {name}
+                                  </PersonLink>
                                   {m.role === "admin" && <span className="ml-2 text-sm font-normal text-text-secondary">Admin</span>}
                                 </p>
                                 <p className="text-sm leading-5 text-text-secondary tnum">

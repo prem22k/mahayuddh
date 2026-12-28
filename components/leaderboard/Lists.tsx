@@ -7,6 +7,7 @@ import { linkCls, Place } from "@/components/leaderboard/PointsTable";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { ruled, SheetHeading } from "@/components/ui/Paper";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { Skeleton } from "@/components/ui/States";
 import { useCachedQuery, useInvalidate, type CachedQuery } from "@/lib/cache/query";
 import {
@@ -93,7 +94,9 @@ export function Ratings({ scope, squadId, userId, ready }: { scope: BoardScope; 
                     <li key={r.user_id} className={cn("flex items-center gap-3 px-1 py-2 text-[15px] leading-6 text-text-primary", r.user_id === userId && "bg-primary-tint")}>
                       <span className="w-6 shrink-0 font-semibold">{r.place}</span>
                       <span className="flex min-w-0 flex-1">
-                        <span className="truncate">{r.username}</span>
+                        <PersonLink username={r.username} className={cn(tallName, "flex min-w-0")}>
+                          <span className="truncate">{r.username}</span>
+                        </PersonLink>
                         {r.user_id === userId && <span className="shrink-0 whitespace-pre text-text-secondary"> (you)</span>}
                       </span>
                       <span className="shrink-0 font-semibold">{r.rating}</span>

@@ -11,6 +11,7 @@ import { ErrorCard, EmptyState } from "@/components/ui/States";
 import { PatternHubSkeleton } from "@/components/skeletons/PatternsSkeleton";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { QuestionRow } from "@/components/matrix/QuestionRow";
 import { Progress, ruled, SheetHeading, sheetPad } from "@/components/ui/Paper";
@@ -351,10 +352,12 @@ export default function PatternPage() {
                 const difficulty = difficultyOf(a.problem_slug);
                 return (
                   <li key={a.id} className="flex items-center gap-3 py-3">
-                    <Avatar name={who ?? "Someone"} src={who ? a.author?.avatar_url : null} />
+                    <PersonLink username={who} picture>
+                      <Avatar name={who ?? "Someone"} src={who ? a.author?.avatar_url : null} />
+                    </PersonLink>
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[15px] font-semibold leading-6 text-text-primary">
-                        {who ? `@${who}` : "Someone"} is stuck on {titleOf(a.problem_slug)}
+                        <PersonLink username={who}>{who ? `@${who}` : "Someone"}</PersonLink> is stuck on {titleOf(a.problem_slug)}
                       </p>
                       <p className="text-sm text-text-secondary">
                         Wants {stuckLevelWant(a.level)}. {relativeDays(daysBetween(a.created_at))}
@@ -399,7 +402,7 @@ export default function PatternPage() {
                 <li key={r.id} className="py-3.5">
                   <p className="text-[15px] font-semibold leading-6 text-text-primary">{r.title}</p>
                   <p className="text-sm text-text-secondary">
-                    {r.category}, by @{r.author_profile?.username ?? "vault"}
+                    {r.category}, by <PersonLink username={r.author_profile?.username}>@{r.author_profile?.username ?? "vault"}</PersonLink>
                   </p>
                   {r.content.trim() && (
                     <pre className="mt-2 whitespace-pre-wrap wrap-break-word rounded-md bg-well p-3 font-mono text-[13px] leading-5 text-text-secondary">

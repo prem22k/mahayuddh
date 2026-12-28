@@ -45,6 +45,7 @@ import { VerifiedBadge, SelfReportedBadge } from "@/components/ui/Badge";
 import { ErrorCard } from "@/components/ui/States";
 import { ArenaSkeleton } from "@/components/skeletons/ArenaSkeleton";
 import { SquadSolvedLine, TodayTitle, TodayUnavailable, WhyThisOne } from "@/components/arena/Today";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { UpNext } from "@/components/arena/UpNextCard";
 import { ruled } from "@/components/ui/Paper";
 import { useShellCounts } from "@/components/layout/useShellCounts";
@@ -363,14 +364,11 @@ export default function ArenaPage() {
     return best;
   }, [todayTimes]);
   const fastestTimeLabel = fastestEntry ? (formatDuration(fastestEntry.bestSec) ?? "") : "";
-  const fastestHandle = fastestEntry
-    ? `@${memberById.get(fastestEntry.id)?.username ?? "teammate"}`
-    : "";
   const fastest =
     fastestEntry && fastestTimeLabel
       ? {
           time: fastestTimeLabel,
-          handle: fastestHandle,
+          name: memberById.get(fastestEntry.id)?.username ?? "teammate",
           verified: todayTimes[fastestEntry.id]?.verified ?? false,
         }
       : null;
@@ -556,7 +554,8 @@ export default function ArenaPage() {
         <span className="type-numeral-xl text-text-primary">{fmtClock(seconds)}</span>
         {fastest && (
           <span className="text-[15px] leading-6 text-text-secondary">
-            Time to beat: <span className="font-semibold text-text-primary tnum">{fastest.time}</span> by {fastest.handle}
+            Time to beat: <span className="font-semibold text-text-primary tnum">{fastest.time}</span> by{" "}
+            <PersonLink username={fastest.name}>@{fastest.name}</PersonLink>
           </span>
         )}
       </p>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { AvatarStack } from "@/components/ui/Avatar";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { cn } from "@/lib/utils";
 
 /**
@@ -62,11 +63,13 @@ export function SquadSolvedLine({
   avatars: { name: string; src?: string | null }[];
   solverNames: string[];
   total: number;
-  fastest: { time: string; handle: string; verified: boolean } | null;
+  fastest: { time: string; name: string; verified: boolean } | null;
 }) {
   const names = solverNames.slice(0, solverNames.length > 3 ? 2 : 3);
   const more = solverNames.length - names.length;
-  const list = new Intl.ListFormat("en").format([...names, ...(more > 0 ? [`${more} more`] : [])]);
+  const list = new Intl.ListFormat("en").formatToParts([...names, ...(more > 0 ? [`${more} more`] : [])]).map(({ value }, i) =>
+    names.includes(value) ? <PersonLink key={i} username={value}>{value}</PersonLink> : value
+  );
   return (
     <div className="flex items-center gap-3">
       {avatars.length > 0 && <AvatarStack people={avatars} className="shrink-0 *:ring-surface" />}
@@ -75,12 +78,12 @@ export function SquadSolvedLine({
           ? "You're practising on your own. Invite friends and you'll all get the same question."
           : solverNames.length === 0
             ? "Nobody in your squad has solved it yet. Be the first."
-            : `${list} solved it, ${solverNames.length} of ${total} so far.`}
+            : <>{list} solved it, {solverNames.length} of {total} so far.</>}
         {fastest && (
           <>
             {" "}
             Time to beat:{" "}
-            <span className={cn("font-semibold tnum", fastest.verified ? "text-verified" : "text-text-primary")}>{fastest.time}</span> by {fastest.handle}.
+            <span className={cn("font-semibold tnum", fastest.verified ? "text-verified" : "text-text-primary")}>{fastest.time}</span> by <PersonLink username={fastest.name}>@{fastest.name}</PersonLink>.
           </>
         )}
       </p>

@@ -11,6 +11,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { ErrorScreen } from "@/components/errors/ErrorScreen";
 import { Avatar } from "@/components/ui/Avatar";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { ruled, SheetHeading } from "@/components/ui/Paper";
 import {
   INVITE_MAIN,
@@ -249,8 +250,10 @@ export default function SquadJoinPage() {
         <ul aria-labelledby="invite-members" className={`${ruled} mt-3`}>
           {preview.sample_members.map((m, i) => (
             <li key={`${m.profile.username}-${i}`} className="flex min-w-0 items-center gap-3 py-3">
-              <Avatar name={m.profile.username} src={m.profile.avatar_url} />
-              <span className="min-w-0 truncate text-[15px] font-semibold">{m.profile.username}</span>
+              <PersonLink username={m.profile.username} className="-my-1.5 flex min-h-[44px] min-w-0 items-center gap-3 text-[15px] font-semibold">
+                <Avatar name={m.profile.username} src={m.profile.avatar_url} />
+                <span className="truncate">{m.profile.username}</span>
+              </PersonLink>
               {m.profile.username === preview.invited_by && (
                 <span className="ml-auto shrink-0 bg-primary-tint px-1 text-sm">invited you</span>
               )}

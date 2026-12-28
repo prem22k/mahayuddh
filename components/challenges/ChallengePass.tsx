@@ -3,6 +3,7 @@
 import React from "react";
 import { Pass, PassField } from "@/components/pass/Pass";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { PersonLink } from "@/components/ui/PersonLink";
 import type { Suggestion } from "@/types/database";
 import { ChallengeStatusChip } from "./ChainTrack";
 import { dueParts, fmtClock, handleOf, shortDate } from "./challengeFormat";
@@ -41,14 +42,24 @@ export function ChallengePass({
   /** Helper lines under the actions (sign-in hint, past-deadline note). */
   after?: React.ReactNode;
 }) {
-  const from = handleOf(item.from_profile);
-  const to = handleOf(item.to_profile);
+  const from = (
+    <PersonLink username={item.from_profile?.username} className="underline-offset-4 [a&]:text-pattern">
+      {handleOf(item.from_profile)}
+    </PersonLink>
+  );
+  const to = (
+    <PersonLink username={item.to_profile?.username} className="underline-offset-4 [a&]:text-pattern">
+      {handleOf(item.to_profile)}
+    </PersonLink>
+  );
   const isRecipient = !!viewerId && viewerId === item.to_user;
-  const headline = item.from_profile?.username
-    ? `${from} challenged ${isRecipient ? "you" : to}`
-    : isRecipient
-      ? "You were challenged"
-      : `A squad mate challenged ${to}`;
+  const headline = item.from_profile?.username ? (
+    <>{from} challenged {isRecipient ? "you" : to}</>
+  ) : isRecipient ? (
+    "You were challenged"
+  ) : (
+    <>A squad mate challenged {to}</>
+  );
   const beat = fmtClock(item.sender_time_sec);
   const due = dueParts(item.deadline_at);
   const sent = shortDate(item.created_at);
@@ -96,8 +107,16 @@ export function ChallengePass({
       body={body}
       stub={
         <div className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-1 md:gap-y-4">
-          <PassField label="From">{handleOf(item.from_profile, "A squad mate")}</PassField>
-          <PassField label="To">{handleOf(item.to_profile, "A squad mate")}</PassField>
+          <PassField label="From">
+            <PersonLink username={item.from_profile?.username} className="-outline-offset-2">
+              {handleOf(item.from_profile, "A squad mate")}
+            </PersonLink>
+          </PassField>
+          <PassField label="To">
+            <PersonLink username={item.to_profile?.username} className="-outline-offset-2">
+              {handleOf(item.to_profile, "A squad mate")}
+            </PersonLink>
+          </PassField>
           <PassField label="Due">{due ? due.long : "No deadline"}</PassField>
           <PassField label="Status">
             <ChallengeStatusChip item={item} />

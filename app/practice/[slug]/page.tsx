@@ -32,6 +32,7 @@ import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { ErrorCard } from "@/components/ui/States";
 import { toast } from "@/components/ui/Toast";
 import { SwitchTabs, SheetHeading, ruled, sheetCls, sheetPad } from "@/components/ui/Paper";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { OverflowMenu, OverflowItem } from "@/components/practice/OverflowMenu";
 import { LatestResultCard } from "@/components/practice/LatestResultCard";
@@ -476,8 +477,10 @@ export default function ProblemPage() {
                     {approaches.map((a) => (
                       <article key={a.id} className="flex flex-col gap-2 py-4">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                          <h3 className="min-w-0 truncate text-[15px] font-semibold leading-6 text-text-primary">
-                            {a.user_id === user?.id ? "You" : a.author?.username || "Member"}
+                          <h3 className="min-w-0 text-[15px] font-semibold leading-6 text-text-primary">
+                            <PersonLink username={a.user_id === user?.id ? null : a.author?.username} className={cn(tallName, "flex")}>
+                              <span className="truncate">{a.user_id === user?.id ? "You" : a.author?.username || "Member"}</span>
+                            </PersonLink>
                           </h3>
                           <span className="text-sm text-text-secondary">
                             {a.visibility === "private"
