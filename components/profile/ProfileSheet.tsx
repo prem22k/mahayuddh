@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink, Star } from "lucide-react";
 import { BookPortrait } from "@/components/book/Portrait";
 import { GitHubSection } from "@/components/profile/GitHubSection";
 import { MyPicture } from "@/components/profile/MyPicture";
@@ -12,8 +12,7 @@ import { ruled, sheetPad, SheetHeading } from "@/components/ui/Paper";
 import type { ProfileView } from "@/lib/data/profileRecord.server";
 import { monthRows, type MonthRow, type PatternChapter, type ProfilePart, type ProfileRecord, type RecordSite, type SiteCount } from "@/lib/profileRecord";
 import { longestRun } from "@/lib/profileStats";
-import { SITES } from "@/lib/questions";
-import { CONNECT_SITES } from "@/lib/siteAccounts";
+import { CONNECT_SITES, siteInfo, siteName, statsTotal } from "@/lib/siteAccounts";
 import { squadDayKeyFromISO } from "@/lib/squadDays";
 import { cn } from "@/lib/utils";
 
@@ -289,11 +288,14 @@ function Register({ rows, own }: { rows: MonthRow[]; own: boolean }) {
 
 function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode: ProfileView["leetcode"]; own: boolean; onlyYou: boolean }) {
   const read = list.filter((s) => !s.waiting);
-  const total = (s: Omit<SiteCount, "site" | "waiting">) => s.easy + s.medium + s.hard + s.unrated;
+  const total = statsTotal;
   const sum = (key: "easy" | "medium" | "hard" | "unrated") => read.reduce((n, s) => n + s[key], 0);
   const all = { easy: sum("easy"), medium: sum("medium"), hard: sum("hard"), unrated: sum("unrated") };
   const cell = "py-2.5 pl-2 text-right text-[15px] leading-6";
-  const levels = (s: typeof all) => [s.easy, s.medium, s.hard].map((n, i) => <td key={i} className={cn(cell, n ? "text-text-primary" : "text-text-tertiary")}>{num(n)}</td>);
+  // A row of noughts beside 117 solved would be wrong: the site just doesn't say.
+  const silent = (s: typeof all) => s.unrated > 0 && s.unrated === total(s);
+  const levels = (s: typeof all) => [s.easy, s.medium, s.hard].map((n, i) => <td key={i} className={cn(cell, n ? "text-text-primary" : "text-text-tertiary")}>{!silent(s) && num(n)}</td>);
+  const noLevels = read.filter((s) => s.site !== "leetcode" && siteInfo(s.site).counted && s.unrated > 0).map((s) => siteName(s.site));
 
   return (
     <section aria-labelledby="solved-h">
@@ -311,8 +313,8 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
                 <span className="sr-only">Site</span>
               </th>
               {["Easy", "Medium", "Hard", "Total"].map((label, i) => (
-                <th key={label} scope="col" className={cn(head, "whitespace-nowrap pl-2")}>
-                  {LEVEL_FILL[i] && <span aria-hidden className={cn("mr-1 inline-block h-2 w-2 rounded-full", LEVEL_FILL[i])} />}
+                <th key={label} scope="col" className={cn(head, "whitespace-nowrap pl-2 align-bottom")}>
+                  {LEVEL_FILL[i] && <span aria-hidden className={cn("mb-1 ml-auto block h-2 w-2 rounded-full", LEVEL_FILL[i])} />}
                   {label}
                 </th>
               ))}
@@ -322,7 +324,7 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
             {read.map((s) => (
               <tr key={s.site} className="border-b border-hairline">
                 <th scope="row" className="py-2.5 text-left text-[15px] font-normal leading-6 text-text-primary">
-                  {SITES[s.site]}
+                  {siteName(s.site)}
                 </th>
                 {levels(s)}
                 <td className={cn(cell, "font-semibold text-text-primary")}>{num(total(s))}</td>
@@ -349,16 +351,21 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
           .filter((s) => s.waiting)
           .map((s) => (
             <p key={s.site}>
-              Still reading {own ? "your " : ""}solves from {SITES[s.site]}.
+              Still reading {own ? "your " : ""}solves from {siteName(s.site)}.
             </p>
           ))}
         {read
-          .filter((s) => s.unrated > 0)
+          .filter((s) => s.unrated > 0 && !noLevels.includes(siteName(s.site)))
           .map((s) => (
             <p key={s.site}>
-              {num(s.unrated)} of the {SITES[s.site]} ones {s.unrated === 1 ? "has" : "have"} no level yet.
+              {num(s.unrated)} of the {siteName(s.site)} ones {s.unrated === 1 ? "has" : "have"} no level yet.
             </p>
           ))}
+        {noLevels.length > 0 && (
+          <p>
+            {noLevels.join(" and ")} {noLevels.length === 1 ? "doesn't" : "don't"} say how hard each one was.
+          </p>
+        )}
         {own && leetcode === "prove" && (
           <div>
             <p>Your LeetCode numbers show up after you prove the name is yours.</p>
@@ -379,17 +386,27 @@ const LEVEL_FILL = ["bg-[#a7a9ae]", "bg-[#6b7080]", "bg-text-primary"];
 function Badges({ list, onlyYou }: { list: ProfileView["badges"]; onlyYou: boolean }) {
   return (
     <section aria-labelledby="badges-h">
-      <SheetHeading id="badges-h" title="Badges" note={onlyYou ? ONLY_YOU : "From LeetCode."} />
+      <SheetHeading id="badges-h" title="Badges" note={onlyYou && ONLY_YOU} />
       <ul className="mt-3 grid grid-cols-3 gap-x-3 gap-y-4">
         {list.slice(0, 9).map((b, i) => (
           <li key={i} className="flex flex-col items-center gap-1.5 text-center text-[13px] leading-[18px] text-text-primary">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a small picture from LeetCode, shown as it is */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- the site's own small picture, shown as it is */}
             {b.icon && <img src={b.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-14 w-14 object-contain" />}
-            {b.name}
+            {b.stars && (
+              <span role="img" aria-label={`${b.stars} star${b.stars === 1 ? "" : "s"}`} className="flex h-14 flex-wrap content-center justify-center gap-0.5">
+                {Array.from({ length: b.stars }, (_, n) => (
+                  <Star key={n} className="h-[18px] w-[18px] fill-primary text-text-primary" strokeWidth={1.25} aria-hidden />
+                ))}
+              </span>
+            )}
+            <span>
+              {b.name}
+              <span className="block text-text-secondary">{siteName(b.site)}</span>
+            </span>
           </li>
         ))}
       </ul>
-      {list.length > 9 && <p className={cn(small, "mt-2")}>And {num(list.length - 9)} more on LeetCode.</p>}
+      {list.length > 9 && <p className={cn(small, "mt-2")}>And {num(list.length - 9)} more.</p>}
     </section>
   );
 }
@@ -401,7 +418,7 @@ function Contests({ view, onlyYou }: { view: ProfileView; onlyYou: boolean }) {
       <div className={cn("mt-5 grid gap-x-10 gap-y-8", view.history.length > 1 && "lg:grid-cols-2")}>
         {view.history.map((h) => (
           <div key={h.site} className="min-w-0">
-            <RatingGraph site={SITES[h.site]} results={h.results} />
+            <RatingGraph site={siteName(h.site)} results={h.results} />
           </div>
         ))}
       </div>
@@ -419,7 +436,7 @@ function Ratings({ list, onlyYou }: { list: NonNullable<ProfileRecord["ratings"]
         <dl className={cn(ruled, "mt-3 tnum")}>
           {list.map((r) => (
             <div key={r.site} className="flex items-baseline justify-between gap-4 py-2.5 text-[15px] leading-6">
-              <dt className="text-text-primary">{SITES[r.site]}</dt>
+              <dt className="text-text-primary">{siteName(r.site)}</dt>
               <dd className="text-right">
                 {r.best !== null && r.best > r.rating && <span className="mr-3 text-text-secondary">best {r.best}</span>}
                 <span className="font-semibold text-text-primary">{r.rating}</span>
@@ -442,12 +459,12 @@ function Accounts({ list, own, addGitHub, onlyYou }: { list: NonNullable<Profile
       <ul className={cn(ruled, "mt-3 empty:hidden")}>
         {list.map((a) => (
           <li key={a.site} className="flex items-center justify-between gap-4 text-[15px] leading-6">
-            <span className="text-text-primary">{SITES[a.site]}</span>
+            <span className="text-text-primary">{siteName(a.site)}</span>
             <a
               href={profileUrl(a.site, a.handle)}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${a.handle} on ${SITES[a.site]}`}
+              aria-label={`${a.handle} on ${siteName(a.site)}`}
               className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 font-semibold text-pattern underline-offset-[3px] hover:underline"
             >
               <span className="truncate">{a.handle}</span>
@@ -456,7 +473,7 @@ function Accounts({ list, own, addGitHub, onlyYou }: { list: NonNullable<Profile
           </li>
         ))}
       </ul>
-      {own && (addGitHub || list.length < 3) && (
+      {own && (addGitHub || list.length <= Object.keys(CONNECT_SITES).length) && (
         <Link href="/settings?tab=practice#sites" className={cn(profileLink, "md:mt-3")}>
           {addGitHub ? "Add GitHub and other sites" : "Add another site"}
         </Link>

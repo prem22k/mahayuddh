@@ -4,13 +4,19 @@
  * siteAccounts.server.ts does the reading.
  */
 import { atcoderKey, codeforcesKey } from "./platforms.ts";
+import type { ContestResult } from "./profileStats.ts";
 import { atcoderRow, codeforcesLevel, codeforcesRow, type AtcoderRow, type CodeforcesRow, type Level } from "./questions.ts";
 
 interface Site {
   name: string;
-  /** Where the one-time code goes: the page, and the name of the box on it. */
-  settings: string;
+  /** Where the one-time code goes: the page, whether that's their settings or their own profile, and the name of the box. */
+  edit: (handle: string) => string;
+  on: "settings" | "profile";
   box: string;
+  /** Something that goes wrong there often. */
+  tip?: string;
+  /** It says how many questions someone solved but not which, so they show on the profile and tick nothing here. */
+  counted?: true;
   profile: (handle: string) => string;
   handle: RegExp;
   /** The username inside a pasted profile link. */
@@ -20,7 +26,8 @@ interface Site {
 export const CONNECT_SITES = {
   codeforces: {
     name: "Codeforces",
-    settings: "https://codeforces.com/settings/social",
+    edit: () => "https://codeforces.com/settings/social",
+    on: "settings",
     box: "First name",
     profile: (handle) => `https://codeforces.com/profile/${handle}`,
     handle: /^[A-Za-z0-9_.-]{3,24}$/,
@@ -28,15 +35,70 @@ export const CONNECT_SITES = {
   },
   atcoder: {
     name: "AtCoder",
-    settings: "https://atcoder.jp/settings?lang=en",
+    edit: () => "https://atcoder.jp/settings?lang=en",
+    on: "settings",
     box: "Affiliation",
     profile: (handle) => `https://atcoder.jp/users/${handle}`,
     handle: /^[A-Za-z0-9_]{3,16}$/,
     link: /^(?:https?:\/\/)?(?:www\.)?atcoder\.jp\/users\/([^/?#]+)/i,
   },
+  codechef: {
+    name: "CodeChef",
+    edit: (handle) => `https://www.codechef.com/users/${handle}/edit`,
+    on: "settings",
+    box: "Name",
+    counted: true,
+    profile: (handle) => `https://www.codechef.com/users/${handle}`,
+    handle: /^[A-Za-z0-9_]{3,30}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?codechef\.com\/users\/([^/?#]+)/i,
+  },
+  hackerrank: {
+    name: "HackerRank",
+    edit: (handle) => `https://www.hackerrank.com/profile/${handle}`,
+    on: "profile",
+    box: "First name",
+    counted: true,
+    profile: (handle) => `https://www.hackerrank.com/profile/${handle}`,
+    handle: /^[A-Za-z0-9_-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?hackerrank\.com\/(?:profile\/)?([^/?#]+)/i,
+  },
+  gfg: {
+    name: "GeeksforGeeks",
+    edit: () => "https://www.geeksforgeeks.org/profile/edit",
+    on: "settings",
+    box: "Display name",
+    counted: true,
+    profile: (handle) => `https://www.geeksforgeeks.org/user/${handle}/`,
+    handle: /^[A-Za-z0-9_.-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.|auth\.)?geeksforgeeks\.org\/(?:user|profile)\/([^/?#]+)/i,
+  },
+  code360: {
+    name: "Code360",
+    edit: (handle) => `https://www.naukri.com/code360/profile/${handle}`,
+    on: "profile",
+    box: "Name",
+    counted: true,
+    profile: (handle) => `https://www.naukri.com/code360/profile/${handle}`,
+    handle: /^[A-Za-z0-9_.-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?naukri\.com\/code360\/profile\/([^/?#]+)/i,
+  },
+  interviewbit: {
+    name: "InterviewBit",
+    edit: () => "https://www.interviewbit.com/settings/",
+    on: "settings",
+    box: "Bio",
+    tip: "InterviewBit can turn your profile private when you save. Set it back to public.",
+    counted: true,
+    profile: (handle) => `https://www.interviewbit.com/profile/${handle}/`,
+    handle: /^[A-Za-z0-9_.-]{3,40}$/,
+    link: /^(?:https?:\/\/)?(?:www\.)?interviewbit\.com\/profile\/([^/?#]+)/i,
+  },
 } as const satisfies Record<string, Site>;
 
 export type ConnectSite = keyof typeof CONNECT_SITES;
+/** Every site as the rest of the app may read it, with the parts only some have. */
+export const siteInfo = (site: ConnectSite): Site => CONNECT_SITES[site];
+export const siteName = (site: "leetcode" | ConnectSite) => (site === "leetcode" ? "LeetCode" : CONNECT_SITES[site].name);
 export const isConnectSite = (x: unknown): x is ConnectSite => typeof x === "string" && Object.hasOwn(CONNECT_SITES, x);
 
 /** A username, or the link to its profile, as people paste it. */
@@ -54,6 +116,19 @@ export const codeFrom = (bytes: Uint8Array): string => `MY${Array.from(bytes.sli
 
 /** Whether one of a profile's text boxes holds the code, whatever case or spaces came with it. */
 export const hasCode = (texts: string[], code: string): boolean => texts.some((t) => t.toUpperCase().replace(/[^A-Z]/g, "").includes(code));
+
+/** What a counted site shows about someone. */
+export interface SiteStats {
+  easy: number;
+  medium: number;
+  hard: number;
+  /** Solved, but the site doesn't say how hard they were. */
+  unrated: number;
+  contests: ContestResult[];
+  badges: { name: string; icon: string | null; stars?: number }[];
+}
+
+export const statsTotal = (s: Pick<SiteStats, "easy" | "medium" | "hard" | "unrated">) => s.easy + s.medium + s.hard + s.unrated;
 
 export interface SiteProfile {
   /** As the site spells it. */
@@ -158,4 +233,91 @@ export function atcoderSolves(submissions: AtcoderSubmission[], listed: Listed):
     solves.add(key, listed.level.get(key) ?? (/^abc\d+_[ab]$/.test(problem_id) ? "Easy" : null), epoch_second);
   }
   return solves.list();
+}
+
+const NO_STATS: SiteStats = { easy: 0, medium: 0, hard: 0, unrated: 0, contests: [], badges: [] };
+const whole = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : 0);
+const plainText = (html: string) => html.replace(/&#?\w+;/g, (e) => ENTITIES[e] ?? e).trim();
+
+/** CodeChef has no open API, so it's all read off the public profile page. Null when the page isn't one. */
+export function parseCodechefUser(html: string): { profile: SiteProfile; stats: SiteStats } | null {
+  const handle = /<title>\s*([A-Za-z0-9_]+) \| CodeChef User Profile/.exec(html)?.[1];
+  if (!handle) return null;
+  let rounds: { name: string; rating: string; rank: string; end_date: string }[] = [];
+  try {
+    rounds = JSON.parse(/all_rating\s*=\s*(\[[\s\S]*?\]);/.exec(html)?.[1] ?? "[]");
+  } catch {
+    // A page they changed still has the rest.
+  }
+  const contests = rounds
+    // Their clock is India's.
+    .map((r) => ({ contest: r.name, at: new Date(`${r.end_date.replace(" ", "T")}+05:30`), rating: Number(r.rating), place: Number(r.rank) }))
+    .filter((r) => r.rating > 0 && !Number.isNaN(r.at.getTime()))
+    .map((r, i, all) => ({ ...r, at: r.at.toISOString(), change: i ? r.rating - all[i - 1].rating : null }));
+  const badges = [...html.matchAll(/<img src='(https:\/\/cdn\.codechef\.com\/[^']+)'[^>]*>\s*<\/div>\s*<div>\s*<p class='badge__title'>([^<]+)</g)].map(([, icon, title]) => ({
+    name: plainText(title).replace(/ - (\w+) Badge$/, (_, metal: string) => `, ${metal.toLowerCase()}`),
+    icon,
+  }));
+  const name = /<h1 class="h2-style">([^<]*)</.exec(html)?.[1];
+  return {
+    profile: {
+      handle,
+      rating: contests.at(-1)?.rating ?? null,
+      maxRating: contests.length ? Math.max(...contests.map((c) => c.rating)) : null,
+      texts: name ? [plainText(name)] : [],
+    },
+    stats: { ...NO_STATS, unrated: Number(/Total Problems Solved:\s*(\d+)/.exec(html)?.[1] ?? 0), contests, badges },
+  };
+}
+
+export function hackerrankStats(answer: { models?: { badge_name: string; stars?: number; solved?: number }[] } | null): SiteStats | null {
+  if (!Array.isArray(answer?.models)) return null;
+  return {
+    ...NO_STATS,
+    unrated: answer.models.reduce((n, b) => n + whole(b.solved), 0),
+    badges: answer.models.filter((b) => whole(b.stars)).map((b) => ({ name: b.badge_name === "Sql" ? "SQL" : b.badge_name, icon: null, stars: whole(b.stars) })),
+  };
+}
+
+/** The names on a GeeksforGeeks profile page. Null when nobody has that username. */
+export function parseGfgUser(html: string): SiteProfile | null {
+  const page = html.replaceAll('\\"', '"');
+  const block = /"username":"([^"]+)","isMentor":(?:true|false),"articleCount":\{"name":"([^"]*)"/.exec(page);
+  if (!block || !page.includes('"total_problems_solved"')) return null;
+  const shown = /"mentor":\{"handle":"[^"]*","name":"([^"]*)"/.exec(page)?.[1];
+  return { handle: block[1], rating: null, maxRating: null, texts: [block[2], shown].filter((t): t is string => !!t) };
+}
+
+/** Solves come under the names of their levels. School and Basic come before Easy. */
+export function gfgStats(answer: { status?: string; result?: Record<string, Record<string, unknown>> } | null): SiteStats | null {
+  if (answer?.status !== "success" || !answer.result) return null;
+  const n = (...levels: string[]) => levels.reduce((sum, level) => sum + Object.keys(answer.result?.[level] ?? {}).length, 0);
+  return { ...NO_STATS, easy: n("School", "Basic", "Easy"), medium: n("Medium"), hard: n("Hard") };
+}
+
+interface Code360Answer {
+  data?: {
+    name?: string | null;
+    screen_name?: string | null;
+    dsa_domain_data?: { problem_count_data?: { difficulty_data?: { level: string; count: number }[] } } | null;
+  } | null;
+}
+
+export function parseCode360User(answer: Code360Answer | null, handle: string): { profile: SiteProfile; stats: SiteStats } | null {
+  const d = answer?.data;
+  if (!d) return null;
+  const levels = d.dsa_domain_data?.problem_count_data?.difficulty_data ?? [];
+  const n = (...names: string[]) => levels.filter((l) => names.includes(l.level)).reduce((sum, l) => sum + whole(l.count), 0);
+  return {
+    profile: { handle, rating: null, maxRating: null, texts: d.name ? [d.name] : [] },
+    // Ninja is a step above hard there.
+    stats: { ...NO_STATS, easy: n("Easy"), medium: n("Moderate"), hard: n("Hard", "Ninja") },
+  };
+}
+
+export function interviewbitStats(answer: { difficulty_problems_solved?: { difficulty_level: string; solved_problems_count: number }[] } | null): SiteStats | null {
+  const levels = answer?.difficulty_problems_solved;
+  if (!Array.isArray(levels)) return null;
+  const n = (...names: string[]) => levels.filter((l) => names.includes(l.difficulty_level)).reduce((sum, l) => sum + whole(l.solved_problems_count), 0);
+  return { ...NO_STATS, easy: n("very_easy", "easy"), medium: n("medium"), hard: n("hard", "very_hard") };
 }

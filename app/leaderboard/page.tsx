@@ -15,6 +15,7 @@ import { oneOf, useStoredState } from "@/hooks/useStoredState";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getMyCollege, getPointsBoard, type BoardScope, type BoardWindow } from "@/lib/data/leaderboard";
 import { getMySites } from "@/lib/data/siteAccounts";
+import { siteInfo } from "@/lib/siteAccounts";
 import { getSquadName } from "@/lib/data/squadActivity";
 import { aboutYou } from "@/lib/pointsWords";
 import { weekLabel } from "@/lib/recap";
@@ -71,7 +72,9 @@ function Leaderboard() {
   const sites = useCachedQuery(["my-sites"], getMySites);
   const checkedLeetCode = profile?.leetcode_verified_at ? profile.leetcode_username : null;
   const unchecked = !!profile?.leetcode_username && !profile.leetcode_verified_at;
-  const connected = !!checkedLeetCode || !!sites.data?.length;
+  // The others say how many questions were solved but not which, so they can't give points.
+  const pointed = sites.data?.filter((s) => !siteInfo(s.site).counted);
+  const connected = !!checkedLeetCode || !!pointed?.length;
 
   const mine = (rows: { user_id: string; points: number }[]) => rows.find((r) => r.user_id === userId)?.points ?? 0;
   const about =
@@ -171,7 +174,7 @@ function Leaderboard() {
                   )}
                 </Handoff>
 
-                {connected && <CheckSolves leetcode={checkedLeetCode} sites={sites.data} />}
+                {connected && <CheckSolves leetcode={checkedLeetCode} sites={pointed} />}
                 {squadId && <SquadsAgainst window={week} />}
               </>
             )}

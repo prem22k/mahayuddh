@@ -74,20 +74,23 @@ export function RatingGraph({ site, results }: { site: string; results: ContestR
           {last > 0 && <span>{date(results[last].at, false)}</span>}
         </div>
       </div>
-      <table className="sr-only">
-        <caption>{site} rating after every contest</caption>
-        <tbody>
-          {results.map((x) => (
-            <tr key={x.at + x.contest}>
-              <th scope="row">{x.contest}</th>
-              <td>{date(x.at)}</td>
-              <td>{x.rating}</td>
-              <td>{moved(x)}</td>
-              <td>place {num(x.place)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* A table grows to fit its words whatever width it is given, so the box around it does the hiding. */}
+      <div className="sr-only">
+        <table>
+          <caption>{site} rating after every contest</caption>
+          <tbody>
+            {results.map((x) => (
+              <tr key={x.at + x.contest}>
+                <th scope="row">{x.contest}</th>
+                <td>{date(x.at)}</td>
+                <td>{x.rating}</td>
+                <td>{moved(x)}</td>
+                <td>place {num(x.place)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

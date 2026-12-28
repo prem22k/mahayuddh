@@ -112,8 +112,8 @@ const sections: LegalSection[] = [
           Anyone signed in can open your profile page, except people you block. It shows your username, your avatar, when
           you joined, and your public approaches and lessons. It also shows the days you practised in the last 12 months,
           how many questions you solved on each site, the patterns you have started and your contest ratings. Those come
-          only from LeetCode, Codeforces and AtCoder accounts you proved are yours. With them come the topics and badges
-          LeetCode shows for you. On this page, questions you tick by hand are only shown to you.
+          only from accounts on other sites you proved are yours. With them come the topics LeetCode shows for you, and your
+          badges. On this page, questions you tick by hand are only shown to you.
         </p>
         <p>
           You can hide the days, the questions, the patterns and the ratings: go to Settings, then Privacy. Your usernames
@@ -178,6 +178,11 @@ const sections: LegalSection[] = [
             <strong>Codeforces and AtCoder</strong>: if you connect an account, we look for your one-time code on its
             public profile, then read its public rating and accepted answers every few hours. AtCoder answers come
             from AtCoder Problems (kenkoooo.com), a free community service, which is sent your AtCoder username.
+          </li>
+          <li>
+            <strong>CodeChef, HackerRank, GeeksforGeeks, Code360 and InterviewBit</strong>: if you connect an account, we look
+            for your one-time code on its public profile, then read what that page shows everyone about once a day: how many
+            questions you solved, and your contests and badges if it has them. Each site is sent only your username there.
           </li>
           <li><strong>Browser push services</strong> (from Google, Mozilla or Apple) deliver push alerts if you turn them on.</li>
         </ul>

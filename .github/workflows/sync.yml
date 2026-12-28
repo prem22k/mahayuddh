@@ -55,7 +55,7 @@ jobs:
           fi
 
   sites:
-    name: Read connected Codeforces and AtCoder accounts
+    name: Read connected accounts on other sites
     runs-on: ubuntu-latest
     if: github.event.schedule == '0 */3 * * *' || github.event_name == 'workflow_dispatch'
     env:
