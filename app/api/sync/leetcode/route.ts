@@ -61,7 +61,6 @@ async function persistStatsByHandle(
     ranking?: number | null;
     /** Null/undefined = calendar fetch failed: do not touch the stored streak. */
     streak?: number | null;
-    avatar?: string | null;
   },
   prev: { total_easy: number; total_medium: number; total_hard: number; streak: number } | null
 ): Promise<boolean> {
@@ -87,7 +86,6 @@ async function persistStatsByHandle(
     updateData.streak = Math.trunc(stats.streak);
     updateData.streak_updated_at = nowISO;
   }
-  if (stats.avatar) updateData.avatar_url = stats.avatar;
 
   const handle = leetcodeUsername.trim().toLowerCase();
   const { data: profile } = await supabase
@@ -100,9 +98,6 @@ async function persistStatsByHandle(
     console.warn(`Sync: no squad profile for LeetCode handle ${leetcodeUsername}`);
     return false;
   }
-  // Only a proven handle may set the profile picture: an unverified link
-  // must not put someone else's face on this account.
-  if (!profile.leetcode_verified_at) delete updateData.avatar_url;
 
   const { error } = await supabase
     .from("profiles")
@@ -145,7 +140,6 @@ async function persistStats(
     ranking?: number | null;
     /** Null/undefined = calendar fetch failed: do not touch the stored streak. */
     streak?: number | null;
-    avatar?: string | null;
   },
   opts?: { userId?: string; connect?: boolean }
 ): Promise<boolean> {
@@ -188,10 +182,6 @@ async function persistStats(
     updateData.streak = Math.trunc(stats.streak);
     updateData.streak_updated_at = nowISO;
   }
-  // Only a proven handle may set the profile picture (see persistStatsByHandle).
-  const verifiedSameHandle =
-    sameHandle && Boolean((prev as { leetcode_verified_at?: string | null } | null)?.leetcode_verified_at);
-  if (stats.avatar && verifiedSameHandle) updateData.avatar_url = stats.avatar;
 
   // Authenticated self-sync: write by user id (also claims handle on first connect).
   // Single server-side writer; clients never update stats directly.
@@ -430,7 +420,6 @@ export async function GET(request: Request) {
           contestAttended: data.profile.contestAttended ?? 0,
           ranking: data.profile.ranking ?? null,
           streak: data.calendar.streak,
-          avatar: data.profile.avatar ?? null,
         });
         if (ok) persisted += 1;
         else failed.push(handle);
@@ -572,7 +561,6 @@ export async function POST(request: Request) {
       contestAttended: data.profile.contestAttended ?? 0,
       ranking: data.profile.ranking ?? null,
       streak: data.calendar.streak,
-      avatar: data.profile.avatar ?? null,
     }, { userId: authedUserId, connect });
 
     // 2. Verify + infer ONLY from LeetCode-proof recent submissions. Self-attested
