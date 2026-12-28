@@ -61,9 +61,9 @@ export function NotificationRow({
  * Notification bell (§37).
  *
  * The bell is an inbox of what is still unread, grouped as Challenges, Squad,
- * Practice and Contests (DESIGN.md). Opening it changes nothing; clicking an
- * item or "Mark all read" marks it read and takes it out of the bell. Every
- * notification, read or not, stays on /notifications.
+ * Practice and Contests (DESIGN.md). Opening it marks what it shows as read;
+ * those stay listed until it closes. Every notification, read or not, stays on
+ * /notifications.
  *
  * Push delivery lives here too, on purpose. The database triggers write rows;
  * a Postgres trigger cannot call lib/push.ts, and inventing an HTTP extension
@@ -82,6 +82,8 @@ export function NotificationBell() {
 
   const { open, setOpen, root } = useMenu();
   const [pushGranted, setPushGranted] = useState(false);
+  // What the open bell has shown. They are read by now, so this keeps them on screen until it closes.
+  const [seen, setSeen] = useState(NO_NOTIFICATIONS);
   // Push must fire once per notification, ever. A ref rather than state: this
   // runs in an effect and a state write there would loop.
   const pushed = useRef<Set<string>>(new Set());
@@ -100,7 +102,8 @@ export function NotificationBell() {
     { freshForMs: 10_000, pollEveryMs: 60_000 }
   );
 
-  const items = notificationsQuery.data ?? NO_NOTIFICATIONS;
+  const fresh = (notificationsQuery.data ?? NO_NOTIFICATIONS).filter((n) => !open || !seen.some((s) => s.id === n.id));
+  const items = open ? [...fresh, ...seen] : fresh;
   const unread = unreadCountQuery.data ?? 0;
   const loading = notificationsQuery.isLoading || unreadCountQuery.isLoading;
 
@@ -157,25 +160,33 @@ export function NotificationBell() {
     };
   }, [notificationsQuery.refresh, unreadCountQuery.refresh]);
 
+  const refreshAll = () => {
+    void notificationsQuery.refresh();
+    void unreadCountQuery.refresh();
+    void invalidate("notification-history");
+  };
+
+  // Seeing a notification is reading it, also when it loads or arrives while the bell is open.
+  useEffect(() => {
+    if (!open || fresh.length === 0) return;
+    setSeen(items);
+    void unreadCountQuery.setData((u) => Math.max(0, (u ?? 0) - fresh.length));
+    // Refetch only after the write lands (success or failure), or the refetch
+    // reads the rows as still unread and the dot comes back.
+    void markRead(...fresh.map((n) => n.id)).finally(refreshAll);
+  });
+
   const onOpen = () => {
     const next = !open;
     setOpen(next);
-    if (next) track("notification_bell_opened", { unread });
+    if (!next) return;
+    setSeen(NO_NOTIFICATIONS);
+    track("notification_bell_opened", { unread });
   };
 
   const onItem = (n: Notification) => {
     track("notification_clicked", { kind: n.kind, from: "bell" });
-    // Read now leaves the bell; the history page still has it.
-    void notificationsQuery.setData((prev) => (prev ?? []).filter((x) => x.id !== n.id));
-    void unreadCountQuery.setData((u) => Math.max(0, (u ?? 1) - 1));
     setOpen(false);
-    // Refetch only after the write lands (success or failure), or the refetch
-    // reads the row as still unread and the item comes back.
-    void markRead(n.id).finally(() => {
-      void notificationsQuery.refresh();
-      void unreadCountQuery.refresh();
-      void invalidate("notification-history");
-    });
   };
 
   const onMarkAll = async () => {
@@ -183,9 +194,7 @@ export function NotificationBell() {
     void notificationsQuery.setData(NO_NOTIFICATIONS);
     void unreadCountQuery.setData(0);
     await markAllRead();
-    void notificationsQuery.refresh();
-    void unreadCountQuery.refresh();
-    void invalidate("notification-history");
+    refreshAll();
   };
 
   const togglePush = async () => {
@@ -226,7 +235,7 @@ export function NotificationBell() {
           <div className="popover-panel z-20 origin-top-right overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:origin-[calc(100%-58px)_0] sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]">
             <div className="flex items-center justify-between gap-3 border-b border-hairline-strong px-4 py-1.5">
               <span className="type-title text-text-primary">Notifications</span>
-              {items.length > 0 && (
+              {unread > 0 && (
                 <button onClick={() => void onMarkAll()} className={panelLink}>
                   Mark all read
                 </button>
