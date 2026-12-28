@@ -1061,6 +1061,9 @@ light, the wear and the weave go over the words too:
   scoreboard and the table under the newspaper are picked by the person's name
   and the year (`lib/personal.ts`), so they stay the same each time. Black with
   gold is never picked: it is for 100 days or more, and it says so.
+- **Making your cards.** Between the last page and the cards, a slip of paper lists
+  six silly jobs in handwriting ("Waking up the scorer") and ticks them off. The
+  last tick waits until the cards are really made. A press skips ahead.
 - **Never an empty card.** A card checks that it was drawn. Until it is there it
   says it is on its way, and one that can't load says so and offers to try again.
 - Each card leads with a number its owner is glad to show. A weak number is left

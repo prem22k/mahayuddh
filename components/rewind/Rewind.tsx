@@ -19,6 +19,7 @@ import { Finale, getReady, type Colours, type Ending } from "./Finale";
 import { personalSpreads } from "./pages";
 import { BEAT, Score } from "./sound";
 import { squadSpreads } from "./squadPages";
+import { Workshop } from "./Workshop";
 import s from "./rewind.module.css";
 
 export const gold =
@@ -58,6 +59,8 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
   const [run, setRun] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [sound, setSound] = useState(true);
+  /** The cards are being made, once a visit, before they are first shown. */
+  const [making, setMaking] = useState<"on" | "hurried" | "done">();
   const { at } = page;
   // Past the last page there is only the cover.
   const spread = spreads[at - 1] as Spread | undefined;
@@ -70,9 +73,8 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
   const [score] = useState(() => new Score());
   useEffect(() => () => score.end(), [score]);
 
-  const turn = useCallback(
+  const show = useCallback(
     (to: number) => {
-      if (to === at) return;
       const next = spreads[to - 1] as Spread | undefined;
       const start = score.page(next?.key ?? "cover", next ? undefined : weeks);
       setPage((p) => {
@@ -84,7 +86,16 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
       });
       if (!next || next.under) onEnd?.();
     },
-    [at, score, spreads, weeks, playing, onEnd]
+    [score, spreads, weeks, playing, onEnd]
+  );
+  const turn = useCallback(
+    (to: number) => {
+      if (to === at) return;
+      if (making && making !== "done") return void (to > at && setMaking("hurried"));
+      if (to > spreads.length && !making) return setMaking("on");
+      show(to);
+    },
+    [at, spreads, making, show]
   );
 
   const open = (withSound: boolean) => {
@@ -118,7 +129,7 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
   // The page's line inks in; on the last beat the page turns, so the next one starts on the bar.
   const beats = spread?.beats ?? 0;
   useEffect(() => {
-    if (!playing || reduced || !beats) return;
+    if (!playing || reduced || !beats || (making && making !== "done")) return;
     let frame = 0;
     const step = () => {
       const gone = (performance.now() - page.start) / ((beats - 1) * BEAT);
@@ -128,7 +139,7 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [at, page.start, playing, reduced, beats, last, turn]);
+  }, [at, page.start, playing, reduced, beats, last, turn, making]);
 
   const stage = useRef<HTMLDivElement>(null);
   const finish = useCallback(() => {
@@ -174,6 +185,18 @@ function RewindShow({ spreads, name, year, closeHref, first, onCover, ending, on
       </h1>
       <Book spreads={spreads} cover={<Cover key={run} name={name} year={year} />} at={Math.min(at, spreads.length)} sync={page.sync} seen={page.seen} mark={mark} />
       {bound && <Finale key={run} ending={bound} start={page.start} sync={page.sync} held={!playing} still={reduced || page.seen.has(at)} onColours={setColours} />}
+
+      {making && making !== "done" && ending && (
+        <Workshop
+          ending={ending}
+          held={!playing}
+          hurried={reduced || making === "hurried"}
+          onDone={() => {
+            setMaking("done");
+            show(last);
+          }}
+        />
+      )}
 
       <div className={s.bar}>
         <Link href={closeHref} aria-label="Close" className={round}>

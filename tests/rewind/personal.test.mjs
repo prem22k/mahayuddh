@@ -7,6 +7,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { coverOf, lookOf } from "../../components/cover/year.ts";
+import { jobsFor } from "../../components/rewind/jobs.ts";
 import { headlineFor, pickFor, titleFor } from "../../lib/personal.ts";
 import { titleOf, yearTitles } from "../../lib/yearTitle.ts";
 import { at, event, from, year } from "./_years.mjs";
@@ -72,5 +73,17 @@ describe("what is picked for a person", () => {
     const long = "Venkatanarasimharaj… solves 1,156, asks for more";
     for (const h of wordsFor((p) => headlineFor(p, long))) assert.ok(h.length <= 60, h);
     assert.equal(headlineFor(people[0], "52 weeks, and Ravi did not miss one"), "52 weeks, and Ravi did not miss one");
+  });
+
+  it("lists jobs that fit a phone, with their own numbers and no two lists alike", () => {
+    const lists = new Set();
+    for (const p of people) {
+      const jobs = jobsFor(year({ name: p.name, events: from("12-20", 3).map((d, i) => event(`q${i}`, "solved", d)) }));
+      assert.equal(jobs.length, 6);
+      for (const job of jobs) assert.ok(job.length <= 30 && !/undefined|NaN/.test(job), job);
+      assert.match(jobs[0], /3 days/);
+      lists.add(jobs.join());
+    }
+    assert.ok(lists.size > 300, `${lists.size}`);
   });
 });
