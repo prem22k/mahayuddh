@@ -155,6 +155,9 @@ test("GeeksforGeeks, Code360 and InterviewBit: each site's levels become ours", 
   const c = parseCode360User({ data: { name: "Asha", dsa_domain_data: { problem_count_data: { difficulty_data: [count("Easy", 22), count("Moderate", 3), count("Hard", 1), count("Ninja", 2)] } } } }, "asha");
   assert.deepEqual([levels(c.stats), c.profile.texts], [[22, 3, 3, 0], ["Asha"]]);
   assert.equal(parseCode360User({ data: null }, "asha"), null);
+  const about = parseCode360User({ data: { name: "Asha", about: "I like graphs and long walks, and I am learning Java this year. MYABCDEFGH\n" } }, "asha").profile.texts;
+  assert.ok(hasCode(about, "MYABCDEFGH"));
+  assert.equal(hasCode(parseCode360User({ data: { name: "Asha", about: null } }, "asha").profile.texts, "MYABCDEFGH"), false);
   const ib = (difficulty_level, solved_problems_count) => ({ difficulty_level, solved_problems_count });
   assert.deepEqual(levels(interviewbitStats({ difficulty_problems_solved: [ib("easy", 10), ib("medium", 1)] })), [10, 1, 0, 0]);
   assert.equal(interviewbitStats(null), null);
