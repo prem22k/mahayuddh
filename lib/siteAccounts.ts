@@ -64,9 +64,11 @@ export const CONNECT_SITES = {
   },
   gfg: {
     name: "GeeksforGeeks",
-    edit: () => "https://www.geeksforgeeks.org/profile/edit",
-    on: "settings",
-    box: "Display name",
+    // Their full edit page won't save without a picture and a headline. The pencil beside "About Me" saves on its own.
+    edit: (handle) => `https://www.geeksforgeeks.org/profile/${handle}`,
+    on: "profile",
+    box: "About Me",
+    tip: "Press the small pencil beside \"About Me\", not \"Edit Profile\". That page won't save without a picture and a headline.",
     counted: true,
     profile: (handle) => `https://www.geeksforgeeks.org/user/${handle}/`,
     handle: /^[A-Za-z0-9_.-]{3,40}$/,
@@ -84,10 +86,10 @@ export const CONNECT_SITES = {
   },
   interviewbit: {
     name: "InterviewBit",
-    edit: () => "https://www.interviewbit.com/settings/",
+    edit: () => "https://www.interviewbit.com/profile/settings/",
     on: "settings",
     box: "Bio",
-    tip: "InterviewBit can turn your profile private when you save. Set it back to public.",
+    tip: "Saving turns your InterviewBit profile private. Open your profile there and switch \"Public Profile\" back on.",
     counted: true,
     profile: (handle) => `https://www.interviewbit.com/profile/${handle}/`,
     handle: /^[A-Za-z0-9_.-]{3,40}$/,
@@ -279,13 +281,13 @@ export function hackerrankStats(answer: { models?: { badge_name: string; stars?:
   };
 }
 
-/** The names on a GeeksforGeeks profile page. Null when nobody has that username. */
+/** The names and "About Me" on a GeeksforGeeks profile page. Null when nobody has that username. */
 export function parseGfgUser(html: string): SiteProfile | null {
   const page = html.replaceAll('\\"', '"');
   const block = /"username":"([^"]+)","isMentor":(?:true|false),"articleCount":\{"name":"([^"]*)"/.exec(page);
   if (!block || !page.includes('"total_problems_solved"')) return null;
-  const shown = /"mentor":\{"handle":"[^"]*","name":"([^"]*)"/.exec(page)?.[1];
-  return { handle: block[1], rating: null, maxRating: null, texts: [block[2], shown].filter((t): t is string => !!t) };
+  const [, shown, about] = /"mentor":\{"handle":"[^"]*","name":"([^"]*)"(?:,"bio":"([^"]*)")?/.exec(page) ?? [];
+  return { handle: block[1], rating: null, maxRating: null, texts: [block[2], shown, about].filter((t): t is string => !!t) };
 }
 
 /** Solves come under the names of their levels. School and Basic come before Easy. */
