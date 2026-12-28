@@ -76,9 +76,11 @@ export const CONNECT_SITES = {
   },
   code360: {
     name: "Code360",
-    edit: (handle) => `https://www.naukri.com/code360/profile/${handle}`,
+    // It has no box of its own for this: it shows the summary of their Naukri profile.
+    edit: () => "https://www.naukri.com/mnjuser/profile",
     on: "profile",
-    box: "Name",
+    box: "Profile summary",
+    tip: "This opens Naukri, where Code360 gets it from. Naukri wants more than 50 characters there, so put a sentence or two about yourself around the code.",
     counted: true,
     profile: (handle) => `https://www.naukri.com/code360/profile/${handle}`,
     handle: /^[A-Za-z0-9_.-]{3,40}$/,
@@ -301,6 +303,7 @@ interface Code360Answer {
   data?: {
     name?: string | null;
     screen_name?: string | null;
+    about?: string | null;
     dsa_domain_data?: { problem_count_data?: { difficulty_data?: { level: string; count: number }[] } } | null;
   } | null;
 }
@@ -311,7 +314,7 @@ export function parseCode360User(answer: Code360Answer | null, handle: string): 
   const levels = d.dsa_domain_data?.problem_count_data?.difficulty_data ?? [];
   const n = (...names: string[]) => levels.filter((l) => names.includes(l.level)).reduce((sum, l) => sum + whole(l.count), 0);
   return {
-    profile: { handle, rating: null, maxRating: null, texts: d.name ? [d.name] : [] },
+    profile: { handle, rating: null, maxRating: null, texts: [d.about, d.name].filter((t): t is string => !!t) },
     // Ninja is a step above hard there.
     stats: { ...NO_STATS, easy: n("Easy"), medium: n("Moderate"), hard: n("Hard", "Ninja") },
   };
