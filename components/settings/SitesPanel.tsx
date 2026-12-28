@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { startLinking } from "@/components/profile/SignInMethods";
 import { authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { SettingsRow, SettingsSection, outlineAction } from "@/components/settings/SettingsCard";
 import { Button } from "@/components/ui/Button";
@@ -25,8 +27,8 @@ export function SitesPanel() {
   return (
     <SettingsSection
       id="sites"
-      title="Codeforces and AtCoder"
-      note="Connect an account once. What you solve there then ticks itself here and counts for your streak."
+      title="Codeforces, AtCoder and GitHub"
+      note="Connect an account once. What you solve on Codeforces and AtCoder then ticks itself here and counts for your streak."
     >
       {data ? (
         (Object.keys(CONNECT_SITES) as ConnectSite[]).map((site) => <SiteRow key={site} site={site} mine={data.find((a) => a.site === site)} />)
@@ -37,7 +39,53 @@ export function SitesPanel() {
       ) : (
         <div className="h-[148px]" aria-busy="true" />
       )}
+      <GitHubRow />
     </SettingsSection>
+  );
+}
+
+/** GitHub proves itself: they sign in there once, so there is no code to copy. */
+function GitHubRow() {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const login = user?.identities?.find((i) => i.provider === "github")?.identity_data?.user_name as string | undefined;
+  return (
+    <div>
+      <SettingsRow
+        label="GitHub"
+        caption={
+          login ? (
+            <>
+              <a href={`https://github.com/${encodeURIComponent(login)}`} target="_blank" rel="noopener noreferrer" className={linkCls}>
+                {login}
+              </a>
+              , on your profile. Disconnect it under Account.
+            </>
+          ) : (
+            "Puts your contributions, streak and projects on your profile. You can also sign in with it."
+          )
+        }
+      >
+        {user && !login && (
+          <Button
+            variant="secondary"
+            className="h-11 md:h-9"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(await startLinking("github"));
+              setBusy(false);
+            }}
+          >
+            Connect
+          </Button>
+        )}
+      </SettingsRow>
+      <p role="status" className="pb-4 text-sm leading-5 text-error empty:hidden">
+        {error}
+      </p>
+    </div>
   );
 }
 

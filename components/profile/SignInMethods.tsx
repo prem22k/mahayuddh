@@ -49,6 +49,19 @@ function identityDetail(i: UserIdentity): string | null {
   return typeof d.email === "string" ? d.email : null;
 }
 
+/** Leaves for the provider's own page, and comes back to these settings. Answers only when it couldn't. */
+export async function startLinking(provider: OAuthProviderId): Promise<string | null> {
+  const back = `/settings?linked=${provider}`;
+  const { error } = await createClient().auth.linkIdentity({
+    provider,
+    options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(back)}` },
+  });
+  if (!error) return null;
+  return /manual linking/i.test(error.message)
+    ? "Connecting another account isn't switched on yet."
+    : `Couldn't start connecting ${providerLabel(provider)}. Try again.`;
+}
+
 export function SignInMethods() {
   const { user } = useAuth();
   const [identities, setIdentities] = useState<UserIdentity[] | null>(null);
@@ -101,19 +114,10 @@ export function SignInMethods() {
   const connect = async (provider: OAuthProviderId) => {
     setMessage(null);
     setBusy(`connect:${provider}`);
-    const back = `/settings?linked=${provider}`;
-    const { error } = await createClient().auth.linkIdentity({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(back)}` },
-    });
-    if (error) {
+    const problem = await startLinking(provider);
+    if (problem) {
       setBusy(null);
-      setMessage({
-        tone: "error",
-        text: /manual linking/i.test(error.message)
-          ? "Connecting another account isn't switched on yet."
-          : `Couldn't start connecting ${providerLabel(provider)}. Try again.`,
-      });
+      setMessage({ tone: "error", text: problem });
     }
   };
 

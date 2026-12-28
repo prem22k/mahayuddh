@@ -1021,8 +1021,11 @@ pages on a laptop, one on a phone).
 ### Profile
 
 `/profile` is your own page. `/u/[username]` is the same sheet the way others
-get it. It reads like a page of a class register, at most about three phone
-screens long.
+get it. It reads like a page of a class register: the numbers first, then each
+part that explains one of them.
+
+- **The numbers.** Two to four big figures under the name. Each says what a part
+  below says, so a hidden part has no number either. One figure alone is left out.
 
 - **The register.** A row for each month and a column for each day, a heavier
   line every fifth day, and the total over a double line. A filled box was
@@ -1030,6 +1033,16 @@ screens long.
   you see it. The shape tells them apart, not the colour. The boxes start on
   the day someone joined, or on their first mark if a site shows an earlier
   one. On your own page today's box is `primary-tint` until it has a mark.
+- **Contests.** One graph for each site, each on its own scale, never two on one.
+  A step is a contest, not a date. The line above the graph reads the last contest,
+  or the one you point at or tap; nothing floats over the page. A place in a
+  contest gives the account away, so others see the graphs only with your usernames.
+- **Bars** (`Bars` in `components/profile/parts.tsx`). Pen blue, one number at the
+  end, longest first. Ten topics, the rest behind "Show all".
+- **Easy, medium, hard** are three steps of ink in one thin bar. Difficulty is not
+  a colour.
+- **GitHub.** A box for each day in four steps of pen blue, a year on a laptop and
+  six months on a phone. Off for others until its owner turns it on.
 - **What it may say.** To others, only what a site has shown us. No points,
   ranks or levels. A part with nothing in it is left out for them; for you it
   says how to fill it.

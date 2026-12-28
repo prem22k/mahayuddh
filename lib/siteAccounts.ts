@@ -126,7 +126,8 @@ export interface CodeforcesSubmission {
 export function codeforcesSolves(submissions: CodeforcesSubmission[], listed: Listed): SiteSolve[] {
   const solves = new FirstSolves();
   for (const { verdict, creationTimeSeconds, problem: p, author } of submissions) {
-    if (verdict !== "OK" || p.type !== "PROGRAMMING" || p.tags?.includes("*special")) continue;
+    // April Fools questions have no rating. A rated one from a special round is a question like any other.
+    if (verdict !== "OK" || p.type !== "PROGRAMMING" || (p.tags?.includes("*special") && !p.rating)) continue;
     // From 100,000 up it's the gym, where anyone can post a contest.
     if (!p.contestId || p.contestId >= 100_000) continue;
     // A team's answer isn't one person's.

@@ -6,7 +6,7 @@ import { ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { daysHere, leetcodeDays, type DoneHere } from "@/lib/rewind";
 
 /** The parts of the page its owner can hide, by the names the database knows them. */
-export type ProfilePart = "activity" | "solved" | "patterns" | "ratings" | "sites";
+export type ProfilePart = "activity" | "solved" | "patterns" | "ratings" | "sites" | "github";
 
 export type RecordSite = "leetcode" | "codeforces" | "atcoder";
 
@@ -110,10 +110,12 @@ export function othersSee({
   record: r,
   marks,
   chapters,
+  github,
 }: {
   record: Pick<ProfileRecord, "solved" | "ratings" | "sites" | "hidden">;
   marks: ReadonlyMap<string, Mark> | null;
   chapters: PatternChapter[] | null;
+  github?: object | null;
 }): boolean {
   const there: Record<ProfilePart, boolean> = {
     activity: [...(marks?.values() ?? [])].includes("checked"),
@@ -121,6 +123,7 @@ export function othersSee({
     patterns: !!chapters?.some((c) => c.started > 0),
     ratings: !!r.ratings?.length,
     sites: !!r.sites?.length,
+    github: !!github,
   };
   return (Object.keys(there) as ProfilePart[]).some((part) => there[part] && !r.hidden?.includes(part));
 }

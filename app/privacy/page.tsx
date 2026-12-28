@@ -112,12 +112,13 @@ const sections: LegalSection[] = [
           Anyone signed in can open your profile page, except people you block. It shows your username, your avatar, when
           you joined, and your public approaches and lessons. It also shows the days you practised in the last 12 months,
           how many questions you solved on each site, the patterns you have started and your contest ratings. Those come
-          only from LeetCode, Codeforces and AtCoder accounts you proved are yours. On this page, questions you tick by
-          hand are only shown to you.
+          only from LeetCode, Codeforces and AtCoder accounts you proved are yours. With them come the topics and badges
+          LeetCode shows for you. On this page, questions you tick by hand are only shown to you.
         </p>
         <p>
           You can hide the days, the questions, the patterns and the ratings: go to Settings, then Privacy. Your usernames
-          on other sites are not on the page unless you turn them on there. These switches change your profile page and the
+          on other sites, how your ratings moved in each contest, and your GitHub (its name, contributions, languages and
+          pinned projects) are not on the page unless you turn them on there. These switches change your profile page and the
           picture its link shows. A picture that is already in a chat or a post may stay as it was. The leaderboard, your
           squad and the feed still show your solves and ratings.
         </p>
@@ -148,7 +149,11 @@ const sections: LegalSection[] = [
             <strong>Vercel</strong>: hosts the website, and runs the C++ and Java programs you write in lessons. Python and
             SQL run in your own browser.
           </li>
-          <li><strong>GitHub</strong>: keeps our nightly backup, which is locked with a password before it is sent there.</li>
+          <li>
+            <strong>GitHub</strong>: keeps our nightly backup, which is locked with a password before it is sent there. If you
+            sign in with GitHub or connect it, we also read what it shows everyone about you, for your profile: your
+            contributions, public projects, languages and pull requests. A copy may stay on our server for a few hours.
+          </li>
           <li>
             <strong>PostHog</strong>: tells us when a page breaks, counts the pages people open and keeps the
             recordings described above, on its servers in the EU. An error comes with the page it happened on and your

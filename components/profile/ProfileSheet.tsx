@@ -2,12 +2,16 @@ import React from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { BookPortrait } from "@/components/book/Portrait";
+import { GitHubSection } from "@/components/profile/GitHubSection";
 import { MyPicture } from "@/components/profile/MyPicture";
+import { Bars, Figures } from "@/components/profile/parts";
+import { RatingGraph } from "@/components/profile/RatingGraph";
 import { monthYear } from "@/components/proof/stamp";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled, sheetPad, SheetHeading } from "@/components/ui/Paper";
 import type { ProfileView } from "@/lib/data/profileRecord.server";
 import { monthRows, type MonthRow, type PatternChapter, type ProfilePart, type ProfileRecord, type RecordSite, type SiteCount } from "@/lib/profileRecord";
+import { longestRun } from "@/lib/profileStats";
 import { SITES } from "@/lib/questions";
 import { CONNECT_SITES } from "@/lib/siteAccounts";
 import { squadDayKeyFromISO } from "@/lib/squadDays";
@@ -43,14 +47,28 @@ export function ProfileSheet({
 
   // Others don't see a heading with nothing under it.
   const year = marks && (own || marks.size > 0 || view.leetcode === "failed") && <Year view={view} own={own} onlyYou={onlyYou("activity")} />;
-  const patterns = chapters && (own || chapters.some((c) => c.started > 0)) && <Patterns view={view} chapters={chapters} own={own} onlyYou={onlyYou("patterns")} />;
+  const contests = view.history.length > 0 && <Contests view={view} onlyYou={onlyYou("ratings") || onlyYou("sites")} />;
+  const patterns = chapters && (own || view.topics || chapters.some((c) => c.started > 0)) && <Patterns view={view} chapters={chapters} own={own} onlyYou={onlyYou("patterns")} />;
   const side = [
     solved && (own || solved.length > 0) && <Solved key="solved" list={solved} leetcode={view.leetcode} own={own} onlyYou={onlyYou("solved")} />,
+    view.badges.length > 0 && <Badges key="badges" list={view.badges} onlyYou={onlyYou("solved")} />,
     ratings && (own || ratings.length > 0) && <Ratings key="ratings" list={ratings} onlyYou={onlyYou("ratings")} />,
-    sites && sites.length > 0 && <Accounts key="sites" list={sites} onlyYou={onlyYou("sites")} />,
+    sites && (own || sites.length > 0) && <Accounts key="sites" list={sites} own={own} addGitHub={view.addGitHub} onlyYou={onlyYou("sites")} />,
   ].filter(Boolean);
-  const both = side.length > 0 && !!(year || patterns);
-  const any = !!(year || patterns) || side.length > 0;
+  const main = !!(year || contests || patterns);
+  const both = side.length > 0 && main;
+  const any = main || side.length > 0;
+  const { github } = view;
+  // Only what the parts below say, so a hidden part has no number up here either.
+  const run = longestRun(marks?.keys() ?? []);
+  const total = solved?.reduce((n, s) => n + s.easy + s.medium + s.hard + s.unrated, 0) ?? 0;
+  const started = chapters?.reduce((n, c) => n + c.started, 0) ?? 0;
+  const figures = [
+    { value: total, label: `question${total === 1 ? "" : "s"} solved` },
+    { value: view.contests ?? 0, label: `contest${view.contests === 1 ? "" : "s"}` },
+    { value: run > 1 ? run : 0, label: "days in a row at best" },
+    { value: started, label: `pattern${started === 1 ? "" : "s"} started` },
+  ].filter((f) => f.value > 0);
   const since = <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>;
 
   return (
@@ -82,26 +100,44 @@ export function ProfileSheet({
         <BookPortrait name={record.name} className="-my-1 h-[132px] w-[104px] md:col-start-2 md:row-span-2 md:row-start-1 md:h-[164px] md:w-[132px]" />
       </header>
 
+      {figures.length > 1 && <Figures label="In numbers" list={figures} className="border-t border-hairline-strong" />}
       {any && (
-        <div className={cn("border-t border-hairline-strong", both && "xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:grid-rows-[auto_1fr]")}>
-          {year}
+        <div className={cn("border-t border-hairline-strong", both && "xl:grid xl:grid-cols-[minmax(0,1fr)_320px]")}>
+          {main && (
+            <div className="min-w-0 divide-y divide-hairline-strong">
+              {year}
+              {contests}
+              {patterns}
+            </div>
+          )}
           {side.length > 0 && (
             <div
               className={cn(
                 "space-y-8 px-4 py-6 sm:px-8 md:py-8",
-                both && "bg-surface-raised xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-l xl:border-hairline-strong xl:px-6",
-                both && year && "max-xl:border-t max-xl:border-hairline-strong",
-                both && !children && (patterns ? "xl:rounded-br-lg" : "rounded-b-lg xl:rounded-bl-none")
+                both && "bg-surface-raised max-xl:border-t xl:border-l xl:px-6",
+                both && "border-hairline-strong",
+                both && !children && !github && "rounded-b-lg xl:rounded-bl-none"
               )}
             >
               {side}
             </div>
           )}
-          {patterns}
         </div>
       )}
+      {github && (
+        <GitHubSection
+          stats={github}
+          own={own}
+          onlyYou={onlyYou("github")}
+          heading={
+            <>
+              <Highlight>{many(github.recent, "contribution")}</Highlight> on GitHub in the last 12 months.
+            </>
+          }
+        />
+      )}
       {children}
-      {!any && !children && (
+      {!any && !github && !children && (
         <p className={cn(sheetPad, "border-t border-hairline-strong text-[15px] leading-6 text-text-secondary")}>@{record.name} has nothing to show here yet.</p>
       )}
     </article>
@@ -262,6 +298,11 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
   return (
     <section aria-labelledby="solved-h">
       <SheetHeading id="solved-h" title="Questions solved" note={onlyYou && ONLY_YOU} />
+      {all.easy + all.medium + all.hard > 0 && (
+        <div aria-hidden className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full">
+          {[all.easy, all.medium, all.hard].map((n, i) => n > 0 && <span key={i} className={LEVEL_FILL[i]} style={{ flexGrow: n }} />)}
+        </div>
+      )}
       {read.length > 0 && (
         <table className="mt-3 w-full tnum">
           <thead>
@@ -269,8 +310,9 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
               <th scope="col">
                 <span className="sr-only">Site</span>
               </th>
-              {["Easy", "Medium", "Hard", "Total"].map((label) => (
-                <th key={label} scope="col" className={cn(head, "pl-2")}>
+              {["Easy", "Medium", "Hard", "Total"].map((label, i) => (
+                <th key={label} scope="col" className={cn(head, "whitespace-nowrap pl-2")}>
+                  {LEVEL_FILL[i] && <span aria-hidden className={cn("mr-1 inline-block h-2 w-2 rounded-full", LEVEL_FILL[i])} />}
                   {label}
                 </th>
               ))}
@@ -331,6 +373,42 @@ function Solved({ list, leetcode, own, onlyYou }: { list: SiteCount[]; leetcode:
   );
 }
 
+/** The bar above the table: how much of it was easy, medium and hard. */
+const LEVEL_FILL = ["bg-[#a7a9ae]", "bg-[#6b7080]", "bg-text-primary"];
+
+function Badges({ list, onlyYou }: { list: ProfileView["badges"]; onlyYou: boolean }) {
+  return (
+    <section aria-labelledby="badges-h">
+      <SheetHeading id="badges-h" title="Badges" note={onlyYou ? ONLY_YOU : "From LeetCode."} />
+      <ul className="mt-3 grid grid-cols-3 gap-x-3 gap-y-4">
+        {list.slice(0, 9).map((b, i) => (
+          <li key={i} className="flex flex-col items-center gap-1.5 text-center text-[13px] leading-[18px] text-text-primary">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small picture from LeetCode, shown as it is */}
+            {b.icon && <img src={b.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-14 w-14 object-contain" />}
+            {b.name}
+          </li>
+        ))}
+      </ul>
+      {list.length > 9 && <p className={cn(small, "mt-2")}>And {num(list.length - 9)} more on LeetCode.</p>}
+    </section>
+  );
+}
+
+function Contests({ view, onlyYou }: { view: ProfileView; onlyYou: boolean }) {
+  return (
+    <section aria-labelledby="contests-h" className={cn(sheetPad, "min-w-0")}>
+      <SheetHeading id="contests-h" title="Contests" note={[view.history.length > 1 && "Each site rates on its own scale.", onlyYou && ONLY_YOU].filter(Boolean).join(" ")} />
+      <div className={cn("mt-5 grid gap-x-10 gap-y-8", view.history.length > 1 && "lg:grid-cols-2")}>
+        {view.history.map((h) => (
+          <div key={h.site} className="min-w-0">
+            <RatingGraph site={SITES[h.site]} results={h.results} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Ratings({ list, onlyYou }: { list: NonNullable<ProfileRecord["ratings"]>; onlyYou: boolean }) {
   return (
     <section aria-labelledby="ratings-h">
@@ -357,11 +435,11 @@ function Ratings({ list, onlyYou }: { list: NonNullable<ProfileRecord["ratings"]
 const profileUrl = (site: RecordSite, handle: string) =>
   site === "leetcode" ? `https://leetcode.com/u/${encodeURIComponent(handle)}/` : CONNECT_SITES[site].profile(encodeURIComponent(handle));
 
-function Accounts({ list, onlyYou }: { list: NonNullable<ProfileRecord["sites"]>; onlyYou: boolean }) {
+function Accounts({ list, own, addGitHub, onlyYou }: { list: NonNullable<ProfileRecord["sites"]>; own: boolean; addGitHub: boolean; onlyYou: boolean }) {
   return (
     <section aria-labelledby="accounts-h">
-      <SheetHeading id="accounts-h" title="Accounts" note={onlyYou && ONLY_YOU} />
-      <ul className={cn(ruled, "mt-3")}>
+      <SheetHeading id="accounts-h" title="Accounts" note={onlyYou && list.length > 0 && ONLY_YOU} />
+      <ul className={cn(ruled, "mt-3 empty:hidden")}>
         {list.map((a) => (
           <li key={a.site} className="flex items-center justify-between gap-4 text-[15px] leading-6">
             <span className="text-text-primary">{SITES[a.site]}</span>
@@ -378,55 +456,83 @@ function Accounts({ list, onlyYou }: { list: NonNullable<ProfileRecord["sites"]>
           </li>
         ))}
       </ul>
+      {own && (addGitHub || list.length < 3) && (
+        <Link href="/settings?tab=practice#sites" className={cn(profileLink, "md:mt-3")}>
+          {addGitHub ? "Add GitHub and other sites" : "Add another site"}
+        </Link>
+      )}
     </section>
   );
 }
 
+/** Enough to see what they practise most. */
+const TOP = 10;
+
 function Patterns({ view, chapters, own, onlyYou }: { view: ProfileView; chapters: PatternChapter[]; own: boolean; onlyYou: boolean }) {
   const count = (list: PatternChapter[]) => list.reduce((n, c) => n + c.patterns.length, 0);
   const started = chapters.reduce((n, c) => n + c.started, 0);
+  // Others aren't shown an empty list.
+  const listed = own || started > 0;
   return (
-    <section aria-labelledby="patterns-h" className={cn(sheetPad, "min-w-0 border-t border-hairline-strong")}>
-      <SheetHeading
-        id="patterns-h"
-        title="Patterns"
-        note={[
-          started ? `${started} of ${count(chapters)} started.` : `Most questions use one of ${count(chapters)} patterns. The ones in your solves are counted here.`,
-          started && view.leetcode !== "none" && "Counted from the solves we have seen, so older ones may be missing.",
-          onlyYou && ONLY_YOU,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      />
-      {view.partial && <p className={cn(small, "mt-2")}>Some questions couldn&apos;t be loaded, so these counts may be low.</p>}
-      <ul className={cn(ruled, "mt-4")}>
-        {chapters
-          .filter((c) => own || c.started > 0)
-          .map((c) => (
-            <li key={c.title}>
-              <details className="group">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 py-2 text-[15px] leading-5 [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 text-text-primary">{c.title}</span>
-                  <span className="whitespace-nowrap text-text-secondary tnum">
-                    {started ? `${c.started} of ${c.patterns.length}` : many(c.patterns.length, "pattern")}
-                    {started > 0 && <span className="sr-only"> started</span>}
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-text-secondary transition-transform group-open:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden />
-                </summary>
-                <ul className="pb-2">
-                  {c.patterns.map((p) => (
-                    <li key={p.slug} className="flex items-center justify-between gap-4 pl-4 text-[15px] leading-6">
-                      <Link href={`/practice/patterns/${p.slug}`} className={cn(profileLink, "md:min-h-[32px]")}>
-                        {p.name}
-                      </Link>
-                      <span className="whitespace-nowrap text-text-secondary tnum">{p.solved ? `${num(p.solved)} solved` : "not yet"}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </li>
-          ))}
-      </ul>
+    <section aria-labelledby={view.topics ? "topics-h" : "patterns-h"} className={cn(sheetPad, "min-w-0")}>
+      {view.topics && (
+        <div className={cn(listed && "mb-8")}>
+          <SheetHeading id="topics-h" title="Topics" note={["From LeetCode. A question can be in more than one.", onlyYou && ONLY_YOU].filter(Boolean).join(" ")} />
+          <div className="mt-4">
+            <Bars list={view.topics.slice(0, TOP).map((t) => ({ name: t.name, value: t.solved }))} />
+          </div>
+          {view.topics.length > TOP && (
+            <details className="group mt-2.5">
+              <summary className={cn(profileLink, "cursor-pointer list-none group-open:hidden [&::-webkit-details-marker]:hidden")}>Show all {view.topics.length}</summary>
+              <Bars list={view.topics.slice(TOP).map((t) => ({ name: t.name, value: t.solved }))} most={view.topics[0].solved} />
+            </details>
+          )}
+        </div>
+      )}
+      {listed && (
+        <>
+          <SheetHeading
+            id="patterns-h"
+            title="Patterns"
+            note={[
+              started ? `${started} of ${count(chapters)} started.` : `Most questions use one of ${count(chapters)} patterns. The ones in your solves are counted here.`,
+              started && view.leetcode !== "none" && "Counted from the solves we have seen, so older ones may be missing.",
+              onlyYou && ONLY_YOU,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          />
+          {view.partial && <p className={cn(small, "mt-2")}>Some questions couldn&apos;t be loaded, so these counts may be low.</p>}
+          <ul className={cn(ruled, "mt-4")}>
+            {chapters
+              .filter((c) => own || c.started > 0)
+              .map((c) => (
+                <li key={c.title}>
+                  <details className="group">
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 py-2 text-[15px] leading-5 [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 flex-1 text-text-primary">{c.title}</span>
+                      <span className="whitespace-nowrap text-text-secondary tnum">
+                        {started ? `${c.started} of ${c.patterns.length}` : many(c.patterns.length, "pattern")}
+                        {started > 0 && <span className="sr-only"> started</span>}
+                      </span>
+                      <ChevronDown className="h-4 w-4 shrink-0 text-text-secondary transition-transform group-open:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden />
+                    </summary>
+                    <ul className="pb-2">
+                      {c.patterns.map((p) => (
+                        <li key={p.slug} className="flex items-center justify-between gap-4 pl-4 text-[15px] leading-6">
+                          <Link href={`/practice/patterns/${p.slug}`} className={cn(profileLink, "md:min-h-[32px]")}>
+                            {p.name}
+                          </Link>
+                          <span className="whitespace-nowrap text-text-secondary tnum">{p.solved ? `${num(p.solved)} solved` : "not yet"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import ATCODER from "@/content/practice/atcoder.json";
 import CODEFORCES from "@/content/practice/codeforces.json";
 import type { AtcoderRow, CodeforcesRow } from "@/lib/questions";
+import { codeforcesResults, type ContestResult } from "@/lib/profileStats";
 import {
   atcoderSolves,
   codeFrom,
@@ -86,6 +87,19 @@ export async function readProfile(site: ConnectSite, handle: string): Promise<An
   if (res?.status === 404) return { status: "not_found" };
   const profile = res?.ok ? parseAtcoderUser(await res.text().catch(() => "")) : null;
   return profile ? { status: "ok", data: profile } : UNREACHABLE;
+}
+
+/** Every rated contest of a Codeforces account, oldest first. Kept for six hours. Null when they didn't answer. */
+export async function readRatings(handle: string): Promise<ContestResult[] | null> {
+  try {
+    const res = await fetch(`https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`, {
+      next: { revalidate: 21_600 },
+      signal: AbortSignal.timeout(5_000),
+    });
+    return codeforcesResults((await res.json()).result);
+  } catch {
+    return null;
+  }
 }
 
 let listed: Listed | null = null;

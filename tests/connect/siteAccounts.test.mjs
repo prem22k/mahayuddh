@@ -73,6 +73,8 @@ test("Codeforces: only a person's own accepted answers to real questions", () =>
     cf(4, "A", { author: { members: [{}, {}] } }),
   ];
   assert.deepEqual(codeforcesSolves(none, listed), []);
+  // A special round can have an ordinary question in it, and then it has a rating.
+  assert.equal(codeforcesSolves([cf(158, "A", { problem: { tags: ["*special"], rating: 800 } })], listed).length, 1);
   assert.deepEqual(codeforcesSolves([cf(4, "A", { problem: { rating: 1200 } })], listed), [{ key: "codeforces-4-a", level: "Medium", at: new Date(T * 1000).toISOString() }]);
 });
 

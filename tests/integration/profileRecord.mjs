@@ -52,7 +52,7 @@ try {
   ok(await db.rpc("claim_site_account", { p_user_id: asha.id, p_site: "codeforces", p_handle: handle, p_rating: 1200, p_max_rating: 1300 }));
 
   let mine = await record(asha.client, asha);
-  assert.deepEqual([mine.solved[0].waiting, mine.days, mine.keys, mine.hidden], [true, [], [], ["sites"]]);
+  assert.deepEqual([mine.solved[0].waiting, mine.days, mine.keys, mine.hidden], [true, [], [], ["sites", "github"]]);
   ok(await db.rpc("save_site_read", {
     p_user_id: asha.id, p_site: "codeforces", p_handle: handle, p_new_handle: handle, p_rating: 1203, p_max_rating: 1300,
     p_solves: [
@@ -126,6 +126,8 @@ try {
   assert.ok((await hide(asha.client, asha.id, ["everything"])).error);
   ok(await hide(ben.client, asha.id, []));
   assert.deepEqual((await record(asha.client, asha)).hidden, ["sites"]);
+  ok(await hide(asha.client, asha.id, ["github"]));
+  assert.deepEqual((await record(asha.client, asha)).hidden, ["github"]);
   assert.ok((await ben.client.from("profiles").select("hidden_parts").eq("id", asha.id)).error);
   say("each switch hides its own part from others, and only the owner can turn it or read it");
 
