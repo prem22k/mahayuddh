@@ -3,6 +3,7 @@ import { getServiceClient, extractBearerToken, requireUser } from "@/lib/supabas
 import { rateLimit, rateLimitKey, RATE_RULES } from "@/lib/security/rateLimit";
 import { readJsonBounded } from "@/lib/security/body";
 import { logSecurityEvent } from "@/lib/security/log";
+import { deletePicture } from "@/lib/data/pictures.server";
 import { isRecentSignIn } from "@/lib/auth/jwtClaims";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export async function DELETE(request: Request) {
   if (!parsed.ok) return NextResponse.json({ error: "Request body too large." }, { status: 413 });
   const confirm = typeof parsed.value?.confirm === "string" ? parsed.value.confirm.trim().toLowerCase() : "";
 
-  const { data: profile } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", user.id).maybeSingle();
   const expected = (profile?.username ?? "").trim().toLowerCase();
   if (!expected || confirm !== expected) {
     return NextResponse.json({ error: "Type your name exactly as shown to confirm." }, { status: 400 });
@@ -83,6 +84,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Couldn't delete your account. Try again." }, { status: 500 });
   }
 
+  await deletePicture(supabase, profile?.avatar_url ?? null);
   logSecurityEvent("account.deleted", { route: "/api/auth/account", actor_id: user.id });
   return NextResponse.json({ deleted: true });
 }

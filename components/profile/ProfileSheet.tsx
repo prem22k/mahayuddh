@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { BookPortrait } from "@/components/book/Portrait";
+import { MyPicture } from "@/components/profile/MyPicture";
 import { monthYear } from "@/components/proof/stamp";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled, sheetPad, SheetHeading } from "@/components/ui/Paper";
@@ -50,6 +51,7 @@ export function ProfileSheet({
   ].filter(Boolean);
   const both = side.length > 0 && !!(year || patterns);
   const any = !!(year || patterns) || side.length > 0;
+  const since = <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>;
 
   return (
     <article className="rounded-lg border border-hairline-strong bg-surface shadow-lifted">
@@ -65,10 +67,16 @@ export function ProfileSheet({
           {record.name}
         </h1>
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            {record.avatar && <Avatar name={record.name} src={record.avatar} className="h-10 w-10" />}
-            <p className="text-[15px] leading-5 text-text-secondary">On Mahayuddh since {monthYear(record.joined)}</p>
-          </div>
+          {own ? (
+            <MyPicture name={record.name} src={record.avatar} className="h-16 w-16 text-lg">
+              {since}
+            </MyPicture>
+          ) : (
+            <div className="flex items-center gap-4">
+              <Avatar name={record.name} src={record.avatar} className="h-16 w-16 text-lg" />
+              {since}
+            </div>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">{actions}</div>
         </div>
         <BookPortrait name={record.name} className="-my-1 h-[132px] w-[104px] md:col-start-2 md:row-span-2 md:row-start-1 md:h-[164px] md:w-[132px]" />

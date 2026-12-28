@@ -5,7 +5,6 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { agreed, EVERYONE_FROM, plainEvent, plainUrl, recording } from "../../lib/posthog/browser.ts";
-import { LEGAL } from "../../lib/legal.ts";
 
 const own = "https://mahayuddh.vercel.app";
 
@@ -27,8 +26,8 @@ describe("plainUrl", () => {
   ]) it(raw, () => assert.equal(plainUrl(raw, own), want));
 });
 
-it("starts for people who joined after the privacy page changed, and for the rest a week later", () => {
-  const changed = Date.parse(LEGAL.changedAt);
+it("starts for people who joined after the privacy page said so, and for the rest a week later", () => {
+  const changed = Date.parse("2026-12-27T13:00:00+05:30");
   assert.equal(agreed(new Date(changed).toISOString(), changed), true);
   assert.equal(agreed(new Date(changed - 1).toISOString(), changed + 1000), false);
   assert.equal(agreed(new Date(changed - 1).toISOString(), EVERYONE_FROM), true);

@@ -5,7 +5,7 @@ import {
   resolveUser,
 } from "@/lib/supabase/service";
 import { readJsonBounded } from "@/lib/security/body";
-import { validateAvatarUrl } from "@/lib/security/urls";
+import { loginPicture } from "@/lib/auth/loginPicture";
 import type { Profile } from "@/types/database";
 import { OBJECTIVE_VALUES } from "@/lib/objectives";
 import { OWN_PROFILE_COLUMNS } from "@/lib/data/profileColumns";
@@ -90,12 +90,8 @@ export async function POST(request: Request) {
     baseUsername = baseUsername.replace(/[^\p{L}\p{M}\p{N} ._-]/gu, "").replace(/\s+/g, " ").replace(/^[^\p{L}\p{N}]+/u, "").slice(0, 30).trim();
     if (baseUsername.length < 2) baseUsername = "Squad_Member";
 
-    const avatarUrlRaw = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
-    // https-only + host allowlist (same hosts as next.config images.remotePatterns).
-    // An untrusted provider value that fails validation is dropped to null rather
-    // than stored: profile creation must still succeed, just without the picture.
-    const avatarVerdict = validateAvatarUrl(avatarUrlRaw);
-    const avatarUrl = avatarVerdict.ok ? avatarVerdict.url : null;
+    // Only from the hosts we allow. Without one the profile is still made, just with no picture.
+    const avatarUrl = loginPicture(user)?.url ?? null;
 
     // Try insert; if collision on username, append random digits
     let createdProfile: Profile | null = null;
@@ -216,7 +212,7 @@ export async function PATCH(request: Request) {
   // Only ever takes a handle off. Solves, notes and squads are other tables and stay.
   if (body.disconnect_leetcode === true) {
     Object.assign(patch, NO_LEETCODE);
-    await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id).like("avatar_url", "https://assets.leetcode.com/%");
+    await supabase.from("profiles").update({ avatar_url: loginPicture(user)?.url ?? null }).eq("id", user.id).like("avatar_url", "https://assets.leetcode.com/%");
   }
 
   if (Object.keys(patch).length === 0) {
