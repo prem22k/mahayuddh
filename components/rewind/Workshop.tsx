@@ -41,7 +41,7 @@ export function Workshop({ ending, held, hurried, onDone }: { ending: Ending; he
 
   return (
     <div className={s.workshop} role="status">
-      <div className={s.slip}>
+      <div className={s.jobs}>
         <h2>Making your cards</h2>
         <ol aria-hidden>
           {jobs.map((job, i) => (
