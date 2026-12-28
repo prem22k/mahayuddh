@@ -823,8 +823,10 @@ what is waiting on you, and below a line, what is up next and the squad feed.
   summary.
 - **Course page.** An open book, never one long list. Folder tabs switch
   course (Code from zero, DSA patterns, SQL from zero), each at its own
-  address. Below a line of intro and one gold Start or Continue sits the
-  contents list (see The paper sheet kit). SQL practice uses the same book.
+  address. After the first finished lesson, "6 of 24 lessons done", its
+  percentage and a green bar sit under the line of intro, never 0%. Below that
+  and one gold Start or Continue sits the contents list (see The paper sheet
+  kit). SQL practice uses the same book.
 - **Breadcrumbs.** Course, then chapter, each a link, above a lesson's title.
   The title itself isn't repeated in the trail.
 - **Language picker.** A `pattern-tint` "not sure" box, then one sheet per
