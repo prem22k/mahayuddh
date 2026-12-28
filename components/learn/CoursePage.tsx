@@ -8,6 +8,7 @@ import { EasyStartRow } from "@/components/learn/EasyStartRow";
 import { useLearnProgress } from "@/components/learn/useLearnProgress";
 import { useNewCoder } from "@/components/learn/useNewCoder";
 import { folderTab } from "@/components/primers/LevelTabs";
+import { Progress } from "@/components/ui/Paper";
 import type { LearnOutline } from "@/lib/learn";
 import { lessonHref, PATTERNS, readCourse, saveCourse } from "@/lib/learnProgress";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,8 @@ export function CoursePage({ courses, slug, easyStart }: { courses: LearnOutline
   const lessonsOf = (c: LearnOutline) => c.parts.flatMap((p) => p.lessons);
   const doneIn = (c: LearnOutline) => lessonsOf(c).filter((l) => isDone(c.slug, l.slug)).length;
   const next = lessonsOf(course).find((l) => !isDone(course.slug, l.slug));
-  const started = doneIn(course) > 0;
+  const [done, total] = [doneIn(course), lessonsOf(course).length];
+  const started = done > 0;
   const start = Math.max(0, course.parts.findIndex((p) => p.lessons.some((l) => l === next)));
   const extra = EXTRA[course.slug];
   const numbers = new Map(lessonsOf(course).map((l, i) => [l.slug, i + 1]));
@@ -63,7 +65,21 @@ export function CoursePage({ courses, slug, easyStart }: { courses: LearnOutline
         )}
       >
         <div className="flex flex-col gap-4 border-b border-hairline-strong px-4 py-5 sm:px-8 md:flex-row md:items-center md:justify-between md:gap-10">
-          <p className="max-w-[60ch] text-[15px] leading-6 text-text-secondary">{course.intro}</p>
+          <div className="flex min-w-0 max-w-[60ch] flex-col gap-4">
+            <p className="text-[15px] leading-6 text-text-secondary">{course.intro}</p>
+            {/* Not before the first lesson: 0% only says how far there is to go. */}
+            {started && (
+              <div>
+                <p className="flex justify-between gap-4 text-sm leading-5 text-text-secondary tnum">
+                  <span>
+                    {done} of {total} lessons done
+                  </span>
+                  <span className="font-semibold text-text-primary">{Math.round((done / total) * 100)}%</span>
+                </p>
+                <Progress value={done} total={total} label={`Lessons done in ${course.title}`} className="mt-2" />
+              </div>
+            )}
+          </div>
           {next && (
             <Link
               href={course.slug === "basics" && !started ? "/learn/start" : lessonHref(course.slug, next.slug)}
