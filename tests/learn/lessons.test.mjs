@@ -11,7 +11,6 @@ import { TRACKS } from "../../content/learn/index.ts";
 import { ROADMAP, ROADMAP_PARTS } from "../../content/primers/roadmap.ts";
 import { chapterId, learnKey, lessonHref } from "../../lib/learnProgress.ts";
 import { compareResults, tablesIn } from "../../lib/sqlRunner.ts";
-import { partAt } from "../../lib/tableDock.ts";
 import { checkBlock } from "../primers/blocks.mjs";
 
 const DIR = fileURLToPath(new URL("../../content/learn/", import.meta.url));
@@ -45,7 +44,7 @@ for (const track of TRACKS) {
             assert.ok(got.rows.length > 0, `${b.heading}: the answer returns no rows`);
             assert.equal(compareResults(got, got, true), null);
             const own = /create table/i.test(b.answer);
-            assert.ok(own || tablesIn(track.setup, `${b.answer}\n${b.look ?? ""}`).names.length > 0, `${b.heading}: no table to show beside it`);
+            assert.ok(own || tablesIn(track.setup, `${b.answer}\n${b.look ?? ""}`).tables.length > 0, `${b.heading}: no table to show beside it`);
           }
         }
         for (const q of lesson.practice ?? []) assert.match(q.href, /^https:\/\//);
@@ -72,25 +71,14 @@ describe("chapters", () => {
 describe("the tables shown beside a question", () => {
   const setup = "create table pets (id integer primary key); create table visits (id integer primary key, pet_id integer not null references pets(id), pets text);";
   it("are the ones the answer uses, with how they link", () => {
-    assert.deepEqual(tablesIn(setup, "SELECT * FROM visits JOIN pets ON pets.id = pet_id"), { names: ["pets", "visits"], links: [["visits.pet_id", "pets.id"]] });
-    assert.deepEqual(tablesIn(setup, "SELECT pets FROM visits"), { names: ["visits"], links: [] });
+    assert.deepEqual(tablesIn(setup, "SELECT * FROM visits JOIN pets ON pets.id = pet_id"), { tables: [{ name: "pets", columns: ["id"] }, { name: "visits", columns: ["id", "pet_id", "pets"] }], links: [["visits.pet_id", "pets.id"]] });
+    assert.deepEqual(tablesIn(setup, "SELECT pets FROM visits"), { tables: [{ name: "visits", columns: ["id", "pet_id", "pets"] }], links: [] });
   });
-});
-
-describe("the table that follows the reader", () => {
-  const parts = (...tops) => tops.map((top, i) => ({ tables: `t${i}`, top, bottom: top + 400, held: false }));
-  const at = (p) => partAt(p, 300, 500)?.tables;
-  it("belongs to the last part that has come up", () => {
-    assert.equal(at(parts(-100, 450)), "t1");
-    assert.equal(at(parts(100, 600)), "t0");
-  });
-  it("belongs to the part the reader pressed, wherever that is on the screen", () => {
-    const [a, b, c] = parts(-50, 400, 900);
-    assert.equal(at([{ ...a, held: true }, b, c]), "t0");
-    assert.equal(at([a, b, { ...c, held: true }]), "t2");
-  });
-  it("leaves when no part that needs one is showing", () => {
-    assert.equal(at(parts(-200, 900)), undefined);
+  it("name every column the course's tables have", () => {
+    const { setup } = TRACKS.find((t) => t.setup);
+    const { tables } = tablesIn(setup, [...setup.matchAll(/create table (\w+)/gi)].map(([, name]) => `from ${name}`).join(" "));
+    assert.ok(tables.length > 0);
+    for (const { name, columns } of tables) assert.deepEqual(columns, run(setup, `select * from ${name}`).columns);
   });
 });
 

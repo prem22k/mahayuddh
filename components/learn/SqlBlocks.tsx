@@ -1,7 +1,7 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
-import { Play, RotateCcw } from "lucide-react";
+import React, { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
+import { ChevronDown, Play, RotateCcw } from "lucide-react";
 import { InlineText } from "@/components/notebook/RichText";
 import { compareResults, explainSqlError, runSql, tablesIn, type SqlResult } from "@/lib/sqlRunner";
 import type { LessonBlockDoc } from "@/types/database";
@@ -26,12 +26,17 @@ function useSql() {
   );
 }
 
-type TableLook = { label: string; compact?: boolean; empty?: string };
+type TableLook = { label: string; compact?: boolean; folded?: boolean; empty?: string };
 
-function ResultTable({ result, label, compact, empty = "No rows match." }: { result: SqlResult } & TableLook) {
+function ResultTable({ result, label, compact, folded, empty = "No rows match." }: { result: SqlResult } & TableLook) {
   return (
     <div
-      className={cn("overflow-x-auto rounded-md border border-hairline-strong bg-surface", compact && "max-h-[var(--rows,280px)] overflow-y-auto")}
+      className={cn(
+        "overflow-x-auto bg-surface",
+        compact && "max-h-[280px] overflow-y-auto",
+        // Low enough on a phone that the rows and the box under them both fit above its keyboard.
+        folded ? "max-md:max-h-[216px]" : "rounded-md border border-hairline-strong"
+      )}
       tabIndex={0}
       role="region"
       aria-label={label}
@@ -71,7 +76,7 @@ function OutcomeView({ outcome, ...look }: { outcome: Outcome } & TableLook) {
   return <ResultTable result={outcome.result} {...look} />;
 }
 
-export function TableBlock({ table, compact }: { table: string; compact?: boolean }) {
+export function TableBlock({ table, folded }: { table: string; folded?: boolean }) {
   const run = useSql();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
@@ -83,8 +88,8 @@ export function TableBlock({ table, compact }: { table: string; compact?: boolea
   }, [run, table]);
   return (
     <figure className="flex flex-col gap-2">
-      {!compact && <figcaption className="font-mono text-sm font-semibold leading-5 text-text-primary">{table}</figcaption>}
-      {outcome ? <OutcomeView outcome={outcome} label={`The ${table} table`} compact={compact} empty="No rows in it yet." /> : <p className="text-[15px] leading-6 text-text-secondary">Loading the table…</p>}
+      {!folded && <figcaption className="font-mono text-sm font-semibold leading-5 text-text-primary">{table}</figcaption>}
+      {outcome ? <OutcomeView outcome={outcome} label={`The ${table} table`} compact={folded} folded={folded} empty="No rows in it yet." /> : <p className={cn("text-[15px] leading-6 text-text-secondary", folded && "px-3 py-2")}>Loading the table…</p>}
     </figure>
   );
 }
@@ -120,23 +125,12 @@ function Editor({ value, onChange, onRun, label }: { value: string; onChange: (v
 export const runButton =
   "inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold leading-5 text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed disabled:opacity-60 md:h-10 md:min-h-0";
 
-/** Tells the lesson a result has come out, so it can be brought into view. */
-export const RESULT_EVENT = "sqlresult";
-function useResultEvent(outcome: Outcome | null) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (outcome) ref.current?.dispatchEvent(new Event(RESULT_EVENT, { bubbles: true }));
-  }, [outcome]);
-  return ref;
-}
-
 /** A query to run, change and run again. */
-export function SqlPlayground({ query, compact }: { query: string; compact?: boolean }) {
+export function SqlPlayground({ query }: { query: string }) {
   const run = useSql();
   const [text, setText] = useState(query);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
-  const result = useResultEvent(outcome);
   const go = async (sql: string) => {
     setBusy(true);
     setOutcome(await run(sql));
@@ -144,6 +138,7 @@ export function SqlPlayground({ query, compact }: { query: string; compact?: boo
   };
   return (
     <div className="flex flex-col gap-3">
+      <TablesUsed sql={query} />
       <Editor value={text} onChange={setText} onRun={() => void go(text)} label="SQL query" />
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => void go(text)} disabled={busy} className={runButton}>
@@ -164,21 +159,39 @@ export function SqlPlayground({ query, compact }: { query: string; compact?: boo
           </button>
         )}
       </div>
-      <div ref={result} aria-live="polite">
-        {outcome && <OutcomeView outcome={outcome} label="Result" compact={compact} />}
+      <div aria-live="polite">
+        {outcome && <OutcomeView outcome={outcome} label="Result" compact />}
       </div>
     </div>
   );
 }
 
-/** Which columns tie a query's tables together. */
-export function TableLinks({ sql }: { sql: string }) {
-  const { links } = tablesIn(useContext(SqlSetup), sql);
-  if (links.length === 0) return null;
+/** The tables a query uses: a line each, with the column names, that opens to show the rows. Then how they join. */
+function TablesUsed({ sql }: { sql: string }) {
+  const { tables, links } = tablesIn(useContext(SqlSetup), sql);
+  if (tables.length === 0) return null;
   return (
-    <p className="text-[15px] leading-6 text-text-secondary">
-      <InlineText text={`${links.map(([a, b]) => `\`${a}\` matches \`${b}\``).join(", and ")}.`} />
-    </p>
+    <>
+      <div className="divide-y divide-hairline-strong overflow-hidden rounded-md border border-hairline-strong bg-surface">
+        {tables.map(({ name, columns }) => (
+          <details key={name} className="group/table">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-3 py-2 font-mono text-[13px] leading-5 [&::-webkit-details-marker]:hidden">
+              <span className="font-semibold text-pattern">{name}</span>
+              <span className="text-text-secondary group-open/table:hidden">{columns.join(", ")}</span>
+              <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-pattern transition-transform group-open/table:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden />
+            </summary>
+            <div className="border-t border-hairline-strong">
+              <TableBlock table={name} folded />
+            </div>
+          </details>
+        ))}
+      </div>
+      {links.length > 0 && (
+        <p className="text-[15px] leading-6 text-text-secondary">
+          <InlineText text={`${links.map(([a, b]) => `\`${a}\` matches \`${b}\``).join(", and ")}.`} />
+        </p>
+      )}
+    </>
   );
 }
 
@@ -189,7 +202,6 @@ export function SqlTask({ block: b }: { block: Extract<LessonBlockDoc, { kind: "
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [verdict, setVerdict] = useState<{ right: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const result = useResultEvent(outcome);
 
   const check = async () => {
     if (!text.trim()) return;
@@ -211,7 +223,7 @@ export function SqlTask({ block: b }: { block: Extract<LessonBlockDoc, { kind: "
       <p className="text-base leading-[26px] text-text-primary">
         <InlineText text={b.task} />
       </p>
-      <TableLinks sql={`${b.answer}\n${b.look ?? ""}`} />
+      <TablesUsed sql={`${b.answer}\n${b.look ?? ""}`} />
       <Editor
         value={text}
         onChange={(v) => {
@@ -225,7 +237,7 @@ export function SqlTask({ block: b }: { block: Extract<LessonBlockDoc, { kind: "
         <Play className="h-4 w-4" strokeWidth={2} aria-hidden />
         Check my query
       </button>
-      <div ref={result} aria-live="polite" className="flex flex-col gap-3 empty:hidden">
+      <div aria-live="polite" className="flex flex-col gap-3 empty:hidden">
         {verdict && (
           <p className="text-[15px] leading-6 text-text-primary">
             <span className={cn("font-semibold", verdict.right ? "text-verified" : "text-error")}>{verdict.right ? "Right." : "Not yet."}</span> {verdict.text}

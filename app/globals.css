@@ -815,17 +815,6 @@
   padding: 0 2px;
 }
 
-/* What a link or a key press jumps to clears the header and the table that follows the reader. */
-.lesson-prose [data-tables],
-.lesson-prose [data-tables] :is(h2, textarea, button, summary) {
-  scroll-margin: calc(var(--header-height) + var(--dock, 0px) + 12px) 0 88px;
-}
-
-/* A table that has just come up is marked with the highlighter, which then fades. */
-@keyframes table-new { from { background-color: var(--color-primary); } }
-.table-new,
-[data-table-dock] thead tr { animation: table-new 1.8s ease-out; }
-
 /* Pattern map (components/practice/PatternMap.tsx): one nested list, drawn as
    an outline, or as a left-to-right tree once all seven levels fit. */
 .pattern-map {
