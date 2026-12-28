@@ -66,18 +66,18 @@ export async function runSql(setup: string, sql: string): Promise<SqlResult | nu
   }
 }
 
-/** The lesson's tables that `sql` reads or changes, and the columns that link them: "orders.student_id" to "students.id". */
-export function tablesIn(setup: string, sql: string): { names: string[]; links: [string, string][] } {
+/** The lesson's tables that `sql` reads or changes, their columns, and the columns that link them: "orders.student_id" to "students.id". */
+export function tablesIn(setup: string, sql: string): { tables: { name: string; columns: string[] }[]; links: [string, string][] } {
   const used = [...setup.matchAll(/create table (\w+) ([^;]+);/gi)].filter(([, name]) =>
     new RegExp(`(?:from|join|into|update|references|,)\\s+${name}\\b`, "i").test(sql)
   );
-  const names = used.map(([, name]) => name);
+  const tables = used.map(([, name, columns]) => ({ name, columns: [...columns.matchAll(/(\w+) (?:integer|text)\b/gi)].map(([, column]) => column) }));
   const links = used.flatMap(([, name, columns]) =>
     [...columns.matchAll(/(\w+) integer[^,]* references (\w+)\((\w+)\)/gi)]
-      .filter(([, , other]) => names.includes(other))
+      .filter(([, , other]) => tables.some((t) => t.name === other))
       .map(([, column, other, key]): [string, string] => [`${name}.${column}`, `${other}.${key}`])
   );
-  return { names, links };
+  return { tables, links };
 }
 
 /** SQLite's message, then what usually causes it. */
