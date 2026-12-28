@@ -15,6 +15,8 @@ export interface BoardWords {
   rows: { label: string; plain: string; value: number }[];
   /** "mahayuddh.vercel.app/2026" */
   address: string;
+  /** What the boards are painted. Left out, they are green, as in the photo. */
+  paint?: string;
 }
 
 /** What a newspaper's front page says about a year. */
@@ -29,6 +31,8 @@ export interface NewsWords {
   /** How many days of each of the 52 weeks had practice. */
   weeks: number[];
   address: string;
+  /** What the table under the paper is like. Left out, it is yellow, as in the photo. */
+  table?: string;
 }
 
 const DAY_MS = 86_400_000;

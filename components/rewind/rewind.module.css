@@ -822,6 +822,31 @@
 .slide > canvas {
   flex: none;
 }
+.slide > canvas {
+  position: relative;
+}
+/* Said where a card will be, or would have been. The card covers it. */
+.missed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--print);
+  text-align: center;
+  text-wrap: balance;
+  font: 500 19px / 26px var(--font-display);
+}
+.missed .second {
+  width: auto;
+  margin: 0;
+  padding: 0 20px;
+}
+.coming {
+  animation: arrive 300ms ease-out 900ms both;
+}
 .slide[data-at="false"] {
   cursor: pointer;
   transform: scale(0.92);

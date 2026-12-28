@@ -6,12 +6,13 @@ import { Check, Link2 } from "lucide-react";
 import { STEP, type Press } from "@/components/cover/plate";
 import { copyPicture } from "@/components/cards/photo";
 import { paintsOf, tableNow } from "@/components/cover/scene";
-import { coverFile, StampedCover } from "@/components/cover/StampedCover";
+import { coverFile, loadCover, StampedCover } from "@/components/cover/StampedCover";
 import { BLACK_FROM, coverOf, lookOf, sayCover, yearPlate } from "@/components/cover/year";
 import { AppLogo } from "@/components/ui/AppLogo";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { track } from "@/lib/analytics";
 import { copyText } from "@/lib/clipboard";
+import { reportFailure } from "@/lib/posthog/failures";
 import type { Rewind } from "@/lib/rewind";
 import { shareTargets, snapchatTarget, withVia, type ShareTarget } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ import { bookCaption } from "@/lib/yearCaption";
 import type { YearTitle } from "@/lib/yearTitle";
 import { drawnCards } from "./drawnCards";
 import { BEAT, RUN } from "./sound";
-import { cardFile, StoryCard, type Drawn } from "./StoryCard";
+import { artFor, cardFile, StoryCard, type Drawn } from "./StoryCard";
 import s from "./rewind.module.css";
 
 /** Beats after the page turns when each part comes down. The weeks go with the notes in sound.ts, the title with its stamp. */
@@ -95,8 +96,9 @@ function cardsFor(ending: Ending): Card[] {
 
 /** Loads the photos and makes the pictures before the end is reached: on a phone that takes long enough to stop the show. */
 export async function getReady(ending: Ending) {
-  if (ending.prove) return;
   const cards = cardsFor(ending);
+  // Nothing to share yet, but the cards are shown all the same.
+  if (ending.prove) return void (await Promise.allSettled([loadCover(), ...cards.map((c) => c.drawn && artFor(c.drawn.photos))]));
   for (const card of cards) {
     await fileFor(cards, card);
     await new Promise((rest) => setTimeout(rest, 100));
@@ -136,6 +138,11 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
     const wait = setTimeout(() => setLanded(true), start + LANDED - performance.now());
     return () => clearTimeout(wait);
   }, [landed, held, start]);
+
+  /** Cards that could not be drawn. Asking again makes a new one. */
+  const [failed, setFailed] = useState<ReadonlySet<number>>(new Set());
+  const [asked, setAsked] = useState(0);
+  const failAt = (i: number) => () => setFailed((was) => new Set([...was, i]));
 
   const deck = useRef<HTMLDivElement>(null);
   const aim = useRef<number | null>(null);
@@ -252,13 +259,34 @@ export function Finale({ ending, start, sync, held, still, onColours }: Props) {
             key={c.id}
             className={cn(s.slide, c.drawn ? s.picture : s.laid, c.id === "news" && shown.has(i) && !settled.has(i) && s.spun)}
             data-at={i === at}
-            style={{ "--from": i < bookAt ? "-60px" : "60px", background: c.drawn && c.colours.table } as React.CSSProperties}
+            style={{ "--from": i < bookAt ? "-60px" : "60px", "--print": c.colours.print, background: c.drawn && c.colours.table } as React.CSSProperties}
             onClick={i === at ? undefined : () => go(i)}
           >
-            {c.drawn ? (
-              <StoryCard card={c.drawn} play={still || shown.has(i)} still={still || reduced || settled.has(i)} label={c.label} />
+            {failed.has(i) ? (
+              <div role="alert" className={s.missed}>
+                <p>This card didn&apos;t load. Your internet may have dropped.</p>
+                <button
+                  type="button"
+                  className={s.second}
+                  onClick={() => {
+                    setFailed((was) => new Set([...was].filter((n) => n !== i)));
+                    setAsked(asked + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              </div>
             ) : (
-              <StampedCover plate={plate} look={lookOf(cover)} view="book" landing={landing} held={held} label={c.label} className="h-full" />
+              <>
+                <p aria-hidden className={cn(s.missed, s.coming)}>
+                  Your card is on its way.
+                </p>
+                {c.drawn ? (
+                  <StoryCard key={asked} card={c.drawn} play={still || shown.has(i)} still={still || reduced || settled.has(i)} label={c.label} onFail={failAt(i)} />
+                ) : (
+                  <StampedCover key={asked} plate={plate} look={lookOf(cover)} view="book" landing={landing} held={held} label={c.label} onFail={failAt(i)} className="h-full" />
+                )}
+              </>
             )}
           </div>
         ))}
@@ -289,10 +317,10 @@ const made = new WeakMap<Card[], Partial<Record<Card["id"], Promise<File | null>
 function fileFor(cards: Card[], card: Card): Promise<File | null> {
   const files = made.get(cards) ?? {};
   made.set(cards, files);
-  return (files[card.id] ??= card.file().catch(() => null).then((file) => {
+  return (files[card.id] ??= card.file().catch((e) => void reportFailure("A picture to share wasn't made", e)).then((file) => {
     // One that failed, on a bad connection perhaps, is made again when it is next asked for.
     if (!file) delete files[card.id];
-    return file;
+    return file ?? null;
   }));
 }
 

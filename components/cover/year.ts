@@ -1,3 +1,4 @@
+import { pickFor } from "../../lib/personal.ts";
 import { cut, legible } from "../../lib/pictureText.ts";
 import { solvedCount, type Rewind } from "../../lib/rewind.ts";
 import { MARKS, type MarkName } from "./marks.ts";
@@ -40,32 +41,11 @@ export const coverOf = (r: Rewind, { title, mark }: { title: string; mark: MarkN
 });
 
 const bind = (cloth: Look["cloth"], foil: Look["foil"]): Look => ({ cloth, foil });
-/** The cloth and foil each kind of year is bound in. */
-const BOUND_IN: Record<MarkName, Look> = {
-  moon: bind("blue", "silver"),
-  sunrise: bind("gold", "ink"),
-  boomerang: bind("red", "gold"),
-  kite: bind("blue", "gold"),
-  leaf: bind("green", "gold"),
-  peak: bind("red", "gold"),
-  clover: bind("green", "gold"),
-  bulb: bind("gold", "ink"),
-  firework: bind("blue", "gold"),
-  snail: bind("green", "silver"),
-  candle: bind("red", "gold"),
-  drop: bind("blue", "silver"),
-  drum: bind("blue", "silver"),
-  nib: bind("white", "ink"),
-  chai: bind("red", "gold"),
-  question: bind("gold", "ink"),
-  book: bind("red", "gold"),
-  sprout: bind("green", "gold"),
-  link: bind("blue", "gold"),
-  tick: bind("gold", "ink"),
-};
+/** Everyone gets one of these, by their name. Gold and white cloth can only be read in ink. */
+const LOOKS = [bind("blue", "gold"), bind("blue", "silver"), bind("red", "gold"), bind("red", "silver"), bind("green", "gold"), bind("green", "silver"), bind("gold", "ink"), bind("white", "ink")];
 /** Black and gold can't be picked. It is for years with this many days of practice. */
 export const BLACK_FROM = 100;
-export const lookOf = (y: Pick<CoverYear, "mark" | "present">): Look => (y.present >= BLACK_FROM ? bind("black", "gold") : BOUND_IN[y.mark]);
+export const lookOf = (y: Pick<CoverYear, "name" | "year" | "present">): Look => (y.present >= BLACK_FROM ? bind("black", "gold") : pickFor(y, "cloth", LOOKS));
 
 const count = (n: number, one: string) => `${n.toLocaleString("en-IN")} ${one}${n === 1 ? "" : "s"}`;
 export const factsOf = (y: CoverYear) => [

@@ -72,6 +72,7 @@ describe("text in a recording", () => {
     assert.equal(attr("href", "/u/ravi", inside("main")), "/u");
     assert.equal(attr("src", "https://lh3.example/a/ravi", inside("main")), "https://lh3.example");
     assert.equal(attr("class", "flex gap-1", inside("main")), "flex gap-1");
+    assert.equal(attr("class", "block", { ...inside(), tagName: "CANVAS", getAttribute: () => "img" }), "block drawing-in-recording");
     assert.equal(attr("href", "/_next/static/chunks/a.css?dpl=1", { ...inside(), tagName: "LINK" }), "/_next/static/chunks/a.css?dpl=1");
   });
 });

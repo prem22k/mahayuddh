@@ -1,5 +1,4 @@
 import { MOON, layPlate } from "@/components/cover/plate";
-import { lookOf } from "@/components/cover/year";
 import { coverPicture } from "@/lib/data/coverPicture.server";
 import { rewindYear } from "@/lib/rewindSeason";
 import { siteHost } from "@/lib/siteUrl";
@@ -17,6 +16,6 @@ export default async function YearImage() {
     MOON,
     "link"
   );
-  const picture = await coverPicture(plate, lookOf({ mark: "moon", present: 0 }), "link");
+  const picture = await coverPicture(plate, { cloth: "blue", foil: "silver" }, "link");
   return new Response(new Uint8Array(picture), { headers: { "Content-Type": contentType } });
 }
