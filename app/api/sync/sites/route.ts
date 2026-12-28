@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { redactForLog } from "@/lib/security/log";
-import { syncAccount, type SiteAccount } from "@/lib/siteAccounts.server";
+import { CONNECT_SITES, siteInfo } from "@/lib/siteAccounts";
+import { ACCOUNT, syncAccount, type SiteAccount } from "@/lib/siteAccounts.server";
 import { getServiceClient, isAuthorizedCron } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -9,12 +10,14 @@ export const maxDuration = 60;
 const PAGE = 10;
 /** No new account is started after this long, so a slow one can still finish. */
 const START_BY_MS = 15_000;
+/** A counted site is asked once a day at most: its numbers are only for the profile. */
+const ONCE_A_DAY_MS = 20 * 3_600_000;
 
 /**
  * POST /api/sync/sites?offset=0
  *
- * Reads connected Codeforces and AtCoder accounts, one after the other because
- * both sites limit how often they may be asked. `next` is where to go on from,
+ * Reads connected accounts, one after the other because the sites limit how
+ * often they may be asked. `next` is where to go on from,
  * or null when everyone is done. Names stay out of the answer: the workflow's
  * log is public.
  */
@@ -26,8 +29,8 @@ export async function POST(request: Request) {
   const offset = Math.max(0, Number(new URL(request.url).searchParams.get("offset")) || 0);
   const { data, error } = await db
     .from("site_accounts")
-    .select("user_id,site,handle,synced_at")
-    .in("site", ["codeforces", "atcoder"])
+    .select(ACCOUNT)
+    .in("site", Object.keys(CONNECT_SITES))
     .order("connected_at")
     .order("user_id")
     .range(offset, offset + PAGE - 1);
@@ -38,6 +41,10 @@ export async function POST(request: Request) {
   let done = 0;
   for (const account of data as SiteAccount[]) {
     if (done > 0 && Date.now() - began > START_BY_MS) break;
+    if (siteInfo(account.site).counted && account.synced_at && Date.now() - Date.parse(account.synced_at) < ONCE_A_DAY_MS) {
+      done++;
+      continue;
+    }
     try {
       const result = await syncAccount(db, account);
       // A deleted or renamed account is its owner's to fix, not a fault of the run.

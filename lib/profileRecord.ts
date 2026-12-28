@@ -4,11 +4,12 @@
  */
 import { ROADMAP_PARTS } from "@/content/primers/roadmap";
 import { daysHere, leetcodeDays, type DoneHere } from "@/lib/rewind";
+import type { ConnectSite } from "@/lib/siteAccounts";
 
 /** The parts of the page its owner can hide, by the names the database knows them. */
 export type ProfilePart = "activity" | "solved" | "patterns" | "ratings" | "sites" | "github";
 
-export type RecordSite = "leetcode" | "codeforces" | "atcoder";
+export type RecordSite = "leetcode" | ConnectSite;
 
 export interface SiteCount {
   site: RecordSite;

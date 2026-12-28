@@ -13,7 +13,7 @@ import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { copyText } from "@/lib/clipboard";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { disconnectSite, getMySites, postConnect, SITE_QUERIES, type MySite } from "@/lib/data/siteAccounts";
-import { CONNECT_SITES, type ConnectSite } from "@/lib/siteAccounts";
+import { CONNECT_SITES, siteInfo, type ConnectSite } from "@/lib/siteAccounts";
 import { cn } from "@/lib/utils";
 
 const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "question" : "questions"}`;
@@ -21,14 +21,14 @@ const linkCls = "font-semibold text-pattern underline-offset-[3px] hover:underli
 /** The button that opened this is gone, so the keyboard and the screen reader go on from here. */
 export const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
-/** Codeforces and AtCoder: connect once, and solves there tick themselves here. */
+/** Every other site, one row each. */
 export function SitesPanel() {
   const { data, error, refresh } = useCachedQuery(["my-sites"], getMySites);
   return (
     <SettingsSection
       id="sites"
-      title="Codeforces, AtCoder and GitHub"
-      note="Connect an account once. What you solve on Codeforces and AtCoder then ticks itself here and counts for your streak."
+      title="Your accounts on other sites"
+      note="Connect each one once and its numbers go on your profile. What you solve on Codeforces and AtCoder also ticks itself here and counts for your streak."
     >
       {data ? (
         (Object.keys(CONNECT_SITES) as ConnectSite[]).map((site) => <SiteRow key={site} site={site} mine={data.find((a) => a.site === site)} />)
@@ -37,7 +37,7 @@ export function SitesPanel() {
           <ErrorCard message={dataErrorMessage(error, "Couldn't load your connected sites.")} onRetry={() => void refresh()} />
         </div>
       ) : (
-        <div className="h-[148px]" aria-busy="true" />
+        <div className="h-[518px]" aria-busy="true" />
       )}
       <GitHubRow />
     </SettingsSection>
@@ -90,7 +90,7 @@ function GitHubRow() {
 }
 
 function SiteRow({ site, mine }: { site: ConnectSite; mine?: MySite }) {
-  const { name, profile } = CONNECT_SITES[site];
+  const { name, profile, counted } = siteInfo(site);
   const invalidate = useInvalidate();
   const [mode, setMode] = useState<"rest" | "connect" | "disconnect">("rest");
   const [busy, setBusy] = useState(false);
@@ -180,7 +180,7 @@ function SiteRow({ site, mine }: { site: ConnectSite; mine?: MySite }) {
       {mine && mode === "disconnect" && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-4">
           <p ref={focusOnMount} tabIndex={-1} className="max-w-[48ch] text-[15px] leading-6 text-text-primary outline-none">
-            Disconnect {name}? {mine.solved > 0 && `Its ${count(mine.solved)} ${mine.solved === 1 ? "leaves" : "leave"} your streak and progress here. `}
+            Disconnect {name}? {mine.solved > 0 && `Its ${count(mine.solved)} ${mine.solved === 1 ? "leaves" : "leave"} ${counted ? "your profile" : "your streak and progress here"}. `}
             You can connect it again.
           </p>
           <div className="flex gap-2">
@@ -215,7 +215,7 @@ const BETWEEN_MS = 8_000;
 
 /** Your username, then the code to put in your profile there, all on one screen. */
 function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (releasedOther: boolean) => Promise<void> }) {
-  const { name, settings, box } = CONNECT_SITES[site];
+  const { name, edit, on, box, tip } = siteInfo(site);
   const [typed, setTyped] = useState("");
   const [given, setGiven] = useState<{ handle: string; code: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -312,10 +312,11 @@ function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (
         </Step>
         <Step n={2}>
           <p>
-            Open your {name} settings, put the code in the box called &quot;{box}&quot;, and save.
+            Open your {name} {on}, {on === "profile" && "press edit, "}put the code in the box called &quot;{box}&quot;, and save.
           </p>
-          <a href={settings} target="_blank" rel="noopener noreferrer" className={outlineAction}>
-            Open {name} settings
+          {tip && <p className="text-text-secondary">{tip}</p>}
+          <a href={edit(given.handle)} target="_blank" rel="noopener noreferrer" className={outlineAction}>
+            Open {name} {on}
             <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
           </a>
         </Step>

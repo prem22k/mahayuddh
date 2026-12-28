@@ -3,7 +3,7 @@ import { readJsonBounded, maxBodyBytesFor } from "@/lib/security/body";
 import { redactForLog } from "@/lib/security/log";
 import { rateLimit, rateLimitKey } from "@/lib/security/rateLimit";
 import { CONNECT_SITES, hasCode, isConnectSite, readHandle } from "@/lib/siteAccounts";
-import { oneTimeCodes, readProfile, syncAccount, type SiteAccount } from "@/lib/siteAccounts.server";
+import { ACCOUNT, oneTimeCodes, readProfile, syncAccount, type SiteAccount } from "@/lib/siteAccounts.server";
 import { getServiceClient, requireUser } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     if (action === "sync") {
       const { data: account, error } = await db
         .from("site_accounts")
-        .select("user_id,site,handle,synced_at")
+        .select(ACCOUNT)
         .eq("user_id", userId)
         .eq("site", site)
         .maybeSingle<SiteAccount>();
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const handle = readHandle(site, typed);
     if (!handle) return refuse(400, `That doesn't look like a ${name} username.`);
     const found = await readProfile(site, handle);
-    if (found.status === "not_found") return refuse(404, `${name} has no account called ${handle}. Check the spelling.`);
+    if (found.status === "not_found") return refuse(404, `${name} has no public account called ${handle}. Check the spelling${site === "interviewbit" ? ", and that your profile there is public" : ""}.`);
     if (found.status === "unreachable") return away();
     const profile = found.data;
     const codes = oneTimeCodes(userId, site, profile.handle);

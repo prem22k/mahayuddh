@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  CONNECT_SITES, atcoderSolves, codeFrom, codeforcesSolves, hasCode, isConnectSite, listedQuestions, parseAtcoderUser, readHandle,
+  CONNECT_SITES, atcoderSolves, codeFrom, codeforcesSolves, gfgStats, hackerrankStats, hasCode, interviewbitStats, isConnectSite, listedQuestions,
+  parseAtcoderUser, parseCode360User, parseCodechefUser, parseGfgUser, readHandle, statsTotal,
 } from "../../lib/siteAccounts.ts";
 
 test("a username is read from what people paste", () => {
@@ -15,6 +16,13 @@ test("a username is read from what people paste", () => {
     ["atcoder", "https://atcoder.jp/users/chokudai?lang=en", "chokudai"],
     ["atcoder", "atcoder.jp/users/chokudai/history", "chokudai"],
     ["atcoder", "abc_123", "abc_123"],
+    ["codechef", "https://www.codechef.com/users/asha_1", "asha_1"],
+    ["hackerrank", "https://www.hackerrank.com/profile/asha-1?x=1", "asha-1"],
+    ["hackerrank", "https://www.hackerrank.com/asha", "asha"],
+    ["gfg", "https://www.geeksforgeeks.org/user/asha/", "asha"],
+    ["gfg", "auth.geeksforgeeks.org/user/asha/practice", "asha"],
+    ["code360", "https://www.naukri.com/code360/profile/asha", "asha"],
+    ["interviewbit", "https://www.interviewbit.com/profile/asha/", "asha"],
   ]) assert.equal(readHandle(site, typed), want, typed);
 
   for (const [site, typed] of [
@@ -26,7 +34,7 @@ test("a username is read from what people paste", () => {
 });
 
 test("only the sites we can read can be connected", () => {
-  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder"]);
+  assert.deepEqual(Object.keys(CONNECT_SITES), ["codeforces", "atcoder", "codechef", "hackerrank", "gfg", "code360", "interviewbit"]);
   for (const x of ["github", "leetcode", "constructor", "__proto__", "", null, 1]) assert.equal(isConnectSite(x), false, String(x));
 });
 
@@ -110,4 +118,43 @@ test("every question in our lists keeps its own key and level when a site report
   for (const s of [...solvedCf, ...solvedAc]) assert.equal(s.level, real.level.get(s.key), s.key);
   // The database refuses any other shape of key.
   for (const s of [...solvedCf, ...solvedAc]) assert.match(s.key, /^[a-z0-9-]{1,80}$/);
+});
+
+test("CodeChef: the numbers, contests and badges off a profile page", () => {
+  const page = `<title>asha_1 | CodeChef User Profile for Asha &amp; Co | CodeChef</title><h1 class="h2-style">Asha &amp; Co MYABCDEFGH</h1>
+    <h3>Total Problems Solved: 117</h3><div class='badge'> <div class='badge__image'> <img src='https://cdn.codechef.com/images/badges/contest/bronze.svg' alt='x'/> </div>
+    <div> <p class='badge__title'>Contest Contender - Bronze Badge</p></div></div><img src='https://evil.test/x.svg'/> </div> <div> <p class='badge__title'>No</p>
+    <script>var all_rating = [{"code":"A","rating":"1198","rank":"900","name":"Starters 1 [Rated]","end_date":"2025-04-30 22:00:06"},{"code":"B","rating":"1299","rank":"608","name":"Starters 2","end_date":"2025-05-07 22:00:06"}]; var x = [1];</script>`;
+  const { profile, stats } = parseCodechefUser(page);
+  assert.deepEqual([profile.handle, profile.rating, profile.maxRating, hasCode(profile.texts, "MYABCDEFGH")], ["asha_1", 1299, 1299, true]);
+  assert.equal(statsTotal(stats), 117);
+  assert.deepEqual(stats.contests.map((c) => [c.change, c.place, c.at]), [[null, 900, "2025-04-30T16:30:06.000Z"], [101, 608, "2025-05-07T16:30:06.000Z"]]);
+  assert.deepEqual(stats.badges, [{ name: "Contest Contender, bronze", icon: "https://cdn.codechef.com/images/badges/contest/bronze.svg" }]);
+
+  const bare = parseCodechefUser("<title>new | CodeChef User Profile for New | CodeChef</title> all_rating = [broken];");
+  assert.deepEqual([bare.profile.rating, statsTotal(bare.stats), bare.stats.contests], [null, 0, []]);
+  assert.equal(parseCodechefUser("<title>CodeChef - Learn and Practice Coding with Problems</title>"), null);
+});
+
+test("HackerRank: solves add up over its domains, and a badge needs a star", () => {
+  const stats = hackerrankStats({ models: [{ badge_name: "Problem Solving", stars: 3, solved: 21 }, { badge_name: "Java", stars: 0, solved: 1 }, { badge_name: "Sql", stars: 2, solved: 20 }] });
+  assert.equal(stats.unrated, 42);
+  assert.deepEqual(stats.badges, [{ name: "Problem Solving", icon: null, stars: 3 }, { name: "SQL", icon: null, stars: 2 }]);
+  assert.equal(hackerrankStats({ error: "Not Found" }), null);
+});
+
+test("GeeksforGeeks, Code360 and InterviewBit: each site's levels become ours", () => {
+  const page = String.raw`{\"mentor\":{\"handle\":\"asha\",\"name\":\"MYABCDEFGH\"},\"username\":\"Asha\",\"isMentor\":false,\"articleCount\":{\"name\":\"Asha K\",\"total_problems_solved\":3}}`;
+  assert.deepEqual(parseGfgUser(page), { handle: "Asha", rating: null, maxRating: null, texts: ["Asha K", "MYABCDEFGH"] });
+  assert.equal(parseGfgUser("<title>undefined | GeeksforGeeks Profile</title>"), null);
+  const levels = (s) => [s.easy, s.medium, s.hard, s.unrated];
+  assert.deepEqual(levels(gfgStats({ status: "success", result: { School: { 9: {} }, Basic: { 1: {}, 2: {} }, Easy: { 3: {} }, Hard: { 4: {} } } })), [4, 0, 1, 0]);
+  assert.equal(gfgStats({ status: "error" }), null);
+  const count = (level, n) => ({ level, count: n });
+  const c = parseCode360User({ data: { name: "Asha", dsa_domain_data: { problem_count_data: { difficulty_data: [count("Easy", 22), count("Moderate", 3), count("Hard", 1), count("Ninja", 2)] } } } }, "asha");
+  assert.deepEqual([levels(c.stats), c.profile.texts], [[22, 3, 3, 0], ["Asha"]]);
+  assert.equal(parseCode360User({ data: null }, "asha"), null);
+  const ib = (difficulty_level, solved_problems_count) => ({ difficulty_level, solved_problems_count });
+  assert.deepEqual(levels(interviewbitStats({ difficulty_problems_solved: [ib("easy", 10), ib("medium", 1)] })), [10, 1, 0, 0]);
+  assert.equal(interviewbitStats(null), null);
 });

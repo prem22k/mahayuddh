@@ -9,14 +9,23 @@ import {
   atcoderSolves,
   codeFrom,
   codeforcesSolves,
+  gfgStats,
+  hackerrankStats,
+  interviewbitStats,
   listedQuestions,
   parseAtcoderUser,
+  parseCode360User,
+  parseCodechefUser,
+  parseGfgUser,
+  siteInfo,
+  statsTotal,
   type AtcoderSubmission,
   type CodeforcesSubmission,
   type ConnectSite,
   type Listed,
   type SiteProfile,
   type SiteSolve,
+  type SiteStats,
 } from "@/lib/siteAccounts";
 
 const DAY = 86_400_000;
@@ -38,9 +47,9 @@ const UNREACHABLE = { status: "unreachable" } as const;
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-async function get(url: string, timeoutMs = 8_000): Promise<Response | null> {
+async function get(url: string, timeoutMs = 8_000, init?: RequestInit): Promise<Response | null> {
   try {
-    return await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    return await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     return null;
   }
@@ -74,8 +83,60 @@ interface CodeforcesUser {
   maxRating?: number;
 }
 
+const json = async <T>(res: Response | null) => (res?.ok ? ((await res.json().catch(() => null)) as T | null) : null);
+
+/** A counted site's profile carries its numbers, or how to ask for them when that takes a second call. */
+export type ReadProfile = SiteProfile & { stats?: () => Promise<SiteStats | null> };
+
+/**
+ * The counted sites. None has an open API for this, so it's what their public
+ * profile page shows. If one refuses us, that is its answer: we don't go round it.
+ */
+async function readCounted(site: ConnectSite, handle: string): Promise<Answer<ReadProfile>> {
+  const name = encodeURIComponent(handle);
+  if (site === "codechef") {
+    const res = await get(`https://www.codechef.com/users/${name}`, 15_000);
+    if (!res?.ok) return res?.status === 404 ? { status: "not_found" } : UNREACHABLE;
+    const found = parseCodechefUser(await res.text().catch(() => ""));
+    // A name nobody has lands on their front page.
+    return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : { status: "not_found" };
+  }
+  if (site === "hackerrank") {
+    const res = await get(`https://www.hackerrank.com/rest/contests/master/hackers/${name}/profile`);
+    if (res?.status === 404) return { status: "not_found" };
+    const user = (await json<{ model?: { username: string; name?: string; personal_first_name?: string } }>(res))?.model;
+    if (!user) return UNREACHABLE;
+    const texts = [user.personal_first_name, user.name].filter((t): t is string => !!t);
+    const stats = async () => hackerrankStats(await json(await get(`https://www.hackerrank.com/rest/hackers/${name}/badges`)));
+    return { status: "ok", data: { handle: user.username, rating: null, maxRating: null, texts, stats } };
+  }
+  if (site === "gfg") {
+    const res = await get(`https://www.geeksforgeeks.org/user/${name}/`, 15_000);
+    if (!res?.ok) return res?.status === 404 ? { status: "not_found" } : UNREACHABLE;
+    const profile = parseGfgUser(await res.text().catch(() => ""));
+    const body = JSON.stringify({ handle, requestType: "", year: "", month: "" });
+    const stats = async () =>
+      gfgStats(await json(await get("https://practiceapi.geeksforgeeks.org/api/v1/user/problems/submissions/", 15_000, { method: "POST", headers: { "Content-Type": "application/json" }, body })));
+    return profile ? { status: "ok", data: { ...profile, stats } } : { status: "not_found" };
+  }
+  if (site === "code360") {
+    const res = await get(`https://www.naukri.com/code360/api/v3/public_section/profile/user_details?uuid=${name}`);
+    if (res?.status === 404) return { status: "not_found" };
+    const found = parseCode360User(await json(res), handle);
+    return found ? { status: "ok", data: { ...found.profile, stats: async () => found.stats } } : UNREACHABLE;
+  }
+  const res = await get(`https://www.interviewbit.com/v2/profile/username?id=${name}`);
+  // No such person, or a private profile: an empty 403.
+  if (res?.status === 403 && !(await res.text().catch(() => "blocked"))) return { status: "not_found" };
+  const user = await json<{ username?: string; bio?: string | null; name?: string }>(res);
+  if (!user?.username) return UNREACHABLE;
+  const stats = async () => interviewbitStats(await json(await get(`https://www.interviewbit.com/v2/problem_list/problems_solved_overview_count?username=${name}`)));
+  return { status: "ok", data: { handle: user.username, rating: null, maxRating: null, texts: [user.bio, user.name].filter((t): t is string => !!t), stats } };
+}
+
 /** `handle` must have passed readHandle: it goes into the address. */
-export async function readProfile(site: ConnectSite, handle: string): Promise<Answer<SiteProfile>> {
+export async function readProfile(site: ConnectSite, handle: string): Promise<Answer<ReadProfile>> {
+  if (siteInfo(site).counted) return readCounted(site, handle);
   if (site === "codeforces") {
     const found = await codeforces<CodeforcesUser[]>(`user.info?handles=${encodeURIComponent(handle)}`);
     if (found.status !== "ok") return found;
@@ -110,7 +171,11 @@ export interface SiteAccount {
   site: ConnectSite;
   handle: string;
   synced_at: string | null;
+  stats: SiteStats | null;
 }
+
+/** The columns of a SiteAccount. */
+export const ACCOUNT = "user_id,site,handle,synced_at,stats";
 
 /** Everything the first time, then only what's recent. Null when the site couldn't be read. */
 async function readSolves(db: SupabaseClient, account: SiteAccount, handle: string): Promise<SiteSolve[] | null> {
@@ -160,6 +225,17 @@ export async function syncAccount(db: SupabaseClient, account: SiteAccount): Pro
   const profile = await readProfile(account.site, account.handle);
   if (profile.status !== "ok") return profile;
   const { handle, rating, maxRating } = profile.data;
+  if (profile.data.stats) {
+    const stats = await profile.data.stats();
+    // The last numbers stay when this read failed.
+    if (!stats) return { status: "ok", data: { added: 0, read: false } };
+    const { error } = await db
+      .from("site_accounts")
+      .update({ rating, max_rating: maxRating, stats, synced_at: new Date().toISOString() })
+      .match({ user_id: account.user_id, site: account.site, handle: account.handle });
+    if (error) throw new Error(error.message);
+    return { status: "ok", data: { added: Math.max(0, statsTotal(stats) - (account.stats ? statsTotal(account.stats) : 0)), read: true } };
+  }
   const solves = await readSolves(db, account, handle);
   const { data, error } = await db.rpc("save_site_read", {
     p_user_id: account.user_id,

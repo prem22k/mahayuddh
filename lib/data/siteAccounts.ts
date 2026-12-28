@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
-import type { ConnectSite } from "@/lib/siteAccounts";
+import { CONNECT_SITES, statsTotal, type ConnectSite, type SiteStats } from "@/lib/siteAccounts";
 
 export interface MySite {
   site: ConnectSite;
@@ -13,9 +13,12 @@ export interface MySite {
 
 /** The accounts you've connected. RLS returns only your own. */
 export async function getMySites(): Promise<MySite[]> {
-  const { data, error } = await createClient().from("site_accounts").select("site,handle,rating,synced_at,site_solves(count)").in("site", ["codeforces", "atcoder"]);
+  const { data, error } = await createClient().from("site_accounts").select("site,handle,rating,synced_at,stats,site_solves(count)").in("site", Object.keys(CONNECT_SITES));
   if (error) throw new DataError("site-accounts", "Couldn't load your connected sites. Retry.", { cause: error });
-  return (data as unknown as (Omit<MySite, "solved"> & { site_solves: { count: number }[] })[]).map(({ site_solves, ...a }) => ({ ...a, solved: site_solves[0]?.count ?? 0 }));
+  return (data as unknown as (Omit<MySite, "solved"> & { stats: SiteStats | null; site_solves: { count: number }[] })[]).map(({ site_solves, stats, ...a }) => ({
+    ...a,
+    solved: stats ? statsTotal(stats) : (site_solves[0]?.count ?? 0),
+  }));
 }
 
 const PAGE = 1000;
