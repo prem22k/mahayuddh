@@ -5,6 +5,7 @@
  */
 import { it } from "node:test";
 import assert from "node:assert/strict";
+import { fetchLeetCodeOwnershipFields } from "../../lib/leetcode.ts";
 import { codeforcesResults, githubStats, leetcodeDetail, longestRun, ratingTicks } from "../../lib/profileStats.ts";
 
 it("finds the longest run of days, over a month's end and in any order", () => {
@@ -60,4 +61,22 @@ it("counts a GitHub streak up to yesterday while today is empty, and never days 
   assert.deepEqual(got.languages, [{ name: "C", share: 75 }, { name: "Java", share: 25 }]);
   assert.deepEqual(got.projects.map((p) => p.name), ["a"]);
   assert.deepEqual(got.days.map((d) => d.level), [0, 2, 2, 2, 0]);
+});
+
+it("says LeetCode has no such account only when LeetCode says so", async (t) => {
+  const gone = [{ message: "That user does not exist." }];
+  const asha = { username: "asha", profile: { realName: "Asha", aboutMe: null } };
+  for (const [answer, status, want] of [
+    [{ data: { matchedUser: asha } }, 200, "ok"],
+    [{ errors: gone, data: { matchedUser: null } }, 200, "not_found"],
+    [{ errors: [{ message: "Too many requests" }], data: { matchedUser: null } }, 200, "unreachable"],
+    [{ data: { matchedUser: null } }, 200, "unreachable"],
+    [{ data: null }, 200, "unreachable"],
+    [null, 200, "unreachable"],
+    ["<html>Just a moment...</html>", 200, "unreachable"],
+    [{ errors: gone }, 403, "unreachable"],
+  ]) {
+    t.mock.method(globalThis, "fetch", async () => new Response(typeof answer === "string" ? answer : JSON.stringify(answer), { status }));
+    assert.equal((await fetchLeetCodeOwnershipFields("asha")).status, want, JSON.stringify(answer));
+  }
 });

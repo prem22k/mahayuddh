@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { VerifyLeetCodePanel } from "@/components/leetcode/VerifyLeetCodePanel";
+import { AccountLook } from "@/components/ui/AccountLook";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { ModalShell } from "@/components/ui/ModalShell";
@@ -116,13 +117,14 @@ export function AddLeetCode({ linked, prove, onFound, onClose }: Props) {
             }}
             required
             autoFocus
-            aria-describedby="rewind-leetcode-hint"
+            aria-describedby="rewind-leetcode-look rewind-leetcode-hint"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
             aria-invalid={!!error}
             className="h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-base text-text-primary"
           />
+          <AccountLook id="rewind-leetcode-look" site="leetcode" typed={error ? "" : name} className="sm:min-h-10" />
           <p id="rewind-leetcode-hint" className="mb-3 mt-1.5 text-sm leading-5 text-text-secondary">
             Not your own name. It&apos;s the last part of your profile link: leetcode.com/u/<b>username</b>. No account?{" "}
             <Link href="/home" className="font-semibold text-pattern underline-offset-[3px] hover:underline">
