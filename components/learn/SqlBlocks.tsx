@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
 import { Play, RotateCcw } from "lucide-react";
 import { InlineText } from "@/components/notebook/RichText";
-import { compareResults, explainSqlError, runSql, type SqlResult } from "@/lib/sqlRunner";
+import { compareResults, explainSqlError, runSql, tablesIn, type SqlResult } from "@/lib/sqlRunner";
 import type { LessonBlockDoc } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -26,14 +26,19 @@ function useSql() {
   );
 }
 
-function ResultTable({ result, label }: { result: SqlResult; label: string }) {
+function ResultTable({ result, label, compact }: { result: SqlResult; label: string; compact?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-hairline-strong bg-surface" tabIndex={0} role="region" aria-label={label}>
-      <table className="w-full border-collapse text-left text-[15px] leading-6">
-        <thead>
+    <div
+      className={cn("overflow-x-auto rounded-md border border-hairline-strong bg-surface", compact && "max-h-[280px] overflow-y-auto")}
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+    >
+      <table className={cn("w-full border-collapse text-left", compact ? "text-sm leading-5" : "text-[15px] leading-6")}>
+        <thead className={cn(compact && "sticky top-0")}>
           <tr className="border-b border-hairline-strong bg-surface-overlay">
             {result.columns.map((c, i) => (
-              <th key={i} scope="col" className="whitespace-nowrap px-3 py-2 font-mono text-[13px] font-semibold text-text-primary">
+              <th key={i} scope="col" className={cn("whitespace-nowrap px-3 font-mono text-[13px] font-semibold text-text-primary", compact ? "py-1" : "py-2")}>
                 {c}
               </th>
             ))}
@@ -43,7 +48,7 @@ function ResultTable({ result, label }: { result: SqlResult; label: string }) {
           {result.rows.map((r, i) => (
             <tr key={i} className="border-b border-hairline last:border-b-0">
               {r.map((v, k) => (
-                <td key={k} className={cn("whitespace-nowrap px-3 py-1.5 tnum", v === null ? "italic text-text-tertiary" : "text-text-primary")}>
+                <td key={k} className={cn("whitespace-nowrap px-3 tnum", compact ? "py-1" : "py-1.5", v === null ? "italic text-text-tertiary" : "text-text-primary")}>
                   {v === null ? "NULL" : String(v)}
                 </td>
               ))}
@@ -56,15 +61,15 @@ function ResultTable({ result, label }: { result: SqlResult; label: string }) {
   );
 }
 
-function OutcomeView({ outcome, label }: { outcome: Outcome; label: string }) {
+function OutcomeView({ outcome, label, compact }: { outcome: Outcome; label: string; compact?: boolean }) {
   if ("error" in outcome) {
     return <p className="rounded-md border border-error bg-error-tint px-4 py-3 text-[15px] leading-6 text-text-primary">{outcome.error}</p>;
   }
   if (!outcome.result) return <p className="text-[15px] leading-6 text-text-secondary">Done. This statement changes data and returns no rows.</p>;
-  return <ResultTable result={outcome.result} label={label} />;
+  return <ResultTable result={outcome.result} label={label} compact={compact} />;
 }
 
-export function TableBlock({ table }: { table: string }) {
+export function TableBlock({ table, compact }: { table: string; compact?: boolean }) {
   const run = useSql();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
@@ -75,9 +80,9 @@ export function TableBlock({ table }: { table: string }) {
     };
   }, [run, table]);
   return (
-    <figure className="flex flex-col gap-2">
+    <figure className={cn("flex flex-col", compact ? "shrink-0 gap-1 md:max-w-full" : "gap-2")}>
       <figcaption className="font-mono text-sm font-semibold leading-5 text-text-primary">{table}</figcaption>
-      {outcome ? <OutcomeView outcome={outcome} label={`The ${table} table`} /> : <p className="text-[15px] leading-6 text-text-secondary">Loading the table…</p>}
+      {outcome ? <OutcomeView outcome={outcome} label={`The ${table} table`} compact={compact} /> : <p className="text-[15px] leading-6 text-text-secondary">Loading the table…</p>}
     </figure>
   );
 }
@@ -151,6 +156,30 @@ export function SqlPlayground({ query }: { query: string }) {
   );
 }
 
+const listed = (parts: string[]) => parts.join(", ").replace(/, ([^,]*)$/, " and $1");
+
+/** The tables a question is about, beside the question. On a phone, several sit in one row to swipe, so the query box stays close. */
+function TaskTables({ sql }: { sql: string }) {
+  const { names, links } = tablesIn(useContext(SqlSetup), sql);
+  if (names.length === 0) return null;
+  return (
+    <>
+      {names.length > 1 && (
+        <p className="text-[15px] leading-6 text-text-secondary">
+          <InlineText
+            text={`This uses ${names.length} tables: ${listed(names.map((n) => `\`${n}\``))}.${links.length ? ` ${listed(links.map(([a, b]) => `\`${a}\` matches \`${b}\``))}.` : ""}`}
+          />
+        </p>
+      )}
+      <div className="-mx-4 flex items-start gap-4 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+        {names.map((t) => (
+          <TableBlock key={t} table={t} compact />
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** The reader writes the query; it's checked by running it beside the answer. */
 export function SqlTask({ block: b }: { block: Extract<LessonBlockDoc, { kind: "sqltask" }> }) {
   const run = useSql();
@@ -179,6 +208,7 @@ export function SqlTask({ block: b }: { block: Extract<LessonBlockDoc, { kind: "
       <p className="text-base leading-[26px] text-text-primary">
         <InlineText text={b.task} />
       </p>
+      <TaskTables sql={`${b.answer}\n${b.look ?? ""}`} />
       <Editor
         value={text}
         onChange={(v) => {
