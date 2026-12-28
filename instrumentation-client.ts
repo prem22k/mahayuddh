@@ -1,12 +1,13 @@
 import posthog from "posthog-js";
 import { plainEvent, recording } from "@/lib/posthog/browser";
 import { posthogConfig } from "@/lib/posthog/config";
+import { watchRequests } from "@/lib/posthog/failures";
 
 /**
  * PostHog in the browser (Next.js runs this before the app hydrates): errors,
  * page views and screen recordings.
  *
- * Only errors are on from here. components/providers/usePostHog.ts turns on the
+ * Only errors are on from here: crashes, and requests of ours that fail. components/providers/usePostHog.ts turns on the
  * rest once it knows who is here and that the privacy page has told them.
  * lib/posthog/browser.ts takes private text and addresses out of all of it.
  * Remembered in browser storage, so one person is not counted twice; no cookie.
@@ -33,4 +34,5 @@ if (cfg) {
     person_profiles: "identified_only",
     before_send: (event) => event && plainEvent(event),
   });
+  watchRequests();
 }

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   // No framework fingerprint on responses (control 15 hygiene).
   poweredByHeader: false,
+  // PostHog reads these to name the real file and line of a crash. The code is public already, and a page never loads them.
+  productionBrowserSourceMaps: true,
   images: {
     // Same hosts the avatar URL validator accepts (lib/security/urls.ts), so
     // the two can't disagree about which pictures render.

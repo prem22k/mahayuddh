@@ -4,6 +4,7 @@
  */
 import type { MarkName } from "@/components/cover/marks";
 import { dayName, parts, sayDays } from "@/components/rewind/words";
+import { titleFor } from "./personal.ts";
 import { solvedCount, type Rewind } from "./rewind.ts";
 
 export interface YearTitle {
@@ -188,4 +189,10 @@ export function yearTitles(r: Rewind): YearTitle[] {
 
   const plain = [`${inWords(n)} ${n === 1 ? "Day" : "Days"}`, inWords(n), inWords(n, " ")].find((t) => FITS.test(t))!;
   return [...rows.flatMap((row) => row.find((t) => !!t) || []), make("days", plain, "tick", `You practised on ${sayDays(n)} in ${r.year}.`)];
+}
+
+/** The best thing the year can truly be called, in this person's words. None for a year with nothing in it. */
+export function titleOf(r: Rewind): YearTitle | undefined {
+  const [best] = yearTitles(r);
+  return best && { ...best, title: titleFor(r, best.title) };
 }

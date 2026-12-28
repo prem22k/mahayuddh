@@ -5,7 +5,7 @@ import { MyRewind } from "@/components/rewind/Rewind";
 import { getMyRewind } from "@/lib/data/rewind.server";
 import { yearToken } from "@/lib/rewindLink";
 import { rewindYear } from "@/lib/rewindSeason";
-import { yearTitles } from "@/lib/yearTitle";
+import { titleOf } from "@/lib/yearTitle";
 
 export function generateMetadata(): Metadata {
   return { title: `Your ${rewindYear()}` };
@@ -15,8 +15,7 @@ export function generateMetadata(): Metadata {
 export default async function RewindPage() {
   const data = await getMyRewind(rewindYear());
   if (!data) redirect("/login?next=/rewind");
-  // The best thing the year can truly be called.
-  const [title] = yearTitles(data);
+  const title = titleOf(data);
   return (
     <div className={pen.variable}>
       <MyRewind data={data} title={title} token={title ? yearToken(data, title) : null} />

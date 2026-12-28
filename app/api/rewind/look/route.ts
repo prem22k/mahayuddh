@@ -6,7 +6,7 @@ import { rewindYear, yearBoundsUTC } from "@/lib/rewindSeason";
 import { readJsonBounded } from "@/lib/security/body";
 import { logSecurityEvent, redactForLog } from "@/lib/security/log";
 import { getServiceClient, requireUser } from "@/lib/supabase/service";
-import { yearTitles } from "@/lib/yearTitle";
+import { titleOf } from "@/lib/yearTitle";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     problems: {},
     paths: {},
   });
-  const [title] = yearTitles(data);
+  const title = titleOf(data);
   if (!title) return say(404, `LeetCode shows no days in ${year} for @${name}. Try another name, or close this and start your year today.`);
   return NextResponse.json({ data, title });
 }
