@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
+import { cn } from "@/lib/utils";
 import { HOME, isNavActive, NAV_GROUPS } from "./Sidebar";
 
 /**
@@ -15,9 +17,11 @@ const TABS = [HOME, ...NAV_GROUPS.flatMap((group) => group.places)].filter((plac
 
 export function MobileTabBar() {
   const pathname = usePathname();
+  // On top of the keyboard it would cover the button under the box being typed in.
+  const typing = useKeyboardOpen();
 
   return (
-    <nav className="mobile-tabbar" aria-label="Primary">
+    <nav className={cn("mobile-tabbar", typing && "invisible")} aria-label="Primary">
       {TABS.map((tab) => {
         const Icon = tab.icon;
         return (

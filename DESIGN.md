@@ -626,7 +626,8 @@ at 1024px with the sidebar collapsed to icons.
 - **Tab bar**: 64px plus the safe area, five tabs (Home, Learn, Practice,
   Companies, Squad), 24px icon over label: what to do today, where to learn it
   and practise it, the test it's for, and the friends to do it with. Feed isn't
-  a tab: it's empty until you have a squad, and Home shows its latest.
+  a tab: it's empty until you have a squad, and Home shows its latest. It
+  steps aside while a keyboard is open.
 - **Solve capsule**: a 52px bar floating 12px above the tab bar while a
   battle runs.
 - Touch targets are at least 44px. Multi-column layouts stack in priority
