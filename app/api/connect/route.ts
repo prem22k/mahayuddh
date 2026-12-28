@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const LIMITS = {
+  look: { limit: 20, windowMs: 5 * 60_000 },
   start: { limit: 10, windowMs: 10 * 60_000 },
   check: { limit: 1, windowMs: 5_000 },
   sync: { limit: 1, windowMs: 60_000 },
@@ -22,6 +23,7 @@ const refuse = (status: number, error: string, more = {}) => NextResponse.json({
 /**
  * POST /api/connect {action, site, handle?}
  *
+ *   look   says whether the account exists, while they type
  *   start  finds the account and gives a one-time code to put in its profile
  *   check  looks for that code, and makes the account yours
  *   sync   reads what a connected account has solved
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
     if (found.status === "not_found") return refuse(404, `${name} has no public account called ${handle}. Check the spelling${site === "interviewbit" ? ", and that your profile there is public" : ""}.`);
     if (found.status === "unreachable") return away();
     const profile = found.data;
+    if (action === "look") return NextResponse.json({ status: "found", handle: profile.handle });
     const codes = oneTimeCodes(userId, site, profile.handle);
     if (action === "start") return NextResponse.json({ status: "code", handle: profile.handle, code: codes[0] });
 

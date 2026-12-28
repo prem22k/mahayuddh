@@ -340,7 +340,11 @@ export async function fetchLeetCodeOwnershipFields(
 
     const data = await res.json();
     const matchedUser = data?.data?.matchedUser;
-    if (!matchedUser) return { status: "not_found" };
+    if (!matchedUser) {
+      // Only LeetCode's own "That user does not exist." means that. An empty or blocked answer is no answer.
+      const missing = data?.errors?.some((e: { message?: unknown }) => /user does not exist/i.test(String(e?.message)));
+      return { status: missing ? "not_found" : "unreachable" };
+    }
 
     return {
       status: "ok",

@@ -10,6 +10,7 @@ import { syncErrorMessage } from "@/lib/syncError";
 import { VerifyLeetCodePanel } from "@/components/leetcode/VerifyLeetCodePanel";
 import { cn } from "@/lib/utils";
 import { ModalShell } from "@/components/ui/ModalShell";
+import { AccountLook } from "@/components/ui/AccountLook";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FormAlert } from "@/components/ui/FormAlert";
@@ -369,7 +370,9 @@ export function ConnectLeetCodeModal({ isOpen, onClose, onConnected }: ConnectLe
                     autoFocus
                     autoComplete="off"
                     spellCheck={false}
+                    aria-describedby="lc-handle-look"
                   />
+                  <AccountLook id="lc-handle-look" site="leetcode" typed={error ? "" : username} />
                   <p className="mt-1.5 text-sm leading-5 text-text-secondary">
                     Syncs your contest rating, global rank, daily streak, and last 100 accepted questions.
                   </p>

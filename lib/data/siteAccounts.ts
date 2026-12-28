@@ -55,6 +55,25 @@ export type ConnectReply =
   | { status: "synced"; added: number }
   | { status: "error"; error: string };
 
+/** Whether an account exists. No text when we can't tell. */
+export async function lookFor(site: ConnectSite | "leetcode", handle: string, signal: AbortSignal): Promise<{ missing: boolean; text: string }> {
+  try {
+    const { data } = await createClient().auth.getSession();
+    const token = data.session?.access_token;
+    const res = await fetch(site === "leetcode" ? "/api/leetcode/verify" : "/api/connect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ action: "look", site, handle }),
+      signal,
+    });
+    const reply = await res.json();
+    if (res.ok) return { missing: false, text: `Found ${reply.handle}.` };
+    return res.status === 404 ? { missing: true, text: reply.error } : { missing: false, text: "" };
+  } catch {
+    return { missing: false, text: "" };
+  }
+}
+
 export async function postConnect(body: { action: "start" | "check"; site: ConnectSite; handle: string } | { action: "sync"; site: ConnectSite }): Promise<ConnectReply> {
   try {
     const { data } = await createClient().auth.getSession();

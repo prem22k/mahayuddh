@@ -35,6 +35,18 @@ export async function POST(request: Request) {
   const body = parsed.value ?? {};
   const action = typeof body.action === "string" ? body.action : "";
 
+  // Says whether the account exists, while they type.
+  if (action === "look") {
+    const limit = rateLimit({ key: rateLimitKey("write", { userId: `lcverify-look:${user.id}` }), limit: 20, windowMs: 5 * 60_000 });
+    if (!limit.ok) return NextResponse.json({ error: "Too many searches.", retry_after: limit.retryAfterSec }, { status: 429 });
+    const typed = normalizeLeetCodeHandle(body.handle);
+    if (!typed) return NextResponse.json({ error: "That doesn't look like a LeetCode username." }, { status: 400 });
+    const found = await fetchLeetCodeOwnershipFields(typed);
+    if (found.status === "not_found") return NextResponse.json({ error: `LeetCode has no account called ${typed}. Check the spelling.` }, { status: 404 });
+    if (found.status === "unreachable") return NextResponse.json({ error: "Couldn't reach LeetCode." }, { status: 503 });
+    return NextResponse.json({ status: "found", handle: found.username });
+  }
+
   if (action === "start") {
     // Rate limit: 6 per 10 minutes
     const limit = rateLimit({

@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { ruled } from "@/components/ui/Paper";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { createClient } from "@/lib/supabase/client";
+import { AccountLook } from "@/components/ui/AccountLook";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
@@ -575,6 +576,7 @@ export default function OnboardingPage() {
                           }}
                           disabled={isConnectingLc || Boolean(connectedHandle)}
                           placeholder="username"
+                          aria-describedby="leetcodeUsername-look"
                           className={authInputCls}
                         />
                       </div>
@@ -589,6 +591,7 @@ export default function OnboardingPage() {
                         Connect
                       </Button>
                     </div>
+                    {!connectedHandle && <AccountLook id="leetcodeUsername-look" site="leetcode" typed={errorMsg ? "" : lcDraft} />}
 
                     {connectedHandle && (
                       <div className="mt-2.5">

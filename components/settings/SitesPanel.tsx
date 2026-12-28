@@ -6,6 +6,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { startLinking } from "@/components/profile/SignInMethods";
 import { authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { SettingsRow, SettingsSection, outlineAction } from "@/components/settings/SettingsCard";
+import { AccountLook } from "@/components/ui/AccountLook";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { ErrorCard } from "@/components/ui/States";
@@ -269,19 +270,24 @@ function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (
             <input
               id={`${site}-name`}
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              onChange={(e) => {
+                setTyped(e.target.value);
+                setError(null);
+              }}
               autoFocus
               maxLength={120}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               autoComplete="off"
+              aria-describedby={`${site}-look`}
               className={cn(authInputCls, "sm:max-w-[320px]")}
             />
             <Button type="submit" variant="secondary" loading={busy} disabled={busy || !typed.trim()} className="h-11 shrink-0">
               Next
             </Button>
           </div>
+          <AccountLook id={`${site}-look`} site={site} typed={error ? "" : typed} />
         </div>
         {error && <FormAlert tone="error">{error}</FormAlert>}
       </form>
