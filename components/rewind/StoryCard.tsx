@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { STORY } from "@/components/cards/letters";
-import { canvasOf, jpegOf, loadFace, loadPhoto, readsBack } from "@/components/cards/photo";
+import { again, canvasOf, isBlank, jpegOf, loadFace, loadPhoto, readsBack } from "@/components/cards/photo";
 import { reportFailure } from "@/lib/posthog/failures";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +18,12 @@ export interface Drawn {
   draw: (ctx: CanvasRenderingContext2D, art: Art, since: number) => boolean;
 }
 
-async function artFor(sources: Record<string, string>): Promise<Art> {
+export async function artFor(sources: Record<string, string>): Promise<Art> {
   const style = getComputedStyle(document.documentElement);
   const [display, sans] = ["--font-display", "--font-sans"].map((name) => style.getPropertyValue(name));
   const names = Object.keys(sources);
   const [photos] = await Promise.all([
-    Promise.all(names.map((n) => loadPhoto(sources[n]))),
+    again(() => Promise.all(names.map((n) => loadPhoto(sources[n])))),
     loadFace("700 72px", display),
     loadFace("600 16px", sans),
   ]);
@@ -47,21 +47,42 @@ export async function cardFile(card: Drawn, name: string): Promise<File | null> 
 }
 
 /** A story picture on the page, exactly as it will be shared. It starts moving when `play` turns true, unless it is `still`. */
-export function StoryCard({ card, play, still, label, className }: { card: Drawn; play: boolean; still: boolean; label: string; className?: string }) {
+export function StoryCard({ card, play, still, label, onFail, className }: { card: Drawn; play: boolean; still: boolean; label: string; onFail?: () => void; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const failed = useRef(onFail);
+  useEffect(() => {
+    failed.current = onFail;
+  }, [onFail]);
   useEffect(() => {
     const target = canvas.current!;
     let frame = 0;
     let gone = false;
     let size: ResizeObserver | undefined;
+    const fail = (e?: unknown) => {
+      if (gone) return;
+      reportFailure("A share card didn't show", e);
+      setReady(false);
+      failed.current?.();
+    };
     void artFor(card.photos)
       .then((art) => {
         if (gone) return;
         let from: number | null = null;
+        let checked = false;
         const step = (now: number) => {
           from ??= now;
-          frame = paint(target, card, art, still ? Infinity : play ? now - from : 0) && play ? requestAnimationFrame(step) : 0;
+          try {
+            frame = paint(target, card, art, still ? Infinity : play ? now - from : 0) && play ? requestAnimationFrame(step) : 0;
+            // Once is enough, and on the way in it would cost a frame.
+            if (!frame && !checked) {
+              checked = true;
+              if (isBlank(target)) fail(new Error("It came out empty."));
+            }
+          } catch (e) {
+            frame = 0;
+            fail(e);
+          }
         };
         size = new ResizeObserver(() => {
           const sharp = Math.round(target.clientWidth * Math.min(3, window.devicePixelRatio));
@@ -76,7 +97,7 @@ export function StoryCard({ card, play, still, label, className }: { card: Drawn
         size.observe(target);
         setReady(true);
       })
-      .catch((e) => reportFailure("A share card didn't show", e));
+      .catch(fail);
     return () => {
       gone = true;
       cancelAnimationFrame(frame);

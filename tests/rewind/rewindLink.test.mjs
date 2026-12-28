@@ -106,10 +106,10 @@ describe("the cover", () => {
     assert.deepEqual([weeks[0], weeks[1], weeks[2], weeks[51]], [7, 2, 0, 7]);
   });
 
-  it("is black and gold from 100 days, whatever the year is called, and never before", () => {
-    for (const mark of Object.keys(MARKS)) {
-      assert.notEqual(lookOf({ mark, present: BLACK_FROM - 1 }).cloth, "black", mark);
-      assert.deepEqual(lookOf({ mark, present: BLACK_FROM }), { cloth: "black", foil: "gold" }, mark);
+  it("is black and gold from 100 days, whoever it belongs to, and never before", () => {
+    for (const name of ["Asha", "Ravi", "K. Meera", "రవి", ""]) {
+      assert.notEqual(lookOf({ name, year: 2026, present: BLACK_FROM - 1 }).cloth, "black", name);
+      assert.deepEqual(lookOf({ name, year: 2026, present: BLACK_FROM }), { cloth: "black", foil: "gold" }, name);
     }
   });
 

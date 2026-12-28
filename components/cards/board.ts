@@ -75,11 +75,18 @@ function sheet(width: number, height: number, k: number, read = false): CanvasRe
 const PLAIN = 89;
 
 /** Puts painted words on the wood as years would have left them: gone in the gaps and scratches, thin along the grain. The redder a word is written in `words`, the more worn it gets. */
-function wearIn(wood: CanvasRenderingContext2D, words: CanvasRenderingContext2D, k: number) {
+function wearIn(wood: CanvasRenderingContext2D, words: CanvasRenderingContext2D, k: number, colour?: string) {
   const { width, height } = wood.canvas;
+  // The wear is read off the green of the photo, so another colour goes on after that.
+  const from = wood.getImageData(0, 0, width, height).data;
+  if (colour) {
+    wood.globalCompositeOperation = "color";
+    wood.fillStyle = colour;
+    wood.fillRect(0, 0, STORY.width, STORY.height);
+    wood.globalCompositeOperation = "source-over";
+  }
   const image = wood.getImageData(0, 0, width, height);
   const to = image.data;
-  const from = new Uint8ClampedArray(to);
   const mask = words.getImageData(0, 0, width, height).data;
   const px = (n: number) => Math.round(n * k);
   // How light the wood is, read a little along the grain: 1 is plain green paint, and flecks and scratches are lighter.
@@ -316,7 +323,7 @@ function build(words: BoardWords, art: Art, k: number): Scene {
     hang({ text: "", plate: n % RED, w, h: SMALL[1], size: 0 }, from + w / 2 + i * (w + 8), board(9) + 72, TURNS[n % TURNS.length], last + 600 + i * 50, 0);
   }
 
-  wearIn(wood, paint, k);
+  wearIn(wood, paint, k, words.paint);
   // Read back and painted on, that sheet is slow to draw from; a fresh copy is not.
   const back = sheet(width, height, k);
   back.drawImage(wood.canvas, 0, 0, width, height);

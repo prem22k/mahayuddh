@@ -1055,9 +1055,14 @@ light, the wear and the weave go over the words too:
    isn't over: "137 not out".
 3. **A newspaper's front page**, with their best numbers as its stories.
 
-- **Nothing to set.** No colours, titles or layouts to pick. The title comes
-  from how they practised, and the cloth comes with the title. Black with gold
-  can't be picked either: it is for 100 days or more, and it says so.
+- **Nothing to set, and no two alike.** No colours, titles or layouts to pick.
+  The title and the headline come from how they practised, in one of several
+  wordings that are all as true. That wording, the cloth, the colour of the
+  scoreboard and the table under the newspaper are picked by the person's name
+  and the year (`lib/personal.ts`), so they stay the same each time. Black with
+  gold is never picked: it is for 100 days or more, and it says so.
+- **Never an empty card.** A card checks that it was drawn. Until it is there it
+  says it is on its way, and one that can't load says so and offers to try again.
 - Each card leads with a number its owner is glad to show. A weak number is left
   out, never softened, and nothing compares them with anyone.
 - The table under the active card is the page: its colour floods the screen, and

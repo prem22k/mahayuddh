@@ -460,6 +460,18 @@ function printPage(words: NewsWords, art: Art, width: number, height: number): H
   };
 
   sheet.drawImage(art.photos.paper, 0, 0, width, height);
+  if (words.table) {
+    // The paper is nearly grey, so a new hue shows only on the table.
+    sheet.globalCompositeOperation = "hue";
+    sheet.fillStyle = words.table;
+    sheet.fillRect(0, 0, width, height);
+    // As strong as the yellow, any other colour is a neon one.
+    sheet.globalCompositeOperation = "saturation";
+    sheet.globalAlpha = 0.45;
+    sheet.fillStyle = "#888";
+    sheet.fillRect(0, 0, width, height);
+    sheet.globalAlpha = 1;
+  }
   sheet.globalCompositeOperation = "multiply";
   for (const { ink, dx, dy } of REDS) {
     lay(red, dx, dy);

@@ -37,6 +37,26 @@ export function readsBack(): boolean {
   return Math.abs(r - 43) + Math.abs(g - 75) + Math.abs(b - 184) <= 12;
 }
 
+/** Whether a drawing came out as nothing at all: clear, or one flat colour. A phone short of memory can do that without a word. */
+export function isBlank(canvas: HTMLCanvasElement): boolean {
+  const ctx = readsBack() ? canvasOf(8, 8).getContext("2d") : null;
+  if (!ctx) return false;
+  ctx.drawImage(canvas, 0, 0, 8, 8);
+  const { data } = ctx.getImageData(0, 0, 8, 8);
+  return data.every((v, i) => v === data[i % 4]);
+}
+
+/** Asks again twice, a little later each time: a phone's connection comes and goes. */
+export async function again<T>(ask: () => Promise<T>, waits = [800, 2500]): Promise<T> {
+  try {
+    return await ask();
+  } catch (e) {
+    if (!waits.length) throw e;
+    await new Promise((rest) => setTimeout(rest, waits[0]));
+    return again(ask, waits.slice(1));
+  }
+}
+
 export const jpegOf = async (canvas: HTMLCanvasElement, name: string): Promise<File | null> => {
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.9));
   return blob && new File([blob], name, { type: "image/jpeg" });
