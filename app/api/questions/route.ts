@@ -55,7 +55,7 @@ export async function GET(request: Request) {
     if (typeof keys === "string") return NextResponse.json({ error: keys }, { status: 400, headers: HEADERS });
     try {
       const index = await questionIndex();
-      return NextResponse.json({ rows: rowsByKeys(index.rows, keys) }, { headers: HEADERS });
+      return NextResponse.json({ rows: rowsByKeys(index.rows, keys), partial: index.partial }, { headers: HEADERS });
     } catch (e) {
       console.error("[questions] failed:", redactForLog({ message: e instanceof Error ? e.message : String(e) }));
       return NextResponse.json({ error: "Couldn't load the questions. Try again." }, { status: 503, headers: HEADERS });
