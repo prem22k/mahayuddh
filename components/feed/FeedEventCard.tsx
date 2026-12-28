@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { toast } from "@/components/ui/Toast";
 import { OverflowMenu } from "@/components/practice/OverflowMenu";
 import { blockUser, reportFeedEvent, type RankedFeedEvent } from "@/lib/data/feed";
@@ -291,7 +292,10 @@ export function FeedEventCard({
 
   const headline = (
     <p className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
-      <span className="font-semibold text-text-primary">{name}</span> {verb}
+      <PersonLink username={ev.actor?.username} className="font-semibold text-text-primary">
+        {name}
+      </PersonLink>{" "}
+      {verb}
     </p>
   );
   const byline = (
@@ -301,7 +305,11 @@ export function FeedEventCard({
       {solve && verified === false && <span>, self-reported</span>}
     </p>
   );
-  const avatar = <Avatar name={name} src={ev.actor?.avatar_url} size="md" />;
+  const avatar = (
+    <PersonLink username={ev.actor?.username} picture>
+      <Avatar name={name} src={ev.actor?.avatar_url} size="md" />
+    </PersonLink>
+  );
 
   if (milestone) {
     return (

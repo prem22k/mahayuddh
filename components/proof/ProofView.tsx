@@ -4,6 +4,7 @@ import { Pass, PassField } from "@/components/pass/Pass";
 import { ArtifactFrame, MemberOnly, VisitorOnly } from "@/components/recap/ArtifactChrome";
 import { Avatar } from "@/components/ui/Avatar";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { ShareRow } from "@/components/ui/ShareRow";
 import { PostKit } from "@/components/ui/PostKit";
 import type { BattleCardPublic } from "@/lib/battleCard";
@@ -128,8 +129,14 @@ export function ProofView({
   const stub = (
     <>
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={owner ?? "Mahayuddh"} src={ownerAvatar} size="lg" />
-        <PassField label="Solver">{who}</PassField>
+        <PersonLink username={owner} picture>
+          <Avatar name={owner ?? "Mahayuddh"} src={ownerAvatar} size="lg" />
+        </PersonLink>
+        <PassField label="Solver">
+          <PersonLink username={owner} className="-outline-offset-2">
+            {who}
+          </PersonLink>
+        </PassField>
       </div>
       {(card.difficulty || card.pattern || questionId) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline pt-3 text-sm text-text-secondary tnum">

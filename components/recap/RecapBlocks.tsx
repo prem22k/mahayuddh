@@ -1,8 +1,7 @@
 import React from "react";
-import Link from "next/link";
 import { ruled } from "@/components/ui/Paper";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { formatDuration, titleFromSlug } from "@/lib/format";
-import { profileHref } from "@/lib/profiles/username";
 import type { RecapBody, RecapEntry } from "@/lib/recap";
 import { formatSpeedup } from "./recapFormat";
 
@@ -58,9 +57,9 @@ export function Improvement({
   return (
     <p className="break-words text-[15px] leading-6">
       {username ? (
-        <Link href={profileHref(username)} className="font-semibold text-pattern underline-offset-[3px] hover:underline">
+        <PersonLink username={username} className="font-semibold [a&]:text-pattern">
           @{username}
-        </Link>
+        </PersonLink>
       ) : (
         "A squad member"
       )}{" "}

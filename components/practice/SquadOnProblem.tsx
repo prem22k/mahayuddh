@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { SheetHeading } from "@/components/ui/Paper";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { Skeleton } from "@/components/ui/States";
 import { getActiveSquadMembers } from "@/lib/data/squads";
 import { getSquadProblemStatuses } from "@/lib/data/sheets";
@@ -187,9 +188,9 @@ export function SquadOnProblem({
             {rows.map((r) => (
               <tr key={r.id} className={cn(r.self && "bg-primary-tint")}>
                 <th scope="row" className="py-3 pl-2 pr-2 font-normal">
-                  <span className="block truncate text-[15px] font-semibold leading-6 text-text-primary">
-                    {r.self ? "You" : r.name}
-                  </span>
+                  <PersonLink username={r.self ? null : r.name} className={cn(tallName, "flex w-fit max-w-full text-[15px] font-semibold leading-6 text-text-primary")}>
+                    <span className="truncate">{r.self ? "You" : r.name}</span>
+                  </PersonLink>
                   {r.caption && <span className="block text-sm text-text-secondary">{r.caption}</span>}
                 </th>
                 <td className="py-3 text-sm">

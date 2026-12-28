@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { OverflowMenu, type OverflowItem } from "@/components/practice/OverflowMenu";
 import type { Suggestion } from "@/types/database";
 import { ChainTrack, ChallengeStatusChip } from "./ChainTrack";
@@ -44,12 +45,14 @@ export function ChallengeRow({
 }) {
   const isTarget = item.to_user === viewerId;
   const status = challengeStatus(item);
-  const fromName = handleOf(item.from_profile, "A squad mate");
-  const toName = handleOf(item.to_profile, "a squad mate");
+  const fromName = <PersonLink username={item.from_profile?.username}>{handleOf(item.from_profile, "A squad mate")}</PersonLink>;
+  const toName = <PersonLink username={item.to_profile?.username}>{handleOf(item.to_profile, "a squad mate")}</PersonLink>;
   const who =
-    item.from_user === viewerId
-      ? `You challenged ${isTarget ? "yourself" : toName}`
-      : `${fromName} challenged ${isTarget ? "you" : toName}`;
+    item.from_user === viewerId ? (
+      <>You challenged {isTarget ? "yourself" : toName}</>
+    ) : (
+      <>{fromName} challenged {isTarget ? "you" : toName}</>
+    );
   const time = fmtClock(item.sender_time_sec);
   const due = dueParts(item.deadline_at);
   const note = (item.message ?? item.note ?? "").trim();

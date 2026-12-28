@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { profileHref } from "@/lib/profiles/username";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,12 +25,12 @@ export function WhoPractised({ members }: { members: { username: string; solves:
           return (
             <tr key={`${m.username}-${i}`} className={cn(you && "bg-primary-tint")}>
               <td className="truncate pr-3">
-                <Link
-                  href={profileHref(m.username)}
-                  className="inline-flex min-h-[44px] max-w-full items-center font-semibold text-pattern underline-offset-[3px] hover:underline"
+                <PersonLink
+                  username={m.username}
+                  className="inline-flex min-h-[44px] max-w-full items-center font-semibold [a&]:text-pattern"
                 >
                   <span className="truncate">@{m.username}</span>
-                </Link>
+                </PersonLink>
                 {you && <span className="ml-2 text-sm">You</span>}
               </td>
               <td className="py-3 text-right tnum">{m.solves}</td>

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { ruled, SheetHeading } from "@/components/ui/Paper";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { formatDuration, shownSolveSec, titleFromSlug } from "@/lib/format";
 import { solveEvidence } from "@/lib/feedPolicy";
 import type { FeedEvent } from "@/types/database";
@@ -99,9 +100,14 @@ export function SquadFeed({ events }: { events: FeedEvent[] }) {
             const name = actor?.username ?? "Someone";
             return (
               <li key={e.id} className="flex items-start gap-3 py-3">
-                <Avatar name={name} src={actor?.avatar_url} className="mt-0.5" />
+                <PersonLink username={actor?.username} picture className="mt-0.5">
+                  <Avatar name={name} src={actor?.avatar_url} />
+                </PersonLink>
                 <p className="min-w-0 flex-1 text-[15px] leading-6 text-text-secondary">
-                  <span className="font-semibold text-text-primary">{name}</span> {describe(e)}
+                  <PersonLink username={actor?.username} className="font-semibold text-text-primary">
+                    {name}
+                  </PersonLink>{" "}
+                  {describe(e)}
                   <span className="block text-sm leading-5 text-text-tertiary tnum">
                     {e.created_at ? timeAgo(e.created_at) : ""}
                     {(e.event_type === "solve" || e.event_type === "solved") && meta(e).verified === true && ", checked with LeetCode"}

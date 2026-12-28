@@ -73,7 +73,7 @@ import {
   LADDER_LEVELS,
 } from "../lib/ai/policy.ts";
 import { decodePathSegment } from "../lib/pathSegment.ts";
-import { profileHref } from "../lib/profiles/username.ts";
+import { personHref, profileHref } from "../lib/profiles/username.ts";
 import {
   buildGates,
   gateBoard,
@@ -2874,6 +2874,19 @@ describe("profileHref", () => {
 
   it("trims, so a stray space is not baked into the URL", () => {
     assert.equal(profileHref("  prajwal  "), "/u/prajwal");
+  });
+});
+
+describe("personHref", () => {
+  it("opens the page of a real name", () => {
+    assert.equal(personHref(" a b "), "/u/a%20b");
+    assert.equal(personHref("someone_else"), "/u/someone_else");
+  });
+
+  it("never links a missing name or the word standing in for one", () => {
+    for (const n of [null, undefined, "", "  ", "Someone", "someone", "Member", "teammate", "Unknown", "unknown", "You", "vault", "squad"]) {
+      assert.equal(personHref(n), null, String(n));
+    }
   });
 });
 

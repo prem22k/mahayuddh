@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { useCachedQuery } from "@/lib/cache/query";
 import type { PointsRow } from "@/lib/data/leaderboard";
 import { syncUserProfileStats } from "@/lib/data/profiles";
@@ -83,7 +84,9 @@ export function PointsTable({ rows, userId }: { rows: PointsRow[]; userId: strin
               </td>
               <td className="w-full max-w-0 py-1">
                 <span className="flex min-w-0 items-center gap-3">
-                  <Avatar name={row.username} src={row.avatar_url} size="md" className="max-sm:hidden" />
+                  <PersonLink username={row.username} picture className="max-sm:hidden">
+                    <Avatar name={row.username} src={row.avatar_url} size="md" />
+                  </PersonLink>
                   <span className="min-w-0">
                     <span className="flex min-w-0 items-center">
                       <Link href={profileHref(row.username)} className={cn(linkCls, "min-w-0 md:min-h-0")}>

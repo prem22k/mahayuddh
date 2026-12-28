@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/Button";
 import { DifficultyBadgeNew, PatternChip } from "@/components/ui/Badge";
 import { Crumbs } from "@/components/learn/Crumbs";
 import { ruled, sheetPad } from "@/components/ui/Paper";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { problemUrl } from "@/components/ui/ProblemLink";
 import { toast } from "@/components/ui/Toast";
 import { SendChallengeModal } from "@/components/modals/SendChallengeModal";
@@ -437,7 +438,7 @@ function SingleApproach({ row, mine, slug }: { row: CompareRow | undefined; mine
           ? "Only your write-up is shared so far"
           : name === "member"
             ? "Only one write-up so far"
-            : `Only ${name} has shared a write-up so far`}
+            : <>Only <PersonLink username={name}>{name}</PersonLink> has shared a write-up so far</>}
       </h2>
       <p className="mt-1 text-[15px] leading-6 text-text-secondary">
         {mine
@@ -484,7 +485,7 @@ function ApproachColumn({ row, name, attempted }: { row: CompareRow; name: strin
     <article className={cn("flex min-w-0 flex-col gap-3", sheetPad)}>
       <div>
         <h2 className="type-title break-words text-text-primary">
-          {name === "You" ? "Your way" : name === "member" ? "A squad member's way" : `${name}'s way`}
+          {name === "You" ? "Your way" : name === "member" ? "A squad member's way" : <><PersonLink username={name}>{name}</PersonLink>&apos;s way</>}
         </h2>
         <p className="text-sm text-text-secondary">
           {TECHNIQUE_LABEL[row.technique]}

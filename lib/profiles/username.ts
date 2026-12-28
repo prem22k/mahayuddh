@@ -65,3 +65,15 @@ export async function findProfileByUsername(
 export function profileHref(username: string): string {
   return `/u/${encodeURIComponent(username.trim())}`;
 }
+
+/** What stands in where a person's name is missing. */
+const PLACEHOLDERS = new Set(["someone", "member", "teammate", "unknown", "you", "vault", "squad"]);
+
+/**
+ * The page of whoever is named, or null when nobody is.
+ * shortcut: a person really called "Squad" gets no link, until every read returns null for a missing name.
+ */
+export function personHref(username: string | null | undefined): string | null {
+  const name = username?.trim();
+  return name && !PLACEHOLDERS.has(name.toLowerCase()) ? profileHref(name) : null;
+}

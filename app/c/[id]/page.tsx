@@ -14,6 +14,7 @@ import { dueParts, fmtClock } from "@/components/challenges/challengeFormat";
 import { useNewCoder } from "@/components/learn/useNewCoder";
 import { ArtifactFrame } from "@/components/recap/ArtifactChrome";
 import { sheetCls, sheetPad, SheetHeading } from "@/components/ui/Paper";
+import { PersonLink } from "@/components/ui/PersonLink";
 import { getSuggestionById, getChallengeChain, acceptSuggestion } from "@/lib/data/suggestions";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { chainState } from "@/lib/chains";
@@ -197,11 +198,17 @@ export default function ChallengeDeepLinkPage() {
               id="chain-heading"
               title="Who has had this challenge"
               note={
-                fastest
-                  ? `Fastest time so far: @${fastest.from_profile?.username}, ${fmtClock(fastest.sender_time_sec)}`
-                  : beat
-                    ? `Time to beat: ${beat}`
-                    : "Nobody has set a time yet."
+                fastest ? (
+                  <>
+                    Fastest time so far:{" "}
+                    <PersonLink username={fastest.from_profile?.username}>@{fastest.from_profile?.username}</PersonLink>,{" "}
+                    {fmtClock(fastest.sender_time_sec)}
+                  </>
+                ) : beat ? (
+                  `Time to beat: ${beat}`
+                ) : (
+                  "Nobody has set a time yet."
+                )
               }
             />
             <ChainTrack chain={chain} viewerId={user?.id} variant="full" className="mt-3" />

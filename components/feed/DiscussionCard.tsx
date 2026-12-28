@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { PatternChip } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import {
   createDiscussionReply,
   getDiscussionReplies,
@@ -56,10 +57,15 @@ export function DiscussionCard({ d }: { d: Discussion }) {
 
   return (
     <article className={feedRowCls}>
-      <Avatar name={name} src={d.author?.avatar_url} size="md" />
+      <PersonLink username={d.author?.username} picture>
+        <Avatar name={name} src={d.author?.avatar_url} size="md" />
+      </PersonLink>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">
-          <span className="font-semibold text-text-primary">{name}</span> asked about{" "}
+          <PersonLink username={d.author?.username} className="font-semibold text-text-primary">
+            {name}
+          </PersonLink>{" "}
+          asked about{" "}
           <Link
             href={`/practice/${d.problem_slug}`}
             onClick={() => track("feed_action", { via: "open_problem_from_discussion" })}
@@ -106,7 +112,10 @@ export function DiscussionCard({ d }: { d: Discussion }) {
                   {replies.map((r) => (
                     <li key={r.id} className="py-3">
                       <p className="text-sm leading-5 text-text-secondary">
-                        <span className="font-semibold text-text-primary">{r.author?.username ?? "someone"}</span>, {timeAgo(r.created_at)}
+                        <PersonLink username={r.author?.username} className={`${tallName} font-semibold text-text-primary`}>
+                          {r.author?.username ?? "someone"}
+                        </PersonLink>
+                        , {timeAgo(r.created_at)}
                       </p>
                       <p className="mt-0.5 whitespace-pre-wrap text-[15px] leading-6 text-text-primary [overflow-wrap:anywhere]">{r.body_md}</p>
                     </li>

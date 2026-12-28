@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { sheetPad } from "@/components/ui/Paper";
+import { PersonLink, tallName } from "@/components/ui/PersonLink";
 import { formatDayMonth } from "@/components/squad/dates";
 import type { SquadStreak } from "@/lib/data/squadActivity";
 
@@ -105,8 +106,10 @@ export function SquadStreakPass({
             <tbody className="divide-y divide-hairline">
               {members.map((m) => (
                 <tr key={m.id}>
-                  <th scope="row" className="truncate py-3 pr-2 text-left text-[15px] font-semibold text-text-primary" title={m.full}>
-                    <span className={cn(m.mine && "rounded-xs bg-primary-tint px-1")}>{m.mine ? "You" : m.full}</span>
+                  <th scope="row" className="py-3 pr-2 text-left text-[15px] font-semibold text-text-primary" title={m.full}>
+                    <PersonLink username={m.mine ? null : m.full} className={cn(tallName, "flex w-fit max-w-full", m.mine && "rounded-xs bg-primary-tint px-1")}>
+                      <span className="truncate">{m.mine ? "You" : m.full}</span>
+                    </PersonLink>
                   </th>
                   {weekDays.map((d, di) => {
                     const filled = weekGrid[m.id]?.[di] ?? false;
