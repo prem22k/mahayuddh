@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { SettingsRow, SettingsSection, outlineAction } from "@/components/settings/SettingsCard";
@@ -161,6 +161,10 @@ const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
   </li>
 );
 
+/** A site can take a minute to show a name that was just saved, so we look again by ourselves for a minute and a half. */
+const LOOKS = 11;
+const BETWEEN_MS = 8_000;
+
 /** Your username, then the code to put in your profile there, all on one screen. */
 function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (releasedOther: boolean) => Promise<void> }) {
   const { name, settings, box } = CONNECT_SITES[site];
@@ -170,11 +174,29 @@ function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const [waiting, setWaiting] = useState(false);
+  /** Goes up when they leave or pick another name, which ends the looking. */
+  const turn = useRef(0);
+  useEffect(
+    () => () => {
+      turn.current++;
+    },
+    []
+  );
+
   const ask = async (action: "start" | "check", handle: string) => {
     if (busy) return;
+    const mine = ++turn.current;
     setBusy(true);
     setError(null);
-    const reply = await postConnect({ action, site, handle });
+    let reply = await postConnect({ action, site, handle });
+    for (let look = 1; reply.status === "not_yet" && look < LOOKS && turn.current === mine; look++) {
+      setWaiting(true);
+      await new Promise((done) => setTimeout(done, BETWEEN_MS));
+      if (turn.current === mine) reply = await postConnect({ action, site, handle });
+    }
+    if (turn.current !== mine) return;
+    setWaiting(false);
     setBusy(false);
     if (reply.status === "code") setGiven({ handle: reply.handle, code: reply.code });
     else if (reply.status === "connected") await onConnected(reply.released_other);
@@ -254,6 +276,9 @@ function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (
           <Button loading={busy} disabled={busy} onClick={() => void ask("check", given.handle)} className="h-11 md:h-10">
             I&apos;ve saved it
           </Button>
+          <p role="status" className="text-sm leading-5 text-text-secondary empty:hidden">
+            {waiting && `${name} can take a minute to show it. Leave this open, we keep looking.`}
+          </p>
           {error && <FormAlert tone="error">{error}</FormAlert>}
         </Step>
       </ol>
@@ -261,7 +286,13 @@ function ConnectSteps({ site, onConnected }: { site: ConnectSite; onConnected: (
         <p className="max-w-[62ch] text-text-secondary">
           Once it&apos;s connected you can put your old {box.toLowerCase()} back. The code works for a day.
         </p>
-        <button type="button" onClick={() => setGiven(null)} className={cn(linkCls, "inline-flex min-h-[44px] cursor-pointer items-center md:min-h-[32px]")}>
+        <button type="button" onClick={() => {
+            turn.current++;
+            setWaiting(false);
+            setBusy(false);
+            setError(null);
+            setGiven(null);
+          }} className={cn(linkCls, "inline-flex min-h-[44px] cursor-pointer items-center md:min-h-[32px]")}>
           Not {given.handle}?
         </button>
       </div>
