@@ -20,7 +20,9 @@ const sections: LegalSection[] = [
         <ul>
           <li>
             <strong>Account.</strong> Your email address, username and avatar, and which parts of your profile page you
-            hide. Your password is held by our authentication provider as a salted hash; we never see it.
+            hide. Your avatar is the picture that comes with a Google or GitHub sign-in, or one you upload. An uploaded
+            picture is made small first, which leaves out where and when it was taken, and anyone who has the address of
+            the file can open it. Changing or removing it, or deleting your account, deletes the file. Your password is held by our authentication provider as a salted hash; we never see it.
           </li>
           <li>
             <strong>Practice.</strong> Your battles (problem, time, outcome), solves and attempts, streaks, review

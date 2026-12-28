@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { reportFailure } from "@/lib/posthog/failures";
 import { cn } from "@/lib/utils";
-import { canvasOf, jpegOf, loadPhoto, readsBack } from "@/components/cards/photo";
+import { again, canvasOf, jpegOf, loadPhoto, readsBack } from "@/components/cards/photo";
 import photoFile from "./book.jpg";
 import { loadLetters, paintPlate, pressOnto } from "./paint";
 import type { Plate, Press } from "./plate";
@@ -28,7 +29,9 @@ function cutPhoto(img: HTMLImageElement, view: View, width: number, height: numb
 }
 
 const faceNow = () => getComputedStyle(document.documentElement).getPropertyValue("--font-display");
-const parts = async (face: string) => (await Promise.all([loadPhoto(photoFile.src), loadLetters(face)]))[0];
+const parts = (face: string) => again(async () => (await Promise.all([loadPhoto(photoFile.src), loadLetters(face)]))[0]);
+/** Fetches what a cover is made of, so that it is there when one is shown. */
+export const loadCover = () => parts(faceNow());
 
 /** The finished picture as a file, or null where a browser hands pages noise instead of their own pixels. */
 export async function coverFile(plate: Plate, look: Look, view: View, name: string): Promise<File | null> {
@@ -62,6 +65,8 @@ interface Props {
   /** Hold still, as when the show is paused. */
   held?: boolean;
   onReady?: () => void;
+  /** It could not be drawn, after several tries. */
+  onFail?: () => void;
   className?: string;
 }
 
@@ -69,18 +74,18 @@ interface Props {
  * A cloth book with foil on it. Its light follows the mouse, or the tilt of the
  * phone. Give it a width or a height; the view fixes the other.
  */
-export function StampedCover({ plate, look, view, label, landing, held = false, onReady, className }: Props) {
+export function StampedCover({ plate, look, view, label, landing, held = false, onReady, onFail, className }: Props) {
   const reduced = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   // What the drawing loop reads, so a new colour or a turn of the wrist never starts it over.
-  const now = useRef({ plate, look, landing, held, reduced, onReady });
+  const now = useRef({ plate, look, landing, held, reduced, onReady, onFail });
   const wake = useRef<(repaint?: boolean) => void>(() => {});
   useEffect(() => {
     const repaint = now.current.plate !== plate || now.current.landing !== landing;
-    now.current = { plate, look, landing, held, reduced, onReady };
+    now.current = { plate, look, landing, held, reduced, onReady, onFail };
     wake.current(repaint);
-  }, [plate, look, landing, held, reduced, onReady]);
+  }, [plate, look, landing, held, reduced, onReady, onFail]);
 
   useEffect(() => {
     const target = canvas.current!;
@@ -185,7 +190,11 @@ export function StampedCover({ plate, look, view, label, landing, held = false, 
         setReady(true);
         now.current.onReady?.();
       })
-      .catch(() => {});
+      .catch((e) => {
+        if (gone) return;
+        reportFailure("A book cover didn't show", e);
+        now.current.onFail?.();
+      });
     return () => {
       gone = true;
       cancelAnimationFrame(frame);

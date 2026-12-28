@@ -815,6 +815,11 @@
   padding: 0 2px;
 }
 
+/* Stands in for a drawing in PostHog's recordings, which can't hold one. Only a recording has this class (lib/posthog/browser.ts). */
+.drawing-in-recording {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 400'%3E%3Crect x='2' y='2' width='266' height='396' rx='12' fill='%23FBFAF7' stroke='%231F2533' stroke-width='2'/%3E%3Cg font-family='sans-serif' text-anchor='middle' fill='%231F2533'%3E%3Ctext x='135' y='186' font-size='20' font-weight='700'%3EPicture loaded%3C/text%3E%3Ctext x='135' y='214' font-size='14'%3EThey can see it here.%3C/text%3E%3Ctext x='135' y='234' font-size='14'%3ERecordings can%27t copy it.%3C/text%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+
 /* Pattern map (components/practice/PatternMap.tsx): one nested list, drawn as
    an outline, or as a left-to-right tree once all seven levels fit. */
 .pattern-map {

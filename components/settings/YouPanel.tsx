@@ -6,7 +6,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { getMySquads } from "@/lib/data/squads";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { MyPicture } from "@/components/profile/MyPicture";
 import { useShellCounts } from "@/components/layout/useShellCounts";
 import { StreakChip } from "@/components/ui/Badge";
 import { ErrorCard } from "@/components/ui/States";
@@ -89,9 +89,8 @@ export function YouPanel({ onPractice }: { onPractice: () => void }) {
   return (
     <div className="flex flex-col gap-10">
       <SettingsSection id="overview" title="You">
-        <div className="flex items-center gap-4 py-4">
-          <Avatar name={displayName} src={profile?.avatar_url} size="xl" />
-          <div className="min-w-0">
+        <div className="py-4">
+          <MyPicture name={displayName} src={profile?.avatar_url} className="h-20 w-20 text-lg">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <p className="min-w-0 break-all text-[17px] font-semibold leading-6 text-text-primary">{displayName}</p>
               {streak && <StreakChip count={streak.current} alive={streak.solvedToday} title={`${streak.current}-day streak, best ${streak.best}`} />}
@@ -99,7 +98,7 @@ export function YouPanel({ onPractice }: { onPractice: () => void }) {
             <p className="text-sm leading-5 text-text-secondary">
               {[activeSquad?.name, memberSince && `Member since ${memberSince}`].filter(Boolean).join(". ")}
             </p>
-          </div>
+          </MyPicture>
         </div>
 
         {editingName ? (

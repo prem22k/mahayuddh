@@ -823,8 +823,10 @@ what is waiting on you, and below a line, what is up next and the squad feed.
   summary.
 - **Course page.** An open book, never one long list. Folder tabs switch
   course (Code from zero, DSA patterns, SQL from zero), each at its own
-  address. Below a line of intro and one gold Start or Continue sits the
-  contents list (see The paper sheet kit). SQL practice uses the same book.
+  address. After the first finished lesson, "6 of 24 lessons done", its
+  percentage and a green bar sit under the line of intro, never 0%. Below that
+  and one gold Start or Continue sits the contents list (see The paper sheet
+  kit). SQL practice uses the same book.
 - **Breadcrumbs.** Course, then chapter, each a link, above a lesson's title.
   The title itself isn't repeated in the trail.
 - **Language picker.** A `pattern-tint` "not sure" box, then one sheet per
@@ -1055,9 +1057,17 @@ light, the wear and the weave go over the words too:
    isn't over: "137 not out".
 3. **A newspaper's front page**, with their best numbers as its stories.
 
-- **Nothing to set.** No colours, titles or layouts to pick. The title comes
-  from how they practised, and the cloth comes with the title. Black with gold
-  can't be picked either: it is for 100 days or more, and it says so.
+- **Nothing to set, and no two alike.** No colours, titles or layouts to pick.
+  The title and the headline come from how they practised, in one of several
+  wordings that are all as true. That wording, the cloth, the colour of the
+  scoreboard and the table under the newspaper are picked by the person's name
+  and the year (`lib/personal.ts`), so they stay the same each time. Black with
+  gold is never picked: it is for 100 days or more, and it says so.
+- **Making your cards.** Between the last page and the cards, a slip of paper lists
+  six silly jobs in handwriting ("Waking up the scorer") and ticks them off. The
+  last tick waits until the cards are really made. A press skips ahead.
+- **Never an empty card.** A card checks that it was drawn. Until it is there it
+  says it is on its way, and one that can't load says so and offers to try again.
 - Each card leads with a number its owner is glad to show. A weak number is left
   out, never softened, and nothing compares them with anyone.
 - The table under the active card is the page: its colour floods the screen, and

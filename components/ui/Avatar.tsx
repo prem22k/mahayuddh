@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,8 @@ export function Avatar({
   size?: keyof typeof sizes;
   className?: string;
 }) {
+  // A picture can go: people change theirs at Google, and the old address dies.
+  const [broken, setBroken] = useState<string>();
   return (
     <span
       title={name}
@@ -43,7 +45,7 @@ export function Avatar({
         className
       )}
     >
-      {src ? (
+      {src && src !== broken ? (
         <Image
           src={src}
           alt=""
@@ -54,6 +56,9 @@ export function Avatar({
           // optimizer would 400 on hosts outside remotePatterns, so serve
           // the file as-is. Sizing/caching behavior is unchanged.
           unoptimized
+          // Google refuses some pictures when it is told which site asks.
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(src)}
         />
       ) : (
         initials(name)

@@ -1,4 +1,3 @@
-import { LEGAL } from "../legal.ts";
 import { scrub, scrubString } from "./scrub.ts";
 
 /**
@@ -6,7 +5,9 @@ import { scrub, scrubString } from "./scrub.ts";
  * private text and addresses taken out before anything leaves the page.
  */
 
-/** The privacy page gives people who joined before it changed until this day. */
+/** When the privacy page first said that visits are recorded. */
+const SAID_AT = Date.parse("2026-12-27T13:00:00+05:30");
+/** The privacy page gives people who joined before that until this day. */
 export const EVERYONE_FROM = Date.parse("2027-01-03T00:00:00+05:30");
 
 /** Set on a device by the switch in Settings, then Privacy. */
@@ -15,7 +16,7 @@ export const parseFlag = (raw: string | null) => (raw === null ? null : raw === 
 
 /** People who joined after the privacy page changed agreed to it; the rest start on EVERYONE_FROM. */
 export const agreed = (joined: string, now = Date.now()) =>
-  Date.parse(joined) >= Date.parse(LEGAL.changedAt) || now >= EVERYONE_FROM;
+  Date.parse(joined) >= SAID_AT || now >= EVERYONE_FROM;
 
 /** Paths that name a lesson or a question. Anywhere else the second part can be a person, an invite or a secret link. */
 const PLAIN = /^\/(_next\/static|learn|practice|primers|patterns|companies)\//;
@@ -77,6 +78,8 @@ export const recording = {
   maskTextSelector: "*",
   maskTextFn: hideText,
   maskAttributeFn: (name: string, value: string, el?: Element) => {
+    // A recording can't hold a drawing. This class, which the page itself never has, says that one was there (app/globals.css).
+    if (name === "class" && el?.tagName === "CANVAS" && el.getAttribute("role") === "img") return `${value} drawing-in-recording`;
     if (WORDS.has(name)) return hideText(value, el);
     if (el?.tagName !== "LINK" && /^(href|xlink:href|src|srcset|poster|action)$/.test(name)) return plainUrl(value);
     return value;

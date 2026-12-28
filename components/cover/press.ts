@@ -1,3 +1,5 @@
+import { isBlank } from "@/components/cards/photo";
+import { reportFailure } from "@/lib/posthog/failures";
 import { stampCover } from "./stamp";
 import { CASE, CLOTH_LUM, PAGES, paintsOf, PHOTO, RIBBON, SHADOW_LUM, TABLE_LUM, VIEWS, type Look, type View } from "./scene";
 
@@ -135,18 +137,27 @@ function start() {
 
 /** One press for the whole page: a browser gives out only a few, and a shelf of books would use them up. */
 let press: ReturnType<typeof start> | undefined;
+/** Whether that press has been seen to print something. */
+let proven = false;
 
 /** Stamps a cover onto `target`, which must already have the picture's size. `fresh` when the plate was repainted. */
 export function printCover(target: HTMLCanvasElement, job: Job, fresh: boolean) {
   const ctx = target.getContext("2d");
   if (!ctx) return;
   // A phone may take the chip away while the page is hidden.
-  if (press === undefined || press?.lost()) press = start();
+  if (press === undefined || press?.lost()) {
+    press = start();
+    proven = false;
+  }
   if (press) {
     press.print(job, fresh);
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.drawImage(press.canvas, 0, 0);
-    return;
+    proven ||= !isBlank(target);
+    if (proven) return;
+    // Some chips take the work and print nothing. The slow way below always does.
+    reportFailure("The graphics chip printed an empty cover");
+    press = null;
   }
   const { width, height } = target;
   const pixels = (c: HTMLCanvasElement) => ({ data: c.getContext("2d")!.getImageData(0, 0, width, height).data, step: 4 });
