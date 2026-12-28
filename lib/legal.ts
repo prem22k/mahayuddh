@@ -26,7 +26,7 @@ export const LEGAL = {
   contactEmail: fromEnv(process.env.NEXT_PUBLIC_CONTACT_EMAIL, "NEXT_PUBLIC_CONTACT_EMAIL"),
   jurisdiction: fromEnv(process.env.NEXT_PUBLIC_JURISDICTION, "NEXT_PUBLIC_JURISDICTION"),
   /** Shown as "Last updated" on both documents. Bump it when either changes: Home then tells everyone who joined before. */
-  effectiveDate: "28 December 2026",
+  effectiveDate: "29 December 2026",
   /** The moment that text went live, so people who joined earlier the same day are told too. */
-  changedAt: "2026-12-28T23:59:00+05:30",
+  changedAt: "2026-12-29T03:00:00+05:30",
 } as const;

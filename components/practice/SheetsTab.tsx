@@ -10,7 +10,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Progress, ruled, SheetHeading, sheetPad } from "@/components/ui/Paper";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
-import { getAllLists } from "@/lib/data/sheets";
+import { getAllLists, getSquadLists } from "@/lib/data/sheets";
 import { getPinnedSheetProgress, PINNED_SHEETS } from "@/lib/data/sheetProgress";
 
 function ListRow({ slug, title, about, children }: { slug: string; title: string; about?: string | null; children?: React.ReactNode }) {
@@ -36,6 +36,8 @@ export function SheetsTab() {
   // Counts come from the list itself and your own solved marks; when they can't be read the row shows none.
   const { data } = useCachedQuery(user ? ["pinned-sheet-progress"] : null, () => getPinnedSheetProgress(user!.id), { freshForMs: 5 * 60_000 });
   const mine = useCachedQuery(user ? ["my-lists"] : null, async () => (await getAllLists()).filter((l) => l.created_by === user!.id)).data;
+  const shared = useCachedQuery(user ? ["squad-lists"] : null, getSquadLists).data ?? [];
+  const fromSquads = shared.filter((l) => l.created_by !== user?.id);
   return (
     <>
       <SheetIntro>Well-known question lists. A question you solve anywhere on Mahayuddh is ticked off in every list it&apos;s on.</SheetIntro>
@@ -58,6 +60,20 @@ export function SheetsTab() {
           })}
         </ul>
       </div>
+      {fromSquads.length > 0 && (
+        <div className={`border-t border-hairline-strong ${sheetPad}`}>
+          <SheetHeading title="From your squads" note="Lists your squad mates shared. Open one to see who solved what." />
+          <ul className={`mt-4 ${ruled}`}>
+            {fromSquads.map((l) => (
+              <ListRow key={l.id} slug={l.slug} title={l.title} about={l.description}>
+                <span className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere] sm:text-right">
+                  {l.by}, {l.squad}
+                </span>
+              </ListRow>
+            ))}
+          </ul>
+        </div>
+      )}
       {user && (
         <div className={`border-t border-hairline-strong ${sheetPad}`}>
           <SheetHeading
@@ -71,9 +87,14 @@ export function SheetsTab() {
           />
           {mine && mine.length > 0 && (
             <ul className={`mt-4 ${ruled}`}>
-              {mine.map((l) => (
-                <ListRow key={l.id} slug={l.slug} title={l.title} about={l.description} />
-              ))}
+              {mine.map((l) => {
+                const squad = shared.find((s) => s.id === l.id)?.squad;
+                return (
+                  <ListRow key={l.id} slug={l.slug} title={l.title} about={l.description}>
+                    {squad && <span className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere] sm:text-right">Shared with {squad}</span>}
+                  </ListRow>
+                );
+              })}
             </ul>
           )}
           <CreateListModal

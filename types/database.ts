@@ -51,6 +51,8 @@ export interface CustomList {
   created_by: string | null;
   created_at: string;
   problems_count?: number;
+  /** The squad it's shared with and who shared it. Only for that squad's members. */
+  squad?: { id: string; name: string; by: string } | null;
 }
 
 export interface ListProblem {

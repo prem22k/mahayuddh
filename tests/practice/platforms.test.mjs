@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { atcoderKey, codeforcesKey, hackerRankKey, siteKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink } from "../../lib/platforms.ts";
+import { atcoderKey, codeforcesKey, hackerRankKey, siteKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink, readQuestionLinks } from "../../lib/platforms.ts";
 
 const read = (u) => {
   const r = readQuestionLink(u);
@@ -72,6 +72,29 @@ describe("question links from other sites", () => {
       "https://atcoder.jp/contests/abc086/tasks/abc086-a",
       `https://atcoder.jp/contests/abc086/tasks/${long}`,
     ]) assert.equal(siteKeyOf(url), null, url);
+  });
+  it("picks every question out of a pasted message, once each and in order", () => {
+    const message = `Day 1 questions 🔥
+1. Two Sum - https://leetcode.com/problems/two-sum/description/?envType=study-plan-v2
+2) *http://www.leetcode.com/problems/3sum*, leetcode.com/problems/two-sum
+[Watermelon](https://codeforces.com/problemset/problem/4/A)
+https://www.hackerrank.com/challenges/the-pads/problem?isFullScreen=true,https://cses.fi/problemset/task/1068.
+| Placing Marbles | https://atcoder.jp/contests/abc081/tasks/abc081_a |
+https://www.geeksforgeeks.org/problems/kadanes-algorithm/1 and https://leetcode.com/studyplan/top-interview-150/
+https://leetcode.com/contest/weekly-contest-400/problems/minimum-number-of-chairs-in-a-waiting-room/
+see you at 5.30, mail me a@b.com or/and call`;
+    assert.deepEqual(readQuestionLinks(message).map((l) => l.key), [
+      "two-sum", "3sum", "codeforces-4-a", "hackerrank-the-pads", "cses-1068", "atcoder-abc081-a", null, null, "minimum-number-of-chairs-in-a-waiting-room",
+    ]);
+    assert.deepEqual(readQuestionLinks(message).filter((l) => !l.key).map((l) => l.link), ["https://www.geeksforgeeks.org/problems/kadanes-algorithm/1", "https://leetcode.com/studyplan/top-interview-150/"]);
+  });
+  it("takes no question from a pasted link that only looks right", () => {
+    for (const t of ["", "two sum, 3sum", "https://leetcode.com.evil.com/problems/two-sum/", "https://notleetcode.com/problems/two-sum/", "https://evil.com/leetcode.com/problems/two-sum/", "https://leetcode.com/problems/"])
+      assert.deepEqual(readQuestionLinks(t).filter((l) => l.key), [], t);
+    const started = Date.now();
+    readQuestionLinks("a.".repeat(30_000));
+    readQuestionLinks("https://leetcode.com/" + "a/".repeat(30_000));
+    assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
   });
   it("offers only sites the database accepts", () => {
     const sql = readFileSync("supabase/migrations/20261223000002_external_solves.sql", "utf8");

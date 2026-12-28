@@ -45,6 +45,24 @@ export function siteKeyOf(url: string | null): string | null {
   return id ? csesKey(id) : null;
 }
 
+/**
+ * Every question link in a pasted message, in order and once each: the link as it was written, and the
+ * key of its question. The key is null for a link we can't read a question from.
+ */
+export function readQuestionLinks(text: string): { link: string; key: string | null }[] {
+  const seen = new Set<string>();
+  // Chats and sheets wrap links in brackets, stars and commas, and often drop the https.
+  return text.split(/[\s<>"'`,()[\]|]+/).flatMap((word) => {
+    const link = word.slice(Math.max(0, word.search(/https?:\/\//i))).replace(/^[*_~]+|[.;:!?*_~]+$/g, "");
+    if (!/^(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}\/./i.test(link)) return [];
+    const url = `https://${link.replace(/^https?:\/\//i, "")}`;
+    const key = url.match(/^https:\/\/(?:www\.)?leetcode\.(?:com|cn)\/(?:[^?#]*\/)?problems\/([a-z0-9-]+)(?=[/?#]|$)/i)?.[1].toLowerCase() ?? siteKeyOf(url);
+    if (seen.has(key ?? link)) return [];
+    seen.add(key ?? link);
+    return { link, key };
+  });
+}
+
 const onHost = (hostname: string, host: string) => hostname === host || hostname.endsWith(`.${host}`);
 
 /** Fills in the site and a first guess at the name from a pasted question link. Null when it isn't an https link. */

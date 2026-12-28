@@ -4,12 +4,14 @@ import React, { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createCustomList } from "@/lib/data/sheets";
-import { getQuestionPage } from "@/lib/data/questions";
+import { findQuestionsByKeys, getQuestionPage } from "@/lib/data/questions";
 import { dataErrorMessage } from "@/lib/data/errors";
+import { readQuestionLinks, siteOfKey } from "@/lib/platforms";
 import { SITES, type QuestionRow } from "@/lib/questions";
 import { Button } from "@/components/ui/Button";
 import { ruled } from "@/components/ui/Paper";
 import { ModalShell } from "@/components/ui/ModalShell";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 interface CreateListModalProps {
@@ -44,6 +46,11 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
   const [failed, setFailed] = useState<{ q: string; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [said, setSaid] = useState("");
+  const [way, setWay] = useState<"search" | "paste">("search");
+  const [pasted, setPasted] = useState("");
+  const [reading, setReading] = useState(false);
+  /** What the last paste came to: a line to read, and the links we couldn't use. */
+  const [read, setRead] = useState<{ line: string; missed: string[]; failed?: boolean } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -94,8 +101,39 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
     chosenRef.current?.focus();
   };
 
+  /** Turns the pasted links into questions. Returns the whole list when every link was used, else null. */
+  const addPasted = async (): Promise<QuestionRow[] | null> => {
+    const links = readQuestionLinks(pasted);
+    if (!links.length) {
+      setRead({ line: "There are no question links in that. Copy the message with the links and paste it here.", missed: [], failed: true });
+      return null;
+    }
+    const keys = links.flatMap((l) => l.key ?? []);
+    const fresh = keys.filter((k) => !chosen.some((c) => c.key === k));
+    setReading(true);
+    try {
+      const { rows, partial } = await findQuestionsByKeys(fresh);
+      // With LeetCode unread, its questions would be called unknown.
+      if (partial && fresh.some((k) => siteOfKey(k) === "leetcode")) throw new Error("LeetCode questions didn't load. Try again in a minute.");
+      const known = new Set([...chosen, ...rows].map((r) => r.key));
+      const missed = links.filter((l) => !l.key || !known.has(l.key)).map((l) => l.link);
+      const all = [...chosen, ...rows];
+      const already = keys.length - fresh.length;
+      setChosen((now) => [...now, ...rows.filter((r) => !now.some((c) => c.key === r.key))]);
+      setPasted("");
+      setRead({ line: `Added ${rows.length} ${rows.length === 1 ? "question" : "questions"}.${already ? ` ${already} already in your list.` : ""}`, missed });
+      return missed.length ? null : all;
+    } catch (e) {
+      setRead({ line: dataErrorMessage(e, "Couldn't look up those links. Try again."), missed: [], failed: true });
+      return null;
+    } finally {
+      setReading(false);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (reading) return;
     if (!title.trim()) {
       setError("Give your list a name.");
       return;
@@ -109,11 +147,17 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
     setError(null);
 
     try {
+      // Links still in the box belong in the list. If some can't be used, they're shown first.
+      const questions = pasted.trim() ? await addPasted() : chosen;
+      if (!questions) {
+        setWay("paste");
+        return;
+      }
       const res = await createCustomList(
         user.id,
         title,
         description,
-        chosen
+        questions
       );
 
       if (res.success && res.slug) {
@@ -136,7 +180,7 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
     <ModalShell
       label="New question list"
       onClose={onClose}
-      dirty={!!title.trim() || !!description.trim() || chosen.length > 0}
+      dirty={!!title.trim() || !!description.trim() || !!pasted.trim() || chosen.length > 0}
       maxWidthClass="max-w-[560px]"
       panelClassName="flex max-h-[90vh] flex-col"
     >
@@ -151,7 +195,7 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
           <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
-      <p className="text-sm leading-5 text-text-secondary">Anyone with the link can open it.</p>
+      <p className="text-sm leading-5 text-text-secondary">Anyone with the link can open it. Once it&apos;s made, you can share it with your squad.</p>
 
       <form onSubmit={handleCreate} className="mt-3 flex min-h-0 flex-col">
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-4">
@@ -178,7 +222,60 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
             />
           </label>
 
-          <div>
+          <SegmentedControl
+            label="Add questions by"
+            value={way}
+            onChange={setWay}
+            className="max-md:h-auto"
+            options={[
+              { value: "search", label: "Search" },
+              { value: "paste", label: "Paste links" },
+            ]}
+          />
+
+          {way === "paste" && (
+            <div>
+              <label className="block text-sm font-semibold text-text-primary">
+                Question links
+                <textarea
+                  rows={5}
+                  value={pasted}
+                  maxLength={500_000}
+                  onChange={(e) => setPasted(e.target.value)}
+                  placeholder="https://leetcode.com/problems/two-sum/"
+                  aria-describedby="paste-help"
+                  className={cn(field, "mt-1 h-auto py-2 font-normal leading-6 md:h-auto")}
+                />
+              </label>
+              <p id="paste-help" className="mt-1 text-sm leading-5 text-text-secondary">
+                Paste the whole message your college or a friend sent. We pick out the links from LeetCode, HackerRank, Codeforces, AtCoder and CSES.
+              </p>
+              <Button type="button" variant="secondary" className="mt-2 h-11 md:h-10" loading={reading} disabled={!pasted.trim()} onClick={() => void addPasted()}>
+                Add these
+              </Button>
+              <div role="status">
+                {read && (
+                  <div className="mt-2 text-sm leading-5">
+                    <p className={read.failed ? "text-error" : "text-text-primary"}>{read.line}</p>
+                    {read.missed.length > 0 && (
+                      <>
+                        <p className="mt-1 text-text-secondary">
+                          We don&apos;t have {read.missed.length === 1 ? "this one" : `these ${read.missed.length}`}, so {read.missed.length === 1 ? "it isn't" : "they aren't"} in the list:
+                        </p>
+                        <ul className="mt-1 max-h-32 overflow-y-auto text-text-secondary">
+                          {read.missed.map((l) => (
+                            <li key={l} className="break-all">{l}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div hidden={way !== "search"}>
             <label className="block text-sm font-semibold text-text-primary">
               Find questions
               <input

@@ -10,6 +10,7 @@ import {
   getSheetWithCatalog,
   getSquadProblemStatuses,
   batchSetProblemStatuses,
+  shareList,
 } from "@/lib/data/sheets";
 import { OwnList, useOwnList } from "@/components/practice/OwnList";
 import { PINNED_SHEETS } from "@/lib/data/sheetProgress";
@@ -19,8 +20,9 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { ProblemStatusCell } from "@/components/matrix/ProblemStatusCell";
 import { logProblemEvent } from "@/lib/data/problemEvents";
-import { getVerifiedSolvers } from "@/lib/data/squadActivity";
-import { getActiveSquadMembers } from "@/lib/data/squads";
+import { getSquadMembers, getVerifiedSolvers } from "@/lib/data/squadActivity";
+import { getActiveSquadMembers, getMySquads } from "@/lib/data/squads";
+import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { toast } from "@/components/ui/Toast";
 import { ListProblem, Problem, TriState } from "@/types/database";
@@ -60,7 +62,7 @@ function SheetContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
 
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const userId = user?.id ?? null;
   const router = useRouter();
   const setTab = (next: Tab) => {
@@ -95,6 +97,24 @@ function SheetContent() {
     void invalidate("my-lists");
     router.push("/practice/sheets");
   };
+  const isMine = !!userId && list?.created_by === userId;
+  const sharedWith = list?.squad ?? null;
+  const mySquads = useCachedQuery(isMine ? ["my-squads"] : null, () => getMySquads(userId as string, profile?.active_squad_id ?? null)).data?.squads;
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const share = async (squadId: string | null) => {
+    if (!list) return;
+    setSharing(true);
+    setShareError(null);
+    try {
+      await shareList(list.id, squadId);
+      await invalidate("sheet-with-catalog", "squad-lists");
+    } catch (e) {
+      setShareError(dataErrorMessage(e, "Couldn't save that. Try again."));
+    } finally {
+      setSharing(false);
+    }
+  };
   const about = PINNED_SHEETS.find((s) => s.slug === list?.slug)?.about ?? list?.description;
   const problems = sheetQuery.data?.problems ?? NO_PROBLEMS;
   const catalogBySlug = sheetQuery.data?.catalogBySlug ?? NO_CATALOG;
@@ -124,12 +144,12 @@ function SheetContent() {
     }
   );
 
-  // Squad tab: only the active squad's members and their shared statuses.
+  // Squad tab: the squad the list is shared with, else your active one, and only its members' shared statuses.
   const squadQuery = useCachedQuery(
-    userId && showSquad && squadProblems.length > 0 ? ["sheet-squad-table", slug] : null,
+    userId && showSquad && squadProblems.length > 0 ? ["sheet-squad-table", slug, sharedWith?.id ?? "active"] : null,
     async () => {
       const slugs = squadProblems.map((p) => p.title_slug);
-      const members = await getActiveSquadMembers();
+      const members = sharedWith ? (await getSquadMembers(sharedWith.id)).filter((m) => m.id !== userId) : await getActiveSquadMembers();
       const ids = [userId as string, ...members.map((m) => m.id)];
       const [rows, verified] = await Promise.all([
         getSquadProblemStatuses(slugs, ids),
@@ -438,7 +458,42 @@ function SheetContent() {
           {byDifficulty.length > 0 && `. ${byDifficulty.map((x) => `${x.d} ${x.solved}/${x.total}`).join(", ")}`}
         </p>
         <Progress value={solvedCount} total={totalCount} label={`${title} progress`} className="mt-2 max-w-[420px]" />
-        {userId && list?.created_by === userId && (
+        {sharedWith && !isMine && (
+          <p className="mt-2 text-sm leading-5 text-text-secondary [overflow-wrap:anywhere]">
+            {sharedWith.by} shared this with {sharedWith.name}.
+          </p>
+        )}
+        {isMine && mySquads && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm leading-5 text-text-secondary">
+            {sharedWith ? (
+              <>
+                <span className="[overflow-wrap:anywhere]">
+                  Shared with <strong className="font-semibold text-text-primary">{sharedWith.name}</strong>. Everyone in it can find this list
+                  {!hasSquad ? ". Solves on other sites are private, so nobody's are shown." : squadProblems.length < problems.length ? " and see who solved the LeetCode questions." : " and see who solved what."}
+                </span>
+                <Button variant="ghost" className="min-h-[44px] md:min-h-0" loading={sharing} onClick={() => void share(null)}>
+                  Stop sharing
+                </Button>
+              </>
+            ) : mySquads.length ? (
+              mySquads.map((s) => (
+                <Button key={s.id} variant="secondary" className="h-auto min-h-[44px] max-w-full py-2 [overflow-wrap:anywhere] md:min-h-10" disabled={sharing} onClick={() => void share(s.id)}>
+                  Share with {s.name}
+                </Button>
+              ))
+            ) : (
+              <Link href="/squad" className={cn(linkCls, "inline-flex min-h-[44px] items-center md:min-h-0")}>
+                Make or join a squad to share this list
+              </Link>
+            )}
+          </div>
+        )}
+        {shareError && (
+          <p role="alert" className="mt-2 text-sm text-error">
+            {shareError}
+          </p>
+        )}
+        {isMine && (
           <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm leading-5 text-text-secondary">
             Anyone with the link can open this list.
             <button type="button" onClick={() => void removeList()} className="inline-flex min-h-[44px] items-center font-semibold text-error underline-offset-[3px] hover:underline">

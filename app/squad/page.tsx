@@ -31,6 +31,7 @@ import {
 } from "@/lib/data/squads";
 import { getSquadChallengeRows } from "@/lib/data/challenges";
 import { getPointsBoard } from "@/lib/data/leaderboard";
+import { getSquadLists } from "@/lib/data/sheets";
 import { pointsWord } from "@/lib/pointsWords";
 import {
   getSquadStreak,
@@ -139,6 +140,8 @@ function SquadHub() {
   );
   const latestRecap = recapsQuery.data?.[0] ?? null;
 
+  const lists = useCachedQuery(userId ? ["squad-lists"] : null, getSquadLists).data?.filter((l) => l.squad_id === activeId);
+
   const squadStatsQuery = useCachedQuery(
     activeId && memberIds.length > 0
       ? ["squad-stats", activeId, memberKey, season?.id ?? "none"]
@@ -192,7 +195,7 @@ function SquadHub() {
     setModal(null);
     setSelectedSquadId(id);
     await refreshProfile();
-    await invalidate("my-squads", "squad-detail", "home-squad", "active-squad-members");
+    await invalidate("my-squads", "squad-detail", "home-squad", "active-squad-members", "squad-lists");
   };
 
   const handleSwitch = async (id: string) => {
@@ -208,14 +211,14 @@ function SquadHub() {
 
   const handleLeave = async () => {
     if (!activeId || !user) return;
-    if (!window.confirm("Leave this squad? Your solves and notes stay yours.")) return;
+    if (!window.confirm("Leave this squad? Your solves, notes and lists stay yours, and it stops seeing the lists you shared.")) return;
     try {
       await leaveSquad(activeId, user.id);
       setSelectedSquadId(null);
       // The database moves active_squad_id off the squad you left (another one
       // you're in, or none); the profile has to be re-read to see it.
       await refreshProfile();
-      await invalidate("my-squads", "squad-detail", "home-squad", "active-squad-members");
+      await invalidate("my-squads", "squad-detail", "home-squad", "active-squad-members", "squad-lists", "sheet-with-catalog");
     } catch (err) {
       setActionError(dataErrorMessage(err, "Couldn't leave squad. Try again."));
     }
@@ -465,6 +468,22 @@ function SquadHub() {
                     </nav>
                   }
                 />
+                {lists && (
+                  <section aria-labelledby="lists-h" className={cn(sheetPad, "border-t border-hairline-strong")}>
+                    <SheetHeading id="lists-h" title="Question lists" note={lists.length ? "Open one to see who solved what." : "Make a list, or paste the links your college sent, then share it with this squad."} />
+                    {lists.length ? (
+                      <ul className={cn("mt-3", ruled)}>
+                        {lists.map((l) => (
+                          <React.Fragment key={l.id}>{linkRow(`/sheets/${l.slug}?tab=squad`, l.title, l.created_by === user?.id ? "From you" : `From ${l.by}`)}</React.Fragment>
+                        ))}
+                      </ul>
+                    ) : (
+                      <Link href="/practice/sheets" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-pattern underline-offset-[3px] hover:underline">
+                        Make a list
+                      </Link>
+                    )}
+                  </section>
+                )}
                 <section aria-labelledby="week-h" className={cn(sheetPad, "border-t border-hairline-strong")}>
                   <h2 id="week-h" className="type-title mb-3 text-text-primary">The squad&apos;s week</h2>
                   <ul className={ruled}>

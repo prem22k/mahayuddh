@@ -164,6 +164,36 @@ export async function createCustomList(
   return { success: true, slug };
 }
 
+/** Shares one of your lists with a squad you're in, in place of the squad it was shared with. Null stops sharing. */
+export async function shareList(id: string, squadId: string | null): Promise<void> {
+  const { data, error } = await createClient().from("custom_lists").update({ squad_id: squadId }).eq("id", id).select("id");
+  if (error?.code === "23503") throw new DataError("shareList", "You're not in that squad any more.");
+  if (error || !data?.length) throw new DataError("shareList", "Couldn't save that. Try again.", { cause: error });
+}
+
+export interface SquadList {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  created_by: string;
+  squad_id: string;
+  squad: string;
+  by: string;
+}
+
+/** Every list shared with a squad you're in, yours too, newest first. */
+export async function getSquadLists(): Promise<SquadList[]> {
+  const { data, error } = await createClient()
+    .from("custom_lists")
+    .select("id,slug,title,description,created_by,squad_id,member:squad_members(squad:squads(name),profile:profiles(username))")
+    .not("squad_id", "is", null)
+    .order("created_at", { ascending: false });
+  if (error) throw new DataError("getSquadLists", "Couldn't load your squad's lists. Try again.", { cause: error });
+  type Row = Omit<SquadList, "squad" | "by"> & { member: { squad: { name: string } | null; profile: { username: string } | null } | null };
+  return (data as unknown as Row[]).map(({ member, ...l }) => ({ ...l, squad: member?.squad?.name ?? "your squad", by: member?.profile?.username ?? "a squad mate" }));
+}
+
 /** Deletes one of your own lists and its rows; your solves stay. False when nothing was deleted. */
 export async function deleteCustomList(id: string): Promise<boolean> {
   const { data, error } = await createClient().from("custom_lists").delete().eq("id", id).select("id");
