@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getMyObjective, syncUserProfileStats } from "@/lib/data/profiles";
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorCard } from "@/components/ui/States";
 import { SettingsRow, SettingsSection, outlineAction } from "@/components/settings/SettingsCard";
 import { SitesPanel, focusOnMount } from "@/components/settings/SitesPanel";
-import { OBJECTIVES } from "@/lib/objectives";
+import { OBJECTIVES, toggleObjective, type Objective } from "@/lib/objectives";
 import { useLeetCodeSynced } from "@/lib/leetcode/useLeetCodeSynced";
 import { cn } from "@/lib/utils";
 
@@ -27,8 +27,9 @@ export function PracticePanel() {
   const [askDisconnect, setAskDisconnect] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
-  /** The goal on its way to the server; null when nothing is being saved. */
+  /** The goals as last tapped, on their way to the server; null when nothing is being saved. */
   const [saving, setSaving] = useState<string | null>(null);
+  const latest = useRef<string | null>(null);
   const [goalMsg, setGoalMsg] = useState<{ bad: boolean; text: string } | null>(null);
   const goal = useCachedQuery(["my-goal"], getMyObjective);
   const objective = saving ?? goal.data ?? "";
@@ -79,18 +80,26 @@ export function PracticePanel() {
     }
   };
 
-  const handleObjective = async (v: string) => {
-    if (saving !== null) return;
-    const next = v === objective ? "" : v;
-    setSaving(next);
+  const handleObjective = async (v: Objective) => {
+    const busy = latest.current !== null;
+    latest.current = toggleObjective(latest.current ?? goal.data ?? "", v);
+    setSaving(latest.current);
+    // The save already under way sends this one next.
+    if (busy) return;
     setGoalMsg(null);
     try {
-      await patchProfile({ objective: next });
-      await goal.setData(() => next || null);
+      let sent: string | null;
+      do {
+        sent = latest.current;
+        await patchProfile({ objective: sent });
+      } while (sent !== latest.current);
+      await goal.setData(() => sent || null);
       setGoalMsg({ bad: false, text: "Saved." });
     } catch {
-      setGoalMsg({ bad: true, text: "Couldn't save your goal. Try again." });
+      void goal.refresh();
+      setGoalMsg({ bad: true, text: "Couldn't save that. Try again." });
     } finally {
+      latest.current = null;
       setSaving(null);
     }
   };
@@ -222,16 +231,16 @@ export function PracticePanel() {
 
       <SitesPanel />
 
-      <SettingsSection id="practice" title="Your goal" note="What are you practising for?">
+      <SettingsSection id="practice" title="Your goals" note="What are you practising for? Pick as many as you like.">
         <div className="py-3.5">
           {goal.error !== undefined && goal.data === undefined && (
             <div className="mb-3">
-              <ErrorCard message="Couldn't load your goal. Try again." onRetry={() => void goal.refresh()} />
+              <ErrorCard message="Couldn't load your goals. Try again." onRetry={() => void goal.refresh()} />
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {OBJECTIVES.map((o) => {
-              const on = objective === o.value;
+              const on = objective.split(",").includes(o.value);
               return (
                 <button
                   key={o.value}
