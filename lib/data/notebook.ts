@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { findProfileByUsername } from "@/lib/profiles/username";
 import { NotebookNote, NotebookNoteSummary, NoteVisibility } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
@@ -11,7 +11,7 @@ const FULL_COLUMNS = `${LIST_COLUMNS}, body_md`;
 
 export async function getMyNotes(): Promise<NotebookNoteSummary[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
   const { data, error } = await supabase
     .from("notebook_notes")
@@ -25,7 +25,7 @@ export async function getMyNotes(): Promise<NotebookNoteSummary[]> {
 
 export async function getSharedWithMe(): Promise<NotebookNoteSummary[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
   // 1:1 shares + squad-visible notes from others (RLS scopes both).
   const [{ data: shares }, { data: notes, error }] = await Promise.all([
@@ -68,7 +68,7 @@ export async function createNote(params: {
   forkFrom?: string | null;
 }): Promise<NotebookNote> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("notebook", "Log in to save notes.");
   const title = params.title.trim().slice(0, 120);
   if (!title) throw new DataError("notebook", "Title is required.");

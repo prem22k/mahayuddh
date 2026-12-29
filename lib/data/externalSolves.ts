@@ -38,7 +38,7 @@ export async function addExternalSolve(solve: { platform: PlatformId; title: str
   if (error) throw new DataError("external-solves", "Couldn't save that. Check your connection and try again.", { cause: error });
 }
 
-export async function removeExternalSolve(id: string) {
-  const { error } = await createClient().from("external_solves").delete().eq("id", id);
+export async function removeExternalSolve(...ids: string[]) {
+  const { error } = await createClient().from("external_solves").delete().in("id", ids);
   if (error) throw new DataError("external-solves", "Couldn't remove that. Try again.", { cause: error });
 }

@@ -36,6 +36,7 @@ jobs:
       # The password-reset form's email-link gate (lib/auth/emailLinkSession.ts).
       - run: npm run test:auth
       - run: npm run test:notifications
+      - run: npm run test:data
       # Nothing sent to PostHog carries a credential; CSP allows it only when configured.
       - run: npm run test:posthog
       # The one-line program on the landing page (lib/firstLine.ts).

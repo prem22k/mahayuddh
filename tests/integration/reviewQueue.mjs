@@ -55,10 +55,10 @@ try {
   await db.from("user_problem_status").insert({ user_id: userId, problem_slug: slug, status: "attempted" });
   await db.from("problem_events").insert({ user_id: userId, problem_slug: slug, kind: "failed" });
 
-  const first = await refreshReviewQueue();
+  const { open: first } = await refreshReviewQueue();
   check("a failed problem lands in the review queue", first.some((r) => r.problem_slug === slug && r.reason === "failed"), true);
 
-  const second = await refreshReviewQueue();
+  const { open: second } = await refreshReviewQueue();
   check("refreshing again doesn't duplicate it", second.filter((r) => r.problem_slug === slug && r.reason === "failed").length, 1);
 } catch (e) {
   console.error("probe error:", e.message);

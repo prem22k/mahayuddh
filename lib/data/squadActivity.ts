@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { normalizeSlugList } from "@/lib/slug";
 import { DataError } from "@/lib/data/errors";
 import {
@@ -102,21 +102,22 @@ export async function getSquadMembers(squadId: string): Promise<SquadActivityMem
 }
 
 /**
- * Per-member best solve time for one slug, measured today (squad-local day).
- * Considers kind in ('solved','revisited'). `verified` is true when any of
- * the member's events today carries metadata source 'leetcode'.
+ * One question today (squad-local day): each member's best time, and who has a
+ * solve. Times count kind in ('solved','revisited'); `verified` is true when
+ * any of the member's events today carries metadata source 'leetcode'.
  */
-export async function getTodaySlugTimes(
+export async function getTodayOnSlug(
   slug: string,
   memberIds: string[]
-): Promise<Record<string, TodaySlugTime>> {
-  const out: Record<string, TodaySlugTime> = {};
-  for (const id of memberIds) out[id] = { bestSec: null, verified: false };
-  if (memberIds.length === 0) return out;
+): Promise<{ times: Record<string, TodaySlugTime>; solved: Set<string> }> {
+  const times: Record<string, TodaySlugTime> = {};
+  const solved = new Set<string>();
+  for (const id of memberIds) times[id] = { bestSec: null, verified: false };
+  if (memberIds.length === 0) return { times, solved };
   const supabase = createClient();
   const { data, error } = await supabase
     .from("problem_events")
-    .select("user_id, duration_sec, metadata, created_at")
+    .select("user_id, kind, duration_sec, metadata, created_at")
     .in("user_id", memberIds)
     .eq("problem_slug", slug.toLowerCase())
     .in("kind", ["solved", "revisited"])
@@ -124,6 +125,7 @@ export async function getTodaySlugTimes(
   if (error) throw activityError(error);
   const rows = (data ?? []) as unknown as {
     user_id: string;
+    kind: string;
     duration_sec: number | null;
     metadata: { source?: unknown } | null;
     created_at: string;
@@ -133,7 +135,8 @@ export async function getTodaySlugTimes(
     // Bucket guard: the gte floor is IST midnight, but keep the IST-day check
     // explicit so a future floor change can't leak another day in.
     if (squadDayKeyFromISO(row.created_at) !== todayKey) continue;
-    const entry = out[row.user_id];
+    if (row.kind === "solved") solved.add(row.user_id);
+    const entry = times[row.user_id];
     if (!entry) continue;
     if (typeof row.duration_sec === "number" && row.duration_sec >= 0) {
       if (entry.bestSec == null || row.duration_sec < entry.bestSec) {
@@ -144,28 +147,7 @@ export async function getTodaySlugTimes(
       entry.verified = true;
     }
   }
-  return out;
-}
-
-/** Member ids with a solve event for the slug today (squad-local day). */
-export async function getSolvedToday(slug: string, memberIds: string[]): Promise<Set<string>> {
-  if (memberIds.length === 0) return new Set();
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("problem_events")
-    .select("user_id, created_at")
-    .in("user_id", memberIds)
-    .eq("problem_slug", slug.toLowerCase())
-    .eq("kind", "solved")
-    .gte("created_at", squadStartOfTodayUtcISO());
-  if (error) throw activityError(error);
-  const rows = (data ?? []) as unknown as { user_id: string; created_at: string }[];
-  const todayKey = squadTodayKey();
-  return new Set(
-    rows
-      .filter((r) => squadDayKeyFromISO(r.created_at) === todayKey)
-      .map((r) => r.user_id)
-  );
+  return { times, solved };
 }
 
 async function fetchSolveDays(
@@ -179,6 +161,8 @@ async function fetchSolveDays(
     .in("user_id", memberIds)
     .in("kind", ["solved", "revisited"])
     .gte("created_at", sinceISO)
+    // Newest first: if the answer is ever cut short, it's the oldest days that go.
+    .order("created_at", { ascending: false })
     .limit(5000);
   if (error) throw activityError(error);
   const rows = (data ?? []) as unknown as { user_id: string; created_at: string }[];
@@ -201,11 +185,7 @@ async function fetchSolveDays(
  * Today counts only when all members solved today; otherwise the walk starts
  * from yesterday. Walk capped at 365 days. Days are squad-local (IST).
  */
-export async function getSquadStreak(memberIds: string[]): Promise<SquadStreak> {
-  const todayNum = squadTodayDayNum();
-  if (memberIds.length === 0) return { days: 0, since: squadDayKeyFromDayNum(todayNum) };
-  const floorNum = todayNum - 364;
-  const byDay = await fetchSolveDays(memberIds, squadMidnightUtcISOFromDayNum(floorNum));
+function streakFrom(byDay: Map<string, Set<string>>, memberIds: string[], todayNum: number): SquadStreak {
   const hasAll = (dayNum: number): boolean => {
     const set = byDay.get(squadDayKeyFromDayNum(dayNum));
     if (!set) return false;
@@ -224,32 +204,20 @@ export async function getSquadStreak(memberIds: string[]): Promise<SquadStreak> 
 }
 
 /**
- * Per-member solve grid for the last `days` days, oldest -> newest.
- * True when the member logged >=1 solve/revisited event that squad-local day.
+ * The squad's streak, and each member's last 7 days, oldest -> newest: true
+ * when they logged >=1 solve/revisited event that squad-local day.
  */
-export async function getMemberWeekGrid(
-  memberIds: string[],
-  days = 7
-): Promise<Record<string, boolean[]>> {
-  const out: Record<string, boolean[]> = {};
-  for (const id of memberIds) out[id] = Array<boolean>(days).fill(false);
-  if (memberIds.length === 0 || days <= 0) return out;
+export async function getSquadDays(
+  memberIds: string[]
+): Promise<{ streak: SquadStreak; grid: Record<string, boolean[]> }> {
   const todayNum = squadTodayDayNum();
-  const floorNum = todayNum - (days - 1);
-  const byDay = await fetchSolveDays(memberIds, squadMidnightUtcISOFromDayNum(floorNum));
-  const indexByDay = new Map<string, number>();
-  for (let i = 0; i < days; i++) {
-    indexByDay.set(squadDayKeyFromDayNum(floorNum + i), i);
-  }
-  for (const [dayKey, solvers] of byDay) {
-    const idx = indexByDay.get(dayKey);
-    if (idx == null) continue;
-    for (const userId of solvers) {
-      const row = out[userId];
-      if (row) row[idx] = true;
-    }
-  }
-  return out;
+  if (memberIds.length === 0) return { streak: { days: 0, since: squadDayKeyFromDayNum(todayNum) }, grid: {} };
+  const byDay = await fetchSolveDays(memberIds, squadMidnightUtcISOFromDayNum(todayNum - 364));
+  const week = Array.from({ length: 7 }, (_, i) => byDay.get(squadDayKeyFromDayNum(todayNum - 6 + i)));
+  return {
+    streak: streakFrom(byDay, memberIds, todayNum),
+    grid: Object.fromEntries(memberIds.map((id) => [id, week.map((solvers) => solvers?.has(id) ?? false)])),
+  };
 }
 
 /**
@@ -259,9 +227,7 @@ export async function getMemberWeekGrid(
  */
 export async function getOwnFailedAttempt(slug: string): Promise<OwnFailedAttempt | null> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return null;
   const lowered = slug.toLowerCase();
   const { data: battles, error: bErr } = await supabase

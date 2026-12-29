@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { FeedEvent, FeedEventType } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
 import type { FeedScope } from "@/lib/feedPolicy";
@@ -16,9 +16,7 @@ export async function logFeedEvent(params: {
   metadata?: Record<string, unknown>;
 }): Promise<boolean> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return false;
   const { error } = await supabase.from("feed_events").insert({
     user_id: user.id,
@@ -64,9 +62,7 @@ export async function getRankedFeed(
   opts: { squadId?: string | null; limit?: number } = {}
 ): Promise<RankedFeedEvent[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   const { data, error } = await supabase.rpc("get_ranked_feed", {
     p_scope: scope,
@@ -185,9 +181,7 @@ export async function getDiscussions(
   if (opts.scope === "global") {
     query = query.eq("visibility", "global");
   } else if (opts.scope === "following") {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return [];
     const { data: follows } = await supabase
       .from("follows")
@@ -320,9 +314,7 @@ export async function createDiscussionReply(
  */
 export async function getMyLoggedSolveCount(): Promise<number> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return 0;
   const { count } = await supabase
     .from("problem_events")
@@ -344,7 +336,7 @@ export async function reportFeedEvent(
   // reporter_id must be sent: the insert policy is
   // `with check ((select auth.uid()) = reporter_id)` and no trigger fills it.
   // Omitting it made every Report fail.
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("feed", "Log in to report.");
 
   const { error } = await supabase.from("feed_reports").insert({
@@ -359,7 +351,7 @@ export async function reportFeedEvent(
 export async function blockUser(blockedId: string): Promise<void> {
   const supabase = createClient();
   // blocker_id, same reason as reporter_id above.
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("feed", "Log in to block.");
   const { error } = await supabase
     .from("user_blocks")

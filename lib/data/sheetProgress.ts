@@ -1,4 +1,6 @@
-import { getListWithProblems, getUserStatusesBySlugs } from "@/lib/data/sheets";
+import { createClient } from "@/lib/supabase/client";
+import { CURATED_SHEETS } from "@/lib/data/curatedSheetsData";
+import { getUserStatusesBySlugs } from "@/lib/data/sheets";
 
 /** The three pinned sheets the shell and the Practice hub show. */
 export const PINNED_SHEETS = [
@@ -27,29 +29,24 @@ export async function getPinnedSheetProgress(
 ): Promise<Record<string, SheetProgress | null>> {
   if (inflight && inflight.userId === userId) return inflight.promise;
   const promise = (async () => {
-    const statuses = await getUserStatusesBySlugs(userId).catch(() => null);
-    const solved = new Set(
-      (statuses ?? []).filter((s) => s.status === "solved").map((s) => s.problem_slug)
-    );
-    const out: Record<string, SheetProgress | null> = {};
-    await Promise.all(
-      PINNED_SHEETS.map(async (s) => {
-        if (!statuses) {
-          out[s.slug] = null;
-          return;
-        }
-        try {
-          const { problems } = await getListWithProblems(s.slug);
-          out[s.slug] = {
-            total: problems.length,
-            solved: problems.filter((p) => solved.has(p.title_slug)).length,
-          };
-        } catch {
-          out[s.slug] = null;
-        }
+    const [statuses, { data }] = await Promise.all([
+      getUserStatusesBySlugs(userId).catch(() => null),
+      createClient()
+        .from("list_problems")
+        .select("title_slug,custom_lists!inner(slug)")
+        .in("custom_lists.slug", PINNED_SHEETS.map((s) => s.slug)),
+    ]);
+    const solved = new Set((statuses ?? []).filter((s) => s.status === "solved").map((s) => s.problem_slug));
+    const rows = (data ?? []) as unknown as { title_slug: string; custom_lists: { slug: string } }[];
+    return Object.fromEntries(
+      PINNED_SHEETS.map(({ slug }) => {
+        const listed = rows.filter((r) => r.custom_lists.slug === slug);
+        // Same rule as getListWithProblems: a short answer means the list we ship with the app.
+        const ours = CURATED_SHEETS.find((s) => s.slug === slug)?.problems ?? [];
+        const questions = listed.length < ours.length ? ours : listed;
+        return [slug, statuses && { total: questions.length, solved: questions.filter((q) => solved.has(q.title_slug)).length }];
       })
     );
-    return out;
   })().finally(() => {
     if (inflight?.promise === promise) inflight = null;
   });

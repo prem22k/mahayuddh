@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
 
 /**
@@ -69,9 +69,7 @@ export interface ForkLink {
  */
 export async function getForkChain(limit = 20): Promise<ForkLink[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const { data, error } = await supabase

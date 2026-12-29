@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { getMemberWeekGrid, getSquadName, getSquadStreak } from "@/lib/data/squadActivity";
+import { getSquadDays, getSquadName } from "@/lib/data/squadActivity";
 import { getActiveGoalPattern, getSquadMemberIds } from "@/lib/data/squads";
 import { getRecaps } from "@/lib/data/recap";
 import { recapRecency, type WeekCounts } from "@/lib/recap";
@@ -60,17 +60,12 @@ export function useSquadPulse(squadId: string | null): SquadPulse {
       let streakDays: number | null = null;
 
       if (ids.length > 0) {
-        const [grid, streak] = await Promise.all([
-          getMemberWeekGrid(ids, 7).catch(() => null),
-          getSquadStreak(ids).catch(() => null),
-        ]);
-        if (grid) {
-          const rows = ids.map((id) => grid[id] ?? []);
+        const days = await getSquadDays(ids).catch(() => null);
+        if (days) {
+          const rows = ids.map((id) => days.grid[id] ?? []);
           week = Array.from({ length: 7 }, (_, i) => rows.filter((r) => r[i]).length / ids.length);
           solvedToday = rows.filter((r) => r[6]).length;
-        }
-        if (streak) {
-          streakDays = streak.days;
+          streakDays = days.streak.days;
         }
       }
 

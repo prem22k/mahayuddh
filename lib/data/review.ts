@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { ReviewItem, ReviewReason, Battle, ProblemEvent } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
@@ -47,7 +47,7 @@ const REVIEW_ROW_COLUMNS = "id,user_id,problem_slug,reason,due_at,done_at,create
 /** Gather everything needed to reconcile + display revision state. */
 export async function getSnapshot(): Promise<Snapshot> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("review", "Log in to see your revision queue.");
   const [statusRes, battleRes, eventRes, queueRes] = await Promise.all([
     supabase.from("user_problem_status").select("problem_slug, status, solved_at").eq("user_id", user.id).limit(2000),
@@ -138,10 +138,10 @@ export function computeDesiredReasons(snap: Snapshot): Map<string, Set<ReviewRea
  * Reconcile review_queue with reality: insert newly-due, resolve cleared.
  * Solved clears failed/low_confidence/weak_pattern/gap for the slug.
  */
-export async function refreshReviewQueue(): Promise<ReviewItem[]> {
+export async function refreshReviewQueue(): Promise<{ open: ReviewItem[]; snapshot: Snapshot | null }> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  const user = await currentUser();
+  if (!user) return { open: [], snapshot: null };
   const snap = await getSnapshot();
   const desired = computeDesiredReasons(snap);
   const now = new Date().toISOString();
@@ -161,11 +161,14 @@ export async function refreshReviewQueue(): Promise<ReviewItem[]> {
   // used here, because the uniqueness is a PARTIAL index (open rows only) and
   // ON CONFLICT can't target one; that upsert failed with 42P10 every time, so
   // no automatic review row was ever saved. A row another tab added meanwhile
-  // fails the whole batch with 23505, so retry one by one and skip just those.
+  // fails the whole batch with 23505, so look again and add only what's missing.
   if (toInsert.length > 0) {
     const { error } = await supabase.from("review_queue").insert(toInsert);
     if (error && (error as { code?: string }).code === "23505") {
-      await Promise.all(toInsert.map((row) => supabase.from("review_queue").insert(row)));
+      const { data: added } = await supabase.from("review_queue").select("problem_slug,reason").eq("user_id", user.id).is("done_at", null);
+      const there = new Set((added ?? []).map((r) => `${r.problem_slug}|${r.reason}`));
+      const missing = toInsert.filter((r) => !there.has(`${r.problem_slug}|${r.reason}`));
+      if (missing.length > 0) await supabase.from("review_queue").insert(missing);
     } else if (error) {
       // Not fatal: the queue below still lists what's already open.
       console.error("review_queue insert failed:", error);
@@ -189,6 +192,10 @@ export async function refreshReviewQueue(): Promise<ReviewItem[]> {
     await supabase.from("review_queue").update({ done_at: now }).in("id", staleIds);
   }
 
+  // Nothing changed: the rows already read are the answer.
+  if (toInsert.length === 0 && staleIds.length === 0) {
+    return { open: [...snap.openRows].sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at)).slice(0, 100), snapshot: snap };
+  }
   const { data } = await supabase
     .from("review_queue")
     .select(REVIEW_ROW_COLUMNS)
@@ -196,12 +203,12 @@ export async function refreshReviewQueue(): Promise<ReviewItem[]> {
     .is("done_at", null)
     .order("due_at", { ascending: true })
     .limit(100);
-  return (data ?? []) as ReviewItem[];
+  return { open: (data ?? []) as ReviewItem[], snapshot: snap };
 }
 
 export async function getOpenReviews(): Promise<ReviewItem[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
   const { data } = await supabase
     .from("review_queue")
@@ -215,7 +222,7 @@ export async function getOpenReviews(): Promise<ReviewItem[]> {
 
 export async function toggleBookmark(problemSlug: string): Promise<boolean> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return false;
   const slug = problemSlug.toLowerCase();
   const { data: existing } = await supabase
@@ -242,7 +249,7 @@ export async function toggleBookmark(problemSlug: string): Promise<boolean> {
 
 export async function isBookmarked(problemSlug: string): Promise<boolean> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return false;
   const { data } = await supabase
     .from("review_queue")
@@ -258,7 +265,7 @@ export async function isBookmarked(problemSlug: string): Promise<boolean> {
 /** Open review row for one slug (problem page revision state). */
 export async function getReviewForSlug(problemSlug: string): Promise<ReviewItem | null> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return null;
   const { data } = await supabase
     .from("review_queue")

@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import type { Notification, NotificationKind } from "@/types/database";
 import { getPrefs } from "@/lib/data/notificationPrefs";
-import { isNotificationCategoryEnabled } from "@/lib/notifications/preferences";
 import { DataError } from "@/lib/data/errors";
 
 /**
@@ -16,58 +15,34 @@ import { DataError } from "@/lib/data/errors";
 const NOTIFICATION_COLUMNS =
   "id,user_id,kind,title,body,deep_link,actor_id,dedupe_key,read_at,created_at,actor:actor_id (id, username, avatar_url)";
 
-function enabledKinds(prefs: Awaited<ReturnType<typeof getPrefs>>): NotificationKind[] {
+/** Which rows someone wants to see, as one filter, so switched-off rows can't crowd the others out of a page. */
+function wanted(prefs: Awaited<ReturnType<typeof getPrefs>>): string {
   const kinds: NotificationKind[] = [];
   if (prefs.challenge) kinds.push("challenge", "challenge_completed");
   if (prefs.squad) kinds.push("goal", "recap", "list");
   if (prefs.practice) kinds.push("revenge");
   if (prefs.contests) kinds.push("contest");
-  return kinds;
+  // `nudge` is both practice reminders and squad activity; its key says which.
+  if (prefs.practice && prefs.squad) kinds.push("nudge");
+  const parts = kinds.length ? [`kind.in.(${kinds.join(",")})`] : [];
+  if (prefs.practice !== prefs.squad) {
+    parts.push(`and(kind.eq.nudge,dedupe_key.${prefs.squad ? "like" : "not.like"}."nudge:squad-without-you:%")`);
+  }
+  return parts.join(",");
 }
 
 async function visibleNotifications(
   limit: number,
   opts: { unreadOnly?: boolean; before?: string | null } = {}
 ): Promise<Notification[]> {
-  if (limit <= 0) return [];
-
-  const supabase = createClient();
-  const prefs = await getPrefs();
-  const rows: Notification[] = [];
-  const kinds = enabledKinds(prefs);
-
-  if (kinds.length > 0) {
-    let query = supabase.from("notifications").select(NOTIFICATION_COLUMNS).in("kind", kinds);
-    if (opts.unreadOnly) query = query.is("read_at", null);
-    if (opts.before) query = query.lt("created_at", opts.before);
-    const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
-    if (error) throw error;
-    rows.push(...((data ?? []) as unknown as Notification[]));
-  }
-
-  // `nudge` covers both practice reminders and squad activity. Query only the
-  // enabled subtype so disabled rows cannot crowd enabled rows out of a page.
-  if (prefs.practice || prefs.squad) {
-    let query = supabase
-      .from("notifications")
-      .select(NOTIFICATION_COLUMNS)
-      .eq("kind", "nudge");
-    if (opts.unreadOnly) query = query.is("read_at", null);
-    if (opts.before) query = query.lt("created_at", opts.before);
-    if (prefs.practice !== prefs.squad) {
-      query = prefs.squad
-        ? query.like("dedupe_key", "nudge:squad-without-you:%")
-        : query.not("dedupe_key", "like", "nudge:squad-without-you:%");
-    }
-    const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
-    if (error) throw error;
-    rows.push(...((data ?? []) as unknown as Notification[]));
-  }
-
-  return rows
-    .filter((row) => isNotificationCategoryEnabled(prefs, row.kind, row.dedupe_key))
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-    .slice(0, limit);
+  const filter = wanted(await getPrefs());
+  if (limit <= 0 || !filter) return [];
+  let query = createClient().from("notifications").select(NOTIFICATION_COLUMNS).or(filter);
+  if (opts.unreadOnly) query = query.is("read_at", null);
+  if (opts.before) query = query.lt("created_at", opts.before);
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  return data as unknown as Notification[];
 }
 
 /**
@@ -96,45 +71,6 @@ export async function getNotificationHistory(limit = 30, before?: string | null)
     return await visibleNotifications(limit, { before });
   } catch (cause) {
     throw new DataError("notifications", "Couldn't load your notifications. Retry.", { cause });
-  }
-}
-
-export async function getUnreadCount(): Promise<number> {
-  try {
-    const supabase = createClient();
-    const prefs = await getPrefs();
-    let count = 0;
-    const kinds = enabledKinds(prefs);
-
-    if (kinds.length > 0) {
-      const { count: baseCount, error } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .in("kind", kinds)
-        .is("read_at", null);
-      if (error) return 0;
-      count += baseCount ?? 0;
-    }
-
-    if (prefs.practice || prefs.squad) {
-      let query = supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("kind", "nudge")
-        .is("read_at", null);
-      if (prefs.practice !== prefs.squad) {
-        query = prefs.squad
-          ? query.like("dedupe_key", "nudge:squad-without-you:%")
-          : query.not("dedupe_key", "like", "nudge:squad-without-you:%");
-      }
-      const { count: nudgeCount, error } = await query;
-      if (error) return 0;
-      count += nudgeCount ?? 0;
-    }
-
-    return count;
-  } catch {
-    return 0;
   }
 }
 

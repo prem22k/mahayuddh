@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DailyPick, ProblemHistory } from "@/lib/dailyBattle";
 import { DataError } from "@/lib/data/errors";
 import { squadStartOfTodayUtcISO, squadTodayKey } from "@/lib/squadDays";
@@ -14,7 +14,7 @@ import { squadStartOfTodayUtcISO, squadTodayKey } from "@/lib/squadDays";
 export async function getProblemHistory(slugs?: string[]): Promise<Map<string, ProblemHistory>> {
   const out = new Map<string, ProblemHistory>();
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return out;
 
   const wanted = new Set((slugs ?? []).map((s) => s.toLowerCase()));
@@ -118,37 +118,35 @@ export async function getSquadDailyInputs(
   // page so a long solve history is not silently truncated, and keep each
   // `in` list small enough that the URL stays short.
   const usersBySlug = new Map<string, Set<string>>();
-  for (const slugChunk of chunk(uniqueSlugs, IN_CHUNK_SIZE)) {
-    for (const userChunk of chunk(memberIds, IN_CHUNK_SIZE)) {
-      let from = 0;
-      for (;;) {
-        const { data, error } = await supabase
-          .from("user_problem_status")
-          .select("user_id, problem_slug")
-          .in("user_id", userChunk)
-          .eq("status", "solved")
-          .in("problem_slug", slugChunk)
-          .or(`solved_at.is.null,solved_at.lt.${since}`)
-          .order("user_id", { ascending: true })
-          .order("problem_slug", { ascending: true })
-          .range(from, from + PAGE_SIZE - 1);
-        if (error) {
-          throw new DataError("daily-battle", "Couldn't load your squad's solves. Retry.", {
-            cause: error,
-          });
-        }
-        const page = (data ?? []) as { user_id: string; problem_slug: string }[];
-        for (const row of page) {
-          const slug = row.problem_slug.toLowerCase();
-          const users = usersBySlug.get(slug) ?? new Set<string>();
-          users.add(row.user_id);
-          usersBySlug.set(slug, users);
-        }
-        if (page.length < PAGE_SIZE) break;
-        from += PAGE_SIZE;
+  const readAll = async (slugChunk: string[], userChunk: string[]) => {
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("user_problem_status")
+        .select("user_id, problem_slug")
+        .in("user_id", userChunk)
+        .eq("status", "solved")
+        .in("problem_slug", slugChunk)
+        .or(`solved_at.is.null,solved_at.lt.${since}`)
+        .order("user_id", { ascending: true })
+        .order("problem_slug", { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) {
+        throw new DataError("daily-battle", "Couldn't load your squad's solves. Retry.", {
+          cause: error,
+        });
       }
+      const page = (data ?? []) as { user_id: string; problem_slug: string }[];
+      for (const row of page) {
+        const slug = row.problem_slug.toLowerCase();
+        const users = usersBySlug.get(slug) ?? new Set<string>();
+        users.add(row.user_id);
+        usersBySlug.set(slug, users);
+      }
+      if (page.length < PAGE_SIZE) return;
     }
-  }
+  };
+  const userChunks = chunk(memberIds, IN_CHUNK_SIZE);
+  await Promise.all(chunk(uniqueSlugs, IN_CHUNK_SIZE).flatMap((slugs) => userChunks.map((users) => readAll(slugs, users))));
 
   for (const [slug, users] of usersBySlug) solvedBy.set(slug, users.size);
   return { memberIds, memberCount: memberIds.length, solvedBy };

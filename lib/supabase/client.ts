@@ -35,3 +35,12 @@ export function createClient() {
     cookieOptions: BROWSER_COOKIE_OPTIONS,
   });
 }
+/**
+ * Who is signed in, from the session this browser holds. `auth.getUser()` asks
+ * the sign-in server instead, and those calls wait for each other: five on one
+ * page took 0.7 seconds. The database checks the session on every request, so
+ * nothing here has to be believed. AuthProvider still asks the server once.
+ */
+export async function currentUser() {
+  return (await createClient().auth.getSession()).data.session?.user ?? null;
+}

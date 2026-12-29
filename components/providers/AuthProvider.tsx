@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Whose profile is loaded (or loading). Supabase re-emits SIGNED_IN when a
   // tab regains focus and TOKEN_REFRESHED every hour; neither is a new user,
   // and re-fetching the profile on them made every open page reload its data.
-  const profileOwner = useRef<string | null>(null);
+  const profileOwner = useRef<{ id: string; loaded: Promise<void> } | null>(null);
 
   // The login page opens on Sign in for a device that has had a session.
   useEffect(() => {
@@ -110,8 +110,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } else {
             setSession(initialSession);
             setUser((prev) => sameUser(prev, userData.user));
-            profileOwner.current = userData.user.id;
-            await fetchProfile(userData.user.id, userData.user, initialSession);
+            // The listener below hears about the same session and usually asks first.
+            if (profileOwner.current?.id !== userData.user.id) {
+              profileOwner.current = {
+                id: userData.user.id,
+                loaded: fetchProfile(userData.user.id, userData.user, initialSession),
+              };
+            }
+            await profileOwner.current.loaded;
           }
         } else {
           setSession(null);
@@ -139,10 +145,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const nextUser = newSession.user;
         setSession(newSession);
         setUser((prev) => sameUser(prev, nextUser));
-        if (profileOwner.current !== nextUser.id || event === "USER_UPDATED") {
-          profileOwner.current = nextUser.id;
-          await fetchProfile(nextUser.id, nextUser, newSession);
+        if (profileOwner.current?.id !== nextUser.id || event === "USER_UPDATED") {
+          profileOwner.current = { id: nextUser.id, loaded: fetchProfile(nextUser.id, nextUser, newSession) };
         }
+        await profileOwner.current.loaded;
       }
       setLoading(false);
     });

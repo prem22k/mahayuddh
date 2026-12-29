@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceClient, requireUser } from "@/lib/supabase/service";
-import { sendPushToUser } from "@/lib/push";
+import { sendPushes } from "@/lib/push";
 import { readJsonBounded } from "@/lib/security/body";
 import { rateLimit, rateLimitKey, RATE_RULES } from "@/lib/security/rateLimit";
 import { logSecurityEvent, redactForLog } from "@/lib/security/log";
@@ -8,11 +8,12 @@ import { logSecurityEvent, redactForLog } from "@/lib/security/log";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/push/deliver {id}
+ * POST /api/push/deliver {ids}
  *
- * Delivers one of the caller's OWN unread notifications as a push.
+ * Delivers the caller's OWN notifications as pushes, up to 20 at a time (what
+ * the bell holds). Answers with the ids that reached a device.
  *
- * Why a route and not a direct call from the bell: sendPushToUser needs the
+ * Why a route and not a direct call from the bell: sendPushes needs the
  * service key and the VAPID private key, so it cannot run in the browser. The
  * database triggers write rows, a Postgres trigger cannot call lib/push.ts, and
  * inventing an HTTP extension for six notification kinds would be a lot of
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
  *
  * So the row is the queue and this route drains it.
  *
- * Takes a notification id rather than arbitrary title/body text on purpose. That
+ * Takes notification ids rather than arbitrary title/body text on purpose. That
  * makes it impossible to use this endpoint as a push relay: the content always
  * comes from a row the caller already owns.
  */
@@ -54,46 +55,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request body too large." }, { status: 413 });
   }
   const body = (parsed.value ?? {}) as Record<string, unknown>;
-  const id = typeof body.id === "string" ? body.id : "";
-  if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+  const ids = (Array.isArray(body.ids) ? body.ids : []).filter((id) => typeof id === "string").slice(0, 20);
+  if (ids.length === 0) return NextResponse.json({ error: "ids is required" }, { status: 400 });
 
-  const { data: row, error } = await supabase
+  // Someone else's id is simply not found, so this cannot be used to probe for
+  // whether another person has a notification with a given id.
+  const { data: rows, error } = await supabase
     .from("notifications")
-    .select("id,kind,dedupe_key,title,body,deep_link,read_at")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) return NextResponse.json({ error: "Couldn't read that notification." }, { status: 400 });
-  // Not found and not-yours are the same answer, so this cannot be used to probe
-  // for whether somebody else has a notification with a given id.
-  if (!row) return NextResponse.json({ error: "No such notification." }, { status: 404 });
+    .select("id,kind,dedupe_key,title,body,deep_link")
+    .in("id", ids)
+    .eq("user_id", user.id);
+  if (error) return NextResponse.json({ error: "Couldn't read those notifications." }, { status: 400 });
 
   try {
-    const result = await sendPushToUser(user.id, {
-      kind: row.kind,
-      dedupeKey: row.dedupe_key ?? undefined,
-      title: row.title,
-      body: row.body ?? undefined,
-      url: row.deep_link ?? undefined,
-    });
-    if (result.sent === 0) {
-      console.warn(
-        JSON.stringify(
-          redactForLog({
-            event: "push.sent_zero",
-            route: "/api/push/deliver",
-            user_id: user.id,
-            sent: result.sent,
-            retired: result.retired,
-          })
-        )
-      );
-    }
-    return NextResponse.json(result);
+    const { sent } = await sendPushes(
+      rows.map((row) => ({
+        userId: user.id,
+        kind: row.kind,
+        dedupeKey: row.dedupe_key ?? undefined,
+        title: row.title,
+        body: row.body ?? undefined,
+        url: row.deep_link ?? undefined,
+      }))
+    );
+    return NextResponse.json({ delivered: rows.filter((_, i) => sent[i] > 0).map((row) => row.id) });
   } catch {
-    // A push failure is not the bell's problem. The row is still unread and the
-    // bell still shows it in-app.
-    return NextResponse.json({ sent: 0, retired: 0 });
+    // A push failure is not the bell's problem. The rows are still unread and
+    // the bell still shows them in-app.
+    return NextResponse.json({ delivered: [] });
   }
 }

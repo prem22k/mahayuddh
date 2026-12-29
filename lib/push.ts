@@ -96,65 +96,56 @@ export async function sendPushNotification(
   }
 }
 
+export interface PushMessage {
+  userId: string;
+  kind: NotificationKind;
+  dedupeKey?: string;
+  title: string;
+  body?: string;
+  url?: string;
+}
+
 /**
- * Fan a payload out to every live subscription a user holds. Server-only
- * (imports the service client) — never call from a client component.
+ * Send each message to every live device its person has. Settings and devices
+ * are read once for everyone. Returns how many devices each message reached,
+ * in the order given. Server-only (imports the service client) — never call
+ * from a client component.
  */
-export async function sendPushToUser(
-  userId: string,
-  payload: { kind: NotificationKind; dedupeKey?: string; title: string; body?: string; url?: string }
-): Promise<{ sent: number; retired: number }> {
-  if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
-    return { sent: 0, retired: 0 };
-  }
+export async function sendPushes(messages: PushMessage[]): Promise<{ sent: number[]; retired: number }> {
+  const none = { sent: messages.map(() => 0), retired: 0 };
+  if (messages.length === 0 || !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return none;
 
   const { getServiceClient } = await import("@/lib/supabase/service");
   const supabase = getServiceClient();
-  if (!supabase) return { sent: 0, retired: 0 };
+  if (!supabase) return none;
 
-  // Preferences are checked at the final server-side delivery boundary so
-  // callers cannot accidentally bypass a user's device or category switches.
-  const { data: savedPrefs, error: prefsError } = await supabase
-    .from("user_notification_prefs")
-    .select("push_enabled,challenge,squad,practice,contests")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (prefsError) return { sent: 0, retired: 0 };
-  const prefs = { ...DEFAULT_PREFS, ...(savedPrefs ?? {}) };
-  if (!prefs.push_enabled || !isNotificationCategoryEnabled(prefs, payload.kind, payload.dedupeKey)) {
-    return { sent: 0, retired: 0 };
-  }
+  const userIds = [...new Set(messages.map((m) => m.userId))];
+  const [saved, devices] = await Promise.all([
+    supabase.from("user_notification_prefs").select("user_id,push_enabled,challenge,squad,practice,contests").in("user_id", userIds),
+    supabase.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").in("user_id", userIds),
+  ]);
+  if (saved.error || devices.error) return none;
 
-  const { data: subs, error } = await supabase
-    .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth")
-    .eq("user_id", userId);
-  if (error || !subs || subs.length === 0) return { sent: 0, retired: 0 };
-
-  const wire: PushNotificationPayload = {
-    title: payload.title,
-    body: payload.body ?? "",
-    data: payload.url ? { url: payload.url } : undefined,
-  };
-
-  let sent = 0;
-  let retired = 0;
-  for (const sub of subs as {
-    id: string;
-    endpoint: string;
-    p256dh: string;
-    auth: string;
-  }[]) {
-    const result = await sendPushNotification(
-      { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-      wire
-    );
-    if (result.success) sent++;
-    else if (result.gone) {
-      await supabase.from("push_subscriptions").delete().eq("id", sub.id);
-      retired++;
-    }
-  }
-
-  return { sent, retired };
+  const gone = new Set<string>();
+  const sent = await Promise.all(
+    messages.map(async (m) => {
+      // Preferences are checked at the final server-side delivery boundary so
+      // callers cannot accidentally bypass a user's device or category switches.
+      const prefs = { ...DEFAULT_PREFS, ...saved.data.find((p) => p.user_id === m.userId) };
+      if (!prefs.push_enabled || !isNotificationCategoryEnabled(prefs, m.kind, m.dedupeKey)) return 0;
+      const wire: PushNotificationPayload = { title: m.title, body: m.body ?? "", data: m.url ? { url: m.url } : undefined };
+      const results = await Promise.all(
+        devices.data
+          .filter((d) => d.user_id === m.userId)
+          .map(async (d) => {
+            const result = await sendPushNotification({ endpoint: d.endpoint, p256dh: d.p256dh, auth: d.auth }, wire);
+            if (!result.success && result.gone) gone.add(d.id);
+            return result.success;
+          })
+      );
+      return results.filter(Boolean).length;
+    })
+  );
+  if (gone.size > 0) await supabase.from("push_subscriptions").delete().in("id", [...gone]);
+  return { sent, retired: gone.size };
 }

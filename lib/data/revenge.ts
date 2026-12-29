@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
 import { buildRevengeResult, RevengeResult } from "@/lib/revenge";
 import { getActiveSquadId } from "@/lib/data/squads";
@@ -18,7 +18,7 @@ export async function getOpenRevenges(slugs: string[]): Promise<Map<string, Batt
   if (slugs.length === 0) return out;
 
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return out;
 
   const { data, error } = await supabase
@@ -66,8 +66,7 @@ export async function detectRevengeCompletion(
   try {
     const { logFeedEvent } = await import("@/lib/data/feed");
     const supabase = createClient();
-    const { data: session } = await supabase.auth.getUser();
-    const squadId = session?.user
+    const squadId = (await currentUser())
       ? await getActiveSquadId()
       : null;
     if (squadId) {

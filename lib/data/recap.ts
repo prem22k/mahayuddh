@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { buildRecap, weekBoundsUtc, weekOf, type RecapBody, type RecapWindow } from "@/lib/recap";
@@ -149,7 +149,7 @@ export async function generateRecap(squadId: string, squadName: string): Promise
     stuckAsks,
   });
 
-  const userId = (await supabase.auth.getUser()).data.user?.id ?? null;
+  const userId = (await currentUser())?.id ?? null;
   const { error } = await supabase.from("squad_recaps").upsert(
     {
       squad_id: squadId,

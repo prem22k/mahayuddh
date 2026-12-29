@@ -6,7 +6,6 @@ import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   getNotifications,
-  getUnreadCount,
   markAllRead,
   markRead,
 } from "@/lib/data/notifications";
@@ -18,8 +17,11 @@ import { groupNotifications, shortAgo } from "@/components/notifications/notific
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { useMenu } from "@/hooks/useMenu";
+import { useStoredState } from "@/hooks/useStoredState";
 
 const NO_NOTIFICATIONS: Notification[] = [];
+const BELL_ROWS = 20;
+const asText = (raw: string | null) => raw;
 
 /** One notification, the same ruled row in the bell and on /notifications. Unread: filled dot and bold title. */
 export function NotificationRow({
@@ -84,62 +86,50 @@ export function NotificationBell() {
   const [pushGranted, setPushGranted] = useState(false);
   // What the open bell has shown. They are read by now, so this keeps them on screen until it closes.
   const [seen, setSeen] = useState(NO_NOTIFICATIONS);
-  // Push must fire once per notification, ever. A ref rather than state: this
-  // runs in an effect and a state write there would loop.
-  const pushed = useRef<Set<string>>(new Set());
+  // Push must fire once per notification, ever, so the newest one sent is
+  // remembered in the browser: a reload used to send every unread one again.
+  const [pushedUpTo, setPushedUpTo] = useStoredState<string>("mahayuddh_pushed_up_to", "", asText);
 
   const notificationsQuery = useCachedQuery(
-    userId ? ["notifications", 20, true] : null,
-    () => getNotifications(20, { unreadOnly: true }),
+    userId ? ["notifications", BELL_ROWS, true] : null,
+    () => getNotifications(BELL_ROWS, { unreadOnly: true }),
     // New notifications arrive while the user sits on a page: poll once a
     // minute while the tab is visible (as before the cache), paused when hidden.
     { freshForMs: 10_000, pollEveryMs: 60_000 }
   );
 
-  const unreadCountQuery = useCachedQuery(
-    userId ? ["unread-count"] : null,
-    getUnreadCount,
-    { freshForMs: 10_000, pollEveryMs: 60_000 }
-  );
-
   const fresh = (notificationsQuery.data ?? NO_NOTIFICATIONS).filter((n) => !open || !seen.some((s) => s.id === n.id));
   const items = open ? [...fresh, ...seen] : fresh;
-  const unread = unreadCountQuery.data ?? 0;
-  const loading = notificationsQuery.isLoading || unreadCountQuery.isLoading;
+  const unread = fresh.length;
 
   // Deliver push for anything new, once.
   useEffect(() => {
-    const rows = notificationsQuery.data;
-    if (!rows) return;
-    for (const n of rows) {
-      if (n.read_at || pushed.current.has(n.id)) continue;
-      // The streak-nudge cron sends its push after inserting the row. Do not
-      // drain that same row from the bell as a second push path.
-      if (n.kind === "nudge") {
-        pushed.current.add(n.id);
-        continue;
-      }
-      pushed.current.add(n.id);
-      // Server-side because it needs the service key and the VAPID private
-      // key. The route takes a notification id rather than arbitrary text, so
-      // it cannot be used as a push relay for content that is not already the
-      // caller's own notification.
-      void fetch("/api/push/deliver", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: n.id }),
+    // The streak-nudge cron sends its push after inserting the row. Do not
+    // drain that same row from the bell as a second push path.
+    const due = (notificationsQuery.data ?? NO_NOTIFICATIONS).filter(
+      (n) => !n.read_at && n.kind !== "nudge" && n.created_at > pushedUpTo
+    );
+    if (due.length === 0) return;
+    setPushedUpTo(due[0].created_at);
+    // Server-side because it needs the service key and the VAPID private
+    // key. The route takes notification ids rather than arbitrary text, so
+    // it cannot be used as a push relay for content that is not already the
+    // caller's own notification.
+    void fetch("/api/push/deliver", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: due.map((n) => n.id) }),
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const { delivered } = (await response.json()) as { delivered: string[] };
+        for (const n of due) if (delivered.includes(n.id)) track("notification_delivered", { kind: n.kind, via: "push" });
       })
-        .then(async (response) => {
-          if (!response.ok) return;
-          const result = (await response.json().catch(() => null)) as { sent?: number } | null;
-          if (result?.sent) track("notification_delivered", { kind: n.kind, via: "push" });
-        })
-        .catch(() => {
-          // A failed push is not worth surfacing. The row is still there and
-          // the bell still shows it.
-        });
-    }
-  }, [notificationsQuery.data]);
+      .catch(() => {
+        // A failed push is not worth surfacing. The row is still there and
+        // the bell still shows it.
+      });
+  }, [notificationsQuery.data, pushedUpTo, setPushedUpTo]);
 
   // The permission can be granted or revoked outside the page (browser
   // settings), so read it on mount rather than assuming a default.
@@ -152,17 +142,15 @@ export function NotificationBell() {
     // The history page marks things read too; keep the dot in step with it.
     const onChanged = () => {
       void notificationsQuery.refresh();
-      void unreadCountQuery.refresh();
     };
     window.addEventListener("notifications-changed", onChanged);
     return () => {
       window.removeEventListener("notifications-changed", onChanged);
     };
-  }, [notificationsQuery.refresh, unreadCountQuery.refresh]);
+  }, [notificationsQuery.refresh]);
 
   const refreshAll = () => {
     void notificationsQuery.refresh();
-    void unreadCountQuery.refresh();
     void invalidate("notification-history");
   };
 
@@ -170,7 +158,7 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open || fresh.length === 0) return;
     setSeen(items);
-    void unreadCountQuery.setData((u) => Math.max(0, (u ?? 0) - fresh.length));
+    void notificationsQuery.setData(NO_NOTIFICATIONS);
     // Refetch only after the write lands (success or failure), or the refetch
     // reads the rows as still unread and the dot comes back.
     void markRead(...fresh.map((n) => n.id)).finally(refreshAll);
@@ -192,7 +180,6 @@ export function NotificationBell() {
   const onMarkAll = async () => {
     track("notification_mark_all_read", { from: "bell", count: unread });
     void notificationsQuery.setData(NO_NOTIFICATIONS);
-    void unreadCountQuery.setData(0);
     await markAllRead();
     refreshAll();
   };
@@ -216,7 +203,7 @@ export function NotificationBell() {
     <div ref={root} className="relative">
       <button
         onClick={onOpen}
-        aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ""}`}
+        aria-label={`Notifications${unread > 0 ? ` (${unread}${unread === BELL_ROWS ? " or more" : ""} unread)` : ""}`}
         aria-expanded={open}
         className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary md:h-8 md:w-8 md:border md:border-hairline md:hover:border-hairline-strong"
       >
@@ -242,7 +229,7 @@ export function NotificationBell() {
               )}
             </div>
 
-            {loading && items.length === 0 && unread > 0 ? (
+            {notificationsQuery.isLoading && items.length === 0 ? (
               <ul className="divide-y divide-hairline" aria-label="Loading notifications">
                 {[0, 1, 2].map((i) => (
                   <li key={i} className="px-4 py-3" aria-hidden>

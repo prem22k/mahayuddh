@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import type { Approach, Battle, Primer, SharedResource } from "@/types/database";
 
 /**
@@ -26,9 +26,7 @@ export interface PickableBattle {
 /** Battles worth sharing: solved ones only, most recent first. */
 export async function getMyShareableBattles(limit = 15): Promise<PickableBattle[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const { data } = await supabase
@@ -57,9 +55,7 @@ export interface PickableTeaching {
  */
 export async function getMyPublicTeaching(limit = 20): Promise<PickableTeaching[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const [approachesRes, primersRes] = await Promise.all([
@@ -110,9 +106,7 @@ export interface PickablePerson {
 /** Squad-mates you can challenge, excluding yourself. */
 export async function getChallengeablePeople(squadId: string | null): Promise<PickablePerson[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user || !squadId) return [];
 
   const { data: members } = await supabase
@@ -130,9 +124,7 @@ export async function getChallengeablePeople(squadId: string | null): Promise<Pi
 
 export async function getMyVaultResources(limit = 20): Promise<PickableTeaching[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const { data } = await supabase
@@ -183,9 +175,7 @@ export async function shareSolvedBattle(
   caption?: string | null
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { ok: false, error: "Log in to share a solve." };
 
   // Only your own battle, and only a solved one. Re-checked here rather than
@@ -238,9 +228,7 @@ export async function shareTeaching(
   caption?: string | null
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { ok: false, error: "Log in to teach." };
 
   const table = item.kind === "approach" ? "approaches" : "primers";
@@ -275,9 +263,7 @@ export async function shareVaultResource(
   caption?: string | null
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { ok: false, error: "Log in to share." };
 
   const { data: row } = await supabase

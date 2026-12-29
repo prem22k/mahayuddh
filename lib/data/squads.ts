@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { Squad, SquadMember, SquadGoal, SquadVisibility } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
 
@@ -46,20 +46,15 @@ async function withInviteCodes<T extends { id: string }>(squads: T[]): Promise<(
 
 export async function getMySquads(userId: string, activeSquadId?: string | null): Promise<MySquads> {
   const supabase = createClient();
-  const { data: memberships, error: mErr } = await supabase
+  const { data, error } = await supabase
     .from("squad_members")
-    .select("squad_id, role, joined_at")
+    .select(`squad:squads(${SQUAD_COLUMNS})`)
     .eq("user_id", userId);
-  if (mErr) {
-    throw new DataError("squads", "Couldn't load your squads. Check your connection and retry.", { cause: mErr });
+  if (error) {
+    throw new DataError("squads", "Couldn't load your squads. Check your connection and retry.", { cause: error });
   }
-  if (!memberships || memberships.length === 0) return { squads: [], activeSquadId: activeSquadId ?? null };
-  const ids = memberships.map((m) => m.squad_id);
-  const { data: squads, error: sErr } = await supabase.from("squads").select(SQUAD_COLUMNS).in("id", ids);
-  if (sErr) {
-    throw new DataError("squads", "Couldn't load your squads. Check your connection and retry.", { cause: sErr });
-  }
-  return { squads: await withInviteCodes((squads ?? []) as Squad[]), activeSquadId: activeSquadId ?? null };
+  const squads = (data as unknown as { squad: Squad | null }[]).flatMap((m) => m.squad ?? []);
+  return { squads: squads.length ? await withInviteCodes(squads) : [], activeSquadId: activeSquadId ?? null };
 }
 
 export async function getSquadDetail(squadId: string): Promise<{
@@ -215,7 +210,7 @@ export async function getActiveSquadMembers(): Promise<
   { id: string; username: string }[]
 > {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const squadId = await getActiveSquadId();
@@ -244,7 +239,7 @@ export async function getActiveSquadMembers(): Promise<
  */
 export async function getSquadMates(): Promise<{ id: string; username: string }[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const { data: mine, error: mErr } = await supabase
@@ -296,6 +291,7 @@ export async function getActiveGoalPattern(squadId: string): Promise<string | nu
     .select("pattern")
     .eq("squad_id", squadId)
     .eq("status", "active")
+    .eq("archived", false)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

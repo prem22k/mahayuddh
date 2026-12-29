@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { Approach, ApproachVisibility } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
 
@@ -48,7 +48,7 @@ export async function createApproach(params: {
   squadId?: string | null;
 }): Promise<Approach> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("approaches", "Log in to save your approach.");
   const coreIdea = params.coreIdea.trim().slice(0, 5000);
   if (!coreIdea) throw new DataError("approaches", "Core idea is required.");

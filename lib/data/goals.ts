@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
+import { getCatalogBySlugs } from "@/lib/data/problems";
 import { daysBetween } from "@/lib/format";
-import type { SquadGoal, SquadSeason, ProblemEvent, SquadMember } from "@/types/database";
+import type { SquadGoal, SquadSeason, ProblemEvent } from "@/types/database";
 
 /**
  * Squad goals and seasons (Step 19, Bible §28–§30).
@@ -27,94 +28,69 @@ export interface GoalProgress {
   nudge: string | null;
 }
 
-/** Problems carrying a topic, for pattern-filtered goal progress. */
-async function problemSlugsForPattern(pattern: string): Promise<Set<string> | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("problems")
-    .select("title_slug, topics")
-    .contains("topics", [pattern]);
-  if (error) {
-    throw new DataError("goals", "Couldn't match that pattern. Retry.", { cause: error });
-  }
-  if (!data) throw new DataError("goals", "Couldn't match that pattern. Retry.");
-  return new Set((data as { title_slug: string }[]).map((p) => p.title_slug));
-}
-
 /**
- * Count a goal's progress from problem_events — append-only history, so this is
- * a real timeline and not a mutable tally.
+ * Each goal's progress, counted from problem_events — append-only history, so
+ * this is a real timeline and not a mutable tally. All goals share one read:
+ * every window ends now, so the longest one holds the others.
  */
-export async function computeGoalProgress(
-  goal: SquadGoal,
-  members: SquadMember[],
+export async function getGoalsProgress(
+  goals: SquadGoal[],
+  memberIds: string[],
   now: Date = new Date()
-): Promise<GoalProgress> {
-  const supabase = createClient();
-  const memberIds = members.map((m) => m.user_id);
-  const target = Math.max(goal.target_count, 1);
+): Promise<GoalProgress[]> {
+  if (goals.length === 0) return [];
+  const sinceOf = (goal: SquadGoal) => {
+    const day = goal.starts_at ?? goal.created_at?.slice(0, 10);
+    return day ? `${day}T00:00:00.000Z` : null;
+  };
 
-  if (memberIds.length === 0) {
+  let events: Pick<ProblemEvent, "user_id" | "problem_slug" | "created_at">[] = [];
+  const topics = new Map<string, string[]>();
+  if (memberIds.length > 0) {
+    let query = createClient()
+      .from("problem_events")
+      .select("user_id, problem_slug, created_at")
+      .in("user_id", memberIds)
+      .in("kind", ["solved", "revisited"])
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    const starts = goals.map(sinceOf);
+    if (!starts.includes(null)) query = query.gte("created_at", (starts as string[]).sort()[0]);
+    const { data, error } = await query;
+    if (error || !data) throw new DataError("goals", "Couldn't compute goal progress. Retry.", { cause: error });
+    events = data;
+    // A pattern-scoped goal only counts problems carrying that topic.
+    if (goals.some((g) => g.pattern)) {
+      for (const p of await getCatalogBySlugs(events.map((e) => e.problem_slug))) topics.set(p.title_slug, p.topics ?? []);
+    }
+  }
+
+  return goals.map((goal) => {
+    const since = sinceOf(goal);
+    const counted = events.filter(
+      (e) =>
+        (!since || Date.parse(e.created_at) >= Date.parse(since)) &&
+        (!goal.pattern || topics.get(e.problem_slug)?.includes(goal.pattern))
+    );
+    const target = Math.max(goal.target_count, 1);
+    const done = counted.length;
+    const remaining = Math.max(0, target - done);
     return {
       goal,
-      done: 0,
+      done,
       target,
-      pct: 0,
-      participants: 0,
-      memberCount: 0,
+      pct: Math.min(100, Math.round((done / target) * 100)),
+      participants: new Set(counted.map((e) => e.user_id)).size,
+      memberCount: memberIds.length,
       daysRemaining: goal.deadline ? Math.max(0, daysBetween(now, new Date(goal.deadline))) : null,
-      remaining: target,
-      nudge: null,
-    };
-  }
-
-  const since = goal.starts_at ?? (goal.created_at ? goal.created_at.slice(0, 10) : null);
-
-  let query = supabase
-    .from("problem_events")
-    .select("user_id, problem_slug, kind, created_at")
-    .in("user_id", memberIds)
-    .in("kind", ["solved", "revisited"])
-    .order("created_at", { ascending: false })
-    .limit(2000);
-
-  if (since) query = query.gte("created_at", `${since}T00:00:00.000Z`);
-
-  const { data, error } = await query;
-  if (error) {
-    throw new DataError("goals", "Couldn't compute goal progress. Retry.", { cause: error });
-  }
-  if (!data) throw new DataError("goals", "Couldn't compute goal progress. Retry.");
-
-  let events = data as ProblemEvent[];
-
-  // A pattern-scoped goal only counts problems carrying that topic.
-  if (goal.pattern) {
-    const slugs = await problemSlugsForPattern(goal.pattern);
-    if (slugs) events = events.filter((e) => slugs.has(e.problem_slug));
-  }
-
-  const contributors = new Set(events.map((e) => e.user_id));
-  const done = events.length;
-  const remaining = Math.max(0, target - done);
-
-  return {
-    goal,
-    done,
-    target,
-    pct: Math.min(100, Math.round((done / target) * 100)),
-    participants: contributors.size,
-    memberCount: memberIds.length,
-    daysRemaining: goal.deadline ? Math.max(0, daysBetween(now, new Date(goal.deadline))) : null,
-    remaining,
-    // Honest nudge: only when it is close, and never when it is already met.
-    nudge:
-      remaining === 0
-        ? null
-        : remaining <= 5
+      remaining,
+      // Honest nudge: only when it is close, and never when it is already met.
+      nudge:
+        memberIds.length > 0 && remaining > 0 && remaining <= 5
           ? `${remaining} ${remaining === 1 ? "solve" : "solves"} away from this goal.`
           : null,
-  };
+    };
+  });
 }
 
 export async function getActiveGoals(squadId: string): Promise<SquadGoal[]> {
@@ -242,7 +218,7 @@ export async function computeSeasonMetrics(
 
   const from = `${season.starts_at}T00:00:00.000Z`;
 
-  const [solves, sent, completed, approaches] = await Promise.all([
+  const [solves, sent, completed, approaches, { data: active }] = await Promise.all([
     supabase
       .from("problem_events")
       .select("user_id", { count: "exact", head: true })
@@ -265,15 +241,15 @@ export async function computeSeasonMetrics(
       .select("id", { count: "exact", head: true })
       .in("user_id", memberIds)
       .gte("created_at", from),
+    // "Active" means they touched something this season — a list, not a score.
+    supabase
+      .from("problem_events")
+      .select("user_id")
+      .in("user_id", memberIds)
+      .gte("created_at", from)
+      .limit(1000),
   ]);
 
-  // "Active" means they touched something this season — a list, not a score.
-  const { data: active } = await supabase
-    .from("problem_events")
-    .select("user_id")
-    .in("user_id", memberIds)
-    .gte("created_at", from)
-    .limit(1000);
   const activeIds = new Set(
     ((active ?? []) as { user_id: string }[]).map((e) => e.user_id)
   );

@@ -16,21 +16,16 @@ export async function getCatalogBySlugs(slugs: string[]): Promise<Problem[]> {
   const unique = normalizeSlugList(slugs, MAX_SLUGS_PER_LOOKUP);
   if (unique.length === 0) return [];
   const supabase = createClient();
-  const rows: Problem[] = [];
-  for (let i = 0; i < unique.length; i += IN_CHUNK) {
-    const slice = unique.slice(i, i + IN_CHUNK);
-    const { data, error } = await supabase.from("problems").select(PROBLEM_COLUMNS).in("title_slug", slice);
+  const chunks = Array.from({ length: Math.ceil(unique.length / IN_CHUNK) }, (_, i) => unique.slice(i * IN_CHUNK, (i + 1) * IN_CHUNK));
+  const found = await Promise.all(chunks.map((slice) => supabase.from("problems").select(PROBLEM_COLUMNS).in("title_slug", slice)));
+  return found.flatMap(({ data, error }) => {
     // A failed chunk would silently drop 200 problems from the result. Throw so
     // callers surface a retry instead of rendering an incomplete list (Step 0).
-    if (error) {
+    if (error || !data) {
       throw new DataError("catalog", "Couldn't load those problems. Retry.", { cause: error });
     }
-    if (!data) {
-      throw new DataError("catalog", "Couldn't load those problems. Retry.");
-    }
-    rows.push(...(data as Problem[]));
-  }
-  return rows;
+    return data as Problem[];
+  });
 }
 
 // Escape LIKE wildcards so a query like "100%_done" matches literally instead

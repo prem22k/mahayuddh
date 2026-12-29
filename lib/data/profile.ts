@@ -3,7 +3,7 @@
 // browser bundle and fails the build. Server-only readers live in
 // lib/data/profilePublic.ts. This has now bitten twice; the build catches it,
 // but the split is the fix.
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import type { ProfilePart, ProfileRecord } from "@/lib/profileRecord";
 import type { TeacherStats } from "@/lib/reputation";
 import type { Approach, Primer } from "@/types/database";
@@ -18,9 +18,7 @@ import { DataError } from "@/lib/data/errors";
 
 export async function isFollowing(followedId: string): Promise<boolean> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return false;
   const { data } = await supabase
     .from("follows")
@@ -33,9 +31,7 @@ export async function isFollowing(followedId: string): Promise<boolean> {
 
 export async function toggleFollow(followedId: string, follow: boolean): Promise<void> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("feed", "Log in to follow.");
   if (follow) {
     // follower_id must be sent: the insert policy is

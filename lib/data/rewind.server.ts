@@ -26,9 +26,9 @@ const MAX_PAGES = 10;
 const MAX_MEMBERS = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function rows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+async function rows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>, maxPages = MAX_PAGES): Promise<T[]> {
   const all: T[] = [];
-  for (let i = 0; i < MAX_PAGES; i++) {
+  for (let i = 0; i < maxPages; i++) {
     const { data, error } = await page(i * PAGE, (i + 1) * PAGE - 1);
     // A half-read year would show wrong numbers as facts, so fail instead.
     if (error) throw new Error("Couldn't read your year. Try again.", { cause: error });
@@ -54,33 +54,39 @@ interface Bounds {
   to: string;
 }
 
-async function eventsOf(supabase: Client, userId: string, { from, to }: Bounds): Promise<RewindEvent[]> {
+/** Each person's events, in the order the people were given. */
+async function eventsOf(supabase: Client, userIds: string[], { from, to }: Bounds): Promise<RewindEvent[][]> {
   const data = await rows<EventRow>((a, b) =>
     supabase
       .from("problem_events")
       .select("user_id,problem_slug,kind,battle_id,duration_sec,imported:metadata->>imported,created_at")
-      .eq("user_id", userId)
+      .in("user_id", userIds)
       .gte("created_at", from)
       .lt("created_at", to)
       .order("created_at")
       .order("id")
-      .range(a, b)
+      .range(a, b),
+    MAX_PAGES * userIds.length
   );
-  return data.map((e) => ({
-    slug: e.problem_slug,
-    kind: e.kind,
-    at: e.created_at,
-    sec: e.duration_sec,
-    imported: e.imported === "true",
-    battleId: e.battle_id,
-  }));
+  const byPerson = new Map(userIds.map((id) => [id, [] as RewindEvent[]]));
+  for (const e of data) {
+    byPerson.get(e.user_id)?.push({
+      slug: e.problem_slug,
+      kind: e.kind,
+      at: e.created_at,
+      sec: e.duration_sec,
+      imported: e.imported === "true",
+      battleId: e.battle_id,
+    });
+  }
+  return [...byPerson.values()];
 }
 
 /** Everything someone did between two instants that we have on record. Read it only as that person: hand marks are theirs. */
 export async function doneHere(supabase: Client, userId: string, bounds: Bounds) {
   const { from, to } = bounds;
-  const [events, siteSolves, sessions, marked, lessons] = await Promise.all([
-    eventsOf(supabase, userId, bounds),
+  const [[events], siteSolves, sessions, marked, lessons] = await Promise.all([
+    eventsOf(supabase, [userId], bounds),
     rows<{ question_key: string; level: string | null; solved_at: string }>((a, b) =>
       supabase
         .from("site_solves")
@@ -203,15 +209,13 @@ async function mySquad(supabase: Client, userId: string, activeId: string | null
   if (!id) return null;
   const [name, members] = await Promise.all([mySquadName(supabase, id, userId), membersOf(supabase, id)]);
   if (name === null) return null;
-  const friends = await Promise.all(
-    members
-      .filter((m) => m.user_id !== userId)
-      .map(async (m) => ({
-        name: m.profile?.username ?? "member",
-        avatar: m.profile?.avatar_url ?? null,
-        events: await eventsOf(supabase, m.user_id, yearBoundsUTC(year)),
-      }))
-  );
+  const others = members.filter((m) => m.user_id !== userId);
+  const events = await eventsOf(supabase, others.map((m) => m.user_id), yearBoundsUTC(year));
+  const friends = others.map((m, i) => ({
+    name: m.profile?.username ?? "member",
+    avatar: m.profile?.avatar_url ?? null,
+    events: events[i],
+  }));
   return { id, name, friends };
 }
 
@@ -262,7 +266,7 @@ export async function getSquadRewind(squadId: string, year: number): Promise<Squ
   const ids = members.map((m) => m.user_id);
   const { from, to } = yearBoundsUTC(year);
   const [events, challenges] = await Promise.all([
-    Promise.all(ids.map((id) => eventsOf(supabase, id, { from, to }))),
+    eventsOf(supabase, ids, { from, to }),
     rows<{ from_user: string; to_user: string; status: string; created_at: string }>((a, b) =>
       supabase
         .from("suggestions")

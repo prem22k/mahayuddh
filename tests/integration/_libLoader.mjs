@@ -49,7 +49,7 @@ export async function load(url, context, next) {
     return {
       format: "module",
       shortCircuit: true,
-      source: "export function createClient() { if (!globalThis.__testSupabase) throw new Error('set globalThis.__testSupabase first'); return globalThis.__testSupabase; }",
+      source: "export function createClient() { if (!globalThis.__testSupabase) throw new Error('set globalThis.__testSupabase first'); return globalThis.__testSupabase; } export async function currentUser() { return (await createClient().auth.getUser()).data.user; }",
     };
   }
   if (url === SERVER_STUB) {
