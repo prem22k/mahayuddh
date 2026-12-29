@@ -108,49 +108,26 @@ export async function POST(request: Request) {
     if (Object.keys(patch).length === 0 && wantDuration == null) {
       return NextResponse.json({ success: true });
     }
-    // GREATEST-style guard: a stale tab must never regress duration. Read the
-    // stored value first and only overwrite when the new value is >= stored.
+    // GREATEST-style guard: a stale tab must never regress duration, so the row
+    // only matches when the new value is at least the stored one.
     // endBattle writes the final value directly (it requires in_progress too).
-    if (wantDuration != null) {
-      const { data: current } = await supabase
-        .from("battles")
-        .select("duration_sec")
-        .eq("id", battleId)
-        .eq("user_id", user.id)
-        .eq("outcome", "in_progress")
-        .maybeSingle();
-      if (!current) {
-        // No live row: the session ended elsewhere (or never existed). Tell
-        // the caller to stop instead of letting it keep counting silently.
-        console.warn(
-          JSON.stringify(
-            redactForLog({
-              event: "battle.heartbeat_stale",
-              route: "/api/battles",
-              battle_id: battleId,
-              user_id: user.id,
-            })
-          )
-        );
-        return NextResponse.json({ error: "Session expired. Restart the battle.", expired: true }, { status: 410 });
-      }
-      const stored = (current as { duration_sec: number | null }).duration_sec;
-      if (typeof stored === "number" && wantDuration < stored) {
-        // Keep the larger stored value; still persist scratchpad if present.
-        if (Object.keys(patch).length === 0) return NextResponse.json({ success: true });
-      } else {
-        patch.duration_sec = wantDuration;
-      }
+    const live = (values: Record<string, unknown>) =>
+      supabase.from("battles").update(values).eq("id", battleId).eq("user_id", user.id).eq("outcome", "in_progress");
+    let { data: updated, error } =
+      wantDuration == null
+        ? await live(patch).select("id")
+        : await live({ ...patch, duration_sec: wantDuration }).or(`duration_sec.is.null,duration_sec.lte.${wantDuration}`).select("id");
+    if (!error && updated?.length === 0 && wantDuration != null) {
+      // A longer time is stored, or the session is over. Saving the rest tells
+      // which, and leaves the stored time alone.
+      ({ data: updated, error } = Object.keys(patch).length
+        ? await live(patch).select("id")
+        : await supabase.from("battles").select("id").eq("id", battleId).eq("user_id", user.id).eq("outcome", "in_progress"));
     }
-    const { data: updated, error } = await supabase
-      .from("battles")
-      .update(patch)
-      .eq("id", battleId)
-      .eq("user_id", user.id)
-      .eq("outcome", "in_progress")
-      .select("id");
     if (error) return NextResponse.json({ error: "Couldn't save session." }, { status: 500 });
-    if (!updated || (Array.isArray(updated) && updated.length === 0)) {
+    if (!updated?.length) {
+      // No live row: the session ended elsewhere (or never existed). Tell
+      // the caller to stop instead of letting it keep counting silently.
       console.warn(
         JSON.stringify(
           redactForLog({

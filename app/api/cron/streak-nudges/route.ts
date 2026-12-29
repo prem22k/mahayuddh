@@ -63,77 +63,48 @@ export async function POST(request: Request) {
 
   // Last solve per user, from the append-only history (15-day window covers
   // the 14-day digest with room for clock skew).
-  const { data: solveRows, error: solvesErr } = await supabase
-    .from("problem_events")
-    .select("user_id, created_at")
-    .eq("kind", "solved")
-    .gte("created_at", new Date(now - 15 * DAY_MS).toISOString())
-    .order("created_at", { ascending: false })
-    .limit(5000);
-  if (solvesErr || !solveRows) {
-    return NextResponse.json({ error: "Couldn't read solve history" }, { status: 500 });
-  }
   // Questions from other sites count for a person's own streak, so they also
   // hold back that person's reminders. They're private: never name the solver.
   const since = new Date(now - 15 * DAY_MS).toISOString();
-  const [marked, proven] = await Promise.all([
+  const [solves, marked, proven, members, sentToday] = await Promise.all([
+    supabase.from("problem_events").select("user_id, created_at").eq("kind", "solved").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
     supabase.from("external_solves").select("user_id, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
     supabase.from("site_solves").select("user_id, created_at:solved_at").gte("solved_at", since).order("solved_at", { ascending: false }).limit(5000),
+    // Squad rosters, bounded.
+    supabase.from("squad_members").select("squad_id, user_id").limit(2000),
+    // Today's notices that are still open: the dedupe index refuses a second one.
+    supabase.from("notifications").select("user_id, dedupe_key").eq("kind", "nudge").is("read_at", null).like("dedupe_key", `%:${today}`).limit(5000),
   ]);
-  if (marked.error || proven.error) {
+  if (solves.error || marked.error || proven.error || sentToday.error) {
     return NextResponse.json({ error: "Couldn't read solve history" }, { status: 500 });
   }
   const lastSolve = new Map<string, string>();
   const practisedToday = new Set<string>();
-  for (const row of [...solveRows, ...marked.data, ...proven.data] as { user_id: string; created_at: string }[]) {
+  for (const row of [...solves.data, ...marked.data, ...proven.data] as { user_id: string; created_at: string }[]) {
     const at = Date.parse(row.created_at);
     if (at > Date.parse(lastSolve.get(row.user_id) ?? "1970-01-01")) lastSolve.set(row.user_id, row.created_at);
     if (now - at < DAY_MS) practisedToday.add(row.user_id);
   }
 
-  // Squad rosters, bounded.
-  const { data: memberRows } = await supabase
-    .from("squad_members")
-    .select("squad_id, user_id")
-    .limit(2000);
   const roster = new Map<string, string[]>();
-  for (const m of (memberRows ?? []) as { squad_id: string; user_id: string }[]) {
+  for (const m of (members.data ?? []) as { squad_id: string; user_id: string }[]) {
     const list = roster.get(m.squad_id) ?? [];
     if (list.length < 8) list.push(m.user_id);
     roster.set(m.squad_id, list);
   }
 
-  // Who solved in the last 24h, bounded.
-  const { data: recentRows } = await supabase
-    .from("problem_events")
-    .select("user_id")
-    .eq("kind", "solved")
-    .gte("created_at", new Date(now - DAY_MS).toISOString())
-    .limit(2000);
-  const solvedToday = new Set(
-    ((recentRows ?? []) as { user_id: string }[]).map((r) => r.user_id)
-  );
+  // Who solved in the last 24h.
+  const solvedToday = new Set(solves.data.filter((r) => now - Date.parse(r.created_at) < DAY_MS).map((r) => r.user_id as string));
 
   // Names for the "without you" copy, bounded to the solvers we may mention.
   const solverIds = [...solvedToday].slice(0, 200);
-  const usernameById = new Map<string, string>();
-  if (solverIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, username")
-      .in("id", solverIds);
-    for (const p of (profiles ?? []) as { id: string; username: string }[]) {
-      usernameById.set(p.id, p.username);
-    }
-  }
-  const squadNameById = new Map<string, string>();
   const squadIds = [...roster.keys()].slice(0, 200);
-  if (squadIds.length > 0) {
-    const { data: squads } = await supabase.from("squads").select("id, name").in("id", squadIds);
-    for (const s of (squads ?? []) as { id: string; name: string }[]) {
-      squadNameById.set(s.id, s.name);
-    }
-  }
+  const [names, squads] = await Promise.all([
+    supabase.from("profiles").select("id, username").in("id", solverIds),
+    supabase.from("squads").select("id, name").in("id", squadIds),
+  ]);
+  const usernameById = new Map((names.data ?? []).map((p) => [p.id as string, p.username as string]));
+  const squadNameById = new Map((squads.data ?? []).map((s) => [s.id as string, s.name as string]));
 
   const nudges: Nudge[] = [];
   const push = (n: Nudge) => {
@@ -189,36 +160,31 @@ export async function POST(request: Request) {
     }
   }
 
-  const { sendPushToUser } = await import("@/lib/push");
+  const open = new Set(sentToday.data.map((n) => `${n.user_id}|${n.dedupe_key}`));
+  const due = nudges.filter((n) => !open.has(`${n.userId}|${n.dedupeKey}`));
   let stored = 0;
-  let skipped = 0;
-  const pushes: Promise<unknown>[] = [];
-  for (const n of nudges) {
-    const { error } = await supabase.from("notifications").insert({
-      user_id: n.userId,
-      kind: "nudge",
-      title: n.title,
-      body: n.body,
-      deep_link: n.deepLink,
-      dedupe_key: n.dedupeKey,
-    });
-    if (error) {
-      // 23505 is the dedupe index doing its job (already nudged today).
-      skipped += 1;
-      continue;
-    }
-    stored += 1;
-    pushes.push(
-      sendPushToUser(n.userId, {
+  if (due.length > 0) {
+    const { error } = await supabase.from("notifications").insert(
+      due.map((n) => ({
+        user_id: n.userId,
         kind: "nudge",
-        dedupeKey: n.dedupeKey,
         title: n.title,
         body: n.body,
-        url: n.deepLink,
-      }).catch(() => null)
+        deep_link: n.deepLink,
+        dedupe_key: n.dedupeKey,
+      }))
     );
+    // 23505: another run stored today's notices a moment ago, and it sends them.
+    if (error && error.code !== "23505") {
+      return NextResponse.json({ error: "Couldn't save the reminders" }, { status: 500 });
+    }
+    if (!error) {
+      stored = due.length;
+      const { sendPushes } = await import("@/lib/push");
+      await sendPushes(due.map((n) => ({ userId: n.userId, kind: "nudge", dedupeKey: n.dedupeKey, title: n.title, body: n.body, url: n.deepLink }))).catch(() => null);
+    }
   }
-  await Promise.allSettled(pushes);
+  const skipped = nudges.length - stored;
 
   return NextResponse.json({ ok: true, date: today, considered: nudges.length, stored, skipped });
 }

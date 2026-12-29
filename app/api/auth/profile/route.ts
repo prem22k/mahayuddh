@@ -177,15 +177,15 @@ export async function PATCH(request: Request) {
   const patch: Record<string, string | number | null> = {};
 
   if (typeof body.objective === "string") {
-    const value = body.objective.trim().toLowerCase();
-    if (value && !(OBJECTIVES as readonly string[]).includes(value)) {
+    const picked = body.objective.toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
+    if (picked.some((v) => !(OBJECTIVES as readonly string[]).includes(v))) {
       return NextResponse.json(
-        { error: `Objective must be one of: ${OBJECTIVES.join(", ")}` },
+        { error: `Objectives must be from: ${OBJECTIVES.join(", ")}` },
         { status: 400 }
       );
     }
     // Empty: they un-chose it.
-    patch.objective = value || null;
+    patch.objective = OBJECTIVES.filter((o) => picked.includes(o)).join(",") || null;
   }
 
   // Display name (the `username` column; /u/<name> is the public page).

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { type ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
+import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { safeNext } from "@/lib/safeNext";
 import { isPublicSharePath as isPublicPath } from "@/lib/publicPaths";
 import { isAppPage } from "@/lib/appRoutes";
@@ -138,22 +138,27 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
-    const userPromise = supabase.auth.getUser();
-    const timeoutPromise = new Promise<{ data: { user: null }; error: Error }>((resolve) =>
-      setTimeout(() => resolve({ data: { user: null }, error: new Error("Auth request timed out") }), 2500)
-    );
+    // Opening a page asks the sign-in server, so signing out everywhere holds
+    // from the next page someone opens. What an open page fetches by itself (every
+    // link it preloads, moving between pages) only has the session's signature
+    // and expiry checked, here: asking for each one was a request per link. The
+    // database and the API routes check the session themselves either way.
+    const inPage = request.headers.get("sec-fetch-dest") === "empty";
+    const signedInPromise = inPage
+      ? supabase.auth.getClaims().then(({ data }) => !!data)
+      : supabase.auth.getUser().then(({ data }) => !!data.user);
+    const timeoutPromise = new Promise<false>((resolve) => setTimeout(() => resolve(false), 2500));
 
-    const { data } = await Promise.race([userPromise, timeoutPromise]);
-    const user = data?.user ?? null;
+    const signedIn = await Promise.race([signedInPromise, timeoutPromise]);
 
     // If user is not authenticated and trying to access protected route
-    if (!user && !isLoginPage && !isAuthCallback && !isApiRequest && !isPublicSharePath && !isUnknownPath) {
+    if (!signedIn && !isLoginPage && !isAuthCallback && !isApiRequest && !isPublicSharePath && !isUnknownPath) {
       return signedOutRedirect(request, supabaseResponse);
     }
 
     // Authenticated visitor on /login: honour ?next= so a challenge deep link
     // resumes at the battle instead of the Arena (Bible §42).
-    if (user && isLoginPage) {
+    if (signedIn && isLoginPage) {
       // Parsed as a URL, so a query inside ?next= (an invite's ?ref=) survives.
       const next = safeNext(request.nextUrl.searchParams.get("next")) ?? "/home";
       return createRedirect(new URL(next, request.url), supabaseResponse);

@@ -89,7 +89,7 @@ export default function NotificationsPage() {
       void historyQuery.setData((prev) => (prev ?? []).map((n) => (n.read_at ? n : { ...n, read_at: now })));
       setOlderItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: now })));
       track("notification_mark_all_read", { from: "history", count: unreadCount });
-      await invalidate("unread-count", "notifications");
+      await invalidate("notifications");
       announceChange();
     } finally {
       setMarking(false);
@@ -103,7 +103,7 @@ export default function NotificationsPage() {
     void historyQuery.setData((prev) => (prev ?? []).map((x) => (x.id === n.id ? { ...x, read_at: now } : x)));
     setOlderItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read_at: now } : x)));
     void markRead(n.id).then(() => {
-      void invalidate("unread-count", "notifications");
+      void invalidate("notifications");
       announceChange();
     });
   };

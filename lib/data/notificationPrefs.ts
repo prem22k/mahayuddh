@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DEFAULT_PREFS, type NotificationPrefs } from "@/lib/notifications/preferences";
 
 export { DEFAULT_PREFS };
@@ -17,9 +17,7 @@ export type PrefsPatch = Partial<NotificationPrefs>;
 /** Read the caller's prefs. Missing row (or no session) reads as all true. */
 export async function getPrefs(): Promise<NotificationPrefs> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { ...DEFAULT_PREFS };
 
   const { data, error } = await supabase
@@ -37,9 +35,7 @@ export async function getPrefs(): Promise<NotificationPrefs> {
 /** Upsert the caller's prefs. Throws when the server write fails. */
 export async function savePrefs(patch: PrefsPatch): Promise<NotificationPrefs> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new Error("Log in to save notification preferences.");
 
   const clean: PrefsPatch = {};

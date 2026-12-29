@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { normalizeSlug } from "@/lib/slug";
 import { Suggestion, Difficulty } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
@@ -10,9 +10,7 @@ import { DataError } from "@/lib/data/errors";
  */
 export async function getSuggestions(): Promise<Suggestion[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
   const { data, error } = await supabase
     .from("suggestions")
@@ -197,7 +195,7 @@ export async function createSuggestion(params: {
 /** Pending challenges for a slug involving the caller (problem page wiring). */
 export async function getChallengesForSlug(problemSlug: string): Promise<Suggestion[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
   const { data } = await supabase
     .from("suggestions")

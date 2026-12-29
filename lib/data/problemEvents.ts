@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { ProblemEvent, ProblemEventKind } from "@/types/database";
 import { DataError } from "@/lib/data/errors";
 
@@ -14,7 +14,7 @@ export async function logProblemEvent(params: {
   source?: "leetcode" | "self";
 }): Promise<void> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return;
   const { error } = await supabase.from("problem_events").insert({
     user_id: user.id,
@@ -33,10 +33,20 @@ export async function logProblemEvent(params: {
   console.warn("logProblemEvent failed:", error.message);
 }
 
+/** The same for many questions marked at once, in one insert. */
+export async function logProblemEvents(marks: { slug: string; kind: ProblemEventKind }[]): Promise<void> {
+  const user = await currentUser();
+  if (!user) return;
+  const { error } = await createClient()
+    .from("problem_events")
+    .insert(marks.map((m) => ({ user_id: user.id, problem_slug: m.slug.toLowerCase(), kind: m.kind, metadata: { source: "self" } })));
+  if (error) console.warn("logProblemEvents failed:", error.message);
+}
+
 /** Whether the caller did anything between two instants, here or on another site. An undated history import isn't something they did then. */
 export async function hasOwnEvents({ from, to }: { from: string; to: string }): Promise<boolean> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return false;
   const found = await Promise.all([
     supabase
@@ -84,7 +94,7 @@ export async function getOwnProblemTimeline(
   limit = 5
 ): Promise<ProblemEvent[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
   const { data, error } = await supabase
     .from("problem_events")

@@ -8,11 +8,8 @@ import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   getSquadMembers,
-  getSquadName,
-  getTodaySlugTimes,
-  getSolvedToday,
-  getSquadStreak,
-  getMemberWeekGrid,
+  getSquadDays,
+  getTodayOnSlug,
   getOwnFailedAttempt,
   getFirstIncomingChallenge,
   type SquadActivityMember,
@@ -20,10 +17,10 @@ import {
 } from "@/lib/data/squadActivity";
 import { getAllProblems, getUserStatusesBySlugs, toStatusMap } from "@/lib/data/sheets";
 import { getIncomingSuggestionCount } from "@/lib/data/suggestions";
-import { getActiveGoalPattern, getSquadMemberIds, getSlugSquadActivity } from "@/lib/data/squads";
+import { getSlugSquadActivity } from "@/lib/data/squads";
 import { getRecentFeed } from "@/lib/data/feed";
 import { getOpenReviews } from "@/lib/data/review";
-import { getActiveGoals, computeGoalProgress, GoalProgress } from "@/lib/data/goals";
+import { getActiveGoals, getGoalsProgress, GoalProgress } from "@/lib/data/goals";
 import { getBattlesForSlug } from "@/lib/data/battles";
 import {
   getProblemHistory,
@@ -132,25 +129,17 @@ export default function ArenaPage() {
 
   const squadInfo = useCachedQuery(squadId ? ["home-squad", squadId] : null, async () => {
     const sid = squadId as string;
-    const [goalPattern, memberIds, feed, goals] = await Promise.all([
-      getActiveGoalPattern(sid).catch(() => null),
-      getSquadMemberIds(sid).catch(() => NO_STRINGS),
+    const [members, feed, goals] = await Promise.all([
+      getSquadMembers(sid).catch(() => NO_MEMBERS),
       getRecentFeed({ squadId: sid, limit: 3 }).catch(() => NO_FEED),
       getActiveGoals(sid).catch(() => [] as Awaited<ReturnType<typeof getActiveGoals>>),
     ]);
-    let goal: GoalProgress | null = null;
-    if (goals.length > 0) {
-      try {
-        const { getSquadDetail } = await import("@/lib/data/squads");
-        const detail = await getSquadDetail(sid);
-        goal = await computeGoalProgress(goals[0], detail.members).catch(() => null);
-      } catch {
-        goal = null;
-      }
-    }
-    return { goalPattern, memberIds, feed, goal };
+    const memberIds = members.map((m) => m.id);
+    const [goal = null] = await getGoalsProgress(goals.slice(0, 1), memberIds).catch(() => [] as GoalProgress[]);
+    return { goalPattern: goals[0]?.pattern ?? null, members, memberIds, feed, goal };
   });
   const goalPattern = squadInfo.data?.goalPattern ?? null;
+  const squadMembers = squadInfo.data?.members ?? NO_MEMBERS;
   const squadMemberIds = squadInfo.data?.memberIds ?? NO_STRINGS;
   const memberKey = squadMemberIds.join(",");
   const feed = squadInfo.data?.feed ?? NO_FEED;
@@ -246,28 +235,20 @@ export default function ArenaPage() {
   // No pick (the problem list failed or is empty): the rail still needs the
   // squad, streak and grid, so only the pick-specific reads are skipped.
   const activitySlug = computed?.problem.title_slug?.toLowerCase() ?? null;
-  const squadActivity = useCachedQuery(
-    squadId && squadMemberIds.length > 0 ? ["home-squad-activity", squadId, activitySlug, memberKey] : null,
-    async () => {
-      const sid = squadId as string;
-      const [members, name, times, solved, streak, grid] = await Promise.all([
-        getSquadMembers(sid),
-        getSquadName(sid).catch(() => null),
-        activitySlug ? getTodaySlugTimes(activitySlug, squadMemberIds) : Promise.resolve({} as Record<string, TodaySlugTime>),
-        activitySlug ? getSolvedToday(activitySlug, squadMemberIds) : Promise.resolve(new Set<string>()),
-        getSquadStreak(squadMemberIds),
-        getMemberWeekGrid(squadMemberIds, 7),
-      ]);
-      return { members, name, times, solved, streak, grid };
-    }
+  const slugToday = useCachedQuery(
+    squadId && activitySlug && squadMemberIds.length > 0 ? ["home-squad-activity", squadId, activitySlug, memberKey] : null,
+    () => getTodayOnSlug(activitySlug as string, squadMemberIds)
   );
-  const squadMembers = squadActivity.data?.members ?? NO_MEMBERS;
-  const todayTimes = squadActivity.data?.times ?? NO_TIMES;
-  const solvedTodayIds = squadActivity.data?.solved ?? NO_IDS;
+  const squadActivity = useCachedQuery(
+    squadId && squadMemberIds.length > 0 ? ["home-squad-activity", squadId, "days", memberKey] : null,
+    () => getSquadDays(squadMemberIds)
+  );
+  const todayTimes = slugToday.data?.times ?? NO_TIMES;
+  const solvedTodayIds = slugToday.data?.solved ?? NO_IDS;
   const squadStreak = squadActivity.data?.streak ?? null;
   const weekGrid = squadActivity.data?.grid ?? NO_GRID;
-  const activityError = squadActivity.error ? "Couldn't load squad activity. Try again." : null;
-  const retryActivity = squadActivity.refresh;
+  const activityError = squadActivity.error || slugToday.error ? "Couldn't load squad activity. Try again." : null;
+  const retryActivity = () => Promise.all([squadActivity.refresh(), slugToday.refresh()]);
 
   // Up next (Wave D first-run): the easiest unsolved starter, never today's
   // pick and never a Hard wall for a new user. Falls back to the easiest
@@ -307,7 +288,7 @@ export default function ArenaPage() {
 
   // Caller's most recent failed attempt on the up-next problem (revenge line).
   const failedAttempt =
-    useCachedQuery(userId ? ["own-failed-attempt", upNextSlug] : null, () => getOwnFailedAttempt(upNextSlug))
+    useCachedQuery(userId && !loading ? ["own-failed-attempt", upNextSlug] : null, () => getOwnFailedAttempt(upNextSlug))
       .data ?? null;
 
   // Oldest open challenge addressed to the caller.

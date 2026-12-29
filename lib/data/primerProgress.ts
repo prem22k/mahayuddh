@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 
@@ -17,9 +17,7 @@ export interface PrimerProgress {
  */
 export async function getMyPrimerProgress(): Promise<Record<string, PrimerProgress>> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return {};
   const { data, error } = await supabase
     .from("primer_progress")
@@ -29,39 +27,40 @@ export async function getMyPrimerProgress(): Promise<Record<string, PrimerProgre
   return Object.fromEntries(((data ?? []) as PrimerProgress[]).map((p) => [p.primer_slug, p]));
 }
 
-async function stamp(slug: string, column: "read_at" | "mastered_at"): Promise<boolean> {
+/** Returns the lessons stamped for the first time. */
+async function stamp(slugs: string[], column: "read_at" | "mastered_at"): Promise<string[]> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return false;
+  const user = await currentUser();
+  if (!user) return [];
   const now = new Date().toISOString();
   // First time only: an existing timestamp is kept, so "read" and "mastered"
   // record when it first happened.
-  const { data: existing } = await supabase
+  const { data: stamped } = await supabase
     .from("primer_progress")
-    .select(column)
+    .select("primer_slug")
     .eq("user_id", user.id)
-    .eq("primer_slug", slug)
-    .maybeSingle();
-  if ((existing as Record<string, string | null> | null)?.[column]) return false;
+    .in("primer_slug", slugs)
+    .not(column, "is", null);
+  const had = new Set((stamped ?? []).map((p) => p.primer_slug));
+  const first = slugs.filter((slug) => !had.has(slug));
+  if (first.length === 0) return [];
   const { error } = await supabase
     .from("primer_progress")
-    .upsert({ user_id: user.id, primer_slug: slug, [column]: now, updated_at: now }, { onConflict: "user_id,primer_slug" });
+    .upsert(first.map((slug) => ({ user_id: user.id, primer_slug: slug, [column]: now, updated_at: now })), { onConflict: "user_id,primer_slug" });
   if (error) throw new DataError("primers", "Couldn't save that. Retry.", { cause: error });
-  return true;
+  return first;
 }
 
 /** Mark a primer read: at the end of the page, or from the button. */
 export async function markPrimerRead(slug: string): Promise<boolean> {
-  const first = await stamp(slug, "read_at");
+  const first = (await stamp([slug], "read_at")).length > 0;
   if (first) track("primer_completed", { primer_slug: slug });
   return first;
 }
 
-/** Record the first time the mastery rule held for this primer. */
-export async function markPrimerMastered(slug: string): Promise<boolean> {
-  const first = await stamp(slug, "mastered_at");
-  if (first) track("pattern_mastered", { primer_slug: slug });
-  return first;
+/** Record the first time the mastery rule held for these primers. True when any is new. */
+export async function markPrimersMastered(slugs: string[]): Promise<boolean> {
+  const first = await stamp(slugs, "mastered_at");
+  for (const slug of first) track("pattern_mastered", { primer_slug: slug });
+  return first.length > 0;
 }

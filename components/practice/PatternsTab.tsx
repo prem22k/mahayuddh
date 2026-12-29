@@ -11,7 +11,7 @@ import { PracticeRow } from "@/components/practice/SqlTab";
 import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { ruled } from "@/components/ui/Paper";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
-import { getMyPrimerProgress, markPrimerMastered } from "@/lib/data/primerProgress";
+import { getMyPrimerProgress, markPrimersMastered } from "@/lib/data/primerProgress";
 import { getSnapshot } from "@/lib/data/review";
 import type { LearnOutline } from "@/lib/learn";
 import { chapterId } from "@/lib/learnProgress";
@@ -62,9 +62,10 @@ export function PatternsTab({ parts, basics }: { parts: Awaited<ReturnType<typeo
   const earned = entries.filter((e) => e.earnedNow).map((e) => e.slug).join(",");
   useEffect(() => {
     if (!earned || !progress) return;
-    void Promise.all(earned.split(",").map((slug) => markPrimerMastered(slug).catch(() => false))).then((r) => {
-      if (r.some(Boolean)) void invalidate("primer-progress");
-    });
+    void markPrimersMastered(earned.split(",")).then(
+      (any) => any && void invalidate("primer-progress"),
+      () => {}
+    );
   }, [earned, progress, invalidate]);
 
   // The Learn page links straight to the map.

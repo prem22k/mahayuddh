@@ -21,7 +21,7 @@ import { SheetSkeleton } from "@/components/skeletons/SheetSkeleton";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSolving } from "@/components/providers/SolvingProvider";
 import { ProblemStatusCell } from "@/components/matrix/ProblemStatusCell";
-import { logProblemEvent } from "@/lib/data/problemEvents";
+import { logProblemEvents } from "@/lib/data/problemEvents";
 import { getSquadMembers, getVerifiedSolvers } from "@/lib/data/squadActivity";
 import { getActiveSquadMembers, getMySquads } from "@/lib/data/squads";
 import { dataErrorMessage } from "@/lib/data/errors";
@@ -206,11 +206,9 @@ function SheetContent() {
     // Daily Battle signals and the problem timeline.
     // Clearing marks is not something they did, so it adds no history.
     if (next !== "unsolved") {
-      await Promise.all(
-        slugs.map((slug) =>
-          logProblemEvent({ problemSlug: slug, kind: next === "solved" && snapshot[slug] === "solved" ? "revisited" : next }).catch(() => {})
-        )
-      );
+      await logProblemEvents(
+        slugs.map((slug) => ({ slug, kind: next === "solved" && snapshot[slug] === "solved" ? "revisited" : next }))
+      ).catch(() => {});
     }
     if (next === "solved") {
       track("battle_solved", { via: "roadmap_batch", count: slugs.length });

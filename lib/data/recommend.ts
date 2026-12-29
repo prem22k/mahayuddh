@@ -1,5 +1,6 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
+import { getCatalogBySlugs } from "@/lib/data/problems";
 import {
   acceptRate,
   explainRates,
@@ -11,8 +12,6 @@ import {
 import {
   buildSignalsFromEvents,
   recommendNextBattle,
-  type ProblemSignal,
-  type PatternSignal,
   type RecommendOptions,
   type Recommendation,
   type RecommendationCandidate,
@@ -31,61 +30,6 @@ import type { ProblemEvent } from "@/types/database";
 export type RecSurface = "home" | "practice_hub" | "problem";
 
 /**
- * Load the caller's history and derive pattern + problem signals.
- *
- * Patterns come from the catalog's `topics`, joined by slug, because
- * problem_events carries no pattern of its own. A slug with no catalog row gets
- * an empty pattern list and therefore contributes no pattern signal — it can
- * still be recommended on its per-problem signals, but nothing claims to know
- * its pattern.
- */
-async function loadSignals(): Promise<{
-  patterns: Map<string, PatternSignal>;
-  problems: Map<string, ProblemSignal>;
-}> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { patterns: new Map(), problems: new Map() };
-
-  const { data: events, error } = await supabase
-    .from("problem_events")
-    .select("problem_slug,kind,created_at,duration_sec")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(5000);
-  if (error) throw new DataError("recommend", "Couldn't read your history. Retry.", { cause: error });
-
-  const rows = (events ?? []) as Pick<
-    ProblemEvent,
-    "problem_slug" | "kind" | "created_at" | "duration_sec"
-  >[];
-
-  const slugs = Array.from(new Set(rows.map((r) => r.problem_slug.toLowerCase()))).slice(0, 800);
-  const patternsBySlug = new Map<string, string[]>();
-  if (slugs.length > 0) {
-    const { data: catalog } = await supabase
-      .from("problems")
-      .select("title_slug,topics")
-      .in("title_slug", slugs);
-    for (const p of (catalog ?? []) as { title_slug: string; topics: string[] }[]) {
-      if (p.topics?.length) patternsBySlug.set(p.title_slug.toLowerCase(), p.topics);
-    }
-  }
-
-  return buildSignalsFromEvents(
-    rows.map((r) => ({
-      problem_slug: r.problem_slug.toLowerCase(),
-      kind: r.kind,
-      created_at: r.created_at,
-      duration_sec: r.duration_sec,
-      patternsBySlug,
-    }))
-  );
-}
-
-/**
  * Problems to consider: the caller's current sheet, unsolved first.
  *
  * Scoped to one list on purpose. Recommending from the whole 3000-problem
@@ -97,49 +41,43 @@ export async function getRecommendation(
   options: RecommendOptions = {}
 ): Promise<Recommendation | null> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return null;
 
-  const sheetSlug = opts.sheetSlug ?? "neetcode-150";
+  const [listed, history] = await Promise.all([
+    // list_problems knows its list by id only, so the slug is matched on the list itself.
+    supabase
+      .from("list_problems")
+      .select("title_slug,category,custom_lists!inner(slug)")
+      .eq("custom_lists.slug", opts.sheetSlug ?? "neetcode-150")
+      .order("order_index", { ascending: true })
+      .limit(400),
+    supabase
+      .from("problem_events")
+      .select("problem_slug,kind,created_at,duration_sec")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(5000),
+  ]);
+  if (listed.error) throw new DataError("recommend", "Couldn't load your sheet. Retry.", { cause: listed.error });
+  if (history.error) throw new DataError("recommend", "Couldn't read your history. Retry.", { cause: history.error });
 
-  // Resolve the sheet to its id first. list_problems is keyed by list_id, not by
-  // slug — there is no list_slug column — so the original single query returned
-  // 42703 "column list_problems.list_slug does not exist" on EVERY call, and
-  // this function threw before it recommended anything. Found by crawling the
-  // signed-in /practice page, not by a test: the recommendation engine had no
-  // suite of its own, so a total failure went unnoticed.
-  const { data: sheetRow, error: sheetErr } = await supabase
-    .from("custom_lists")
-    .select("id")
-    .eq("slug", sheetSlug)
-    .maybeSingle();
-  if (sheetErr) throw new DataError("recommend", "Couldn't load your sheet. Retry.", { cause: sheetErr });
-  // An unknown slug is not an error worth a red message: it means "no curriculum
-  // chosen", so there is nothing to recommend from yet.
-  if (!sheetRow) return null;
-
-  const { data: listRows, error: listErr } = await supabase
-    .from("list_problems")
-    .select("title_slug,category")
-    .eq("list_id", sheetRow.id)
-    .limit(400);
-  if (listErr) throw new DataError("recommend", "Couldn't load your sheet. Retry.", { cause: listErr });
-
-  const slugs = Array.from(new Set((listRows ?? []).map((r) => (r as { title_slug: string }).title_slug)));
+  const listRows = listed.data as unknown as { title_slug: string; category: string }[];
+  const events = (history.data as Pick<ProblemEvent, "problem_slug" | "kind" | "created_at" | "duration_sec">[]).map((e) => ({
+    ...e,
+    problem_slug: e.problem_slug.toLowerCase(),
+  }));
+  const slugs = Array.from(new Set(listRows.map((r) => r.title_slug)));
+  // Not an error: an unknown or empty sheet means there is nothing to recommend from yet.
   if (slugs.length === 0) return null;
 
-  const { data: statusRows } = await supabase
-    .from("user_problem_status")
-    .select("problem_slug,status")
-    .eq("user_id", user.id)
-    .in("problem_slug", slugs);
+  const [statuses, catalog] = await Promise.all([
+    supabase.from("user_problem_status").select("problem_slug,status").eq("user_id", user.id).in("problem_slug", slugs),
+    getCatalogBySlugs([...slugs, ...events.map((e) => e.problem_slug)]),
+  ]);
+  if (statuses.error) throw new DataError("recommend", "Couldn't load your progress. Retry.", { cause: statuses.error });
   const status = new Map(
-    ((statusRows ?? []) as { problem_slug: string; status: string }[]).map((r) => [
-      r.problem_slug.toLowerCase(),
-      r.status,
-    ])
+    (statuses.data as { problem_slug: string; status: string }[]).map((r) => [r.problem_slug.toLowerCase(), r.status])
   );
 
   // Only unsolved problems are candidates: suggesting a solved problem is the
@@ -147,26 +85,11 @@ export async function getRecommendation(
   const unsolved = slugs.filter((s) => status.get(s.toLowerCase()) !== "solved");
   if (unsolved.length === 0) return null;
 
-  const { data: catalog } = await supabase
-    .from("problems")
-    .select("title_slug,title,difficulty,topics")
-    .in("title_slug", unsolved.slice(0, opts.limit ?? 400));
-  const bySlug = new Map(
-    ((catalog ?? []) as { title_slug: string; title: string; difficulty: string; topics: string[] }[]).map((p) => [
-      p.title_slug.toLowerCase(),
-      p,
-    ])
-  );
-
-  const categoryBySlug = new Map(
-    ((listRows ?? []) as { title_slug: string; category: string }[]).map((r) => [
-      r.title_slug.toLowerCase(),
-      r.category,
-    ])
-  );
+  const bySlug = new Map(catalog.map((p) => [p.title_slug.toLowerCase(), p]));
+  const categoryBySlug = new Map(listRows.map((r) => [r.title_slug.toLowerCase(), r.category]));
 
   const candidates: RecommendationCandidate[] = [];
-  for (const slug of unsolved) {
+  for (const slug of unsolved.slice(0, opts.limit ?? 400)) {
     const key = slug.toLowerCase();
     const row = bySlug.get(key);
     if (!row) continue;
@@ -187,7 +110,10 @@ export async function getRecommendation(
     });
   }
 
-  const { patterns, problems } = await loadSignals();
+  // Patterns come from the catalogue's topics: an event carries none of its own.
+  // A question that isn't in the catalogue still counts for itself, with no pattern.
+  const patternsBySlug = new Map(catalog.filter((p) => p.topics?.length).map((p) => [p.title_slug.toLowerCase(), p.topics]));
+  const { patterns, problems } = buildSignalsFromEvents(events.map((e) => ({ ...e, patternsBySlug })));
 
   return recommendNextBattle(
     {
@@ -217,9 +143,7 @@ export async function logRecommendationShown(
   surface: RecSurface
 ): Promise<void> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return;
 
   // user_id is NOT optional here. The insert policy is
@@ -258,9 +182,7 @@ export async function logRecommendationDecision(
   decision: "accepted" | "rejected" | "dismissed"
 ): Promise<void> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return;
 
   const { data: existing } = await supabase
@@ -307,9 +229,7 @@ export async function getRecommendationStats(): Promise<{
   summary: string;
 }> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { overall: null, perSignal: [], summary: "Log in to see this." };
 
   const { data } = await supabase

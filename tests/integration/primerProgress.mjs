@@ -3,7 +3,7 @@
  * at). Creates two throwaway users and deletes them, and their rows, after.
  *
  * Calls the app's real data functions as each user (see _libLoader.mjs):
- *   - markPrimerRead / markPrimerMastered store the FIRST time only
+ *   - markPrimerRead / markPrimersMastered store the FIRST time only
  *   - getMyPrimerProgress returns your rows and nobody else's
  *   - another user can't read or overwrite your progress through RLS
  *
@@ -27,7 +27,7 @@ const serviceKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !anonKey || !serviceKey) throw new Error("missing supabase env");
 const db = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-const { markPrimerRead, markPrimerMastered, getMyPrimerProgress } = await import("@/lib/data/primerProgress");
+const { markPrimerRead, markPrimersMastered, getMyPrimerProgress } = await import("@/lib/data/primerProgress");
 
 const tag = `pp${Date.now()}`;
 const users = [];
@@ -73,7 +73,7 @@ try {
     check("reading again doesn't count as a new read", await markPrimerRead("sliding-window"), false);
     const again = (await getMyPrimerProgress())["sliding-window"]?.read_at;
     check("read_at keeps the first time", again, first);
-    check("mastery is stored once", [await markPrimerMastered("sliding-window"), await markPrimerMastered("sliding-window")], [true, false]);
+    check("mastery is stored once", [await markPrimersMastered(["sliding-window"]), await markPrimersMastered(["sliding-window"])], [true, false]);
     const mine = await getMyPrimerProgress();
     check("your progress lists what you touched", Object.keys(mine), ["sliding-window"]);
   });

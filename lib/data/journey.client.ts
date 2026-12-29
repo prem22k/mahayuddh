@@ -3,7 +3,7 @@
 // and fails the build. Server-only journey reads live in
 // lib/data/journey.server.ts. Split follows the lib/data/profile.ts vs
 // lib/data/profilePublic.ts pattern.
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
 import { buildJourney, JourneyBody, journeyWindow } from "@/lib/journey";
 import type { Approach, Battle, ProblemEvent, StuckRequest, Suggestion } from "@/types/database";
@@ -16,7 +16,7 @@ import type { Approach, Battle, ProblemEvent, StuckRequest, Suggestion } from "@
  */
 export async function getMyJourney(days = 30): Promise<JourneyBody> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) throw new DataError("journey", "Log in to see your journey.");
 
   const w = journeyWindow(days);

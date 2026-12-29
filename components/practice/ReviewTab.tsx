@@ -15,7 +15,7 @@ import { useCachedQuery } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { getOpenRevenges } from "@/lib/data/revenge";
-import { computePatternStats, getSnapshot, refreshReviewQueue } from "@/lib/data/review";
+import { computePatternStats, refreshReviewQueue } from "@/lib/data/review";
 import { daysBetween, formatDuration } from "@/lib/format";
 import { buildRevengeOffer, type RevengeOffer } from "@/lib/revenge";
 import type { Problem, ReviewItem } from "@/types/database";
@@ -54,8 +54,8 @@ export function ReviewTab() {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
 
   const reviewsQ = useCachedQuery(user ? ["review-queue"] : null, () => refreshReviewQueue());
-  const snapshotQ = useCachedQuery(user ? ["snapshot"] : null, () => getSnapshot());
-  const reviews = reviewsQ.data ?? NO_REVIEWS;
+  const reviews = reviewsQ.data?.open ?? NO_REVIEWS;
+  const snapshot = reviewsQ.data?.snapshot;
 
   const slugs = useMemo(() => Array.from(new Set(reviews.map((r) => r.problem_slug))).slice(0, 60), [reviews]);
   const titlesQ = useCachedQuery(slugs.length > 0 ? ["catalog-by-slugs", slugs.join(",")] : null, () => getCatalogBySlugs(slugs), {
@@ -72,15 +72,15 @@ export function ReviewTab() {
   const offers = offersQ.data ?? NO_OFFERS;
   const titles = useMemo(() => new Map((titlesQ.data ?? []).map((c) => [c.title_slug, c])), [titlesQ.data]);
   const solvedAt = useMemo(
-    () => new Map((snapshotQ.data?.statuses ?? []).filter((s) => s.status === "solved").map((s) => [s.problem_slug, s.solved_at])),
-    [snapshotQ.data]
+    () => new Map((snapshot?.statuses ?? []).filter((s) => s.status === "solved").map((s) => [s.problem_slug, s.solved_at])),
+    [snapshot]
   );
   const weak = useMemo(
-    () => (snapshotQ.data ? computePatternStats(snapshotQ.data).filter((p) => p.status === "Weak").slice(0, 6) : []),
-    [snapshotQ.data]
+    () => (snapshot ? computePatternStats(snapshot).filter((p) => p.status === "Weak").slice(0, 6) : []),
+    [snapshot]
   );
 
-  if (reviewsQ.isLoading || snapshotQ.isLoading || titlesQ.isLoading || offersQ.isLoading) return <ReviewSkeleton />;
+  if (reviewsQ.isLoading || titlesQ.isLoading || offersQ.isLoading) return <ReviewSkeleton />;
   if (reviewsQ.error && !reviewsQ.data)
     return (
       <div className={sheetPad}>

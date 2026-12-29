@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthAlert, authHeadingCls, authInputCls, authLabelCls } from "@/components/auth/AuthChrome";
 import { START_POINTS, saveStartPoint, type StartPoint } from "@/lib/startPoint";
-import { OBJECTIVES } from "@/lib/objectives";
+import { OBJECTIVES, toggleObjective } from "@/lib/objectives";
 import { track } from "@/lib/analytics";
 import { getMyObjective } from "@/lib/data/profiles";
 import { useInvalidate } from "@/lib/cache/query";
@@ -471,16 +471,16 @@ export default function OnboardingPage() {
             </div>
 
             <h2 className="type-title mt-6 text-text-primary">What are you practising for?</h2>
-            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">You can change it later in Settings.</p>
+            <p className="mb-3 mt-0.5 text-sm leading-5 text-text-secondary">Pick as many as you like. You can change them later in Settings.</p>
             <div className="flex flex-wrap gap-2">
               {OBJECTIVES.map((o) => {
-                const isSelected = objective === o.value;
+                const isSelected = objective.split(",").includes(o.value);
                 return (
                   <button
                     key={o.value}
                     type="button"
                     onClick={() => {
-                      setObjective(isSelected ? "" : o.value);
+                      setObjective((chosen) => toggleObjective(chosen, o.value));
                       setErrorMsg(null);
                     }}
                     aria-pressed={isSelected}

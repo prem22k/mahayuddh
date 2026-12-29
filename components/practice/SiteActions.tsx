@@ -42,7 +42,7 @@ export function useSiteMark(q: SiteQuestion) {
     setDrawn(!done);
     setMessage(null);
     try {
-      if (done) await Promise.all(markIds(q.slug).map(removeExternalSolve));
+      if (done) await removeExternalSolve(...markIds(q.slug));
       else await addExternalSolve({ platform: q.site, title: q.title, url: q.url, difficulty: q.difficulty });
       await invalidate("external-solves", "my-streak");
       if (!done) setMessage({ bad: false, text: "Today counts for your streak." });

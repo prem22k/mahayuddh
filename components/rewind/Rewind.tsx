@@ -296,7 +296,7 @@ export function MyRewind({ data: mine, title: myTitle, token }: { data: Rewind; 
   const { profile } = useAuth();
   const [, setSeen] = useStoredState(REWIND_SEEN, 0, parseNonNegativeInt);
   useEffect(() => track("rewind_opened"), []);
-  // An empty notebook is not what anyone came for, so filling it is the main button.
+  // An empty notebook ends here for anyone without LeetCode, so a first question is the main button.
   const empty = !title;
   const lookUp = (words: string) => (
     <button type="button" className={link} onClick={() => setSheet("look")}>
@@ -314,12 +314,12 @@ export function MyRewind({ data: mine, title: myTitle, token }: { data: Rewind; 
         first={
           add && empty ? (
             <>
-              <button type="button" className={gold} onClick={() => setSheet("look")}>
+              <Link href="/learn/start" className={gold}>
+                Try your first question
+              </Link>
+              <button type="button" className={cn(quiet, "my-1 border border-hairline-strong px-6 text-text-primary")} onClick={() => setSheet("look")}>
                 {ADD}
               </button>
-              <Link href="/home" className={cn(quiet, "my-1 border border-hairline-strong px-6 text-text-primary")}>
-                I don&apos;t use LeetCode
-              </Link>
             </>
           ) : undefined
         }

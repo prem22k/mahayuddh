@@ -12,3 +12,9 @@ export const OBJECTIVES = [
 export type Objective = (typeof OBJECTIVES)[number]["value"];
 
 export const OBJECTIVE_VALUES: readonly Objective[] = OBJECTIVES.map((o) => o.value);
+
+/** Someone can have several. They're saved as one text, comma-separated, always in the order above. */
+export function toggleObjective(chosen: string, value: Objective): string {
+  const on = chosen.split(",");
+  return OBJECTIVE_VALUES.filter((o) => on.includes(o) !== (o === value)).join(",");
+}

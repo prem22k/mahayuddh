@@ -34,8 +34,7 @@ import { getPointsBoard } from "@/lib/data/leaderboard";
 import { getSquadLists } from "@/lib/data/sheets";
 import { pointsWord } from "@/lib/pointsWords";
 import {
-  getSquadStreak,
-  getMemberWeekGrid,
+  getSquadDays,
 } from "@/lib/data/squadActivity";
 import { longestActiveChain } from "@/lib/chains";
 import {
@@ -45,7 +44,7 @@ import {
 } from "@/lib/squadDays";
 import { dataErrorMessage } from "@/lib/data/errors";
 import {
-  computeGoalProgress,
+  getGoalsProgress,
   getActiveGoals,
   getSeasons,
   computeSeasonMetrics,
@@ -111,17 +110,11 @@ function SquadHub() {
 
   const squadActivityQuery = useCachedQuery(
     activeId && memberIds.length > 0 ? ["squad-activity", activeId, memberKey] : null,
-    async () => {
-      const [streak, weekGrid] = await Promise.all([
-        getSquadStreak(memberIds),
-        getMemberWeekGrid(memberIds, 7),
-      ]);
-      return { streak, weekGrid };
-    },
+    () => getSquadDays(memberIds),
     { freshForMs: 10_000 }
   );
   const streak = squadActivityQuery.data?.streak ?? null;
-  const weekGrid = squadActivityQuery.data?.weekGrid ?? NO_GRID;
+  const weekGrid = squadActivityQuery.data?.grid ?? NO_GRID;
   const activityError =
     squadActivityQuery.error && !squadActivityQuery.data
       ? "Couldn't load squad activity. Try again."
@@ -154,10 +147,7 @@ function SquadHub() {
         season ? computeSeasonMetrics(season, memberIds).catch(() => null) : Promise.resolve(null),
         getSquadChallengeRows(activeId as string).catch(() => []),
       ]);
-      const progress = await Promise.all(
-        activeGoals.map((g) => computeGoalProgress(g, members).catch(() => null))
-      );
-      const goalProgress = progress.filter((p): p is GoalProgress => p !== null);
+      const goalProgress = await getGoalsProgress(activeGoals, memberIds).catch(() => NO_GOALS);
       const hotChain = longestActiveChain(chainRows);
       return { points, goalProgress, seasonMetrics, hotChain };
     }
@@ -232,7 +222,7 @@ function SquadHub() {
   };
 
   // Real last-7-day labels, oldest -> newest, aligned with the week grid.
-  // Squad-local (IST) buckets — same day definition as getMemberWeekGrid.
+  // Squad-local (IST) buckets — same day definition as getSquadDays.
   // useMemo stays above every early return (rules of hooks).
   const weekDays = useMemo(() => {
     return squadWeekDayNums(7).map((dayNum) => ({

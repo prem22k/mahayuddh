@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient, currentUser } from "@/lib/supabase/client";
 import { DataError } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { LEVEL_RANK } from "@/lib/stuckLadder";
@@ -23,7 +23,7 @@ const REQUEST_COLUMNS = `
  */
 export async function getOpenStuckRequests(limit = 30): Promise<StuckRequest[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const { data, error } = await supabase
@@ -48,7 +48,7 @@ export async function getOpenStuckRequests(limit = 30): Promise<StuckRequest[]> 
 /** The caller's own requests, newest first — with replies. */
 export async function getMyStuckRequests(limit = 20): Promise<StuckRequest[]> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return [];
 
   const { data, error } = await supabase
@@ -102,7 +102,7 @@ export async function createStuckRequest(params: {
   // and surfaced "Couldn't post that request. The integration suite missed it
   // because it inserted through the service role, which bypasses RLS and was
   // given a user_id by the test itself.
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { ok: false, error: "Log in to ask for help." };
 
   const { data, error } = await supabase
@@ -171,7 +171,7 @@ export async function replyToStuckRequest(params: {
   // `with check ((select auth.uid()) = author_id)` with no trigger filling it.
   // Same class of bug as createStuckRequest above, and it meant the whole
   // respond-to-a-stuck-mate path failed for everyone.
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { ok: false, error: "Log in to reply." };
 
   const { error } = await supabase.from("stuck_replies").insert({
