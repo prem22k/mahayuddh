@@ -53,7 +53,8 @@ export async function getSnapshot(): Promise<Snapshot> {
     supabase.from("user_problem_status").select("problem_slug, status, solved_at").eq("user_id", user.id).limit(2000),
     supabase.from("battles").select(REVIEW_BATTLE_COLUMNS).eq("user_id", user.id).order("started_at", { ascending: false }).limit(300),
     supabase.from("problem_events").select(REVIEW_EVENT_COLUMNS).eq("user_id", user.id).order("created_at", { ascending: false }).limit(500),
-    supabase.from("review_queue").select(REVIEW_ROW_COLUMNS).eq("user_id", user.id).is("done_at", null),
+    // Many fall due at the same instant, so the id settles their order: the list must not shuffle between loads.
+    supabase.from("review_queue").select(REVIEW_ROW_COLUMNS).eq("user_id", user.id).is("done_at", null).order("due_at").order("id"),
   ]);
   if (statusRes.error) throw new DataError("review", "Couldn't load progress. Retry.", { cause: statusRes.error });
   const statuses = (statusRes.data ?? []) as Snapshot["statuses"];
@@ -194,7 +195,7 @@ export async function refreshReviewQueue(): Promise<{ open: ReviewItem[]; snapsh
 
   // Nothing changed: the rows already read are the answer.
   if (toInsert.length === 0 && staleIds.length === 0) {
-    return { open: [...snap.openRows].sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at)).slice(0, 100), snapshot: snap };
+    return { open: snap.openRows.slice(0, 100), snapshot: snap };
   }
   const { data } = await supabase
     .from("review_queue")
@@ -202,6 +203,7 @@ export async function refreshReviewQueue(): Promise<{ open: ReviewItem[]; snapsh
     .eq("user_id", user.id)
     .is("done_at", null)
     .order("due_at", { ascending: true })
+    .order("id")
     .limit(100);
   return { open: (data ?? []) as ReviewItem[], snapshot: snap };
 }
