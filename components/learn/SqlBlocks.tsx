@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
-import { ChevronDown, Play, RotateCcw } from "lucide-react";
+import { ChevronDown, Play, RotateCcw, Table2 } from "lucide-react";
 import { InlineText } from "@/components/notebook/RichText";
 import { compareResults, explainSqlError, runSql, tablesIn, type SqlResult } from "@/lib/sqlRunner";
 import type { LessonBlockDoc } from "@/types/database";
@@ -26,16 +26,18 @@ function useSql() {
   );
 }
 
-type TableLook = { label: string; compact?: boolean; folded?: boolean; empty?: string };
+type TableLook = { label: string; compact?: boolean; folded?: boolean; short?: boolean; empty?: string };
 
-function ResultTable({ result, label, compact, folded, empty = "No rows match." }: { result: SqlResult } & TableLook) {
+function ResultTable({ result, label, compact, folded, short, empty = "No rows match." }: { result: SqlResult } & TableLook) {
   return (
     <div
       className={cn(
         "overflow-x-auto bg-surface",
         compact && "max-h-[280px] overflow-y-auto",
         // Low enough on a phone that the rows and the box under them both fit above its keyboard.
-        folded ? "max-md:max-h-[216px]" : "rounded-md border border-hairline-strong"
+        folded ? "max-md:max-h-[216px]" : "rounded-md border border-hairline-strong",
+        // Two open tables and the query box fit on a laptop screen. The last row is cut in half to show there are more.
+        short && "max-h-[160px] max-md:max-h-[160px]"
       )}
       tabIndex={0}
       role="region"
@@ -76,7 +78,7 @@ function OutcomeView({ outcome, ...look }: { outcome: Outcome } & TableLook) {
   return <ResultTable result={outcome.result} {...look} />;
 }
 
-export function TableBlock({ table, folded }: { table: string; folded?: boolean }) {
+export function TableBlock({ table, folded, short }: { table: string; folded?: boolean; short?: boolean }) {
   const run = useSql();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
@@ -89,7 +91,7 @@ export function TableBlock({ table, folded }: { table: string; folded?: boolean 
   return (
     <figure className="flex flex-col gap-2">
       {!folded && <figcaption className="font-mono text-sm font-semibold leading-5 text-text-primary">{table}</figcaption>}
-      {outcome ? <OutcomeView outcome={outcome} label={`The ${table} table`} compact={folded} folded={folded} empty="No rows in it yet." /> : <p className={cn("text-[15px] leading-6 text-text-secondary", folded && "px-3 py-2")}>Loading the table…</p>}
+      {outcome ? <OutcomeView outcome={outcome} label={`The ${table} table`} compact={folded} folded={folded} short={short} empty="No rows in it yet." /> : <p className={cn("text-[15px] leading-6 text-text-secondary", folded && "px-3 py-2")}>Loading the table…</p>}
     </figure>
   );
 }
@@ -166,22 +168,24 @@ export function SqlPlayground({ query }: { query: string }) {
   );
 }
 
-/** The tables a query uses: a line each, with the column names, that opens to show the rows. Then how they join. */
+/** The tables a query uses: a line each, that opens to show the columns and rows. Then how they join. */
 function TablesUsed({ sql }: { sql: string }) {
   const { tables, links } = tablesIn(useContext(SqlSetup), sql);
   if (tables.length === 0) return null;
   return (
     <>
       <div className="divide-y divide-hairline-strong overflow-hidden rounded-md border border-hairline-strong bg-surface">
-        {tables.map(({ name, columns }) => (
+        {tables.map(({ name }) => (
           <details key={name} className="group/table">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-3 py-2 font-mono text-[13px] leading-5 [&::-webkit-details-marker]:hidden">
-              <span className="font-semibold text-pattern">{name}</span>
-              <span className="text-text-secondary group-open/table:hidden">{columns.join(", ")}</span>
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2.5 px-3 py-2 text-[15px] leading-6 text-text-primary transition-colors hover:bg-surface-overlay [&::-webkit-details-marker]:hidden">
+              <Table2 className="h-4 w-4 shrink-0 text-pattern" strokeWidth={1.75} aria-hidden />
+              <span className="font-semibold">
+                <span className="font-mono text-sm">{name}</span> table
+              </span>
               <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-pattern transition-transform group-open/table:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden />
             </summary>
             <div className="border-t border-hairline-strong">
-              <TableBlock table={name} folded />
+              <TableBlock table={name} folded short={tables.length > 1} />
             </div>
           </details>
         ))}
