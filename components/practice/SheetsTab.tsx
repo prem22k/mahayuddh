@@ -10,8 +10,10 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Progress, ruled, SheetHeading, sheetPad } from "@/components/ui/Paper";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
-import { getAllLists, getSquadLists } from "@/lib/data/sheets";
+import { getAllLists, getSquadLists, type SquadList } from "@/lib/data/sheets";
 import { getPinnedSheetProgress, PINNED_SHEETS } from "@/lib/data/sheetProgress";
+
+const squadNames = (l: SquadList) => new Intl.ListFormat("en").format(l.squads.map((s) => s.name));
 
 function ListRow({ slug, title, about, children }: { slug: string; title: string; about?: string | null; children?: React.ReactNode }) {
   return (
@@ -67,7 +69,7 @@ export function SheetsTab() {
             {fromSquads.map((l) => (
               <ListRow key={l.id} slug={l.slug} title={l.title} about={l.description}>
                 <span className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere] sm:text-right">
-                  {l.by}, {l.squad}
+                  {l.by}, {squadNames(l)}
                 </span>
               </ListRow>
             ))}
@@ -88,10 +90,10 @@ export function SheetsTab() {
           {mine && mine.length > 0 && (
             <ul className={`mt-4 ${ruled}`}>
               {mine.map((l) => {
-                const squad = shared.find((s) => s.id === l.id)?.squad;
+                const found = shared.find((s) => s.id === l.id);
                 return (
                   <ListRow key={l.id} slug={l.slug} title={l.title} about={l.description}>
-                    {squad && <span className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere] sm:text-right">Shared with {squad}</span>}
+                    {found && <span className="text-sm leading-5 text-text-secondary [overflow-wrap:anywhere] sm:text-right">Shared with {squadNames(found)}</span>}
                   </ListRow>
                 );
               })}
@@ -100,7 +102,7 @@ export function SheetsTab() {
           <CreateListModal
             isOpen={creating}
             onClose={() => setCreating(false)}
-            onListCreated={(slug) => {
+            onSaved={(slug) => {
               void invalidate("my-lists");
               router.push(`/sheets/${slug}`);
             }}

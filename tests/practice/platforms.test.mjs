@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { atcoderKey, codeforcesKey, hackerRankKey, siteKeyOf, hackerRankUrl, PLATFORMS, readQuestionLink, readQuestionLinks } from "../../lib/platforms.ts";
+import { atcoderKey, codeforcesKey, hackerRankKey, linkKeyOf, siteKeyOf, siteOfKey, hackerRankUrl, PLATFORMS, readQuestionLink, readQuestionLinks } from "../../lib/platforms.ts";
 
 const read = (u) => {
   const r = readQuestionLink(u);
@@ -84,13 +84,37 @@ https://www.geeksforgeeks.org/problems/kadanes-algorithm/1 and https://leetcode.
 https://leetcode.com/contest/weekly-contest-400/problems/minimum-number-of-chairs-in-a-waiting-room/
 see you at 5.30, mail me a@b.com or/and call`;
     assert.deepEqual(readQuestionLinks(message).map((l) => l.key), [
-      "two-sum", "3sum", "codeforces-4-a", "hackerrank-the-pads", "cses-1068", "atcoder-abc081-a", null, null, "minimum-number-of-chairs-in-a-waiting-room",
+      "two-sum", "3sum", "codeforces-4-a", "hackerrank-the-pads", "cses-1068", "atcoder-abc081-a", linkKeyOf("https://www.geeksforgeeks.org/problems/kadanes-algorithm/1"), null, "minimum-number-of-chairs-in-a-waiting-room",
     ]);
-    assert.deepEqual(readQuestionLinks(message).filter((l) => !l.key).map((l) => l.link), ["https://www.geeksforgeeks.org/problems/kadanes-algorithm/1", "https://leetcode.com/studyplan/top-interview-150/"]);
+    assert.deepEqual(readQuestionLinks(message).filter((l) => !l.key).map((l) => l.link), ["https://leetcode.com/studyplan/top-interview-150/"]);
+  });
+  it("names a question we don't have, and knows which links may not be one", () => {
+    const seen = (text) => readQuestionLinks(text).map((l) => [l.other?.platform, l.other?.title, l.sure]);
+    for (const [link, want] of [
+      ["https://www.geeksforgeeks.org/problems/kadanes-algorithm-1587115620/1?page=1", ["geeksforgeeks", "Kadanes algorithm", true]],
+      ["http://codechef.com/problems/FLOW001", ["codechef", "FLOW001", true]],
+      ["https://www.naukri.com/code360/problems/two-sum_839653?leftPanelTab=0", ["code360", "Two sum", true]],
+      ["https://codeforces.com/gym/100001/problem/A", ["codeforces", "100001A", true]],
+      ["https://www.geeksforgeeks.org/dsa/find-the-missing-number/", ["geeksforgeeks", "Find the missing number", false]],
+      ["https://chat.whatsapp.com/AbCdEf12345", ["other", "AbCdEf12345", false]],
+      ["https://example.com/q?id=12", ["other", "example.com", false]],
+    ]) assert.deepEqual(seen(link), [want], link);
+    assert.deepEqual(seen("https://leetcode.com/explore/"), [[undefined, undefined, false]]);
+    assert.equal(readQuestionLinks(`https://example.com/${"a".repeat(600)}`)[0].other, null, "too long to store");
+  });
+  it("gives one question one key, however its link was copied", () => {
+    const [a, b] = ["https://www.geeksforgeeks.org/problems/kadanes-algorithm-1587115620/1", "https://www.geeksforgeeks.org/problems/kadanes-algorithm-1587115620/1/?page=2#x"];
+    assert.equal(readQuestionLinks(`${a} and ${b}`).length, 1);
+    assert.equal(linkKeyOf(b), linkKeyOf(readQuestionLinks(a)[0].other.url), "a mark saved by hand ticks it");
+    assert.equal(linkKeyOf("https://codeforces.com/contest/4/problem/A"), codeforcesKey(4, "A"));
+    assert.equal(siteOfKey(linkKeyOf(a)), "link");
+    const keys = Array.from({ length: 50_000 }, (_, i) => linkKeyOf(`https://www.geeksforgeeks.org/problems/q-${i}/1`));
+    assert.equal(new Set(keys).size, keys.length);
+    for (const k of keys.slice(0, 500)) assert.match(k, /^link-[a-z0-9]{1,75}$/);
   });
   it("takes no question from a pasted link that only looks right", () => {
     for (const t of ["", "two sum, 3sum", "https://leetcode.com.evil.com/problems/two-sum/", "https://notleetcode.com/problems/two-sum/", "https://evil.com/leetcode.com/problems/two-sum/", "https://leetcode.com/problems/"])
-      assert.deepEqual(readQuestionLinks(t).filter((l) => l.key), [], t);
+      assert.deepEqual(readQuestionLinks(t).filter((l) => l.key && siteOfKey(l.key) !== "link"), [], t);
     const started = Date.now();
     readQuestionLinks("a.".repeat(30_000));
     readQuestionLinks("https://leetcode.com/" + "a/".repeat(30_000));

@@ -8,7 +8,7 @@ import { penTick } from "@/components/ui/ProblemRow";
 import { useInvalidate } from "@/lib/cache/query";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { addExternalSolve, removeExternalSolve } from "@/lib/data/externalSolves";
-import { platformName, type MarkedSite } from "@/lib/platforms";
+import { platformName, type PlatformId } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
 export const siteLink =
@@ -20,7 +20,7 @@ const quietLink =
 
 /** A question on a site where people can mark it themselves. `slug` is the key its marks are filed under. */
 export interface SiteQuestion {
-  site: MarkedSite;
+  site: PlatformId;
   slug: string;
   title: string;
   url: string;

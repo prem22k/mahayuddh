@@ -19,7 +19,7 @@ const NOTIFICATION_COLUMNS =
 function enabledKinds(prefs: Awaited<ReturnType<typeof getPrefs>>): NotificationKind[] {
   const kinds: NotificationKind[] = [];
   if (prefs.challenge) kinds.push("challenge", "challenge_completed");
-  if (prefs.squad) kinds.push("goal", "recap");
+  if (prefs.squad) kinds.push("goal", "recap", "list");
   if (prefs.practice) kinds.push("revenge");
   if (prefs.contests) kinds.push("contest");
   return kinds;

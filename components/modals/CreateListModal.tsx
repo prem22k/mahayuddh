@@ -3,11 +3,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { createCustomList } from "@/lib/data/sheets";
+import { createCustomList, updateCustomList } from "@/lib/data/sheets";
 import { findQuestionsByKeys, getQuestionPage } from "@/lib/data/questions";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { readQuestionLinks, siteOfKey } from "@/lib/platforms";
-import { SITES, type QuestionRow } from "@/lib/questions";
+import { siteName, type ListQuestion, type QuestionRow } from "@/lib/questions";
+import type { CustomList, ListProblem } from "@/types/database";
 import { Button } from "@/components/ui/Button";
 import { ruled } from "@/components/ui/Paper";
 import { ModalShell } from "@/components/ui/ModalShell";
@@ -17,17 +18,20 @@ import { useAuth } from "@/components/providers/AuthProvider";
 interface CreateListModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onListCreated: (slug: string) => void;
+  onSaved: (slug: string) => void;
+  /** Your list to change. Without it, a new one is made. `shown` are its questions as rows. */
+  edit?: { list: CustomList; problems: ListProblem[]; shown: ListQuestion[] };
 }
 
 /** Mounted only while open, so closing it forgets what was typed. */
 export function CreateListModal({ isOpen, ...props }: CreateListModalProps) {
-  return isOpen ? <NewList {...props} /> : null;
+  return isOpen ? <ListForm {...props} /> : null;
 }
 
-const siteAndLevel = (q: QuestionRow) => (q.level ? `${SITES[q.site]}, ${q.level}` : SITES[q.site]);
+const siteAndLevel = (q: ListQuestion) => (q.level ? `${siteName(q)}, ${q.level}` : siteName(q));
+const addedLine = (n: number) => (n ? `Added ${n === 1 ? "1 question" : `${n} questions`}.` : "No questions added.");
 
-function QuestionName({ q }: { q: QuestionRow }) {
+function QuestionName({ q }: { q: ListQuestion }) {
   return (
     <span className="min-w-0 flex-1 break-words">
       <span className="block text-[15px] leading-5 text-text-primary">{q.title}</span>
@@ -36,12 +40,27 @@ function QuestionName({ q }: { q: QuestionRow }) {
   );
 }
 
-function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen">) {
+function Links({ intro, links }: { intro: string; links: string[] }) {
+  return (
+    <>
+      <p className="mt-2 text-text-secondary">{intro}</p>
+      <ul className={cn("mt-1 text-text-secondary", links.length > 5 && "max-h-32 overflow-y-auto")}>
+        {links.map((l) => (
+          <li key={l} className="break-all">
+            {l}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function ListForm({ onClose, onSaved, edit }: Omit<CreateListModalProps, "isOpen">) {
   const { user } = useAuth();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(edit?.list.title ?? "");
+  const [description, setDescription] = useState(edit?.list.description ?? "");
   const [searchQuery, setSearchQuery] = useState("");
-  const [chosen, setChosen] = useState<QuestionRow[]>([]);
+  const [chosen, setChosen] = useState<ListQuestion[]>(edit?.shown ?? []);
   const [found, setFound] = useState<{ q: string; rows: QuestionRow[]; partial: boolean } | null>(null);
   const [failed, setFailed] = useState<{ q: string; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -49,8 +68,8 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
   const [way, setWay] = useState<"search" | "paste">("search");
   const [pasted, setPasted] = useState("");
   const [reading, setReading] = useState(false);
-  /** What the last paste came to: a line to read, and the links we couldn't use. */
-  const [read, setRead] = useState<{ line: string; missed: string[]; failed?: boolean } | null>(null);
+  /** What the last paste came to: a line to read, links that may not be questions, and LeetCode links with none behind them. */
+  const [read, setRead] = useState<{ line: string; unsure?: ListQuestion[]; missed?: string[]; failed?: boolean } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -88,50 +107,59 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
     };
   }, [q, attempt]);
 
+  const append = (rows: ListQuestion[]) => setChosen((now) => [...now, ...rows.filter((r) => !now.some((c) => c.key === r.key))]);
+
   const add = (row: QuestionRow) => {
     if (chosen.some((c) => c.key === row.key)) return;
-    setChosen([...chosen, row]);
+    append([row]);
     setSaid(`Added ${row.title}. ${chosen.length + 1} in your list.`);
   };
 
   // The pressed button goes away, so focus moves to the list it was part of.
-  const remove = (keys: QuestionRow[], message: string) => {
+  const remove = (keys: ListQuestion[], message: string) => {
     setChosen(keys);
     setSaid(message);
     chosenRef.current?.focus();
   };
 
   /** Turns the pasted links into questions. Returns the whole list when every link was used, else null. */
-  const addPasted = async (): Promise<QuestionRow[] | null> => {
+  const addPasted = async (): Promise<ListQuestion[] | null> => {
     const links = readQuestionLinks(pasted);
     if (!links.length) {
-      setRead({ line: "There are no question links in that. Copy the message with the links and paste it here.", missed: [], failed: true });
+      setRead({ line: "There are no question links in that. Copy the message with the links and paste it here.", failed: true });
       return null;
     }
-    const keys = links.flatMap((l) => l.key ?? []);
-    const fresh = keys.filter((k) => !chosen.some((c) => c.key === k));
+    const fresh = links.filter((l) => !chosen.some((c) => c.key === l.key));
+    const keys = fresh.flatMap((l) => (l.key && siteOfKey(l.key) !== "link" ? l.key : []));
     setReading(true);
     try {
-      const { rows, partial } = await findQuestionsByKeys(fresh);
+      const { rows, partial } = await findQuestionsByKeys(keys);
       // With LeetCode unread, its questions would be called unknown.
-      if (partial && fresh.some((k) => siteOfKey(k) === "leetcode")) throw new Error("LeetCode questions didn't load. Try again in a minute.");
-      const known = new Set([...chosen, ...rows].map((r) => r.key));
-      const missed = links.filter((l) => !l.key || !known.has(l.key)).map((l) => l.link);
-      const all = [...chosen, ...rows];
-      const already = keys.length - fresh.length;
-      setChosen((now) => [...now, ...rows.filter((r) => !now.some((c) => c.key === r.key))]);
+      if (partial && keys.some((k) => siteOfKey(k) === "leetcode")) throw new Error("LeetCode questions didn't load. Try again in a minute.");
+      const known = new Map(rows.map((r) => [r.key, r]));
+      const added: ListQuestion[] = [];
+      const unsure: ListQuestion[] = [];
+      const missed: string[] = [];
+      for (const { link, key, other, sure } of fresh) {
+        const row = key ? known.get(key) : undefined;
+        if (row) added.push(row);
+        else if (key && other) (sure ? added : unsure).push({ key, site: other.platform, title: other.title, url: other.url, level: null, topics: [] });
+        else missed.push(link);
+      }
+      const already = links.length - fresh.length;
+      append(added);
       setPasted("");
-      setRead({ line: `Added ${rows.length} ${rows.length === 1 ? "question" : "questions"}.${already ? ` ${already} already in your list.` : ""}`, missed });
-      return missed.length ? null : all;
+      setRead({ line: `${addedLine(added.length)}${already ? ` ${already} already in your list.` : ""}`, unsure, missed });
+      return unsure.length || missed.length ? null : [...chosen, ...added];
     } catch (e) {
-      setRead({ line: dataErrorMessage(e, "Couldn't look up those links. Try again."), missed: [], failed: true });
+      setRead({ line: dataErrorMessage(e, "Couldn't look up those links. Try again."), failed: true });
       return null;
     } finally {
       setReading(false);
     }
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (reading) return;
     if (!title.trim()) {
@@ -139,7 +167,7 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
       return;
     }
     if (!user) {
-      setError("Sign in to create a list.");
+      setError("Sign in to save a list.");
       return;
     }
 
@@ -153,39 +181,41 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
         setWay("paste");
         return;
       }
-      const res = await createCustomList(
-        user.id,
-        title,
-        description,
-        questions
-      );
+      if (edit) {
+        await updateCustomList({ id: edit.list.id, problems: edit.problems, shown: edit.shown }, title, description, questions);
+        onSaved(edit.list.slug);
+        onClose();
+        return;
+      }
+      const res = await createCustomList(user.id, title, description, questions);
 
       if (res.success && res.slug) {
-        onListCreated(res.slug);
+        onSaved(res.slug);
         onClose();
       } else {
         setError(res.error || "Couldn't create the list.");
       }
-    } catch {
-      setError("Couldn't create the list. Try again.");
+    } catch (err) {
+      setError(edit ? dataErrorMessage(err, "Couldn't save your changes. Try again.") : "Couldn't create the list. Try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const heading = edit ? "Edit list" : "New question list";
   const field =
     "h-11 w-full rounded-md border border-hairline-strong bg-well px-3 text-[15px] text-text-primary placeholder:text-text-tertiary md:h-10";
 
   return (
     <ModalShell
-      label="New question list"
+      label={heading}
       onClose={onClose}
-      dirty={!!title.trim() || !!description.trim() || !!pasted.trim() || chosen.length > 0}
+      dirty={title.trim() !== (edit?.list.title ?? "") || description.trim() !== (edit?.list.description ?? "") || !!pasted.trim() || chosen.map((c) => c.key).join() !== (edit?.shown ?? []).map((c) => c.key).join()}
       maxWidthClass="max-w-[560px]"
       panelClassName="flex max-h-[90vh] flex-col"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="type-title text-text-primary">New question list</h2>
+        <h2 className="type-title text-text-primary">{heading}</h2>
         <button
           type="button"
           onClick={onClose}
@@ -195,9 +225,11 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
           <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
-      <p className="text-sm leading-5 text-text-secondary">Anyone with the link can open it. Once it&apos;s made, you can share it with your squad.</p>
+      <p className="text-sm leading-5 text-text-secondary">
+        {edit ? "Everyone who has this list sees your changes. New questions go at the end." : "Anyone with the link can open it. Once it's made, you can share it with your squads."}
+      </p>
 
-      <form onSubmit={handleCreate} className="mt-3 flex min-h-0 flex-col">
+      <form onSubmit={handleSave} className="mt-3 flex min-h-0 flex-col">
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-4">
           <label className="block text-sm font-semibold text-text-primary">
             Name
@@ -248,7 +280,7 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
                 />
               </label>
               <p id="paste-help" className="mt-1 text-sm leading-5 text-text-secondary">
-                Paste the whole message your college or a friend sent. We pick out the links from LeetCode, HackerRank, Codeforces, AtCoder and CSES.
+                Paste the whole message your college or a friend sent. We pick out the question links: LeetCode, GeeksforGeeks, CodeChef, HackerRank and other sites.
               </p>
               <Button type="button" variant="secondary" className="mt-2 h-11 md:h-10" loading={reading} disabled={!pasted.trim()} onClick={() => void addPasted()}>
                 Add these
@@ -257,17 +289,32 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
                 {read && (
                   <div className="mt-2 text-sm leading-5">
                     <p className={read.failed ? "text-error" : "text-text-primary"}>{read.line}</p>
-                    {read.missed.length > 0 && (
+                    {!!read.unsure?.length && (
                       <>
-                        <p className="mt-1 text-text-secondary">
-                          We don&apos;t have {read.missed.length === 1 ? "this one" : `these ${read.missed.length}`}, so {read.missed.length === 1 ? "it isn't" : "they aren't"} in the list:
-                        </p>
-                        <ul className="mt-1 max-h-32 overflow-y-auto text-text-secondary">
-                          {read.missed.map((l) => (
-                            <li key={l} className="break-all">{l}</li>
-                          ))}
-                        </ul>
+                        <Links
+                          intro={read.unsure.length === 1 ? "This may not be a question, so we left it out:" : `These ${read.unsure.length} may not be questions, so we left them out:`}
+                          links={read.unsure.map((u) => u.url)}
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="mt-2 h-11 md:h-10"
+                          onClick={() => {
+                            // This button goes away, so focus moves to the list it added to.
+                            chosenRef.current?.focus();
+                            append(read.unsure!);
+                            setRead({ ...read, line: addedLine(read.unsure!.length), unsure: [] });
+                          }}
+                        >
+                          Add {read.unsure.length === 1 ? "it" : "them"} anyway
+                        </Button>
                       </>
+                    )}
+                    {!!read.missed?.length && (
+                      <Links
+                        intro={read.missed.length === 1 ? "LeetCode has no free question at this link, so we left it out:" : `LeetCode has no free question at these ${read.missed.length} links, so we left them out:`}
+                        links={read.missed}
+                      />
                     )}
                   </div>
                 )}
@@ -400,7 +447,7 @@ function NewList({ onClose, onListCreated }: Omit<CreateListModalProps, "isOpen"
 
         <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-4">
           <Button type="submit" className="h-11 md:h-10" loading={isSubmitting} disabled={!title.trim()}>
-            Create list
+            {edit ? "Save changes" : "Create list"}
           </Button>
           <Button type="button" variant="ghost" className="h-11 md:h-10" onClick={onClose}>
             Cancel

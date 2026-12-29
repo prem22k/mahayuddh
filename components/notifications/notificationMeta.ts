@@ -15,6 +15,7 @@ const GROUP_OF: Record<NotificationKind, NotificationGroup> = {
   challenge_completed: "Challenges",
   goal: "Squad",
   recap: "Squad",
+  list: "Squad",
   revenge: "Practice",
   // Streak-at-risk and the lapsed digest are about your own practice.
   nudge: "Practice",

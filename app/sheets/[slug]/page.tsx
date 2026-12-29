@@ -11,7 +11,9 @@ import {
   getSquadProblemStatuses,
   batchSetProblemStatuses,
   shareList,
+  stopSharingList,
 } from "@/lib/data/sheets";
+import { CreateListModal } from "@/components/modals/CreateListModal";
 import { OwnList, useOwnList } from "@/components/practice/OwnList";
 import { PINNED_SHEETS } from "@/lib/data/sheetProgress";
 import { categoryProgress, matchesCategory, type CategoryProgress } from "@/lib/statusMap";
@@ -25,7 +27,7 @@ import { getActiveSquadMembers, getMySquads } from "@/lib/data/squads";
 import { dataErrorMessage } from "@/lib/data/errors";
 import { track } from "@/lib/analytics";
 import { toast } from "@/components/ui/Toast";
-import { ListProblem, Problem, TriState } from "@/types/database";
+import { CustomList, ListProblem, Problem, TriState } from "@/types/database";
 import { useCachedQuery, useInvalidate } from "@/lib/cache/query";
 import { useStatusToggle } from "@/components/practice/useStatusToggle";
 import { QuestionRow } from "@/components/matrix/QuestionRow";
@@ -34,9 +36,11 @@ import { Crumbs } from "@/components/learn/Crumbs";
 import { Button } from "@/components/ui/Button";
 import { Progress, ruled, sheetCls, sheetPad, SwitchTabs } from "@/components/ui/Paper";
 import { FilterChips } from "@/components/ui/ProblemRow";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EmptyState, ErrorCard, Skeleton } from "@/components/ui/States";
 
 const NO_PROBLEMS: ListProblem[] = [];
+const NO_SQUADS: NonNullable<CustomList["squads"]> = [];
 const NO_CATALOG = new Map<string, Problem>();
 const NO_STATUSES: Record<string, TriState> = {};
 const NO_VIEWER_VERIFIED: Record<string, boolean> = {};
@@ -65,12 +69,13 @@ function SheetContent() {
   const { user, profile } = useAuth();
   const userId = user?.id ?? null;
   const router = useRouter();
-  const setTab = (next: Tab) => {
+  const setParam = (name: string, value: string | null) => {
     const q = new URLSearchParams(searchParams.toString());
-    if (next === "squad") q.set("tab", "squad");
-    else q.delete("tab");
+    if (value) q.set(name, value);
+    else q.delete(name);
     router.replace(q.size ? `?${q}` : window.location.pathname, { scroll: false });
   };
+  const setTab = (next: Tab) => setParam("tab", next === "squad" ? "squad" : null);
   const invalidate = useInvalidate();
   const { activeProblem, startSolving } = useSolving();
 
@@ -98,16 +103,21 @@ function SheetContent() {
     router.push("/practice/sheets");
   };
   const isMine = !!userId && list?.created_by === userId;
-  const sharedWith = list?.squad ?? null;
+  const sharedWith = list?.squads ?? NO_SQUADS;
+  // Which of them the squad tab compares you with.
+  const compared =
+    sharedWith.find((s) => s.id === searchParams.get("squad")) ?? sharedWith.find((s) => s.id === profile?.active_squad_id) ?? sharedWith[0] ?? null;
+  const names = new Intl.ListFormat("en").format(sharedWith.map((s) => s.name));
+  const [editing, setEditing] = useState(false);
   const mySquads = useCachedQuery(isMine ? ["my-squads"] : null, () => getMySquads(userId as string, profile?.active_squad_id ?? null)).data?.squads;
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
-  const share = async (squadId: string | null) => {
+  const share = async (squadId: string, on: boolean) => {
     if (!list) return;
     setSharing(true);
     setShareError(null);
     try {
-      await shareList(list.id, squadId);
+      await (on ? shareList : stopSharingList)(list.id, squadId);
       await invalidate("sheet-with-catalog", "squad-lists");
     } catch (e) {
       setShareError(dataErrorMessage(e, "Couldn't save that. Try again."));
@@ -146,10 +156,10 @@ function SheetContent() {
 
   // Squad tab: the squad the list is shared with, else your active one, and only its members' shared statuses.
   const squadQuery = useCachedQuery(
-    userId && showSquad && squadProblems.length > 0 ? ["sheet-squad-table", slug, sharedWith?.id ?? "active"] : null,
+    userId && showSquad && squadProblems.length > 0 ? ["sheet-squad-table", slug, compared?.id ?? "active"] : null,
     async () => {
       const slugs = squadProblems.map((p) => p.title_slug);
-      const members = sharedWith ? (await getSquadMembers(sharedWith.id)).filter((m) => m.id !== userId) : await getActiveSquadMembers();
+      const members = compared ? (await getSquadMembers(compared.id)).filter((m) => m.id !== userId) : await getActiveSquadMembers();
       const ids = [userId as string, ...members.map((m) => m.id)];
       const [rows, verified] = await Promise.all([
         getSquadProblemStatuses(slugs, ids),
@@ -458,30 +468,48 @@ function SheetContent() {
           {byDifficulty.length > 0 && `. ${byDifficulty.map((x) => `${x.d} ${x.solved}/${x.total}`).join(", ")}`}
         </p>
         <Progress value={solvedCount} total={totalCount} label={`${title} progress`} className="mt-2 max-w-[420px]" />
-        {sharedWith && !isMine && (
+        {sharedWith.length > 0 && !isMine && (
           <p className="mt-2 text-sm leading-5 text-text-secondary [overflow-wrap:anywhere]">
-            {sharedWith.by} shared this with {sharedWith.name}.
+            {sharedWith[0].by} shared this with {names}.
           </p>
         )}
         {isMine && mySquads && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm leading-5 text-text-secondary">
-            {sharedWith ? (
+          <div className="mt-3 text-sm leading-5 text-text-secondary">
+            {sharedWith.length > 0 && (
               <>
-                <span className="[overflow-wrap:anywhere]">
-                  Shared with <strong className="font-semibold text-text-primary">{sharedWith.name}</strong>. Everyone in it can find this list
-                  {!hasSquad ? ". Solves on other sites are private, so nobody's are shown." : squadProblems.length < problems.length ? " and see who solved the LeetCode questions." : " and see who solved what."}
-                </span>
-                <Button variant="ghost" className="min-h-[44px] md:min-h-0" loading={sharing} onClick={() => void share(null)}>
-                  Stop sharing
-                </Button>
+                <ul>
+                  {sharedWith.map((s) => (
+                    <li key={s.id} className="flex flex-wrap items-center gap-x-2">
+                      <span className="[overflow-wrap:anywhere]">
+                        Shared with <strong className="font-semibold text-text-primary">{s.name}</strong>
+                      </span>
+                      <Button variant="ghost" className="min-h-[44px] md:min-h-0" aria-label={`Stop sharing with ${s.name}`} disabled={sharing} onClick={() => void share(s.id, false)}>
+                        Stop sharing
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="max-w-[62ch]">
+                  Everyone in {sharedWith.length === 1 ? "it" : "these squads"} can find this list
+                  {!hasSquad ? ". Only solves on LeetCode are shown to a squad, and this list has none." : squadProblems.length < problems.length ? " and see who solved the LeetCode questions." : " and see who solved what."}
+                </p>
               </>
-            ) : mySquads.length ? (
-              mySquads.map((s) => (
-                <Button key={s.id} variant="secondary" className="h-auto min-h-[44px] max-w-full py-2 [overflow-wrap:anywhere] md:min-h-10" disabled={sharing} onClick={() => void share(s.id)}>
-                  Share with {s.name}
-                </Button>
-              ))
-            ) : (
+            )}
+            {mySquads.length > sharedWith.length && (
+              <>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {mySquads
+                    .filter((s) => !sharedWith.some((w) => w.id === s.id))
+                    .map((s) => (
+                      <Button key={s.id} variant="secondary" className="h-auto min-h-[44px] max-w-full py-2 [overflow-wrap:anywhere] md:min-h-10" disabled={sharing} onClick={() => void share(s.id, true)}>
+                        Share with {s.name}
+                      </Button>
+                    ))}
+                </div>
+                <p className="mt-1">Everyone in the squad gets an alert.</p>
+              </>
+            )}
+            {!mySquads.length && (
               <Link href="/squad" className={cn(linkCls, "inline-flex min-h-[44px] items-center md:min-h-0")}>
                 Make or join a squad to share this list
               </Link>
@@ -496,10 +524,21 @@ function SheetContent() {
         {isMine && (
           <p className="mt-2 flex flex-wrap items-center gap-x-4 text-sm leading-5 text-text-secondary">
             Anyone with the link can open this list.
+            <button type="button" onClick={() => setEditing(true)} className={cn(linkCls, "inline-flex min-h-[44px] items-center")}>
+              Edit this list
+            </button>
             <button type="button" onClick={() => void removeList()} className="inline-flex min-h-[44px] items-center font-semibold text-error underline-offset-[3px] hover:underline">
               {deleteFailed ? "Couldn't delete it. Try again" : "Delete this list"}
             </button>
           </p>
+        )}
+        {list && isMine && (
+          <CreateListModal
+            isOpen={editing}
+            edit={{ list, problems, shown: mine.rows }}
+            onClose={() => setEditing(false)}
+            onSaved={() => void invalidate("sheet-with-catalog", "my-lists", "squad-lists")}
+          />
         )}
       </header>
 
@@ -524,7 +563,7 @@ function SheetContent() {
           {totalCount === 0 ? (
             <EmptyState
               heading="No questions in this list"
-              body={mine.unknown && own ? `We no longer know the ${mine.unknown === 1 ? "question" : `${mine.unknown} questions`} in this list.` : "Pick another list to practise."}
+              body={mine.unknown && own ? `We no longer know the ${mine.unknown === 1 ? "question" : `${mine.unknown} questions`} in this list.` : isMine ? "Press Edit this list to add some." : "Pick another list to practise."}
               action={<Link href="/practice/sheets" className={linkCls}>All lists</Link>}
             />
           ) : (
@@ -549,6 +588,16 @@ function SheetContent() {
                 </p>
               )}
               <div className="mt-5">
+                {showSquad && sharedWith.length > 1 && (
+                  <SegmentedControl
+                    label="Squad"
+                    wrap
+                    className="mb-3 w-fit max-w-full"
+                    value={compared.id}
+                    onChange={(id) => setParam("squad", id)}
+                    options={sharedWith.map((s) => ({ value: s.id, label: s.name }))}
+                  />
+                )}
                 {showSquad && squadProblems.length < problems.length && (
                   <p className="mb-3 text-sm text-text-secondary">Questions from other sites aren&apos;t here, because those solves are private.</p>
                 )}

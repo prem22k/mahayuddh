@@ -140,7 +140,7 @@ function SquadHub() {
   );
   const latestRecap = recapsQuery.data?.[0] ?? null;
 
-  const lists = useCachedQuery(userId ? ["squad-lists"] : null, getSquadLists).data?.filter((l) => l.squad_id === activeId);
+  const lists = useCachedQuery(userId ? ["squad-lists"] : null, getSquadLists).data?.filter((l) => l.squads.some((s) => s.id === activeId));
 
   const squadStatsQuery = useCachedQuery(
     activeId && memberIds.length > 0
@@ -474,7 +474,7 @@ function SquadHub() {
                     {lists.length ? (
                       <ul className={cn("mt-3", ruled)}>
                         {lists.map((l) => (
-                          <React.Fragment key={l.id}>{linkRow(`/sheets/${l.slug}?tab=squad`, l.title, l.created_by === user?.id ? "From you" : `From ${l.by}`)}</React.Fragment>
+                          <React.Fragment key={l.id}>{linkRow(`/sheets/${l.slug}?tab=squad&squad=${activeId}`, l.title, l.created_by === user?.id ? "From you" : `From ${l.by}`)}</React.Fragment>
                         ))}
                       </ul>
                     ) : (

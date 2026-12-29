@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getCatalogBySlugs } from "@/lib/data/problems";
 import { slugifyTitle } from "@/lib/slug";
 import { MARKED_SITES } from "@/lib/platforms";
-import { listRow, type QuestionRow } from "@/lib/questions";
+import { listRow, type ListQuestion } from "@/lib/questions";
 import { CustomList, ListProblem, UserProblemStatus, TriState, Problem } from "@/types/database";
 import { CURATED_SHEETS } from "@/lib/data/curatedSheetsData";
 import { DataError } from "@/lib/data/errors";
@@ -128,7 +128,7 @@ export async function createCustomList(
   userId: string,
   title: string,
   description: string,
-  questions: QuestionRow[]
+  questions: ListQuestion[]
 ): Promise<{ success: boolean; slug?: string; error?: string }> {
   const supabase = createClient();
   // Whoever has the link can open the list, so its end must not be guessable.
@@ -164,11 +164,54 @@ export async function createCustomList(
   return { success: true, slug };
 }
 
-/** Shares one of your lists with a squad you're in, in place of the squad it was shared with. Null stops sharing. */
-export async function shareList(id: string, squadId: string | null): Promise<void> {
-  const { data, error } = await createClient().from("custom_lists").update({ squad_id: squadId }).eq("id", id).select("id");
-  if (error?.code === "23503") throw new DataError("shareList", "You're not in that squad any more.");
-  if (error || !data?.length) throw new DataError("shareList", "Couldn't save that. Try again.", { cause: error });
+/**
+ * Saves a new name, description and set of questions for one of your lists. `shown` are the questions that were on
+ * screen to be kept or removed; any we couldn't draw stay. New ones go at the end. Saving again after a failure is safe.
+ */
+export async function updateCustomList(
+  list: { id: string; problems: ListProblem[]; shown: ListQuestion[] },
+  title: string,
+  description: string,
+  questions: ListQuestion[]
+): Promise<void> {
+  const supabase = createClient();
+  const failed = (cause: unknown) => new DataError("updateCustomList", "Couldn't save your changes. Try again.", { cause });
+  const { data, error } = await supabase
+    .from("custom_lists")
+    .update({ title: title.trim(), description: description.trim() || null })
+    .eq("id", list.id)
+    .select("id");
+  if (error || !data?.length) throw failed(error);
+
+  const had = new Set(list.problems.map((p) => p.title_slug));
+  const last = Math.max(0, ...list.problems.map((p) => p.order_index));
+  const added = questions.filter((q) => !had.has(q.key)).map((q, i) => ({ list_id: list.id, ...listRow(q, last + i) }));
+  if (added.length) {
+    const { error } = await supabase.from("list_problems").upsert(added, { onConflict: "list_id,title_slug", ignoreDuplicates: true });
+    if (error) throw failed(error);
+  }
+
+  const kept = new Set(questions.map((q) => q.key));
+  const removed = list.shown.filter((q) => !kept.has(q.key)).map((q) => q.key);
+  for (let i = 0; i < removed.length; i += 100) {
+    const { error } = await supabase.from("list_problems").delete().eq("list_id", list.id).in("title_slug", removed.slice(i, i + 100));
+    if (error) throw failed(error);
+  }
+}
+
+/** Shares one of your lists with a squad you're in. The database sends the squad its alert. */
+export async function shareList(id: string, squadId: string): Promise<void> {
+  const { error } = await createClient().from("list_squads").insert({ list_id: id, squad_id: squadId });
+  // Already shared, from another tab.
+  if (!error || error.code === "23505") return;
+  if (error.code === "23503") throw new DataError("shareList", "You're not in that squad any more.");
+  if (error.code === "54000") throw new DataError("shareList", "You can share lists 20 times a day. Try again tomorrow.", { retryable: false });
+  throw new DataError("shareList", "Couldn't share that. Try again.", { cause: error });
+}
+
+export async function stopSharingList(id: string, squadId: string): Promise<void> {
+  const { error } = await createClient().from("list_squads").delete().eq("list_id", id).eq("squad_id", squadId);
+  if (error) throw new DataError("stopSharingList", "Couldn't stop sharing. Try again.", { cause: error });
 }
 
 export interface SquadList {
@@ -177,21 +220,27 @@ export interface SquadList {
   title: string;
   description: string | null;
   created_by: string;
-  squad_id: string;
-  squad: string;
   by: string;
+  /** The squads you're in that it's shared with. */
+  squads: { id: string; name: string }[];
 }
 
-/** Every list shared with a squad you're in, yours too, newest first. */
+/** Every list shared with a squad you're in, yours too, newest share first. */
 export async function getSquadLists(): Promise<SquadList[]> {
   const { data, error } = await createClient()
-    .from("custom_lists")
-    .select("id,slug,title,description,created_by,squad_id,member:squad_members(squad:squads(name),profile:profiles(username))")
-    .not("squad_id", "is", null)
+    .from("list_squads")
+    .select("squad_id,list:custom_lists(id,slug,title,description,created_by),member:squad_members(squad:squads(name),profile:profiles(username))")
     .order("created_at", { ascending: false });
   if (error) throw new DataError("getSquadLists", "Couldn't load your squad's lists. Try again.", { cause: error });
-  type Row = Omit<SquadList, "squad" | "by"> & { member: { squad: { name: string } | null; profile: { username: string } | null } | null };
-  return (data as unknown as Row[]).map(({ member, ...l }) => ({ ...l, squad: member?.squad?.name ?? "your squad", by: member?.profile?.username ?? "a squad mate" }));
+  type Row = { squad_id: string; list: Omit<SquadList, "by" | "squads"> | null; member: { squad: { name: string } | null; profile: { username: string } | null } | null };
+  const lists = new Map<string, SquadList>();
+  for (const { squad_id, list, member } of data as unknown as Row[]) {
+    if (!list) continue;
+    const l = lists.get(list.id) ?? { ...list, by: member?.profile?.username ?? "a squad mate", squads: [] };
+    l.squads.push({ id: squad_id, name: member?.squad?.name ?? "your squad" });
+    lists.set(list.id, l);
+  }
+  return [...lists.values()];
 }
 
 /** Deletes one of your own lists and its rows; your solves stay. False when nothing was deleted. */

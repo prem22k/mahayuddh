@@ -31,7 +31,7 @@ export const MARKED_SITES = ["hackerrank", "codeforces", "atcoder", "cses"] as c
 export type MarkedSite = (typeof MARKED_SITES)[number];
 
 /** Which site a question key belongs to. LeetCode keys are bare slugs, every other site's has its name in front. */
-export const siteOfKey = (key: string): MarkedSite | "leetcode" => MARKED_SITES.find((s) => key.startsWith(`${s}-`)) ?? "leetcode";
+export const siteOfKey = (key: string): MarkedSite | "leetcode" | "link" => (key.startsWith("link-") ? "link" : (MARKED_SITES.find((s) => key.startsWith(`${s}-`)) ?? "leetcode"));
 
 /** Finds the question in any link to one of those sites, so one pasted by hand counts too. */
 export function siteKeyOf(url: string | null): string | null {
@@ -46,21 +46,58 @@ export function siteKeyOf(url: string | null): string | null {
 }
 
 /**
- * Every question link in a pasted message, in order and once each: the link as it was written, and the
- * key of its question. The key is null for a link we can't read a question from.
+ * The key for any https link outside LeetCode. One the library couldn't hold gets a short code worked out from its address.
+ * The code isn't a secret or a proof: if two links ever shared one, they would only share a tick.
  */
-export function readQuestionLinks(text: string): { link: string; key: string | null }[] {
+export function linkKeyOf(url: string): string {
+  const known = siteKeyOf(url);
+  if (known) return known;
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (const ch of readQuestionLink(url)?.url ?? url) {
+    a = Math.imul(a ^ ch.codePointAt(0)!, 2654435761);
+    b = Math.imul(b ^ ch.codePointAt(0)!, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `link-${((b & 0x1fffff) * 0x100000000 + (a >>> 0)).toString(36)}`;
+}
+
+export interface PastedLink {
+  /** As it was written. */
+  link: string;
+  /** Null for a LeetCode page that isn't a question. */
+  key: string | null;
+  /** What to call it and where it is, if the library doesn't have it. LeetCode's own are always looked up. */
+  other: { url: string; platform: PlatformId; title: string } | null;
+  /** The address is a question's on a site we know. Otherwise it could be anything: a video, a form, a group invite. */
+  sure: boolean;
+}
+
+/** Every link in a pasted message that could be a question, in order and once each. */
+export function readQuestionLinks(text: string): PastedLink[] {
   const seen = new Set<string>();
   // Chats and sheets wrap links in brackets, stars and commas, and often drop the https.
   return text.split(/[\s<>"'`,()[\]|]+/).flatMap((word) => {
     const link = word.slice(Math.max(0, word.search(/https?:\/\//i))).replace(/^[*_~]+|[.;:!?*_~]+$/g, "");
     if (!/^(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}\/./i.test(link)) return [];
     const url = `https://${link.replace(/^https?:\/\//i, "")}`;
-    const key = url.match(/^https:\/\/(?:www\.)?leetcode\.(?:com|cn)\/(?:[^?#]*\/)?problems\/([a-z0-9-]+)(?=[/?#]|$)/i)?.[1].toLowerCase() ?? siteKeyOf(url);
+    const slug = url.match(/^https:\/\/(?:www\.)?leetcode\.(?:com|cn)\/(?:[^?#]*\/)?problems\/([a-z0-9-]+)(?=[/?#]|$)/i)?.[1].toLowerCase();
+    const at = slug ? null : readQuestionLink(url);
+    // The database takes links up to 500 letters.
+    const other = at && at.platform !== "leetcode" && at.url.length <= 500 ? { url: at.url, platform: at.platform, title: at.title || nameFrom(at.url) } : null;
+    const key = slug ?? (other && linkKeyOf(url));
     if (seen.has(key ?? link)) return [];
     seen.add(key ?? link);
-    return { link, key };
+    return { link, key, other, sure: !!at?.title };
   });
+}
+
+/** A name for a page we can't read one from: the last words in its address, or the site. */
+function nameFrom(url: string): string {
+  const { hostname, pathname } = new URL(url);
+  const last = pathname.split("/").findLast((p) => /[a-z]{3}/i.test(p));
+  return (last && words(last)) || hostname.replace(/^www\./, "");
 }
 
 const onHost = (hostname: string, host: string) => hostname === host || hostname.endsWith(`.${host}`);
@@ -96,6 +133,10 @@ function titleFrom(platform: PlatformId, parts: string[]): string {
   if (platform === "cses") return `Task ${slug}`;
   if (platform === "codechef" || platform === "spoj") return slug;
   if (platform === "atcoder") return slug.replace("_", " ").toUpperCase();
+  return words(slug);
+}
+
+function words(slug: string): string {
   let words = slug;
   try {
     words = decodeURIComponent(slug);
