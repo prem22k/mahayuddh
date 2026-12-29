@@ -51,8 +51,8 @@ export interface CustomList {
   created_by: string | null;
   created_at: string;
   problems_count?: number;
-  /** The squad it's shared with and who shared it. Only for that squad's members. */
-  squad?: { id: string; name: string; by: string } | null;
+  /** The squads it's shared with that you're in, and who shared it. */
+  squads?: { id: string; name: string; by: string }[];
 }
 
 export interface ListProblem {
@@ -63,6 +63,8 @@ export interface ListProblem {
   difficulty: Difficulty;
   category: string;
   order_index: number;
+  /** Where the question is, for one that isn't on LeetCode. */
+  url?: string | null;
 }
 
 export interface UserProblemStatus {
@@ -245,7 +247,9 @@ export type NotificationKind =
   // Wave D growth nudge: streak-at-risk, squad-solved-without-you, and the
   // 3/7/14-day lapsed digest. One kind for all three so the CHECK stays small;
   // the dedupe_key names the subtype. See migration 20261004000007.
-  | "nudge";
+  | "nudge"
+  // A squad mate shared a question list with the squad.
+  | "list";
 
 export interface Notification {
   id: string;

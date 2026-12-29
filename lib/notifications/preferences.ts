@@ -29,6 +29,7 @@ export function preferenceCategoryForNotification(
       return "challenge";
     case "goal":
     case "recap":
+    case "list":
       return "squad";
     case "contest":
       return "contests";

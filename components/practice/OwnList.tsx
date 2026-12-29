@@ -6,7 +6,7 @@ import { useMyStatuses } from "@/components/practice/useMyStatuses";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getQuestionsByKeys } from "@/lib/data/questions";
 import { siteOfKey } from "@/lib/platforms";
-import { ownRows, plain, type QuestionRow } from "@/lib/questions";
+import { ownRows, plain, type ListQuestion } from "@/lib/questions";
 import type { ListProblem } from "@/types/database";
 
 /** What a list someone made needs: its rows from any site, your solves on all of them, and the filter. */
@@ -15,7 +15,7 @@ export function useOwnList(problems: ListProblem[], on: boolean) {
   const query = useCachedQuery(on && keys.length ? ["list-questions", keys.join()] : null, () => getQuestionsByKeys(keys));
   const { user, ready, failed, retry, solved, proven, glyph } = useMyStatuses({ marked: on });
 
-  const matches = (row: QuestionRow, filter: "All" | "Solved" | "Attempted" | "To do", search: string) => {
+  const matches = (row: ListQuestion, filter: "All" | "Solved" | "Attempted" | "To do", search: string) => {
     const status = solved(row.key) ? "Solved" : glyph(row.key) === "attempted" ? "Attempted" : "To do";
     if (filter !== "All" && filter !== status) return false;
     const q = plain(search);
@@ -37,7 +37,7 @@ export function useOwnList(problems: ListProblem[], on: boolean) {
 }
 
 /** One list in the order it was made, with a line for the questions we can't draw any more. */
-export function OwnList({ rows, unknown }: { rows: QuestionRow[]; unknown: number }) {
+export function OwnList({ rows, unknown }: { rows: ListQuestion[]; unknown: number }) {
   return (
     <>
       {unknown > 0 && (

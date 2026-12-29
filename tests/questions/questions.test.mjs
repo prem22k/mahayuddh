@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  TOPICS, atcoderRow, codeforcesRow, fileRow, findQuestions, leetcodeRow, listRow, ownRows, parseKeys, parseQuery, plain, rowsByKeys, sortRows, topicsOf,
+  TOPICS, atcoderRow, codeforcesRow, fileRow, findQuestions, leetcodeRow, listRow, ownRows, parseKeys, parseQuery, plain, rowsByKeys, siteName, sortRows, topicsOf,
 } from "../../lib/questions.ts";
 import { siteKeyOf, siteOfKey, hackerRankKey, csesKey, codeforcesKey, atcoderKey } from "../../lib/platforms.ts";
 import { HACKERRANK_SQL } from "../../content/learn/sql/hackerrank.ts";
@@ -215,7 +215,8 @@ test("asking by key: at most 100 good keys, order kept, unknown ones left out", 
 
 test("a stored list row has a level and a category even when the question has neither", () => {
   const tree = rows.find((r) => r.key === "cses-1130");
-  assert.deepEqual(listRow({ ...tree, topics: [] }, 0), { title: "Tree Matching", title_slug: "cses-1130", difficulty: "Medium", category: "CSES", order_index: 1 });
+  assert.deepEqual(listRow({ ...tree, topics: [] }, 0), { title: "Tree Matching", title_slug: "cses-1130", difficulty: "Medium", category: "CSES", order_index: 1, url: tree.url });
+  assert.equal(listRow(rows.find((r) => r.site === "leetcode") ?? { key: "two-sum", site: "leetcode", title: "Two Sum", url: "https://leetcode.com/problems/two-sum/", level: "Easy", topics: [] }, 0).url, null);
   assert.equal(listRow(tree, 4).category, TOPICS.find((t) => t.id === tree.topics[0]).name);
 });
 
@@ -225,6 +226,16 @@ test("a list draws an unknown LeetCode question from what was stored and only co
   assert.deepEqual(drawn.map((r) => [r.key, r.level]), [["paid-one", "Hard"], ["cses-1130", null]]);
   assert.equal(drawn[0].url, "https://leetcode.com/problems/paid-one/");
   assert.equal(unknown, 1);
+});
+
+test("a stored link is drawn on its own site, with no level and nowhere it isn't", () => {
+  const link = (url) => ({ title: "Q", title_slug: "link-1", difficulty: "Medium", url });
+  const draw = (url) => ownRows([link(url)], []).rows.map((r) => [r.site, siteName(r), r.level, r.url])[0];
+  assert.deepEqual(draw("https://www.geeksforgeeks.org/problems/k/1"), ["geeksforgeeks", "GeeksforGeeks", null, "https://www.geeksforgeeks.org/problems/k/1"]);
+  assert.deepEqual(draw("https://www.example.com/q").slice(0, 2), ["other", "example.com"]);
+  // Drawn as a link out, never as one of our own LeetCode pages.
+  assert.deepEqual(draw("https://leetcode.com/problems/two-sum").slice(0, 2), ["other", "leetcode.com"]);
+  for (const bad of ["https://[", "https://%zz/", "javascript:alert(1)"]) assert.deepEqual(ownRows([link(bad)], []), { rows: [], unknown: 1 }, bad);
 });
 
 test("every key in the question files fits the list_problems slug check", () => {

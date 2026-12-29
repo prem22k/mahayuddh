@@ -103,7 +103,7 @@ export function NotificationsPanel() {
   const notifRows: { id: keyof NotificationPrefs; label: string; caption: string }[] = [
     { id: "push_enabled", label: "Push alerts on your devices", caption: "" },
     { id: "challenge", label: "New challenges", caption: "When a squadmate sends you a 1v1 challenge." },
-    { id: "squad", label: "Squad goals and recaps", caption: "Goal progress and the weekly squad recap." },
+    { id: "squad", label: "Squad goals, recaps and lists", caption: "Goal progress, the weekly squad recap, and question lists shared with your squad." },
     { id: "practice", label: "Practice reminders", caption: "When a question you missed is due for another try." },
     { id: "contests", label: "Contest reminders", caption: "Upcoming coding contests." },
   ];

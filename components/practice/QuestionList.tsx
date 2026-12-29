@@ -14,8 +14,8 @@ import { StatusGlyph } from "@/components/ui/ProblemRow";
 import { useCachedQuery } from "@/lib/cache/query";
 import { getVerifiedSolvers } from "@/lib/data/squadActivity";
 import type { QuestionResult } from "@/lib/data/questions";
-import type { MarkedSite } from "@/lib/platforms";
-import { SITES, topicById, type QuestionRow } from "@/lib/questions";
+import type { PlatformId } from "@/lib/platforms";
+import { siteName, topicById, type ListQuestion } from "@/lib/questions";
 import { cn } from "@/lib/utils";
 
 /** How many are solved now: the server's count, corrected for marks made on the rows in view since. */
@@ -38,7 +38,7 @@ interface Look {
 const ringEdge = "-ml-[15px] flex shrink-0 md:-ml-[9px]";
 
 /** Questions from any site as ruled rows. */
-export function QuestionList({ rows, className, ...look }: { rows: QuestionRow[]; className?: string } & Look) {
+export function QuestionList({ rows, className, ...look }: { rows: ListQuestion[]; className?: string } & Look) {
   const { user } = useAuth();
   const statuses = useStatusToggle();
   const slugs = rows.filter((r) => r.site === "leetcode").map((r) => r.key);
@@ -73,9 +73,9 @@ export function QuestionList({ rows, className, ...look }: { rows: QuestionRow[]
 }
 
 /** A question from another site: the circle is a button that marks it, unless that site told us itself. */
-function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
+function MarkedRow({ row, ...look }: { row: ListQuestion } & Look) {
   const { ready, done, drawn, proven, busy, message, toggle } = useSiteMark({
-    site: row.site as MarkedSite,
+    site: row.site as PlatformId,
     slug: row.key,
     title: row.title,
     url: row.url,
@@ -84,7 +84,7 @@ function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
   if (proven)
     return (
       <>
-        <span title={`${SITES[row.site]} says you solved this.`} className={cn(ringEdge, "h-11 min-w-11 items-center justify-center md:h-8 md:min-w-8")}>
+        <span title={`${siteName(row)} says you solved this.`} className={cn(ringEdge, "h-11 min-w-11 items-center justify-center md:h-8 md:min-w-8")}>
           <StatusGlyph status="verified" />
         </span>
         <Columns row={row} {...look} />
@@ -116,9 +116,9 @@ function MarkedRow({ row, ...look }: { row: QuestionRow } & Look) {
 const titleCls = "text-base font-medium leading-6 text-text-primary underline-offset-[3px] hover:underline";
 
 /** Title, then what it's about, how hard and where. One column each when there's room, else under the title. */
-function Columns({ row, inTopic, compact }: { row: QuestionRow } & Look) {
+function Columns({ row, inTopic, compact }: { row: ListQuestion } & Look) {
   const topics = row.topics.filter((id) => id !== inTopic).slice(0, 2).map((id) => topicById.get(id)!);
-  const site = SITES[row.site];
+  const site = siteName(row);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col @xl:flex-row @xl:items-center @xl:gap-3">

@@ -22,7 +22,7 @@ const quiet = { auth: { persistSession: false, autoRefreshToken: false } };
 const db = createClient(url, process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY, quiet);
 
 const { getActiveSquadId, getActiveSquadMembers, getMySquads, getSquadDetail, leaveSquad } = await import("@/lib/data/squads");
-const { createCustomList, deleteCustomList, getAllLists, getAllProblems, getListWithProblems, getSquadLists, shareList } = await import("@/lib/data/sheets");
+const { createCustomList, deleteCustomList, getAllLists, getAllProblems, getListWithProblems, getSquadLists, shareList, stopSharingList } = await import("@/lib/data/sheets");
 const { getDiscussions, getRankedFeed, getRecentFeed, getSquadWeekFeedRows, logFeedEvent } = await import("@/lib/data/feed");
 const { createStuckRequest, getMyStuckRequests, getOpenStuckRequests, getStuckRequestsForPattern } = await import("@/lib/data/stuck");
 const { createSuggestion, getSuggestionById, getSuggestions } = await import("@/lib/data/suggestions");
@@ -159,14 +159,17 @@ try {
   ok("a wrong link opens nothing", (await as(stranger, () => getListWithProblems(`${tag}-%`))).list === null);
   await as(asha, () => shareList(listId, squad));
   const [shared] = await as(ben, () => getSquadLists());
-  ok("a squad mate finds a list shared with the squad", shared?.id === listId && shared.by === asha.name && shared.squad === `${tag} squad`, JSON.stringify(shared));
-  ok("and opens it, told who shared it", (await as(ben, () => getListWithProblems(made.slug))).list?.squad?.by === asha.name);
+  ok("a squad mate finds a list shared with the squad", shared?.id === listId && shared.by === asha.name && shared.squads[0].name === `${tag} squad`, JSON.stringify(shared));
+  const alerts = async () => must(await db.from("notifications").select("user_id,title,deep_link").eq("kind", "list").eq("actor_id", asha.id));
+  ok("the squad mate gets one alert that opens it, and nobody else does", (await alerts()).length === 1 && (await alerts())[0].user_id === ben.id && (await alerts())[0].deep_link.startsWith(`/sheets/${made.slug}?`), JSON.stringify(await alerts()));
+  ok("and opens it, told who shared it", (await as(ben, () => getListWithProblems(made.slug))).list?.squads?.[0]?.by === asha.name);
   ok("but cannot delete it", (await as(ben, () => deleteCustomList(listId))) === false);
   for (const [who, p] of outsiders) {
     ok(`${who} doesn't find it`, (await as(p, () => getSquadLists())).length === 0);
-    ok(`${who} with the link isn't told the squad`, !(await as(p, () => getListWithProblems(made.slug))).list?.squad);
+    ok(`${who} with the link isn't told the squad`, !(await as(p, () => getListWithProblems(made.slug))).list?.squads?.length);
   }
-  await as(asha, () => shareList(listId, null));
+  await as(asha, () => stopSharingList(listId, squad));
+  ok("then the alert no longer opens it", (await alerts())[0].deep_link === null);
   ok("sharing can be stopped", (await as(ben, () => getSquadLists())).length === 0);
   const other = must(await db.from("squads").insert({ name: `${tag} other`, invite_code: `${tag.slice(-7)}Z`.toUpperCase(), created_by: ben.id }).select("id").single()).id;
   squads.push(other);

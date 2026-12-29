@@ -4,7 +4,7 @@
  * here, so the browser and the node tests can both import it.
  */
 import { ROADMAP } from "../content/primers/roadmap.ts";
-import { siteKeyOf, siteOfKey } from "./platforms.ts";
+import { platformName, readQuestionLink, siteKeyOf, siteOfKey, type PlatformId } from "./platforms.ts";
 
 export const SITES = { leetcode: "LeetCode", hackerrank: "HackerRank", codeforces: "Codeforces", atcoder: "AtCoder", cses: "CSES" } as const;
 export type Site = keyof typeof SITES;
@@ -24,6 +24,13 @@ export interface QuestionRow {
   /** What the site itself calls it: "4A", "ABC086 A". */
   code?: string;
 }
+
+/** A question in a list someone made: one of the library's, or any link they pasted. */
+export type ListQuestion = Omit<QuestionRow, "site"> & { site: Site | PlatformId };
+
+/** The site's name, or its address when it's one we don't know, so people see where a link goes. */
+export const siteName = (q: Pick<ListQuestion, "site" | "url">) =>
+  q.site === "leetcode" ? SITES.leetcode : q.site === "other" ? new URL(q.url).hostname.replace(/^www\./, "") : platformName(q.site);
 
 export interface Topic {
   id: string;
@@ -212,24 +219,28 @@ export function rowsByKeys(rows: QuestionRow[], keys: string[]): QuestionRow[] {
 }
 
 /** A chosen question as it's stored in a list someone made. */
-export const listRow = (q: QuestionRow, index: number) => ({
+export const listRow = (q: ListQuestion, index: number) => ({
   title: q.title,
   title_slug: q.key,
   // shortcut: the column can't be empty, so no level is stored as Medium and never shown for other sites; make it nullable at the next schema change.
   difficulty: q.level ?? ("Medium" as const),
-  category: topicById.get(q.topics[0])?.name ?? SITES[q.site],
+  category: topicById.get(q.topics[0])?.name ?? siteName(q),
   order_index: index + 1,
+  url: q.site === "leetcode" ? null : q.url,
 });
 
 /**
- * A stored list as rows to draw, in its own order. A LeetCode question the library doesn't know (paid, renamed)
- * is drawn from what was stored; another site's can't be linked from its key, so it's only counted.
+ * A stored list as rows to draw, in its own order. A question the library doesn't know is drawn from what was
+ * stored. One from another site saved before links were kept can't be linked from its key, so it's only counted.
  */
-export function ownRows(stored: { title: string; title_slug: string; difficulty: Level }[], found: QuestionRow[]) {
+export function ownRows(stored: { title: string; title_slug: string; difficulty: Level; url?: string | null }[], found: QuestionRow[]) {
   const byKey = new Map(found.map((r) => [r.key, r]));
-  const rows = stored.flatMap((p): QuestionRow | [] => {
+  const rows = stored.flatMap((p): ListQuestion | [] => {
     const known = byKey.get(p.title_slug);
     if (known) return known;
+    // Someone else may have written it: an address no browser can read is left out like an unknown question.
+    const at = p.url ? readQuestionLink(p.url) : null;
+    if (p.url && at) return { key: p.title_slug, site: at.platform === "leetcode" ? "other" : at.platform, title: p.title, url: p.url, level: null, topics: [] };
     if (siteOfKey(p.title_slug) !== "leetcode") return [];
     return { key: p.title_slug, site: "leetcode", title: p.title, url: `https://leetcode.com/problems/${p.title_slug}/`, level: p.difficulty, topics: [] };
   });
