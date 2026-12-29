@@ -4,7 +4,7 @@
 
 [![CI Gate](https://github.com/prem22k/mahayuddh/actions/workflows/ci.yml/badge.svg)](https://github.com/prem22k/mahayuddh/actions/workflows/ci.yml)
 [![Live](https://img.shields.io/badge/live-mahayuddh.vercel.app-F5B83D)](https://mahayuddh.vercel.app)
-[![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres_17-3DDC97)](https://supabase.com)
 
 **Live demo:** [mahayuddh.vercel.app](https://mahayuddh.vercel.app) · **Landing:** [/welcome](https://mahayuddh.vercel.app/welcome)
