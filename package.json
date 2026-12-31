@@ -54,7 +54,7 @@
     "test:contests": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs --test tests/contests/contests.test.mjs",
     "test:integration:contests": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/contests.mjs",
     "test:cache": "node --no-warnings --test tests/cache/keys.test.mjs",
-    "test:data": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs --test tests/data/squadReads.test.mjs",
+    "test:data": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs --test tests/data/squadReads.test.mjs tests/data/triesRefresh.test.mjs",
     "test:notifications": "node --no-warnings --experimental-strip-types --test tests/notifications/preferences.test.mjs",
     "test:rewind": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs --test tests/rewind/rewind.test.mjs tests/rewind/profileRecord.test.mjs tests/rewind/rewindLink.test.mjs tests/rewind/yearTitle.test.mjs tests/rewind/yearCards.test.mjs tests/rewind/yearCaption.test.mjs tests/rewind/personal.test.mjs tests/rewind/profileStats.test.mjs",
     "test:integration:rewind": "node --no-warnings --experimental-strip-types --import ./tests/integration/_libRegister.mjs tests/integration/rewind.mjs",

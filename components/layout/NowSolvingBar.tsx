@@ -96,7 +96,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
   const invalidate = useInvalidate();
   // The history row exists now: anything on screen that lists tries reads again.
   const refreshTries = useCallback(() => {
-    for (const key of ["battles-for-slug", "problem-timeline", "slug-events", "my-statuses"]) void invalidate(key);
+    for (const key of ["battles-for-slug", "battle-summary-for-slug", "problem-timeline", "slug-events", "my-statuses"]) void invalidate(key);
   }, [invalidate]);
 
   const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
@@ -204,6 +204,7 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
         ).then((res) => {
           if (res.battle) {
             setBattleId(res.battle.id);
+            refreshTries();
             try {
               localStorage.setItem(BATTLE_ID_STORAGE_KEY, res.battle.id);
               localStorage.setItem(BATTLE_SLUG_KEY, activeProblem.slug);
@@ -521,10 +522,11 @@ export function NowSolvingBar({ onSearchOpen }: NowSolvingBarProps) {
     if (!window.confirm("Stop without a result? This try is kept as not finished.")) return;
     if (battleId) {
       await endBattle(battleId, "abandoned", { duration_sec: elapsedSec }).catch(() => null);
+      refreshTries();
     }
     setIsPlaying(false);
     clearBattle();
-  }, [activeProblem, battleId, elapsedSec, setIsPlaying, clearBattle]);
+  }, [activeProblem, battleId, elapsedSec, setIsPlaying, clearBattle, refreshTries]);
 
   const runVerification = useCallback(async () => {
     if (!activeProblem || isVerifyingRef.current) return;
