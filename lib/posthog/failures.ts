@@ -1,4 +1,4 @@
-import posthog from "posthog-js";
+import { here, withPostHog } from "./client.ts";
 
 /** Failures the page expects and answers for itself: a daily limit, a rule we wrote, something that's there already, no such row. */
 const EXPECTED = new Set(["54000", "P0001", "23505", "PGRST116"]);
@@ -28,9 +28,11 @@ export function failureOf(method: string, address: string, status: number, body:
 const told = new Set<string>();
 /** Tells PostHog about something that didn't work while the page carried on. Once a visit for each `what`, which is also how they are grouped. */
 export function reportFailure(what: string, cause?: unknown) {
-  if (!posthog.__loaded || told.has(what)) return;
+  if (told.has(what)) return;
   told.add(what);
-  posthog.captureException(Object.assign(new Error(what, { cause }), { name: "Failure" }), { $exception_fingerprint: what });
+  const error = Object.assign(new Error(what, { cause }), { name: "Failure" });
+  const where = here();
+  withPostHog((posthog) => posthog.captureException(error, { ...where, $exception_fingerprint: what }));
 }
 
 /** Hears about every request of ours that fails, whatever the page then does about it. */

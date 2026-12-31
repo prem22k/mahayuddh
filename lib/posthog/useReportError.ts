@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import posthog from "posthog-js";
+import { here, withPostHog } from "./client.ts";
 
 /**
  * Report an error that an error.tsx boundary caught. Errors a boundary
@@ -10,7 +10,8 @@ import posthog from "posthog-js";
  */
 export function useReportError(error: (Error & { digest?: string }) | undefined): void {
   useEffect(() => {
-    if (!error || !posthog.__loaded) return;
-    posthog.captureException(error, { digest: error.digest, boundary: true });
+    if (!error) return;
+    const where = here();
+    withPostHog((posthog) => posthog.captureException(error, { ...where, digest: error.digest, boundary: true }));
   }, [error]);
 }
