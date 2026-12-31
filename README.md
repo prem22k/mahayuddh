@@ -60,12 +60,12 @@ Two rules run the whole product: **never gate on LeetCode** (everything works wi
 | `/home` (and `/`) | Home — today's battle, squad, challenges, feed |
 | `/practice`, `/practice/[slug]`, `.../compare` | Review queue, problem workspace, squad comparison |
 | `/patterns`, `/patterns/[topic]`, `/primers` | Pattern hubs, primers index + reader |
-| `/approach/[id]`, `/a/[id]` | Approach reader (private + public projection) |
-| `/challenges`, `/c/[id]` | 1v1 challenges inbox and public deep link |
+| `/approach/[id]`, `/a/[id]` | Approach reader (your own and shared ones); `/a` links need sign-in |
+| `/challenges`, `/c/[id]` | 1v1 challenges inbox and a link to one challenge; needs sign-in |
 | `/squad`, `/squad/join/[code]`, `/squad/[id]/...` | Squad hub, invites, wall, recaps, seasons |
 | `/feed`, `/leaderboard`, `/notebook` | Activity feed, standings with snapshots, notebook + vault |
 | `/sheets/[slug]`, `/stuck`, `/settings` | Roadmaps, tiered peer help, settings |
-| `/b/[id]`, `/profile`, `/u/[username]` | Shareable proof cards, your profile, and how others see it |
+| `/b/[id]`, `/profile`, `/u/[username]` | Shareable proof cards, your profile, and how others see it; links need sign-in (preview images are public) |
 | `/welcome`, `/login`, `/offline` | Landing, auth (+password recovery), offline hub |
 
 `/` → `/home`, `/suggestions` → `/challenges`, `/vault` → `/notebook?tab=vault`
@@ -93,8 +93,9 @@ Two setup paths, **pick one**:
 Then seed the catalog and roadmaps:
 
 ```bash
-npm run sync:catalog   # ~4k LeetCode problems
-npm run sync:sheets    # NeetCode 150, Blind 75, Striver SDE
+# With `npm run dev` running, and CRON_SECRET as in .env.local
+curl -X POST http://localhost:3000/api/sync/catalog -H "Authorization: Bearer $CRON_SECRET"      # ~4k LeetCode problems
+curl -X POST http://localhost:3000/api/sync/seed-sheets -H "Authorization: Bearer $CRON_SECRET"  # NeetCode 150, Blind 75, Striver SDE
 ```
 
 Key tables: `profiles` (identity + synced stats) · `problems` (catalog, read-only to clients) · `user_problem_status` (current state) · `problem_events` (append-only history, never rewritten) · `battles` (sessions, one live timer per user) · `suggestions` (challenges) · `approaches` / `primers` / `notebook_notes` / `shared_resources` (knowledge, visibility-tiered) · `feed_events` (normalized pointers, never blobs) · `notifications` (no client INSERT).
@@ -143,10 +144,6 @@ All five must pass — CI enforces them on every push to `main` and every PR:
 | `test:ai:provider` | AI wire-format + guardrail tests against mocks |
 
 ### Background jobs
-
-```bash
-npm run sync:all        # catalog + sheets, manual
-```
 
 In production, `.github/workflows/sync.yml` runs the LeetCode sync every 3h, the catalog weekly, and streak nudges daily; `contests.yml` updates the contest timetable every 3h; `backup.yml` dumps irreplaceable tables nightly; `probe.yml` health-checks prod every 5 min with Render failover. All need `APP_URL` + `CRON_SECRET` (+ `RENDER_API_KEY` for failover) as repo variables/secrets.
 
