@@ -41,6 +41,7 @@ import { SquadOnProblem } from "@/components/practice/SquadOnProblem";
 import { OpenChallenges, LearnFirst, OurHelp } from "@/components/practice/ProblemRail";
 import { ProblemEvent, Approach, ApproachVisibility, Primer, Battle, Suggestion, TriState } from "@/types/database";
 import { applyStatusChange, countTries, hasLeetcodeSolve } from "@/lib/problemStatusEvent";
+import { challengeHref } from "@/lib/challengeHref";
 
 type Tab = "tries" | "squad" | "writeup" | "sarathi";
 const TABS: Tab[] = ["tries", "squad", "writeup", "sarathi"];
@@ -399,7 +400,9 @@ export default function ProblemPage() {
             tools={tools}
             onStart={startBattle}
             onExplain={() => openTab("writeup")}
-            onChallenge={() => router.push("/challenges")}
+            onChallenge={() =>
+              router.push(challengeHref({ slug, title, difficulty: problem?.difficulty, sec: latest?.outcome === "solved" ? latest.duration_sec : null }))
+            }
             onCompare={() => router.push(`/practice/${slug}/compare`)}
             onShare={async () => {
               if (await copyText(`${window.location.origin}/practice/${slug}`)) {

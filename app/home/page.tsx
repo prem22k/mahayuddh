@@ -52,6 +52,7 @@ import { ChallengeRowItem, GoalRow, LinkRow, PolicyRow, ReviewRowItem, StreakRow
 import { parseProblemStatusEvent, applyStatusChange } from "@/lib/problemStatusEvent";
 import { ListProblem, TriState, FeedEvent } from "@/types/database";
 import { useCachedQuery } from "@/lib/cache/query";
+import { challengeHref } from "@/lib/challengeHref";
 
 function fmtClock(totalSec: number): string {
   const m = Math.floor(totalSec / 60);
@@ -519,7 +520,7 @@ export default function ArenaPage() {
         <Button className="h-11" onClick={() => router.push(`/practice/${pickSlug}#explain`)}>
           Write how you solved it
         </Button>
-        <Link href={`/challenges?problem=${pickSlug}&title=${encodeURIComponent(pickTitle)}`} className={quietLink}>
+        <Link href={challengeHref({ slug: pickSlug, title: pickTitle, difficulty: pickDifficulty, sec: lastSolveSec })} className={quietLink}>
           {challengeTime ? `Dare a friend to beat ${challengeTime}` : "Challenge a friend"}
         </Link>
         <Link href={`/practice/${pickSlug}/compare`} className={quietLink}>

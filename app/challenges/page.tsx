@@ -412,7 +412,11 @@ function Challenges() {
           passParent={composer.passParent}
           onClose={() => setComposer(null)}
           // The sheet has already read the list again.
-          onSent={() => void invalidate("challenges-for-slug", "ranked-feed", "home-squad")}
+          onSent={() => {
+            void invalidate("challenges-for-slug", "ranked-feed", "home-squad");
+            // Show the one just sent: the tab you were on does not list it.
+            router.replace("/challenges?tab=sent", { scroll: false });
+          }}
         />
       )}
     </div>
