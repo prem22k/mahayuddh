@@ -3273,3 +3273,15 @@ describe("browser tab titles", () => {
       if (files.some((g) => g.startsWith(folder(f)) && folder(g) !== folder(f) && titled(g))) assert.ok(read(f).includes(TEMPLATE), f);
   });
 });
+
+describe("solo daily pick", () => {
+  it("keeps today's stored pick after you solve it", () => {
+    const problems = ["two-sum", "3sum", "4sum"].map((slug) => ({ title_slug: slug, category: "Arrays" }));
+    const opts = { problems, userId: "u", dateStr: "2026-12-31" };
+    const first = pickDailyBattle({ ...opts, statusMap: {} }).problem.title_slug;
+    const after = pickDailyBattle({ ...opts, statusMap: { [first]: "solved" }, pinnedSlug: first });
+    assert.equal(after.problem.title_slug, first);
+    // A pick that left the lists falls back to a fresh one.
+    assert.ok(pickDailyBattle({ ...opts, statusMap: {}, pinnedSlug: "gone" }));
+  });
+});

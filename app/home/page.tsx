@@ -26,6 +26,7 @@ import {
   getProblemHistory,
   getSquadDailyInputs,
   cacheDailyBattle,
+  getCachedDailyBattle,
 } from "@/lib/data/dailyBattles";
 import {
   pickDailyBattle,
@@ -182,10 +183,16 @@ export default function ArenaPage() {
   const squadDailyLoading =
     squadId !== null &&
     (squadInfo.isLoading || (squadPickEnabled && problems.length > 0 && squadDailyInputs.isLoading));
-  const loading = baseLoading || squadDailyLoading;
+  // A solo pick is scored from your statuses, so solving it would swap in
+  // another one. Read today's stored pick first and keep it.
+  const pinned = useCachedQuery(userId && !squadPickEnabled ? ["daily-pick", userId, squadTodayKey()] : null, () =>
+    getCachedDailyBattle(userId)
+  );
+  const pinnedSlug = pinned.data?.problemSlug;
+  const loading = baseLoading || squadDailyLoading || pinned.isLoading;
 
   const computed = useMemo(() => {
-    if (problems.length === 0) return null;
+    if (problems.length === 0 || pinned.isLoading) return null;
     if (squadPickEnabled && squadId !== null && squadDailyInputs.error == null) {
       // Wait for the shared inputs instead of computing (and showing) a solo
       // pick that would be replaced a moment later.
@@ -210,6 +217,7 @@ export default function ArenaPage() {
       goalPattern,
       history: history ?? undefined,
       dateStr: squadTodayKey(),
+      pinnedSlug,
     });
   }, [
     problems,
@@ -221,6 +229,8 @@ export default function ArenaPage() {
     squadPickEnabled,
     squadInputs,
     squadDailyInputs.error,
+    pinned.isLoading,
+    pinnedSlug,
   ]);
 
   const activity =
@@ -301,6 +311,8 @@ export default function ArenaPage() {
   useEffect(() => {
     if (!loading && !authLoading && computed && user?.id) {
       cacheDailyBattle(user.id, { ...computed, squadContext: profile?.active_squad_id ? activity : null });
+      // Not after a failed read: that pick may be one you already solved.
+      if (!squadPickEnabled && !loadError) void pinned.setData({ problemSlug: computed.problem.title_slug.toLowerCase(), why: computed.why });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [computed?.problem.title_slug, user?.id, loading, authLoading]);
