@@ -69,7 +69,7 @@ export default function OfflinePage() {
     <div className={cn("flex flex-col items-center justify-center bg-canvas px-4 py-12 text-text-primary", user ? "min-h-[70vh]" : "min-h-screen")}>
       {!user && <Wordmark size="lg" className="mb-5 min-h-[44px]" textClassName="text-2xl" />}
       <div className="w-full max-w-[520px] rounded-lg border border-hairline-strong bg-surface px-4 py-6 shadow-lifted sm:px-8 md:py-8">
-        <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em]">You&apos;re offline</h1>
+        <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.015em]">{primaryBack ? "You're back online" : "You're offline"}</h1>
         <p className="mt-2 text-[15px] leading-6 text-text-secondary">
           {primaryBack
             ? "The primary server is back. Reload to continue where you left off."
