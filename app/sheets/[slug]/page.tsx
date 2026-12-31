@@ -333,7 +333,19 @@ function SheetContent() {
     );
   }
 
-  const title = list?.title || slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  if (!list) {
+    return (
+      <div className="mx-auto max-w-[1040px]">
+        <EmptyState
+          heading="This list isn't here"
+          body="The link may be mistyped, or the person who made it deleted it."
+          action={<Link href="/practice/sheets" className={cn(linkCls, "inline-flex min-h-[44px] items-center")}>See the lists</Link>}
+        />
+      </div>
+    );
+  }
+
+  const title = list.title;
   const filtering = statusFilter !== "All" || selectedCategory !== "All" || searchQuery !== "" || selectedTopic !== "";
   const clearFilters = () => {
     setStatusFilter("All");

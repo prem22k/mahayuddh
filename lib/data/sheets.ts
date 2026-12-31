@@ -81,7 +81,9 @@ export async function getListWithProblems(slug: string): Promise<{
   const curated = CURATED_SHEETS.find((s) => s.slug === slug);
 
   // Someone else's list is readable only this way: by its link, one at a time.
-  const { data } = await createClient().rpc("list_by_link", { p_slug: slug });
+  const { data, error } = await createClient().rpc("list_by_link", { p_slug: slug });
+  // A read that failed is not a list that doesn't exist. The built-in sheets still open without it.
+  if (error && !curated) throw new DataError("getListWithProblems", "Couldn't load this list. Try again.", { cause: error });
   const found = data as { list: CustomList; problems: ListProblem[] } | null;
 
   let targetList: CustomList | null = found?.list ?? null;
