@@ -118,7 +118,7 @@ export function SendChallengeModal({
     if (!seedCatalogRow) return;
     setProblem((p) =>
       p && p.slug === seedCatalogRow.title_slug
-        ? { ...p, number: String(seedCatalogRow.question_id), pattern: seedCatalogRow.topics?.[0] ?? null, fromCatalog: true }
+        ? { ...p, number: String(seedCatalogRow.question_id), difficulty: seedCatalogRow.difficulty, pattern: seedCatalogRow.topics?.[0] ?? null, fromCatalog: true }
         : p
     );
   }, [seedCatalogRow]);
