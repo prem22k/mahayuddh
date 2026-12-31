@@ -189,10 +189,12 @@ export default function ArenaPage() {
     getCachedDailyBattle(userId)
   );
   const pinnedSlug = pinned.data?.problemSlug;
-  const loading = baseLoading || squadDailyLoading || pinned.isLoading;
+  // The first pick of the day is stored and kept, so it has to see your history.
+  const soloHistoryLoading = userId !== null && !squadPickEnabled && !pinnedSlug && historyQuery.isLoading;
+  const loading = baseLoading || squadDailyLoading || pinned.isLoading || soloHistoryLoading;
 
   const computed = useMemo(() => {
-    if (problems.length === 0 || pinned.isLoading) return null;
+    if (problems.length === 0 || pinned.isLoading || soloHistoryLoading) return null;
     if (squadPickEnabled && squadId !== null && squadDailyInputs.error == null) {
       // Wait for the shared inputs instead of computing (and showing) a solo
       // pick that would be replaced a moment later.
@@ -231,6 +233,7 @@ export default function ArenaPage() {
     squadDailyInputs.error,
     pinned.isLoading,
     pinnedSlug,
+    soloHistoryLoading,
   ]);
 
   const activity =
