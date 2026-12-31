@@ -44,9 +44,12 @@ export function pickDailyBattle(opts: {
   /** userId -> { failures, lastTouchedAt, bestSec } from problem_events. */
   history?: Map<string, ProblemHistory>;
   squadActivity?: { attempted: number; total: number } | null;
+  /** Today's stored pick. Solving it must not swap in another question. */
+  pinnedSlug?: string | null;
 }): DailyPick | null {
   const { problems, statusMap } = opts;
   if (problems.length === 0) return null;
+  const pinned = problems.filter((p) => p.title_slug.toLowerCase() === opts.pinnedSlug);
   const dateStr = opts.dateStr ?? squadTodayKey();
   const userId = opts.userId ?? "anon";
   const squadSlugs = opts.squadSlugs ?? new Set<string>();
@@ -59,7 +62,7 @@ export function pickDailyBattle(opts: {
   let bestWhy: string[] = [];
   let bestBest: string | null = null;
 
-  for (const p of problems) {
+  for (const p of pinned.length > 0 ? pinned : problems) {
     const slug = p.title_slug.toLowerCase();
     const st = statusMap[slug];
     const hist = history.get(slug);
